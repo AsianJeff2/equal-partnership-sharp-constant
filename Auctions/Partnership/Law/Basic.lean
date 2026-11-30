@@ -164,7 +164,33 @@ integrand is bounded by `(2 + |r| + |1 - r|) * C` (`abs_sub`, `abs_add_le`, `abs
 theorem integrable_firstBest :
     Integrable (fun θ : Fin 2 → ℝ => max (θ 0) (θ 1) - (r * θ 0 + (1 - r) * θ 1))
       (prior L₀ L₁) := by
-  sorry
+  refine (env r L₀ L₁).integrable_of_abs_le_on_typeBox
+    (B := (2 + |r| + |1 - r|) * (max |L₀.lo| |L₀.hi| + max |L₁.lo| |L₁.hi|))
+    (((measurable_pi_apply 0).max (measurable_pi_apply 1)).sub
+      ((measurable_const.mul (measurable_pi_apply 0)).add
+        (measurable_const.mul (measurable_pi_apply 1))))
+    fun θ hθ => ?_
+  obtain ⟨h0, h1⟩ := mem_typeBox_iff.1 hθ
+  have a0 : |θ 0| ≤ max |L₀.lo| |L₀.hi| := abs_le_max_abs_abs h0.1 h0.2
+  have a1 : |θ 1| ≤ max |L₁.lo| |L₁.hi| := abs_le_max_abs_abs h1.1 h1.2
+  have hm : |max (θ 0) (θ 1)| ≤ |θ 0| + |θ 1| :=
+    (abs_max_le_max_abs_abs).trans (max_le (le_add_of_nonneg_right (abs_nonneg _))
+      (le_add_of_nonneg_left (abs_nonneg _)))
+  have hs : |max (θ 0) (θ 1) - (r * θ 0 + (1 - r) * θ 1)| ≤
+      |max (θ 0) (θ 1)| + (|r| * |θ 0| + |1 - r| * |θ 1|) := by
+    refine (abs_sub _ _).trans (add_le_add le_rfl ?_)
+    refine (abs_add_le _ _).trans ?_
+    rw [abs_mul, abs_mul]
+  have hC0 : 0 ≤ max |L₀.lo| |L₀.hi| := (abs_nonneg _).trans a0
+  have hC1 : 0 ≤ max |L₁.lo| |L₁.hi| := (abs_nonneg _).trans a1
+  have e1 := mul_le_mul_of_nonneg_left a0 (abs_nonneg r)
+  have e2 := mul_le_mul_of_nonneg_left a1 (abs_nonneg (1 - r))
+  have e3 : |r| * max |L₀.lo| |L₀.hi| ≤ |r| * (max |L₀.lo| |L₀.hi| + max |L₁.lo| |L₁.hi|) :=
+    mul_le_mul_of_nonneg_left (le_add_of_nonneg_right hC1) (abs_nonneg r)
+  have e4 : |1 - r| * max |L₁.lo| |L₁.hi| ≤
+      |1 - r| * (max |L₀.lo| |L₀.hi| + max |L₁.lo| |L₁.hi|) :=
+    mul_le_mul_of_nonneg_left (le_add_of_nonneg_left hC0) (abs_nonneg _)
+  nlinarith
 
 /-- The integrand of the gains of a measurable reallocation rule is integrable, for every real
 share: it is `-(x - r) * (v₁ - v₀)` with `|x - r| ≤ 1 + |r|`, and the valuations are bounded on
@@ -198,7 +224,12 @@ Proof sketch.  Unfold `firstBest`; the two integrands agree pointwise
 `max_eq_right` and `ring` (or `TwoPartner.firstBest_integrand_eq 1 a b` and `simp`). -/
 theorem firstBest_one :
     firstBest 1 L₀ L₁ = ∫ θ, max (θ 1 - θ 0) 0 ∂prior L₀ L₁ := by
-  sorry
+  unfold firstBest
+  refine integral_congr_ae (Filter.Eventually.of_forall fun θ => ?_)
+  simp only
+  rcases le_total (θ 0) (θ 1) with h | h
+  · rw [max_eq_right h, max_eq_left (sub_nonneg.2 h)]; ring
+  · rw [max_eq_left h, max_eq_right (sub_nonpos.2 h)]; ring
 
 /-- At the share `0` (partner `1` owns everything) the first best is `E[(v₀ - v₁)⁺]`.
 
@@ -206,7 +237,12 @@ Proof sketch.  As `firstBest_one`:
 `max a b - (0 * a + (1 - 0) * b) = max (a - b) 0`. -/
 theorem firstBest_zero :
     firstBest 0 L₀ L₁ = ∫ θ, max (θ 0 - θ 1) 0 ∂prior L₀ L₁ := by
-  sorry
+  unfold firstBest
+  refine integral_congr_ae (Filter.Eventually.of_forall fun θ => ?_)
+  simp only
+  rcases le_total (θ 0) (θ 1) with h | h
+  · rw [max_eq_right h, max_eq_right (sub_nonpos.2 h)]; ring
+  · rw [max_eq_left h, max_eq_left (sub_nonneg.2 h)]; ring
 
 /-- The first best is affine in the share, for every real `r`:
 `firstBest r = r * firstBest 1 + (1 - r) * firstBest 0`.
@@ -219,7 +255,14 @@ Unfold `firstBest`, rewrite the integrand, and split the integral with
 `integrable_firstBest 1 L₀ L₁` and `integrable_firstBest 0 L₀ L₁` (with `.const_mul`). -/
 theorem firstBest_eq :
     firstBest r L₀ L₁ = r * firstBest 1 L₀ L₁ + (1 - r) * firstBest 0 L₀ L₁ := by
-  sorry
+  unfold firstBest
+  simp only [prior_eq]
+  have h1 := (integrable_firstBest 1 L₀ L₁).const_mul r
+  have h0 := (integrable_firstBest 0 L₀ L₁).const_mul (1 - r)
+  rw [← integral_const_mul, ← integral_const_mul, ← integral_add h1 h0]
+  refine integral_congr_ae (Filter.Eventually.of_forall fun θ => ?_)
+  simp only
+  ring
 
 /-- **Headline.**  For arbitrary value laws the first-best gains of dissolving the partnership
 are affine in the share: for all real `a`, `r'`, `r''`,
