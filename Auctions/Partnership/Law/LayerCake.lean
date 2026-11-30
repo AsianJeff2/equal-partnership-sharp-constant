@@ -115,7 +115,32 @@ theorem integral_mul_mul_max {φ ψ : ℝ → ℝ} (hφ : Measurable φ) (hψ : 
     ∫ θ, φ (θ 0) * ψ (θ 1) * max (θ 1 - θ 0) 0 ∂prior L₀ L₁ =
       ∫ z in c..d, (∫ s, φ s * (if s ≤ z then (1 : ℝ) else 0) ∂L₀.law) *
         ∫ t, ψ t * (if z < t then (1 : ℝ) else 0) ∂L₁.law := by
-  sorry
+  have hcd : c ≤ d := by
+    by_contra h
+    have hE : Icc c d = ∅ := Icc_eq_empty h
+    rw [hE, measure_empty] at h₀
+    exact zero_ne_one h₀
+  have a0 : ∀ᵐ θ ∂prior L₀ L₁, θ 0 ∈ Icc c d :=
+    (measurePreserving_eval (env 0 L₀ L₁).μ 0).quasiMeasurePreserving.ae
+      ((mem_ae_iff_prob_eq_one measurableSet_Icc).2 h₀)
+  have a1 : ∀ᵐ θ ∂prior L₀ L₁, θ 1 ∈ Icc c d :=
+    (measurePreserving_eval (env 0 L₀ L₁).μ 1).quasiMeasurePreserving.ae
+      ((mem_ae_iff_prob_eq_one measurableSet_Icc).2 h₁)
+  have step1 : ∫ θ, φ (θ 0) * ψ (θ 1) * max (θ 1 - θ 0) 0 ∂prior L₀ L₁ =
+      ∫ θ, (∫ z in Ioc c d, φ (θ 0) * (if θ 0 ≤ z then (1 : ℝ) else 0) *
+        (ψ (θ 1) * (if z < θ 1 then (1 : ℝ) else 0))) ∂prior L₀ L₁ := by
+    refine integral_congr_ae ((a0.and a1).mono fun θ hθ => ?_)
+    simp only
+    rw [max_sub_eq_intervalIntegral hθ.1 hθ.2, ← intervalIntegral.integral_const_mul,
+      intervalIntegral.integral_of_le hcd]
+    refine integral_congr_ae (ae_of_all _ fun z => ?_)
+    simp only
+    ring
+  rw [step1, integral_integral_swap (integrable_layer L₀ L₁ hφ hψ hφb hψb c d),
+    intervalIntegral.integral_of_le hcd]
+  refine integral_congr_ae (ae_of_all _ fun z => ?_)
+  exact integral_prior_mul L₀ L₁ (fun s => φ s * (if s ≤ z then (1 : ℝ) else 0))
+    (fun t => ψ t * (if z < t then (1 : ℝ) else 0))
 
 /-- The first best at the share `1`, `E[(v₁ - v₀)⁺]`, is `∫ z in c..d, F₀ z * (1 - F₁ z)` for
 every interval `[c, d]` carrying both laws.
