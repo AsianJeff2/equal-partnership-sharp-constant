@@ -222,7 +222,22 @@ theorem rent_eq_intervalIntegral (i : Fin 2) {c d : ℝ}
     rent r L₀ L₁ y m i =
       (∫ z in c..d, (env r L₀ L₁).interimSlope y i z * (1 - (laws L₀ L₁ i).cdfLeft z)) -
         ∫ z in c..m, (env r L₀ L₁).interimSlope y i z := by
-  sorry
+  unfold rent
+  set Q := (env r L₀ L₁).interimSlope y i with hQdef
+  obtain ⟨C, hC⟩ := (env r L₀ L₁).exists_abs_interimSlope_le y i
+  have hQ : Measurable Q := (env r L₀ L₁).measurable_interimSlope hy i
+  have hint := (env r L₀ L₁).intervalIntegrable_interimSlope hy i
+  have h₁ : ∀ t, ∫ u in m..t, Q u = (∫ u in c..t, Q u) - ∫ u in c..m, Q u := fun t =>
+    (intervalIntegral.integral_interval_sub_left (hint c t) (hint c m)).symm
+  have hprim : Integrable (fun t => ∫ u in c..t, Q u) (laws L₀ L₁ i).law :=
+    integrable_primitive_left hcd hQ (fun s _ => hC s)
+  simp_rw [h₁]
+  rw [integral_sub hprim (integrable_const _), integral_const, probReal_univ, one_smul,
+    integral_primitive_left hcd hQ (fun s _ => hC s)]
+  congr 1
+  refine intervalIntegral.integral_congr fun z _ => ?_
+  rw [ValueLaw.cdfLeft, measureReal_Iio_eq_one_sub]
+  ring
 
 include hy in
 /-- The rent as one Lebesgue integral over an interval `[c, d]` that carries the law of partner
@@ -240,7 +255,44 @@ theorem rent_eq_intervalIntegral_ite (i : Fin 2) {c d : ℝ}
     rent r L₀ L₁ y m i =
       ∫ z in c..d, (env r L₀ L₁).interimSlope y i z *
         ((if m < z then (1 : ℝ) else 0) - (laws L₀ L₁ i).cdfLeft z) := by
-  sorry
+  rw [rent_eq_intervalIntegral r L₀ L₁ hy m i hcd]
+  set Q := (env r L₀ L₁).interimSlope y i with hQdef
+  set F := (laws L₀ L₁ i).cdfLeft with hFdef
+  obtain ⟨C, hC⟩ := (env r L₀ L₁).exists_abs_interimSlope_le y i
+  have hC0 : 0 ≤ C := (abs_nonneg _).trans (hC 0)
+  have hQ : Measurable Q := (env r L₀ L₁).measurable_interimSlope hy i
+  have hF : Measurable F := (ValueLaw.monotone_cdfLeft _).measurable
+  have hb : ∀ g : ℝ → ℝ, Measurable g → (∀ z, |g z| ≤ 1) → ∀ a b, a ≤ b →
+      IntervalIntegrable (fun z => Q z * g z) volume a b := by
+    intro g hg hg1 a b hab
+    refine intervalIntegrable_of_abs_le (C := C * 1) hab (hQ.mul hg) fun z _ => ?_
+    rw [abs_mul]
+    exact mul_le_mul (hC z) (hg1 z) (abs_nonneg _) hC0
+  have hmi : Measurable fun z : ℝ => if m < z then (0 : ℝ) else 1 :=
+    Measurable.ite (measurableSet_lt measurable_const measurable_id) measurable_const
+      measurable_const
+  have hmi1 : ∀ z : ℝ, |(if m < z then (0 : ℝ) else 1)| ≤ 1 := fun z => by
+    split_ifs <;> simp
+  have hF1 : ∀ z, |1 - F z| ≤ 1 := fun z => by
+    have h0 := (laws L₀ L₁ i).cdfLeft_nonneg z
+    have h1 := (laws L₀ L₁ i).cdfLeft_le_one z
+    rw [abs_le]
+    constructor <;> linarith
+  have hind : ∫ z in c..d, Q z * (if m < z then 0 else 1) = ∫ z in c..m, Q z := by
+    have e₁ : ∫ z in c..m, Q z * (if m < z then 0 else 1) = ∫ z in c..m, Q z := by
+      rw [intervalIntegral.integral_of_le hm.1, intervalIntegral.integral_of_le hm.1]
+      exact setIntegral_congr_fun measurableSet_Ioc fun z hz => by simp [not_lt.2 hz.2]
+    have e₂ : ∫ z in m..d, Q z * (if m < z then 0 else 1) = 0 := by
+      rw [intervalIntegral.integral_of_le hm.2]
+      rw [setIntegral_congr_fun measurableSet_Ioc (g := fun _ => (0 : ℝ))
+        fun z hz => by simp [hz.1], integral_zero]
+    rw [← intervalIntegral.integral_add_adjacent_intervals (b := m) (hb _ hmi hmi1 _ _ hm.1)
+      (hb _ hmi hmi1 _ _ hm.2), e₁, e₂, add_zero]
+  rw [← hind, ← intervalIntegral.integral_sub
+    (hb (fun z => 1 - F z) (measurable_const.sub hF) hF1 _ _ (hm.1.trans hm.2))
+    (hb _ hmi hmi1 _ _ (hm.1.trans hm.2))]
+  refine intervalIntegral.integral_congr fun z _ => ?_
+  split_ifs <;> ring
 
 /-- Sanity check: the anchored mechanism has the allocation rule `y`, and partner `i`'s payment
 depends on the own report only. -/
