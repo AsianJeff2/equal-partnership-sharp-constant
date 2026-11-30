@@ -212,6 +212,14 @@ While a headline theorem still depends on an unproved lemma, its line reports
 #print axioms Auctions.Extremal.rho_le_UB_div_FB
 #print axioms Auctions.Extremal.rho_one_sub_le_UB_div_FB
 #print axioms Auctions.Extremal.rho_half_le
+-- Equal shares, arbitrary laws: the second best is at least 7/8 of the first best:
+#print axioms Auctions.Mechanism.exists_isBIC_isIR_isBudgetBalanced_of_sum_expectedPayment_nonneg
+#print axioms Auctions.LawTwoPartner.gains_mem_feasibleGains_of_anchored
+#print axioms Auctions.LawTwoPartner.gains_splitRule
+#print axioms Auctions.LawTwoPartner.splitRule_gains_mem_feasibleGains
+#print axioms Auctions.MonotonePair.seven_mul_sub_eight_mul_le
+#print axioms Auctions.LawTwoPartner.seven_eighths_mul_firstBest_le_secondBest
+#print axioms Auctions.LawTwoPartner.seven_eighths_le_rho_half
 -- Unconditional ingredients: the buyer-wise decomposition and planar duality:
 #print axioms Auctions.BilateralTrade.Discrete.dGains_add_mul_dSurplus_sub
 #print axioms Auctions.BilateralTrade.Discrete.dGains_add_mul_dSurplus_sub_eq_sum_HFull
