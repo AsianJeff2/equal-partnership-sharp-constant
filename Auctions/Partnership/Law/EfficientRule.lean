@@ -92,7 +92,13 @@ maximal welfare by `Environment.IsEfficient.welfare_eq_maxWelfare`, that is
 `netGain r (θ 0) (θ 1)` by `maxWelfare_eq`, the `firstBest` integrand (`netGain_def`). -/
 theorem gains_eq_firstBest_of_isEfficient {x : (Fin 2 → ℝ) → unitInterval}
     (hx : (env r L₀ L₁).IsEfficient x) : gains r L₀ L₁ x = firstBest r L₀ L₁ := by
-  sorry
+  unfold gains firstBest
+  refine integral_congr_ae ((env r L₀ L₁).ae_mem_typeBox.mono fun θ hθ => ?_)
+  have h := hx.welfare_eq_maxWelfare hθ
+  rw [maxWelfare_eq, welfare_eq, netGain_def] at h
+  simp only
+  rw [← h]
+  ring
 
 /-- The interim welfare of partner `0` at the value `s` is the expected first-best gain against
 partner `1`.
@@ -103,7 +109,10 @@ Proof sketch.  Port of `TwoPartner.interimWelfare_zero`.  `Environment.interimWe
 `maxWelfare_eq` (`Matrix.cons_val_zero`, `Matrix.cons_val_one`) under `integral_congr_ae`. -/
 theorem interimWelfare_zero (s : ℝ) :
     (env r L₀ L₁).interimWelfare 0 s = ∫ v, netGain r s v ∂L₁.law := by
-  sorry
+  have h := interim_zero (L₀ := L₀) (L₁ := L₁) r (env r L₀ L₁).measurable_maxWelfare s
+  rw [Environment.interimWelfare]
+  refine h.trans (integral_congr_ae (Filter.Eventually.of_forall fun v => ?_))
+  simp only [maxWelfare_eq, Matrix.cons_val_zero, Matrix.cons_val_one]
 
 /-- The interim welfare of partner `1` at the value `s` is the expected first-best gain against
 partner `0`.
@@ -111,7 +120,10 @@ partner `0`.
 Proof sketch.  As `interimWelfare_zero`, with `interim_one`. -/
 theorem interimWelfare_one (s : ℝ) :
     (env r L₀ L₁).interimWelfare 1 s = ∫ v, netGain r v s ∂L₀.law := by
-  sorry
+  have h := interim_one (L₀ := L₀) (L₁ := L₁) r (env r L₀ L₁).measurable_maxWelfare s
+  rw [Environment.interimWelfare]
+  refine h.trans (integral_congr_ae (Filter.Eventually.of_forall fun v => ?_))
+  simp only [maxWelfare_eq, Matrix.cons_val_zero, Matrix.cons_val_one]
 
 variable (r L₀ L₁) in
 /-- The VCG surplus of the dissolution environment: the two least interim welfares minus the
