@@ -1,0 +1,912 @@
+\section{Ties and the agent-by-agent payment bound}
+\label{sec:ties}
+
+Among efficient, Bayesian incentive compatible and interim individually rational mechanisms
+the generalized VCG mechanism collects the largest \emph{total} expected payment, whatever the
+type laws. Whether it also collects the most from \emph{each agent} depends on ties among
+efficient alternatives. The library proves the agent-by-agent bound when ties almost surely
+do not affect the agents' values. This section explains the Lean proofs of what happens
+without that hypothesis: the agent-by-agent bound holds for a given efficient rule if and only
+if the rule gives the agent the largest expected value among measurable efficient rules; if
+two efficient rules give some agent different expected values, no mechanism of the class
+maximizes every agent's payment; and two environments, one with atoms and one with continuous
+positive densities, in which this happens. Each of these statements is an elementary
+consequence of the formula for expected VCG payments, and no claim of novelty is made for
+any of them.
+
+The Lean files are \lean{Auctions/Mechanism/Ties.lean}, \lean{Auctions/Mechanism/Favorite.lean},
+\lean{Auctions/Examples/TiedAuction.lean} and
+\lean{Auctions/Examples/TiedAuctionPayments.lean}; they build on
+\lean{Auctions/Mechanism/KrishnaPerry.lean} and the files it imports. Lean names are given
+relative to the namespace \lean{Auctions}. Names in the namespace
+\lean{Auctions.Environment} are written without that prefix, names in
+\lean{Auctions.Mechanism} with the prefix \lean{Mechanism.}, and names in
+\lean{Auctions.TiedAuction} with the prefix \lean{TiedAuction.}.
+
+\subsection{Setting and definitions}
+\label{sec:ties-setting}
+
+The setting is that of the Krishna--Perry theorems in the companion document \emph{How the
+proofs work}; we repeat the definitions that are used here. Two conventions of Lean matter.
+(i) The integral of a function that is not integrable is defined to be $0$. Every integral
+below is of an integrable function: payments are integrable by the definition of a mechanism,
+and values and welfare are measurable and bounded on the type box, which has probability one
+(\lean{integrable\_of\_abs\_le\_on\_typeBox}). (ii) The supremum of a set of reals that is
+empty or unbounded above is defined to be $0$; this is why some statements below assume that
+there is at least one alternative.
+
+\begin{definition}[Environment, \lean{Environment}]
+\label{def:ties-env}
+An environment consists of
+\begin{itemize}
+\item a finite set $I$ of agents, with $n = |I|$;
+\item for each agent $i$ two reals $\underline{t}_i$ (\lean{lo}) and $\overline{t}_i$
+  (\lean{hi}) and a probability measure $\mu_i$ on $\R$ with
+  $\mu_i([\underline{t}_i, \overline{t}_i]) = 1$. We write
+  $T_i = [\underline{t}_i, \overline{t}_i]$ (\lean{typeSet}). No density is assumed: $\mu_i$
+  may have atoms and need not have full support;
+\item a measurable space $A$ of alternatives, not assumed finite;
+\item for each agent measurable bounded functions $q_i, c_i \colon A \to \R$.
+\end{itemize}
+Agent $i$ of type $t \in \R$ values alternative $x$ at
+$v_i(x, t) = q_i(x)\, t + c_i(x)$ (\lean{value}); the outside option is worth $0$.
+\end{definition}
+
+A type profile is a point $\theta \in \R^I$. The type box is $T = \prod_{i\in I} T_i$
+(\lean{typeBox}) and the prior is the product measure $\pi = \bigotimes_{i\in I} \mu_i$
+(\lean{prior}); so types are independent and $\pi(T) = 1$. We write $\theta[i \mapsto s]$
+for the profile $\theta$ with its $i$-th coordinate replaced by $s$
+(\lean{Function.update}). The \emph{interim expectation} of $f \colon \R^I \to \R$ at the
+type $s$ of agent $i$ is
+\[
+  (\mathcal{I}_i f)(s) = \int_{\R^I} f(\theta[i \mapsto s])\, \pi(\dd\theta)
+  \qquad \text{(\lean{interim})},
+\]
+defined at every $s$.
+
+\begin{definition}[Welfare and efficiency]
+\label{def:ties-welfare}
+For $x \in A$ and $\theta \in \R^I$ put
+\[
+  W(x, \theta) = \sum_{i \in I} v_i(x, \theta_i), \qquad
+  W_{-i}(x, \theta) = \sum_{j \ne i} v_j(x, \theta_j), \qquad
+  W^*(\theta) = \sup_{x \in A} W(x, \theta)
+\]
+(\lean{welfare}, \lean{othersWelfare}, \lean{maxWelfare}), and
+$\overline{W} = \int W^* \dd\pi$ (\lean{expectedMaxWelfare}). An allocation rule
+$k \colon \R^I \to A$ is \emph{efficient} (\lean{IsEfficient}) if
+$W(x, \theta) \le W(k(\theta), \theta)$ for every $\theta \in T$ and every $x \in A$;
+efficiency is required on the type box only. For a measurable rule $k$ and an agent $i$ we
+write
+\[
+  \overline{v}_i(k) = \int_{\R^I} v_i(k(\theta), \theta_i)\, \pi(\dd\theta)
+\]
+for agent $i$'s expected value under $k$.
+\end{definition}
+
+\begin{definition}[Mechanism, \lean{Mechanism}]
+\label{def:ties-mech}
+A mechanism $M$ consists of an allocation rule $k^M$ (\lean{alloc}) and payments
+$p^M_i \colon \R^I \to \R$ (\lean{payment}) such that $k^M$ is measurable, each $p^M_i$ is
+measurable and $\pi$-integrable, and $\theta \mapsto p^M_i(\theta[i \mapsto s])$ is
+$\pi$-integrable for every $s \in T_i$. With $u_i(t, \theta) = v_i(k^M(\theta), t) -
+p^M_i(\theta)$ (\lean{Mechanism.utility}), $V_i(t, s) = (\mathcal{I}_i u_i(t, \cdot))(s)$
+(\lean{Mechanism.interimUtility}) and $U_i(t) = V_i(t, t)$
+(\lean{Mechanism.truthfulUtility}), the expected payment of agent $i$ is
+$P^M_i = \int p^M_i \dd\pi$ (\lean{Mechanism.expectedPayment}), and $M$ is
+\begin{itemize}
+\item \emph{efficient} (\lean{Mechanism.IsEfficient}) if $k^M$ is efficient;
+\item \emph{BIC} (\lean{Mechanism.IsBIC}) if $V_i(t, s) \le U_i(t)$ for every $i$ and all
+  $t, s \in T_i$;
+\item \emph{IR} (\lean{Mechanism.IsIR}) if $U_i(t) \ge 0$ for every $i$ and every $t \in T_i$;
+\item \emph{DSIC} (\lean{Mechanism.IsDSIC}) if
+  $u_i(\theta_i, \theta[i \mapsto s]) \le u_i(\theta_i, \theta)$ for every $i$, every
+  $\theta \in T$ and every $s \in T_i$.
+\end{itemize}
+BIC and IR are required at every type of $T_i$. We call a mechanism \emph{admissible} if it is
+efficient, BIC and IR; this word is ours, not a Lean name.
+\end{definition}
+
+\begin{definition}[Interim welfare, VCG surplus, VCG mechanisms]
+\label{def:ties-vcg}
+The interim welfare of agent $i$ is $w_i = \mathcal{I}_i W^*$ (\lean{interimWelfare}); its
+least value on the interval is
+$\underline{w}_i = \inf\{w_i(s) : s \in T_i\}$ (\lean{minInterimWelfare}), and a worst-off
+type $s^\circ_i \in T_i$ is a point where the infimum is attained (\lean{worstOffType},
+chosen by Hilbert's choice operator among the minimizers). The VCG surplus is
+\[
+  S = \sum_{i\in I} \underline{w}_i - (n-1)\, \overline{W} \qquad \text{(\lean{vcgSurplus})}.
+\]
+For a measurable rule $k$ and a basis $\theta^0 \in \R^I$, the VCG mechanism
+(\lean{vcgMechanism}) uses $k$ and the payments
+\[
+  p_i(\theta) = W^*(\theta[i \mapsto \theta^0_i]) - W_{-i}(k(\theta), \theta)
+  \qquad \text{(\lean{vcgPayment})}.
+\]
+The \emph{generalized VCG mechanism} $G^k$ of $k$ (\lean{generalizedVCG}) is the VCG mechanism
+of $k$ with the basis $s^\circ$, the profile of worst-off types.
+\end{definition}
+
+\begin{definition}[Ties do not affect agent $i$, \lean{HasUniqueEfficientValue}]
+\label{def:ties-unique}
+Ties do not affect agent $i$ if for $\pi$-almost every $\theta$: whenever $x, y \in A$ satisfy
+$W(x, \theta) = W^*(\theta)$ and $W(y, \theta) = W^*(\theta)$, then
+$v_i(x, \theta_i) = v_i(y, \theta_i)$.
+\end{definition}
+
+\subsection{Results used from the core development}
+\label{sec:ties-core}
+
+The proofs of this section use the following results of \lean{Auctions/Mechanism/KrishnaPerry.lean} and the
+files it imports. Their proofs are explained in the companion document; we recall the idea
+of each.
+
+\begin{lemma}[Payment bound; \lean{Mechanism.expectedPayment\_le}]
+\label{lem:ties-bound}
+If $M$ is efficient, BIC and IR, then for every agent $i$
+\[
+  P^M_i \le \overline{v}_i(k^M) - \overline{W} + \underline{w}_i .
+\]
+\end{lemma}
+
+\begin{proof}[Idea]
+Payoff equivalence gives a constant $C$ with $U_i(t) = w_i(t) + C$ for every $t \in T_i$
+(\lean{Mechanism.exists\_truthfulUtility\_eq\_interimWelfare\_add}); IR at every type of
+$T_i$ gives $C \ge -\underline{w}_i$. Integrating $U_i$ against $\mu_i$ gives
+$\overline{v}_i(k^M) - P^M_i = \overline{W} + C \ge \overline{W} - \underline{w}_i$.
+\end{proof}
+
+\begin{lemma}[Expected VCG payments; \lean{expectedPayment\_vcgMechanism},
+\lean{expectedPayment\_generalizedVCG}]
+\label{lem:ties-vcgpay}
+Let $k$ be measurable and efficient. The VCG mechanism of $k$ with basis $\theta^0$ has
+$P_i = w_i(\theta^0_i) - \overline{W} + \overline{v}_i(k)$ for every agent $i$. In
+particular
+\begin{equation}
+  P^{G^k}_i = \underline{w}_i - \overline{W} + \overline{v}_i(k).
+  \label{eq:ties-gvcg}
+\end{equation}
+\end{lemma}
+
+\begin{proof}[Idea]
+On $T$ efficiency gives $W(k(\theta), \theta) = W^*(\theta)$
+(\lean{IsEfficient.welfare\_eq\_maxWelfare}), so
+$W_{-i}(k(\theta), \theta) = W^*(\theta) - v_i(k(\theta), \theta_i)$ almost surely. Both
+terms of the payment are integrable, and
+\[
+  P_i = \int W^*(\theta[i \mapsto \theta^0_i])\, \pi(\dd\theta)
+    - \int W_{-i}(k(\theta), \theta)\, \pi(\dd\theta)
+  = w_i(\theta^0_i) - \bigl(\overline{W} - \overline{v}_i(k)\bigr).
+\]
+For $G^k$ the basis is $s^\circ$ and $w_i(s^\circ_i) = \underline{w}_i$
+(\lean{interimWelfare\_worstOffType}).
+\end{proof}
+
+\begin{lemma}[Totals; \lean{Mechanism.sum\_expectedPayment\_le\_vcgSurplus},
+\lean{sum\_expectedPayment\_generalizedVCG}]
+\label{lem:ties-total}
+If $M$ is efficient, BIC and IR, then $\sum_i P^M_i \le S$. If $k$ is measurable and
+efficient, then $\sum_i P^{G^k}_i = S$.
+\end{lemma}
+
+\begin{proof}
+For a measurable efficient rule $k$ the expected values add up to expected maximal welfare,
+$\sum_i \overline{v}_i(k) = \overline{W}$ (\lean{sum\_integral\_value\_of\_isEfficient}).
+Summing Lemma~\ref{lem:ties-bound} over the agents and using this for $k^M$,
+\begin{align*}
+  \sum_{i\in I} P^M_i
+  &\le \sum_{i\in I} \bigl(\overline{v}_i(k^M) - \overline{W} + \underline{w}_i\bigr)\\
+  &= \sum_{i\in I} \overline{v}_i(k^M) - n\,\overline{W} + \sum_{i\in I} \underline{w}_i\\
+  &= \overline{W} - n\,\overline{W} + \sum_{i\in I} \underline{w}_i
+   = \sum_{i\in I} \underline{w}_i - (n-1)\,\overline{W} = S .
+\end{align*}
+Summing \eqref{eq:ties-gvcg} gives the same chain with equality throughout.
+\end{proof}
+
+\begin{lemma}[Properties of VCG mechanisms; \lean{generalizedVCG\_isEfficient},
+\lean{generalizedVCG\_isDSIC}, \lean{generalizedVCG\_isBIC}, \lean{generalizedVCG\_isIR},
+\lean{vcgMechanism\_isEfficient}, \lean{vcgMechanism\_isDSIC}, \lean{vcgMechanism\_isIR},
+\lean{Mechanism.IsDSIC.isBIC}]
+\label{lem:ties-vcgprops}
+Let $k$ be measurable and efficient. The VCG mechanism of $k$ with any basis is efficient and
+DSIC; a DSIC mechanism is BIC; the VCG mechanism is IR if
+$w_i(\theta^0_i) \le w_i(t)$ for every agent $i$ and every $t \in T_i$. In particular $G^k$ is efficient, DSIC, BIC and IR.
+\end{lemma}
+
+\begin{lemma}[Comparison with one rule;
+\lean{expectedPayment\_le\_generalizedVCG\_of\_integral\_le}]
+\label{lem:ties-oneRule}
+Let $k$ be measurable and efficient, let $M$ be efficient, BIC and IR, and let $i$ be an agent
+with $\overline{v}_i(k^M) \le \overline{v}_i(k)$. Then $P^M_i \le P^{G^k}_i$.
+\end{lemma}
+
+\begin{proof}
+By Lemma~\ref{lem:ties-bound}, the hypothesis and \eqref{eq:ties-gvcg},
+\[
+  P^M_i \le \overline{v}_i(k^M) - \overline{W} + \underline{w}_i
+  \le \overline{v}_i(k) - \overline{W} + \underline{w}_i = P^{G^k}_i . \qedhere
+\]
+\end{proof}
+
+\begin{lemma}[\lean{HasUniqueEfficientValue.ae\_value\_eq}]
+\label{lem:ties-aeeq}
+If ties do not affect agent $i$ and $k, k'$ are efficient, then
+$v_i(k(\theta), \theta_i) = v_i(k'(\theta), \theta_i)$ for $\pi$-almost every $\theta$.
+\end{lemma}
+
+\begin{proof}
+Almost every $\theta$ lies in $T$ (\lean{ae\_mem\_typeBox}) and satisfies the condition of
+Definition~\ref{def:ties-unique}. At such $\theta$ both $k(\theta)$ and $k'(\theta)$ attain
+$W^*(\theta)$ (\lean{IsEfficient.welfare\_eq\_maxWelfare}), so the condition applies to
+$x = k(\theta)$ and $y = k'(\theta)$.
+\end{proof}
+
+With Lemma~\ref{lem:ties-oneRule} (and $\overline{v}_i(k^M) = \overline{v}_i(k)$ from
+Lemma~\ref{lem:ties-aeeq}) the library proves Krishna's Proposition~5.5 agent by agent under
+the hypothesis on ties: if $k$ is measurable and efficient and ties affect no agent, then
+$G^k$ is efficient, BIC and IR and $P^M_i \le P^{G^k}_i$ for every admissible $M$ and every
+$i$ (\lean{generalizedVCG\_maximizes\_expectedPayment\_of\_hasUniqueEfficientValue}). The
+results below examine what remains without that hypothesis.
+
+\subsection{The headline theorems}
+\label{sec:ties-headline}
+
+Throughout, the environment is as in Definition~\ref{def:ties-env}.
+
+\begin{theorem}[\lean{expectedPayment\_generalizedVCG\_sub}]
+\label{thm:ties-sub}
+Let $k, k'$ be measurable efficient rules. For every agent $i$,
+\[
+  P^{G^k}_i - P^{G^{k'}}_i = \overline{v}_i(k) - \overline{v}_i(k') .
+\]
+\end{theorem}
+
+\begin{theorem}[When the generalized VCG mechanism collects the most from agent $i$;
+\lean{forall\_expectedPayment\_le\_generalizedVCG\_iff}]
+\label{thm:ties-iff}
+Let $k$ be a measurable efficient rule and $i$ an agent. The following are equivalent:
+\begin{enumerate}
+\item[(a)] $P^M_i \le P^{G^k}_i$ for every efficient, BIC and IR mechanism $M$;
+\item[(b)] $\overline{v}_i(k') \le \overline{v}_i(k)$ for every measurable efficient rule $k'$.
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}[No mechanism is best for every agent;
+\lean{not\_exists\_forall\_expectedPayment\_le\_of\_integral\_lt}]
+\label{thm:ties-none}
+Let $k, k'$ be measurable efficient rules and $i$ an agent with
+$\overline{v}_i(k') < \overline{v}_i(k)$. Then there is no efficient, BIC and IR mechanism $V$
+such that $P^M_j \le P^V_j$ for every efficient, BIC and IR mechanism $M$ and every agent $j$.
+\end{theorem}
+
+\begin{theorem}[Ties then matter; \lean{not\_hasUniqueEfficientValue\_of\_integral\_lt}]
+\label{thm:ties-notunique}
+Under the hypotheses of Theorem~\ref{thm:ties-none}, ties affect agent $i$: the condition of
+Definition~\ref{def:ties-unique} fails for $i$.
+\end{theorem}
+
+Theorem~\ref{thm:ties-notunique} shows that Theorem~\ref{thm:ties-none} is consistent with
+the agent-by-agent statement under the hypothesis on ties; Theorem~\ref{thm:ties-none} shows
+that the hypothesis cannot be removed from that statement as soon as two efficient rules
+give an agent different expected values. Sections~\ref{sec:ties-favorite}
+and~\ref{sec:ties-auction} give two environments in which this happens:
+Theorems~\ref{thm:ties-favorite}, \ref{thm:ties-uniform} and~\ref{thm:ties-auction}.
+
+\subsection{The proofs of the general theorems}
+\label{sec:ties-proofs}
+
+\begin{proof}[Proof of Theorem~\ref{thm:ties-sub}]
+Write \eqref{eq:ties-gvcg} for $k$ and for $k'$ and subtract
+(\lean{expectedPayment\_generalizedVCG}, then \lean{ring}):
+\begin{align*}
+  P^{G^k}_i - P^{G^{k'}}_i
+  &= \bigl(\underline{w}_i - \overline{W} + \overline{v}_i(k)\bigr)
+   - \bigl(\underline{w}_i - \overline{W} + \overline{v}_i(k')\bigr)\\
+  &= \overline{v}_i(k) - \overline{v}_i(k') .
+\end{align*}
+The terms $\underline{w}_i$ and $\overline{W}$ do not depend on the rule and cancel.
+\end{proof}
+
+So only the last term of \eqref{eq:ties-gvcg} depends on the efficient rule: the payment of
+a single agent moves one for one with the agent's expected value, while the total
+$\sum_i P^{G^k}_i = S$ does not move (Lemma~\ref{lem:ties-total}).
+
+\begin{proof}[Proof of Theorem~\ref{thm:ties-iff}]
+(a)$\Rightarrow$(b). Let $k'$ be a measurable efficient rule. By
+Lemma~\ref{lem:ties-vcgprops} the mechanism $G^{k'}$ is efficient, BIC and IR, so (a) gives
+$P^{G^{k'}}_i \le P^{G^k}_i$. By Theorem~\ref{thm:ties-sub},
+\[
+  \overline{v}_i(k) - \overline{v}_i(k') = P^{G^k}_i - P^{G^{k'}}_i \ge 0 ,
+\]
+which is (b).
+
+(b)$\Rightarrow$(a). Let $M$ be efficient, BIC and IR. Its allocation rule $k^M$ is
+measurable (part of the definition of a mechanism, \lean{Mechanism.measurable\_alloc}) and
+efficient (that is what it means for $M$ to be efficient), so (b) with $k' = k^M$ gives
+$\overline{v}_i(k^M) \le \overline{v}_i(k)$, and Lemma~\ref{lem:ties-oneRule} gives
+$P^M_i \le P^{G^k}_i$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:ties-none}]
+Suppose $V$ were such a mechanism. The Lean proof derives a contradiction in four steps.
+
+\emph{Step 1.} By Lemma~\ref{lem:ties-vcgprops} the mechanism $G^{k'}$ is efficient, BIC and
+IR, so the property of $V$ gives
+\begin{equation}
+  P^{G^{k'}}_j \le P^V_j \qquad \text{for every agent } j .
+  \label{eq:ties-termwise}
+\end{equation}
+
+\emph{Step 2.} Since $V$ is efficient, BIC and IR, Lemma~\ref{lem:ties-total} gives
+\[
+  \sum_{j\in I} P^V_j \le S = \sum_{j\in I} P^{G^{k'}}_j .
+\]
+Summing \eqref{eq:ties-termwise} gives the reverse inequality, so the two sums are equal. A
+sum of termwise inequalities that holds with equality holds with equality term by term
+(\lean{Finset.sum\_eq\_sum\_iff\_of\_le}); hence $P^{G^{k'}}_j = P^V_j$ for every $j$, and in
+particular
+\[
+  P^V_i = P^{G^{k'}}_i .
+\]
+
+\emph{Step 3.} Applying the property of $V$ to the efficient, BIC and IR mechanism $G^k$
+(Lemma~\ref{lem:ties-vcgprops}) at the agent $i$ gives $P^{G^k}_i \le P^V_i$.
+
+\emph{Step 4.} By Theorem~\ref{thm:ties-sub} and the hypothesis,
+$P^{G^k}_i - P^{G^{k'}}_i = \overline{v}_i(k) - \overline{v}_i(k') > 0$. Combining Steps 2--4,
+\[
+  P^V_i = P^{G^{k'}}_i < P^{G^k}_i \le P^V_i ,
+\]
+a contradiction (\lean{linarith}).
+\end{proof}
+
+In words: a mechanism that collected from every agent at least what $G^{k'}$ collects, and in
+total at most the VCG surplus, which is what $G^{k'}$ collects, would collect exactly what
+$G^{k'}$ collects from every agent; but $G^k$ collects strictly more than $G^{k'}$ from
+agent $i$.
+
+\begin{proof}[Proof of Theorem~\ref{thm:ties-notunique}]
+If ties did not affect agent $i$, Lemma~\ref{lem:ties-aeeq} applied to $k'$ and $k$ would give
+$v_i(k'(\theta), \theta_i) = v_i(k(\theta), \theta_i)$ for $\pi$-almost every $\theta$, hence
+equal integrals (\lean{integral\_congr\_ae}): $\overline{v}_i(k') = \overline{v}_i(k)$. This
+contradicts $\overline{v}_i(k') < \overline{v}_i(k)$.
+\end{proof}
+
+The measurability of $k$ and $k'$ is part of the Lean statement of
+Theorem~\ref{thm:ties-notunique}, as of Theorem~\ref{thm:ties-none}, although this proof does
+not use it.
+
+\subsection{Example 1: every alternative is efficient}
+\label{sec:ties-favorite}
+
+\begin{definition}[The favourite environment, \lean{favorite}]
+\label{def:ties-favorite}
+Let $I$ be a finite set with the discrete $\sigma$-algebra, let $\underline{t}_i, \overline{t}_i$
+be reals and let $\mu_i$ be probability measures on $\R$ with
+$\mu_i([\underline{t}_i, \overline{t}_i]) = 1$, for $i \in I$. The alternatives are
+$A = I$, one for each agent, and
+\[
+  q_i(x) = 1, \qquad c_i(x) = \ind[x = i] ,
+\]
+so that agent $i$ of type $t$ values alternative $x$ at
+\[
+  v_i(x, t) = t + \ind[x = i] \qquad \text{(\lean{favorite\_value})}:
+\]
+$t + 1$ for the agent's favourite alternative $x = i$ and $t$ otherwise. The prior is
+$\pi = \bigotimes_i \mu_i$ (\lean{favorite\_prior}). We write
+$m_i = \int t \, \mu_i(\dd t)$ for the mean type of agent $i$.
+\end{definition}
+
+No density, no full support and no absence of atoms is assumed. In the notation of Krishna
+and Perry, where a type is a vector of values, one for each alternative, the types of agent
+$i$ form the segment $\{t\,(1, \dots, 1) + e_i : t \in T_i\}$ of $\R^I$.
+
+\begin{theorem}[\lean{expectedPayment\_generalizedVCG\_favorite},
+\lean{not\_exists\_forall\_expectedPayment\_le\_favorite}]
+\label{thm:ties-favorite}
+In the favourite environment:
+\begin{enumerate}
+\item if $I$ is nonempty, then for all $x, i \in I$ the generalized VCG mechanism of the
+  constant rule $\theta \mapsto x$ has
+  \[
+    P^{G^x}_i = \underline{t}_i + \ind[x = i] ;
+  \]
+\item if $I$ has at least two elements, there is no efficient, BIC and IR mechanism $V$ with
+  $P^M_j \le P^V_j$ for every efficient, BIC and IR mechanism $M$ and every agent $j$.
+\end{enumerate}
+\end{theorem}
+
+The proof goes through five lemmas.
+
+\begin{lemma}[\lean{favorite\_welfare}, \lean{isEfficient\_favorite},
+\lean{favorite\_maxWelfare}]
+\label{lem:ties-fav-welfare}
+For every $x \in I$ and every $\theta \in \R^I$,
+$W(x, \theta) = \sum_{i} \theta_i + 1$. Hence every allocation rule
+$k \colon \R^I \to I$ is efficient, and if $I$ is nonempty then
+$W^*(\theta) = \sum_i \theta_i + 1$.
+\end{lemma}
+
+\begin{proof}
+Exactly one term of $\sum_i \ind[x = i]$ is $1$, namely $i = x$, so
+\[
+  W(x, \theta) = \sum_{i\in I} \bigl(\theta_i + \ind[x = i]\bigr)
+  = \sum_{i\in I} \theta_i + \sum_{i\in I} \ind[x = i]
+  = \sum_{i\in I} \theta_i + 1 .
+\]
+Both sides of the efficiency inequality $W(x, \theta) \le W(k(\theta), \theta)$ equal
+$\sum_i \theta_i + 1$. For nonempty $I$, $W^*(\theta)$ is the supremum over a nonempty index
+set of the constant $\sum_i \theta_i + 1$, which is that constant (\lean{ciSup\_const}).
+\end{proof}
+
+\begin{lemma}[\lean{integrable\_eval\_favorite}, \lean{integral\_eval\_prior}]
+\label{lem:ties-fav-int}
+The coordinate $\theta \mapsto \theta_i$ is $\pi$-integrable, and
+$\int \theta_i \, \pi(\dd\theta) = m_i$.
+\end{lemma}
+
+\begin{proof}
+It is measurable and bounded on $T$ by $\max(\lvert\underline{t}_i\rvert,
+\lvert\overline{t}_i\rvert)$, so it is integrable
+(\lean{integrable\_of\_abs\_le\_on\_typeBox}). The law of $\theta_i$ under $\pi$ is $\mu_i$,
+so its integral is $\int t\,\mu_i(\dd t) = m_i$ (\lean{integral\_eval\_prior}).
+\end{proof}
+
+\begin{lemma}[\lean{favorite\_interimWelfare}]
+\label{lem:ties-fav-iw}
+If $I$ is nonempty, then for every agent $i$ and every real $s$,
+\[
+  w_i(s) = s - m_i + \overline{W} .
+\]
+\end{lemma}
+
+\begin{proof}
+Replacing the $i$-th coordinate changes the sum of the coordinates by $s - \theta_i$:
+\[
+  \sum_{j\in I} \theta[i \mapsto s]_j
+  = \sum_{j \ne i} \theta_j + s
+  = \sum_{j\in I} \theta_j + (s - \theta_i)
+\]
+(\lean{Finset.sum\_update\_of\_mem}). By Lemma~\ref{lem:ties-fav-welfare}, for every $\theta$,
+\begin{align*}
+  W^*(\theta[i \mapsto s])
+  &= \sum_{j\in I} \theta_j + (s - \theta_i) + 1
+   = \Bigl(\sum_{j\in I} \theta_j + 1 + s\Bigr) - \theta_i .
+\end{align*}
+The function $\theta \mapsto \sum_j \theta_j + 1$ equals $W^*$, which is integrable
+(\lean{integrable\_maxWelfare}); constants are integrable because $\pi$ is a probability
+measure; and $\theta \mapsto \theta_i$ is integrable by Lemma~\ref{lem:ties-fav-int}. So
+integration is linear here (\lean{integral\_sub}, \lean{integral\_add}), and with
+$\int s \, \pi(\dd\theta) = s$,
+\begin{align*}
+  w_i(s) &= \int \Bigl(\Bigl(\sum_{j} \theta_j + 1 + s\Bigr) - \theta_i\Bigr)\, \pi(\dd\theta)\\
+  &= \int \Bigl(\sum_{j} \theta_j + 1\Bigr)\, \pi(\dd\theta) + s
+     - \int \theta_i \, \pi(\dd\theta)\\
+  &= \overline{W} + s - m_i ,
+\end{align*}
+where $\int (\sum_j \theta_j + 1)\, \pi(\dd\theta) = \int W^* \dd\pi = \overline{W}$ by
+Lemma~\ref{lem:ties-fav-welfare} and the definition of $\overline{W}$, and
+$\int \theta_i\, \pi(\dd\theta) = m_i$ by Lemma~\ref{lem:ties-fav-int}.
+\end{proof}
+
+\begin{lemma}[\lean{favorite\_minInterimWelfare}]
+\label{lem:ties-fav-min}
+If $I$ is nonempty, then $\underline{w}_i = \underline{t}_i - m_i + \overline{W}$ for every
+agent $i$.
+\end{lemma}
+
+\begin{proof}
+By Lemma~\ref{lem:ties-fav-iw}, $w_i$ is increasing in $s$, so its least value on $T_i$ is at
+the lowest type. In Lean this is two inequalities. Since $\underline{t}_i \in T_i$
+(\lean{lo\_mem\_typeSet}),
+$\underline{w}_i \le w_i(\underline{t}_i) = \underline{t}_i - m_i + \overline{W}$
+(\lean{minInterimWelfare\_le}). Conversely, for every $t \in T_i$ we have
+$\underline{t}_i \le t$, hence
+$\underline{t}_i - m_i + \overline{W} \le t - m_i + \overline{W} = w_i(t)$, and so
+$\underline{t}_i - m_i + \overline{W} \le \underline{w}_i$ (\lean{le\_minInterimWelfare}).
+\end{proof}
+
+\begin{lemma}[\lean{integral\_value\_favorite\_const}]
+\label{lem:ties-fav-value}
+For all $x, i \in I$, the constant rule $\theta \mapsto x$ gives agent $i$ the expected value
+\[
+  \overline{v}_i(x) = m_i + \ind[x = i] .
+\]
+\end{lemma}
+
+\begin{proof}
+By Lemma~\ref{lem:ties-fav-int} and linearity of the integral (\lean{integral\_add}),
+\[
+  \overline{v}_i(x) = \int \bigl(\theta_i + \ind[x = i]\bigr)\, \pi(\dd\theta)
+  = \int \theta_i \, \pi(\dd\theta) + \ind[x = i]
+  = m_i + \ind[x = i] . \qedhere
+\]
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:ties-favorite}]
+(1) The constant rule is measurable and, by Lemma~\ref{lem:ties-fav-welfare}, efficient.
+By \eqref{eq:ties-gvcg} and Lemmas~\ref{lem:ties-fav-min} and~\ref{lem:ties-fav-value},
+\begin{align*}
+  P^{G^x}_i &= \underline{w}_i - \overline{W} + \overline{v}_i(x)\\
+  &= \bigl(\underline{t}_i - m_i + \overline{W}\bigr) - \overline{W}
+     + \bigl(m_i + \ind[x = i]\bigr)\\
+  &= \underline{t}_i + \ind[x = i] .
+\end{align*}
+
+(2) Take two agents $i \ne j$ (\lean{exists\_pair\_ne}), and apply
+Theorem~\ref{thm:ties-none} to the constant rules $k \equiv i$ and $k' \equiv j$ (measurable,
+and efficient by Lemma~\ref{lem:ties-fav-welfare}) and the agent $i$. The required strict
+inequality is, by Lemma~\ref{lem:ties-fav-value},
+\[
+  \overline{v}_i(j) = m_i + \ind[j = i] = m_i + 0
+  < m_i + 1 = m_i + \ind[i = i] = \overline{v}_i(i) . \qedhere
+\]
+\end{proof}
+
+\begin{remark}[A check of part (1); not part of the Lean development]
+The following computation is ours and is not a Lean theorem. Summing part (1) over the agents
+gives
+$\sum_i P^{G^x}_i = \sum_i \underline{t}_i + \sum_i \ind[x = i] = \sum_i \underline{t}_i + 1$
+for every $x$. This agrees with Lemma~\ref{lem:ties-total}: by
+Lemma~\ref{lem:ties-fav-welfare} and Lemma~\ref{lem:ties-fav-int},
+$\overline{W} = \int (\sum_i \theta_i + 1)\,\dd\pi = \sum_i \int \theta_i \,\dd\pi + 1
+= \sum_i m_i + 1$, and by Lemma~\ref{lem:ties-fav-min},
+\begin{align*}
+  S &= \sum_{i\in I} \bigl(\underline{t}_i - m_i + \overline{W}\bigr) - (n-1)\,\overline{W}\\
+    &= \sum_{i\in I} \underline{t}_i - \sum_{i\in I} m_i + n\,\overline{W} - (n-1)\,\overline{W}
+     = \sum_{i\in I} \underline{t}_i - \sum_{i\in I} m_i + \overline{W}\\
+    &= \sum_{i\in I} \underline{t}_i - \sum_{i\in I} m_i + \sum_{i\in I} m_i + 1
+     = \sum_{i\in I} \underline{t}_i + 1 .
+\end{align*}
+The total does not depend on $x$; agent $x$ pays the extra $1$.
+\end{remark}
+
+\paragraph{Uniform types.}
+The Lean development specializes the favourite environment to two agents,
+$I = \{0, 1\}$, with $T_0 = T_1 = [0, 1]$ and $\mu_0 = \mu_1$ the uniform law on $[0, 1]$:
+Lebesgue measure restricted to $[0, 1]$ with the density $(1 - 0)^{-1} = 1$
+(\lean{TiedAuction.favoriteUniform}, built from \lean{ValueDistribution.uniform}). These
+laws have continuous positive densities and full support on the type interval.
+
+\begin{theorem}[Uniform types]
+\label{thm:ties-uniform}
+(Lean: \lean{TiedAuction.expectedPayment\_generalizedVCG\_favoriteUniform},
+\lean{TiedAuction.exists\_expectedPayment\_generalizedVCG\_lt\_favoriteUniform},
+\lean{TiedAuction.not\_exists\_forall\_expectedPayment\_le\_favoriteUniform}.)
+In the favourite environment with two agents of uniform types on $[0, 1]$:
+\begin{enumerate}
+\item $P^{G^x}_i = \ind[x = i]$ for all $x, i \in \{0, 1\}$;
+\item there is an efficient, BIC and IR mechanism $M$ with $P^{G^1}_0 < P^M_0$, where $G^1$ is
+  the generalized VCG mechanism of the constant rule $\theta \mapsto 1$;
+\item there is no efficient, BIC and IR mechanism $V$ with $P^M_j \le P^V_j$ for every
+  efficient, BIC and IR mechanism $M$ and every agent $j$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(1) Theorem~\ref{thm:ties-favorite}(1) with $\underline{t}_i = 0$:
+$P^{G^x}_i = 0 + \ind[x = i] = \ind[x = i]$.
+(2) Take $M = G^0$, the generalized VCG mechanism of the constant rule $\theta \mapsto 0$; it
+is efficient, BIC and IR by Lemmas~\ref{lem:ties-fav-welfare} and~\ref{lem:ties-vcgprops}.
+By (1), $P^{G^1}_0 = \ind[1 = 0] = 0 < 1 = \ind[0 = 0] = P^{G^0}_0$.
+(3) Theorem~\ref{thm:ties-favorite}(2), since $\{0, 1\}$ has two elements.
+\end{proof}
+
+So with several alternatives continuous positive densities do not make ties negligible: here
+every alternative is efficient at every profile.
+
+\subsection{Example 2: a single object, and the bidders tie with probability one}
+\label{sec:ties-auction}
+
+\begin{definition}[The tied auction, \lean{TiedAuction.env}]
+\label{def:ties-auction}
+Two bidders $I = \{0, 1\}$ compete for one object. This is the single-object environment
+(\lean{singleObject}) with $A = I$ (alternative $x$ gives the object to bidder $x$),
+\[
+  q_i(x) = \ind[x = i], \qquad c_i(x) = 0, \qquad
+  T_0 = T_1 = [0, 1], \qquad \mu_0 = \mu_1 = \delta_1 ,
+\]
+the point mass at $1$: each bidder's value is $1$ with probability one, and the type laws have
+no densities. Thus
+\[
+  v_i(x, t) = \begin{cases} t & \text{if } x = i,\\ 0 & \text{otherwise,}\end{cases}
+  \qquad W(x, \theta) = \theta_x
+\]
+(\lean{TiedAuction.env\_value}, \lean{TiedAuction.env\_welfare}).
+The two tie-breaking rules are
+\[
+  k^0(\theta) = \begin{cases} 0 & \text{if } \theta_1 \le \theta_0,\\
+  1 & \text{otherwise,}\end{cases}
+  \qquad
+  k^1(\theta) = \begin{cases} 1 & \text{if } \theta_0 \le \theta_1,\\
+  0 & \text{otherwise}\end{cases}
+\]
+(\lean{TiedAuction.favorFirst}, \lean{TiedAuction.favorSecond}): the higher report wins, ties
+going to bidder $0$, respectively to bidder $1$.
+\end{definition}
+
+\begin{definition}[The second-price auction with ties to bidder $0$,
+\lean{TiedAuction.secondPrice}]
+\label{def:ties-sp}
+$M^{\mathrm{sp}}$ is the VCG mechanism of $k^0$ with basis $\theta^0 = (0, 0)$, the lowest
+type of each bidder.
+\end{definition}
+
+\begin{theorem}[\lean{TiedAuction.expectedPayment\_generalizedVCG\_lt\_secondPrice},
+\lean{TiedAuction.exists\_expectedPayment\_generalizedVCG\_lt},
+\lean{TiedAuction.not\_exists\_forall\_expectedPayment\_le},
+\lean{TiedAuction.not\_hasUniqueEfficientValue}]
+\label{thm:ties-auction}
+In the tied auction:
+\begin{enumerate}
+\item $M^{\mathrm{sp}}$ is efficient, DSIC, BIC and IR, and
+  $P^{G^{k^1}}_0 < P^{M^{\mathrm{sp}}}_0$;
+\item hence there is an efficient, BIC and IR mechanism $M$ with
+  $P^{G^{k^1}}_0 < P^M_0$;
+\item there is no efficient, BIC and IR mechanism $V$ with $P^M_j \le P^V_j$ for every
+  efficient, BIC and IR mechanism $M$ and every bidder $j$;
+\item ties affect bidder $0$.
+\end{enumerate}
+\end{theorem}
+
+The numbers behind the theorem are Lean theorems: $\overline{W} = 1$, $w_i \equiv 1$ on
+$[0, 1]$, $\underline{w}_i = 1$, $S = 1$, $P^{G^{k^0}} = (1, 0)$, $P^{G^{k^1}} = (0, 1)$ and
+$P^{M^{\mathrm{sp}}} = (1, 0)$. We derive them lemma by lemma. Write $\mathbf{1} = (1, 1)$ for
+the profile at which both types equal $1$.
+
+\begin{lemma}[\lean{TiedAuction.ae\_prior\_eq}, \lean{TiedAuction.integral\_prior}]
+\label{lem:ties-dirac}
+The prior is the point mass at $\mathbf{1}$, and $\int f \dd\pi = f(\mathbf{1})$ for every
+function $f \colon \R^2 \to \R$, measurable or not.
+\end{lemma}
+
+\begin{proof}
+For measurable sets $B_0, B_1 \subseteq \R$,
+\[
+  \pi(B_0 \times B_1) = \delta_1(B_0)\, \delta_1(B_1)
+  = \ind[1 \in B_0]\, \ind[1 \in B_1]
+  = \ind[\mathbf{1} \in B_0 \times B_1]
+  = \delta_{\mathbf{1}}(B_0 \times B_1) ,
+\]
+checked in the four cases $1 \in B_0$ or not, $1 \in B_1$ or not. A product measure is
+determined by its values on measurable rectangles (\lean{Measure.pi\_eq}), so
+$\pi = \delta_{\mathbf{1}}$, and $\theta = \mathbf{1}$ for $\pi$-almost every $\theta$
+(\lean{ae\_dirac\_eq}). Hence every $f$ is almost everywhere equal to the constant
+$f(\mathbf{1})$, and integrals of almost everywhere equal functions agree whether or not they
+are integrable (\lean{integral\_congr\_ae}); the integral of a constant against a probability
+measure is the constant.
+\end{proof}
+
+\begin{lemma}[\lean{TiedAuction.favorFirst\_one}, \lean{TiedAuction.favorSecond\_one},
+\lean{TiedAuction.measurable\_favorFirst}, \lean{TiedAuction.measurable\_favorSecond},
+\lean{TiedAuction.isEfficient\_favorFirst}, \lean{TiedAuction.isEfficient\_favorSecond}]
+\label{lem:ties-rules}
+$k^0(\mathbf{1}) = 0$ and $k^1(\mathbf{1}) = 1$. Both rules are measurable and efficient.
+\end{lemma}
+
+\begin{proof}
+At $\mathbf{1}$ both conditions read $1 \le 1$, which holds, so $k^0(\mathbf{1}) = 0$ and
+$k^1(\mathbf{1}) = 1$. Each rule takes two constant values on a closed set
+$\{\theta_1 \le \theta_0\}$, respectively $\{\theta_0 \le \theta_1\}$, and its complement, so
+it is measurable. A single-object rule is efficient if and only if
+$\theta_x \le \theta_{k(\theta)}$ for every $\theta \in T$ and every bidder $x$
+(\lean{isEfficient\_singleObject\_iff}). For $k^0$: if $\theta_1 \le \theta_0$ then
+$k^0(\theta) = 0$ and $\theta_0 \le \theta_0$, $\theta_1 \le \theta_0$; otherwise
+$\theta_0 < \theta_1$, $k^0(\theta) = 1$, and $\theta_0 \le \theta_1$, $\theta_1 \le \theta_1$.
+The argument for $k^1$ is the same with the roles of the bidders exchanged.
+\end{proof}
+
+\begin{lemma}[\lean{TiedAuction.integral\_value\_favorFirst},
+\lean{TiedAuction.integral\_value\_favorSecond}]
+\label{lem:ties-auction-value}
+$\overline{v}_i(k^0) = \ind[i = 0]$ and $\overline{v}_i(k^1) = \ind[i = 1]$.
+\end{lemma}
+
+\begin{proof}
+By Lemmas~\ref{lem:ties-dirac} and~\ref{lem:ties-rules},
+$\overline{v}_i(k^0) = v_i(k^0(\mathbf{1}), 1) = v_i(0, 1)$, which is $1$ for $i = 0$ and $0$
+for $i = 1$. Likewise $\overline{v}_i(k^1) = v_i(1, 1)$, which is $0$ for $i = 0$ and $1$ for
+$i = 1$.
+\end{proof}
+
+\begin{lemma}[\lean{TiedAuction.maxWelfare\_eq\_one}, \lean{TiedAuction.maxWelfare\_env}]
+\label{lem:ties-auction-max}
+For every $\theta \in \R^2$, $W^*(\theta) = \max(\theta_0, \theta_1)$. If $\theta \in T$ and
+$\theta_j = 1$ for some $j$, then $W^*(\theta) = 1$.
+\end{lemma}
+
+\begin{proof}
+For the first statement: $W(x, \theta) = \theta_x \le \max(\theta_0, \theta_1)$ for both $x$,
+so $W^*(\theta) \le \max(\theta_0, \theta_1)$ (\lean{maxWelfare\_le}; there are alternatives);
+and $\theta_0 = W(0, \theta) \le W^*(\theta)$, $\theta_1 = W(1, \theta) \le W^*(\theta)$
+(\lean{welfare\_le\_maxWelfare}). For the second, Lean argues directly: on $T$ every
+$W(x, \theta) = \theta_x \le 1$, so $W^*(\theta) \le 1$; and
+$1 = \theta_j = W(j, \theta) \le W^*(\theta)$.
+\end{proof}
+
+\begin{lemma}[\lean{TiedAuction.expectedMaxWelfare\_env}, \lean{TiedAuction.interimWelfare\_env},
+\lean{TiedAuction.minInterimWelfare\_env}, \lean{TiedAuction.vcgSurplus\_env}]
+\label{lem:ties-auction-numbers}
+$\overline{W} = 1$; $w_i(s) = 1$ for every bidder $i$ and every $s \in [0, 1]$;
+$\underline{w}_i = 1$ for every bidder $i$; and $S = 1$.
+\end{lemma}
+
+\begin{proof}
+By Lemma~\ref{lem:ties-dirac}, $\overline{W} = W^*(\mathbf{1})$, and $\mathbf{1} \in T$ has a
+coordinate equal to $1$, so $\overline{W} = 1$ by Lemma~\ref{lem:ties-auction-max}.
+
+For $s \in [0, 1]$, Lemma~\ref{lem:ties-dirac} applied to
+$\theta \mapsto W^*(\theta[i \mapsto s])$ gives $w_i(s) = W^*(\mathbf{1}[i \mapsto s])$. The
+profile $\mathbf{1}[i \mapsto s]$ lies in $T$ (\lean{update\_mem\_typeBox}) and its other
+coordinate $j \ne i$ equals $1$, so $w_i(s) = 1$ by Lemma~\ref{lem:ties-auction-max}. In
+words: whatever bidder $i$ reports, the rival's value is $1$, and maximal welfare is
+$\max(s, 1) = 1$.
+
+Since $w_i$ is constant equal to $1$ on $[0, 1]$, its infimum is $1$: $\underline{w}_i \le
+w_i(0) = 1$ (\lean{minInterimWelfare\_le}) and $1 \le \underline{w}_i$
+(\lean{le\_minInterimWelfare}). Finally, with $n = 2$,
+\[
+  S = \underline{w}_0 + \underline{w}_1 - (2 - 1)\,\overline{W}
+    = 1 + 1 - 1 \cdot 1 = 1 . \qedhere
+\]
+\end{proof}
+
+\begin{lemma}[\lean{TiedAuction.expectedPayment\_generalizedVCG\_favorFirst},
+\lean{TiedAuction.expectedPayment\_generalizedVCG\_favorSecond}]
+\label{lem:ties-auction-gvcg}
+$P^{G^{k^0}}_i = \ind[i = 0]$ and $P^{G^{k^1}}_i = \ind[i = 1]$.
+\end{lemma}
+
+\begin{proof}
+By \eqref{eq:ties-gvcg}, Lemma~\ref{lem:ties-auction-numbers} and
+Lemma~\ref{lem:ties-auction-value},
+\begin{align*}
+  P^{G^{k^0}}_i &= \underline{w}_i - \overline{W} + \overline{v}_i(k^0)
+   = 1 - 1 + \ind[i = 0] = \ind[i = 0],\\
+  P^{G^{k^1}}_i &= \underline{w}_i - \overline{W} + \overline{v}_i(k^1)
+   = 1 - 1 + \ind[i = 1] = \ind[i = 1]. \qedhere
+\end{align*}
+\end{proof}
+
+As a check, the Lean file contains an unnamed \lean{example} confirming
+$\sum_i P^{G^{k^0}}_i = 1 + 0 = 1 = S$, in agreement with Lemma~\ref{lem:ties-total}.
+
+Why is the witness in Theorem~\ref{thm:ties-auction} the mechanism $M^{\mathrm{sp}}$ and not
+$G^{k^0}$, which has the same expected payments? The basis of $G^{k^0}$ is the profile of
+worst-off types, chosen by Hilbert's choice operator among the minimizers of $w_i$. Here every
+type of $[0, 1]$ is a minimizer (Lemma~\ref{lem:ties-auction-numbers}), so the chosen basis is
+not explicit, and neither are the payments of $G^{k^0}$ away from the profile $\mathbf{1}$.
+The basis of $M^{\mathrm{sp}}$ is $(0, 0)$, and its payments can be written out.
+
+\begin{lemma}[\lean{TiedAuction.payment\_secondPrice\_zero},
+\lean{TiedAuction.payment\_secondPrice\_one}]
+\label{lem:ties-sp-pay}
+For every $\theta \in T$,
+\[
+  p^{\mathrm{sp}}_0(\theta) = \begin{cases} \theta_1 & \text{if } \theta_1 \le \theta_0,\\
+  0 & \text{otherwise,}\end{cases}
+  \qquad
+  p^{\mathrm{sp}}_1(\theta) = \begin{cases} 0 & \text{if } \theta_1 \le \theta_0,\\
+  \theta_0 & \text{otherwise.}\end{cases}
+\]
+So the winner pays the rival's report, and ties go to bidder $0$.
+\end{lemma}
+
+\begin{proof}
+For bidder $0$: the only other bidder is $1$, so
+$W_{-0}(x, \theta) = v_1(x, \theta_1)$, and by Lemma~\ref{lem:ties-auction-max} with
+$\theta_1 \ge 0$,
+\begin{align*}
+  p^{\mathrm{sp}}_0(\theta)
+  &= W^*(\theta[0 \mapsto 0]) - v_1(k^0(\theta), \theta_1)
+   = \max(0, \theta_1) - v_1(k^0(\theta), \theta_1)\\
+  &= \theta_1 - v_1(k^0(\theta), \theta_1) .
+\end{align*}
+If $\theta_1 \le \theta_0$, then $k^0(\theta) = 0$, $v_1(0, \theta_1) = 0$ and
+$p^{\mathrm{sp}}_0(\theta) = \theta_1 - 0 = \theta_1$. Otherwise $k^0(\theta) = 1$,
+$v_1(1, \theta_1) = \theta_1$ and $p^{\mathrm{sp}}_0(\theta) = \theta_1 - \theta_1 = 0$.
+
+For bidder $1$, with $\theta_0 \ge 0$,
+\[
+  p^{\mathrm{sp}}_1(\theta)
+  = \max(\theta_0, 0) - v_0(k^0(\theta), \theta_0)
+  = \theta_0 - v_0(k^0(\theta), \theta_0) .
+\]
+If $\theta_1 \le \theta_0$, then $k^0(\theta) = 0$ and
+$p^{\mathrm{sp}}_1(\theta) = \theta_0 - \theta_0 = 0$; otherwise $k^0(\theta) = 1$,
+$v_0(1, \theta_0) = 0$ and $p^{\mathrm{sp}}_1(\theta) = \theta_0 - 0 = \theta_0$.
+\end{proof}
+
+\begin{lemma}[\lean{TiedAuction.secondPrice\_isEfficient}, \lean{TiedAuction.secondPrice\_isDSIC},
+\lean{TiedAuction.secondPrice\_isBIC}, \lean{TiedAuction.secondPrice\_isIR},
+\lean{TiedAuction.expectedPayment\_secondPrice}]
+\label{lem:ties-sp}
+$M^{\mathrm{sp}}$ is efficient, DSIC, BIC and IR, and
+$P^{M^{\mathrm{sp}}}_i = \ind[i = 0]$.
+\end{lemma}
+
+\begin{proof}
+Its allocation rule is $k^0$, which is measurable and efficient (Lemma~\ref{lem:ties-rules}).
+By Lemma~\ref{lem:ties-vcgprops} it is efficient and DSIC, hence BIC. It is IR because the
+basis type $0$ minimizes $w_i$ on $[0, 1]$: $w_i(0) = 1 = w_i(t)$ for every
+$t \in [0, 1]$ (Lemma~\ref{lem:ties-auction-numbers}). By Lemma~\ref{lem:ties-vcgpay}
+with basis $(0, 0)$, Lemma~\ref{lem:ties-auction-numbers} and
+Lemma~\ref{lem:ties-auction-value},
+\[
+  P^{M^{\mathrm{sp}}}_i = w_i(0) - \overline{W} + \overline{v}_i(k^0)
+  = 1 - 1 + \ind[i = 0] = \ind[i = 0] . \qedhere
+\]
+\end{proof}
+
+\begin{remark}[A direct check; not part of the Lean development]
+The following check is ours; the Lean proof uses the formula of Lemma~\ref{lem:ties-vcgpay}
+instead. By Lemma~\ref{lem:ties-dirac} each expected payment is the payment at $\mathbf{1}$,
+which lies in $T$. There $\theta_1 = 1 \le 1 = \theta_0$, so Lemma~\ref{lem:ties-sp-pay} gives
+$p^{\mathrm{sp}}_0(\mathbf{1}) = \theta_1 = 1$ and $p^{\mathrm{sp}}_1(\mathbf{1}) = 0$: bidder
+$0$ wins the tie and pays the rival's value $1$.
+\end{remark}
+
+\begin{proof}[Proof of Theorem~\ref{thm:ties-auction}]
+(1) Lemma~\ref{lem:ties-sp} gives the four properties, and with
+Lemma~\ref{lem:ties-auction-gvcg},
+$P^{G^{k^1}}_0 = \ind[0 = 1] = 0 < 1 = \ind[0 = 0] = P^{M^{\mathrm{sp}}}_0$.
+(2) Take $M = M^{\mathrm{sp}}$ in (1).
+(3) Theorem~\ref{thm:ties-none} with $k = k^0$, $k' = k^1$ (measurable and efficient by
+Lemma~\ref{lem:ties-rules}) and the bidder $i = 0$; the strict inequality is, by
+Lemma~\ref{lem:ties-auction-value},
+$\overline{v}_0(k^1) = \ind[0 = 1] = 0 < 1 = \ind[0 = 0] = \overline{v}_0(k^0)$.
+(4) Theorem~\ref{thm:ties-notunique} with the same rules, bidder and inequality.
+\end{proof}
+
+Part (1) shows that the agent-by-agent bound
+$P^M_0 \le P^{G^{k^1}}_0$ fails for the efficient, DSIC and IR mechanism $M^{\mathrm{sp}}$:
+bidder $0$ pays $1$ in the second-price auction with ties to bidder $0$ and $0$ in the
+generalized VCG mechanism of the rule that gives ties to bidder $1$. Both mechanisms collect
+the VCG surplus $S = 1$ in total.
+
+\subsection{Differences from the literature}
+\label{sec:ties-literature}
+
+The comparison is with Krishna, \emph{Auction Theory} (2nd ed., Section 5.3, Proposition 5.5),
+and Krishna and Perry (1998), as we read them; the wording of both is still to be checked
+against the printed texts.
+\begin{itemize}
+\item \emph{Setting.} Types are one-dimensional and values are affine in the own type, as in
+  Williams (1999) and in Krishna's book. The set of alternatives is any measurable space and the
+  type laws are arbitrary probability measures on intervals: atoms and gaps are allowed and no
+  density is assumed. BIC and IR are required at every type of the interval, the outside
+  option is worth $0$, efficiency is required on the type box, and allocation rules and
+  mechanisms are measurable, with payments integrable also when the own report is frozen
+  (Definition~\ref{def:ties-mech}).
+\item \emph{The agent-by-agent statement carries a hypothesis on ties.} Krishna states
+  Proposition~5.5 agent by agent for a single object whose values have densities. There two
+  bidders tie with probability zero; the library proves this for atomless type laws
+  (\lean{hasUniqueEfficientValue\_singleObject}) and obtains the agent-by-agent statement in
+  that case (\lean{singleObject\_generalizedVCG\_maximizes\_expectedPayment}). Nothing in this
+  section contradicts it. In the library's more general setting the agent-by-agent statement
+  is proved under the added hypothesis of Definition~\ref{def:ties-unique}.
+\item \emph{The hypothesis cannot be dropped} in the two directions in which the library
+  generalizes the single-object statement: type laws with atoms, even for a single object
+  (Theorem~\ref{thm:ties-auction}); and several alternatives with one-dimensional types, even
+  when the type laws have continuous positive densities (Theorem~\ref{thm:ties-uniform}).
+\item \emph{What holds without it.} The bound on total expected payments
+  (Lemma~\ref{lem:ties-total}); the agent-by-agent bound against $G^k$ for every admissible
+  mechanism whose expected value for the agent is at most $\overline{v}_i(k)$
+  (Lemma~\ref{lem:ties-oneRule}), in particular for admissible mechanisms that give the agent
+  the same value as $k$ almost surely (\lean{expectedPayment\_le\_generalizedVCG\_of\_ae\_eq})
+  or have the allocation rule $k$ (\lean{Mechanism.expectedPayment\_le\_generalizedVCG}); and
+  the exact characterization of Theorem~\ref{thm:ties-iff}, which quantifies over measurable
+  efficient rules.
+\item \emph{Krishna and Perry} allow multidimensional types in a compact convex set with a
+  full-support density and a finite set of alternatives, and their proof compares mechanisms
+  with the same efficient rule; in that form the statement corresponds to
+  \lean{expectedPayment\_le\_generalizedVCG\_of\_ae\_eq}, which needs no hypothesis on ties.
+  The favourite environment is outside their setting: its type sets are segments, of lower
+  dimension than the number of alternatives. It shows that within the library's
+  one-dimensional setting continuous positive densities do not by themselves make ties
+  negligible when there are several alternatives.
+\item \emph{Scope.} Theorems~\ref{thm:ties-favorite} to~\ref{thm:ties-auction} are about the
+  specific environments defined above. Theorems~\ref{thm:ties-iff} and~\ref{thm:ties-none}
+  hold in every environment of Definition~\ref{def:ties-env}, but Theorem~\ref{thm:ties-none}
+  needs two measurable efficient rules with different expected values for some agent.
+\end{itemize}

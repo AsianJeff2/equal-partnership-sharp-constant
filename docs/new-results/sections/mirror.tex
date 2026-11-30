@@ -1,0 +1,147 @@
+\section{Mirror symmetry and the bound for a regular buyer}
+\label{sec:mirror}
+
+This section explains two short files. \lean{Auctions/BilateralTrade/Mirror.lean} proves that
+bilateral trade is symmetric under exchanging the roles of the two traders: for $c\in\R$, the
+pair with seller $B^c$ (cost $c$ minus the buyer's value) and buyer $S^c$ (value $c$ minus the
+seller's cost) has the same first best, the same attainable gains and the same second best as the
+pair $(S,B)$. \lean{Auctions/HalfEfficiency/LowerBoundMirror.lean} combines this with
+Theorem~\ref{thm:cert-lower} and gives the bound $\tfrac12\mathrm{FB}\le\mathrm{SB}$ for every
+buyer whose virtual value is nondecreasing and every seller. Theorem~\ref{thm:gen-lower} contains
+this bound; the proof here uses only Theorem~\ref{thm:cert-lower}, not Section~\ref{sec:gen}.
+Lean names are relative to the namespace \lean{Auctions}; \lean{BT.} abbreviates
+\lean{BilateralTrade.} and \lean{VD.} abbreviates \lean{ValueDistribution.}. The notation is that
+of Section~\ref{sec:tt}: value distributions (Definition~\ref{def:tt-vd}), virtual costs
+$C_D(\alpha,\cdot)$ and virtual values $V_D(\alpha,\cdot)$ (Definition~\ref{def:tt-virtual}), the
+reflection $F^c$ of a value distribution (Definition~\ref{def:tt-reflect}), and, for a pair
+$(S,B)$, the gains $G(p)$, the virtual surplus $\mathrm{VS}(p)$, the interim probabilities of
+trade $\bar p_S,\bar p_B$, and the set $\mathcal G$ of attainable gains, whose supremum is
+$\mathrm{SB}(S,B)$. Primes denote the same objects for the mirrored pair $(B^c,S^c)$.
+
+\begin{definition}[The mirror map, \lean{BT.mirrorMap}, \lean{BT.mirrorEquiv}]
+\label{def:mirror-map}
+For $c\in\R$ the mirror map on profiles is $m_c(\theta)=(c-\theta_1,\,c-\theta_0)$.
+\end{definition}
+
+The new seller's cost is $c$ minus the old buyer's value, and the new buyer's value is $c$ minus
+the old seller's cost. The map is measurable and an involution, $m_c(m_c(\theta))=\theta$
+(\lean{BT.measurable\_mirrorMap}, \lean{BT.mirrorMap\_mirrorMap}), so it is a measurable
+equivalence of $\R^2$ with itself. Reflecting twice at the same point gives back the distribution,
+$(F^c)^c=F$ (\lean{VD.reflect\_reflect}): the interval and the density of $(F^c)^c$ are
+$c-(c-x)$ and $f_F(c-(c-u))$.
+
+\begin{lemma}[The prior, \lean{BT.prior\_mirror}, \lean{BT.integral\_prior\_mirror}]
+\label{lem:mirror-prior}
+The prior $\pi'=\mu_{B^c}\otimes\mu_{S^c}$ of the mirrored pair is the image of the prior
+$\pi=\mu_S\otimes\mu_B$ under $m_c$. Hence $\int\varphi\,\dd\pi'=\int\varphi\circ m_c\,\dd\pi$ for
+every $\varphi:\R^2\to\R$.
+\end{lemma}
+
+\begin{proof}
+A product measure is determined by its values on boxes. The law of $F^c$ is the image of the law
+of $F$ under $v\mapsto c-v$ (\lean{VD.law\_reflect}). For measurable $A_0,A_1\subseteq\R$,
+$m_c^{-1}(A_0\times A_1)=\{\theta:c-\theta_0\in A_1,\ c-\theta_1\in A_0\}$, whose $\pi$-measure is
+\[
+  \mu_S\{s:c-s\in A_1\}\,\mu_B\{v:c-v\in A_0\}=\mu_{S^c}(A_1)\,\mu_{B^c}(A_0)=\pi'(A_0\times A_1).
+\]
+The formula for integrals holds for every $\varphi$, measurable or not, because $m_c$ is a
+measurable equivalence.
+\end{proof}
+
+\begin{lemma}[\lean{BT.firstBest\_mirror}, \lean{BT.gains\_mirror}, \lean{BT.virtualSurplus\_mirror},
+\lean{BT.sellerTradeProb\_mirror}, \lean{BT.buyerTradeProb\_mirror}]
+\label{lem:mirror-objects}
+For every $c\in\R$ and every trade rule $p$:
+\begin{enumerate}
+  \item $\mathrm{FB}(B^c,S^c)=\mathrm{FB}(S,B)$;
+  \item $G'(p\circ m_c)=G(p)$ and $\mathrm{VS}'(p\circ m_c)=\mathrm{VS}(p)$;
+  \item if $p$ is measurable, the interim probabilities of trade of $p\circ m_c$ for the
+  mirrored pair are $s\mapsto\bar p_B(c-s)$ for the new seller and $s\mapsto\bar p_S(c-s)$ for
+  the new buyer, at every $s\in\R$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(1) and the first part of (2): by Lemma~\ref{lem:mirror-prior}, since the gain is unchanged,
+$(c-\theta_0)-(c-\theta_1)=\theta_1-\theta_0$, and $p(m_c(m_c(\theta)))=p(\theta)$. For the virtual
+surplus the two integrands agree on the type box: there, by \lean{VD.virtualValue\_reflect} and
+\lean{VD.virtualCost\_reflect}, $V_{F^c}(\alpha,u)=c-C_F(\alpha,c-u)$ and
+$C_{F^c}(\alpha,u)=c-V_F(\alpha,c-u)$ on the interval of $F^c$, so the mirrored virtual gain at
+$m_c(\theta)$ is
+\[
+  V_{S^c}(1,c-\theta_0)-C_{B^c}(1,c-\theta_1)
+  =\bigl(c-C_S(1,\theta_0)\bigr)-\bigl(c-V_B(1,\theta_1)\bigr)
+  =V_B(1,\theta_1)-C_S(1,\theta_0).
+\]
+(3) The new seller's interim probability at $s$ averages $p(m_c(s,v'))=p(c-v',c-s)$ over $v'$ with
+law $\mu_{S^c}$, that is, $p(\theta_0,c-s)$ over $\theta_0$ with law $\mu_S$; this is $\bar
+p_B(c-s)$. The buyer's is symmetric.
+\end{proof}
+
+\begin{theorem}[Mirror symmetry, \lean{BT.feasibleGains\_subset\_mirror},
+\lean{BT.feasibleGains\_mirror}, \lean{BT.secondBest\_mirror}]
+\label{thm:mirror}
+For all value distributions $S,B$ and every $c\in\R$, the attainable gains of $(B^c,S^c)$ and of
+$(S,B)$ are the same set, and
+\[
+  \mathrm{SB}(B^c,S^c)=\mathrm{SB}(S,B).
+\]
+No regularity is assumed.
+\end{theorem}
+
+\begin{proof}
+By Lemma~\ref{lem:tt-program} (\lean{BT.feasibleGains\_eq}), $\mathcal G$ is the set of $G(p)$ over
+the measurable $p$ with $\bar p_S$ nonincreasing on $[a_S,b_S]$, $\bar p_B$ nondecreasing on
+$[a_B,b_B]$ and $\mathrm{VS}(p)\ge0$. Let $p$ be such a rule. Then $p\circ m_c$ is measurable; the
+new seller's interim probability $s\mapsto\bar p_B(c-s)$ is nonincreasing on
+$[c-b_B,c-a_B]=[a_{B^c},b_{B^c}]$, because $s\mapsto c-s$ reverses the order and maps this interval
+onto $[a_B,b_B]$; likewise the new buyer's is nondecreasing on $[a_{S^c},b_{S^c}]$; and
+$\mathrm{VS}'(p\circ m_c)=\mathrm{VS}(p)\ge0$, $G'(p\circ m_c)=G(p)$ by
+Lemma~\ref{lem:mirror-objects}. So $\mathcal G\subseteq\mathcal G'$. Applied to the pair
+$(B^c,S^c)$, whose mirror at $c$ is $((S^c)^c,(B^c)^c)=(S,B)$, the same argument gives
+$\mathcal G'\subseteq\mathcal G$. The second bests are the suprema of the same set.
+\end{proof}
+
+\begin{lemma}[\lean{VD.monotoneOn\_virtualCost\_reflect}]
+\label{lem:mirror-regular}
+Let $F$ be a value distribution, $\alpha\in\R$ and $c\in\R$. If $V_F(\alpha,\cdot)$ is
+nondecreasing on $[a_F,b_F]$, then $C_{F^c}(\alpha,\cdot)$ is nondecreasing on
+$[a_{F^c},b_{F^c}]$.
+\end{lemma}
+
+\begin{proof}
+On $[a_{F^c},b_{F^c}]$, $C_{F^c}(\alpha,u)=c-V_F(\alpha,c-u)$, and $u\mapsto c-u$ maps this interval
+onto $[a_F,b_F]$ reversing the order. For $u\le w$ in the interval, $c-w\le c-u$, so
+$V_F(\alpha,c-w)\le V_F(\alpha,c-u)$ and $C_{F^c}(\alpha,u)\le C_{F^c}(\alpha,w)$.
+\end{proof}
+
+\begin{theorem}[The bound for a regular buyer,
+\lean{BT.half\_firstBest\_le\_secondBest\_of\_monotoneOn\_virtualValue}]
+\label{thm:mirror-buyer}
+Let $S$ and $B$ be value distributions, and suppose that the buyer's virtual value
+$v\mapsto V_B(1,v)=v-(1-F_B(v))/f_B(v)$ is nondecreasing on $[a_B,b_B]$. Then
+\[
+  \tfrac12\,\mathrm{FB}(S,B)\le\mathrm{SB}(S,B).
+\]
+\end{theorem}
+
+\begin{proof}
+The pair $(B^0,S^0)$ has the seller $B^0$, whose interval is $[-b_B,-a_B]$ and whose virtual cost
+is nondecreasing by Lemma~\ref{lem:mirror-regular} at $c=0$. Theorem~\ref{thm:cert-lower} gives
+$\tfrac12\mathrm{FB}(B^0,S^0)\le\mathrm{SB}(B^0,S^0)$, and both sides are those of $(S,B)$ by
+Lemma~\ref{lem:mirror-objects}(1) and Theorem~\ref{thm:mirror}.
+\end{proof}
+
+The reflection at $0$ moves the intervals to the negative half-line; the library's class of value
+distributions allows any compact interval, so the reflected pair stays in it.
+
+\begin{proposition}[\lean{BT.half\_firstBest\_le\_secondBest\_of\_monotoneOn\_or}]
+\label{cor:mirror-or}
+If the seller's virtual cost $C_S(1,\cdot)$ is nondecreasing on $[a_S,b_S]$ or the buyer's virtual
+value $V_B(1,\cdot)$ is nondecreasing on $[a_B,b_B]$, then $\tfrac12\mathrm{FB}(S,B)\le
+\mathrm{SB}(S,B)$.
+\end{proposition}
+
+\begin{proof}
+Theorem~\ref{thm:cert-lower} in the first case, Theorem~\ref{thm:mirror-buyer} in the second.
+\end{proof}

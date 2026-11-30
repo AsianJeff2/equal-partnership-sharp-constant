@@ -1,0 +1,63 @@
+name: Lean build
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  build:
+    name: Build and audit
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v6
+
+      - name: Install Lean, fetch the mathlib cache and build
+        # leanprover/lean-action v1.7.1, pinned by commit
+        uses: leanprover/lean-action@ba3fdfe5c4476c925da13bf11a005ddb47e47aee
+        with:
+          auto-config: false
+          use-mathlib-cache: true
+          build: true
+
+      # Fails on any sorry (build log and sources), on any axiom declaration, and on any
+      # declaration that depends on an axiom other than propext, Classical.choice and Quot.sound.
+      # Also compiles Results.lean, the formal check of the summary in RESULTS.md.
+      - name: Check for sorry and for non-standard axioms
+        run: scripts/check.sh
+
+  proofs-pdf:
+    name: Build the proofs PDF
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v6
+
+      - name: Install TeX
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            texlive-latex-base texlive-latex-recommended texlive-latex-extra \
+            texlive-fonts-recommended latexmk
+
+      - name: Build docs/proofs/main.pdf
+        working-directory: docs/proofs
+        run: latexmk -pdf -halt-on-error -interaction=nonstopmode main.tex
+
+      - name: Build docs/notes/ties.pdf
+        working-directory: docs/notes
+        run: latexmk -pdf -halt-on-error -interaction=nonstopmode ties.tex
+
+      - name: Build docs/new-results/main.pdf
+        working-directory: docs/new-results
+        run: latexmk -pdf -halt-on-error -interaction=nonstopmode main.tex
+
+      - name: Upload the PDF
+        # actions/upload-artifact v7.0.2, pinned by commit
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: proofs-pdf
+          path: |
+            docs/proofs/main.pdf
+            docs/notes/ties.pdf
+            docs/new-results/main.pdf

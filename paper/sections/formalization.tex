@@ -1,0 +1,352 @@
+\section{Formal verification}
+\label{sec:formal}
+
+\paragraph{What is checked.} Every theorem, proposition and lemma of
+Sections~\ref{sec:model}--\ref{sec:cert} is proved in the proof assistant Lean~4 \citep{MU21},
+on top of the mathlib library \citep{mathlib20}; Table~\ref{tab:lean} lists the main formal
+counterparts, and some intermediate results are proved under auxiliary names that are not
+listed. The remarks (Remarks~\ref{rem:tight},
+\ref{rem:cutoff} and~\ref{rem:no-regularity}), which contain computations by hand and
+observations derived from the formal results, are not part of the formal development. The formal
+results include the Myerson--Satterthwaite characterization (Lemma~\ref{lem:ms}), which is proved
+in the library rather than assumed. The formal proofs follow the proofs given here, lemma by
+lemma. The two main results of Section~\ref{sec:general}, the certificate property for all
+sellers (Theorem~\ref{thm:certificate-all}) and the lower bound $\SB\ge\FB/2$ for all pairs in
+$\Dcal\times\Dcal$ (Corollary~\ref{cor:lower-all}), are proved in Lean as well, along the route of
+that section but not lemma by lemma; the differences are described below. Two further groups of
+results are formalized for distributions in $\Dcal$: the mirror symmetry of bilateral trade,
+which gives, independently of Section~\ref{sec:general}, the lower bound for buyers whose
+virtual value is nondecreasing, and the results of Part~I listed at the end of this section, whose
+formal proofs use the same mechanisms as Section~\ref{sec:pd-lower}, with
+Corollary~\ref{cor:lower-all} in place of the cited bilateral theorem. Tables~\ref{tab:lean},
+\ref{tab:lean-gen} and~\ref{tab:lean-pd} give the Lean names and files, and Appendix~\ref{app:statements} quotes
+the headline statements. The development pins Lean \texttt{v4.36.0} and mathlib tag
+\texttt{v4.36.0}. The part specific to this paper consists of 63 files with about 11{,}700 lines
+of Lean (the directory \texttt{Auctions/HalfEfficiency}, with 51 files and about 8{,}800 lines,
+nine of the files in \texttt{Auctions/Partnership}, which concern two-person partnerships, and three files on
+mirror symmetry, posted prices and distribution functions), plus a few supporting files; it
+belongs to a larger library on mechanism design that also contains other classical results, not
+discussed here.
+The Lean code, with instructions for checking it, is available at
+\url{https://github.com/AsianJeff2/partnership-dissolution-lean}; the counts above refer to the
+initial release of that repository.
+
+\paragraph{Sellers without regularity.} The formal proof of Theorem~\ref{thm:certificate-all} and
+Corollary~\ref{cor:lower-all} (the theorems \lean{Discrete.hasGeneralCertificate} and
+\lean{Discrete.hasCertificate_of_nonneg} in the file \lean{Certificate/CertificateAll.lean}, and
+\lean{BilateralTrade.half_firstBest_le_secondBest} in the file \lean{LowerBoundAll.lean}, both in
+the directory \texttt{Auctions/HalfEfficiency}) follows the route of Section~\ref{sec:general} with three
+differences of presentation. The convex envelope is built by gift wrapping from the lowest
+seller and written as a sum of hinge functions, and only the properties used are proved (it is
+convex, vanishes up to the lowest seller's mass, and lies below the cumulative virtual cost at
+every seller of positive mass); that it is the greatest convex minorant is not needed. The rule
+is allowed to trade with sellers at or above the buyer's index, for which a row function without
+the triangular restriction and the corresponding buyer-wise identity are proved, so the
+truncation step (Lemma~\ref{lem:gen-truncation}) is replaced by the observation that such trades
+never increase the row function. And the first-best comparison (Lemma~\ref{lem:gen-compare}) is
+stated directly as an inequality between the two sellers' cumulative areas, without the quantile
+cost function. With Theorem~\ref{thm:tight} this yields a formal proof that
+$\inf\SB/\FB=\tfrac12$ over $\Dcal\times\Dcal$ as a statement about lower bounds: no constant
+larger than $\tfrac12$ is valid and $\tfrac12$ is.
+
+\paragraph{How it is checked.} Lean's kernel checks every proof step against the rules of the
+underlying type theory. A check script, run by continuous integration on every push and pull
+request, makes four tests. (1) It builds the whole library; the build fails if any proof does not
+check. (2) It fails if the build reports a declaration that uses the placeholder
+\texttt{sorry}, and it scans every Lean source file for the tokens \texttt{sorry},
+\texttt{admit} and \texttt{native\_decide} and for any \texttt{axiom} declaration: the
+development contains no unproved placeholder and adds no axiom of its own. (3) For each of the
+126 theorems listed as headlines in an audit file (for this paper: Lemma~\ref{lem:ms}(b),
+Theorems~\ref{thm:weak-duality}, \ref{thm:tight}, \ref{thm:lower}, \ref{thm:reduction}
+and~\ref{thm:certificate}, the first part of Corollary~\ref{cor:half},
+Proposition~\ref{prop:decomposition}, Lemma~\ref{lem:planar}, the mirror symmetry and the two
+lower bounds derived from it, Theorem~\ref{thm:certificate-all} and
+Corollary~\ref{cor:lower-all} with the reduction of the latter to the former, the buyer-wise
+identity for rules without the triangular restriction, two theorems that relate the certificate
+property for all sellers to Definition~\ref{def:certificate}, and sixteen theorems on
+partnerships for Part~I), it prints the axioms on which the proof depends and fails unless they
+are among \texttt{propext}, \texttt{Classical.choice} and \texttt{Quot.sound}, the three
+standard axioms of Lean's logic (propositional extensionality, choice, and soundness of
+quotients). (4) It performs the same axiom test on every declaration of every module of the
+library, 3{,}552 declarations in all, including auxiliary ones generated by Lean.
+
+\paragraph{What the check does not certify.} A machine check certifies that the formal
+statements follow from the formal definitions, not that the definitions mean what the economics
+means; this is why Section~\ref{sec:model} writes out the formal definitions and
+Appendix~\ref{app:statements} quotes the formal statements. Four conventions of Lean and mathlib
+could in principle affect meaning: the integral of a non-integrable function is $0$, division by
+$0$ gives $0$, the supremum of an empty or unbounded set is $0$, and the square root of a
+negative number is $0$. None of them matters here: the sets whose suprema are $\SB$ and $\SB_r$
+are nonempty and bounded above (Lemma~\ref{lem:bench} and its analogue for partnerships), all
+trade rules that are integrated are measurable and bounded, weak regularity is cross-multiplied,
+threshold rows use the convention only where $f_s=0$, where it gives the intended value $0$,
+the uniform bound takes square roots only of $1-R\ge0$, and the bound $1/(2R)$ divides only by
+$2R\ge\frac32$.
+
+\begin{table}[tbp]
+\centering
+\footnotesize
+\renewcommand{\arraystretch}{1.08}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.19\textwidth}
+  >{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{0.21\textwidth}@{}}
+\toprule
+Result & Lean declarations & Files \\
+\midrule
+Definition~\ref{def:vd}; $\FB$, $\SB$ & \lean{ValueDistribution}; \lean{firstBest},
+  \lean{secondBest} & \lean{Probability/ValueDistribution}$^\dagger$, \lean{Benchmarks} \\
+Lemma~\ref{lem:bench} & \lean{secondBest_le_firstBest}, \lean{firstBest_pos_iff},
+  \lean{weakFeasibleGains_eq} & \lean{Benchmarks}, \lean{FirstBest} \\
+Lemma~\ref{lem:ms}(b) & \lean{implementable_iff} & \lean{BilateralTrade/Implementable}$^\dagger$ \\
+Theorem~\ref{thm:weak-duality} & \lean{one_sub_mul_secondBest_le} & \lean{DualBound} \\
+Theorem~\ref{thm:strong-duality} & \lean{exists_multiplier_lagrangian_le_secondBest},
+  \lean{le_secondBest_of_forall_lagrangian} & \lean{Duality/Separation} \\
+\midrule
+Theorem~\ref{thm:tight}, Corollary~\ref{cor:half} & \lean{exists_secondBest_le_mul_firstBest},
+  \lean{exists_forall_gains_le_mul_firstBest}, \lean{le_half_of_forall_mul_firstBest_le_secondBest},
+  \lean{le_half_of_forall_exists_mul_firstBest_le_gains} & \lean{Tightness} \\
+Lemmas~\ref{lem:layer}--\ref{lem:tight-ratio} & \lean{firstBest_eq_integral_cdf},
+  \lean{TightParams.virtualGain_nonpos}, \lean{TightParams.secondBest_le},
+  \lean{TightParams.le_firstBest}, \lean{secondBest_le_mul_firstBest_ofSq}
+  & \lean{FirstBest}, \lean{TightPair}, \lean{Tightness} \\
+\midrule
+Theorem~\ref{thm:lower} & \lean{half_firstBest_le_secondBest_of_monotoneOn}
+  & \lean{LowerBoundRegular} \\
+Mirror symmetry; $\tfrac12\FB\le\SB$ if $c^1_S$ or $v^1_B$ is nondecreasing
+  & \lean{firstBest_mirror}, \lean{secondBest_mirror};
+  \lean{half_firstBest_le_secondBest_of_monotoneOn_virtualValue},
+  \lean{half_firstBest_le_secondBest_of_monotoneOn_or}
+  & \lean{BilateralTrade/Mirror}$^\dagger$, \lean{LowerBoundMirror} \\
+Proposition~\ref{prop:decomposition}; Definitions~\ref{def:weakly-regular},
+  \ref{def:certificate} & \lean{D.dGains_add_mul_dSurplus_sub}, \lean{D.half_dFirstBest_le};
+  \lean{D.IsWeaklyRegular}, \lean{D.HasCertificate} & \lean{Discrete/Identity},
+  \lean{Discrete/Model} \\
+Proposition~\ref{prop:discretization}, Lemma~\ref{lem:sellermass-regular}
+  & \lean{gridMesh_mul_dGains_le_gains}, \lean{gridMesh_mul_dSurplus_le_virtualSurplus},
+  \lean{firstBest_le_gridMesh_mul_dFirstBest}, \lean{isWeaklyRegular_sellerMass}
+  & \lean{Discretization/} (\lean{Gains}, \lean{Surplus}, \lean{FirstBest}, \lean{Regular}) \\
+Lemma~\ref{lem:planar} & \lean{Auctions.exists_multiplier_of_convex}
+  & \lean{Analysis/PlanarDuality}$^\dagger$ \\
+Theorem~\ref{thm:reduction} & \lean{half_firstBest_le_secondBest_of_hasCertificate}
+  & \lean{LowerBound} \\
+\midrule
+Theorem~\ref{thm:certificate}, Proposition~\ref{prop:mass-exists} & \lean{D.hasCertificate},
+  \lean{D.exists_isMassSolution} & \lean{C/Certificate} \\
+Lemmas~\ref{lem:threshold}--\ref{lem:easy} & \lean{D.sum_mul_thresholdRow},
+  \lean{D.H_thresholdRow}, \lean{D.exists_rule_of_isMassSolution}, \lean{D.exists_rule_zero},
+  \lean{D.pos_of_pos_succ} & \lean{C/ThresholdRow}, \lean{C/Masses} \\
+Lemmas~\ref{lem:virtual-identity}--\ref{lem:alone} & \lean{D.atomSeq_identity},
+  \lean{D.virtualSeq_le_half}, \lean{D.atomSeq_le}, \lean{D.isMassSolution_atomSeq}
+  & \lean{C/VirtualSeq}, \lean{C/Masses} \\
+Lemmas~\ref{lem:merge}--\ref{lem:gap-identity}, Proposition~\ref{prop:splice}
+  & \lean{D.IsWeaklyRegular.mergeLow}, \lean{D.rowCost_le_mergeLow}, \lean{D.spliceGap_identity},
+  \lean{D.isMassSolution_spliceSeq} & \lean{C/Merge}, \lean{C/Splice} \\
+Lemmas~\ref{lem:closed-V}--\ref{lem:convolution}, Proposition~\ref{prop:comparison}
+  & \lean{D.virtualSeq_eq_sum}, \lean{D.spliceGap_eq_sum}, \lean{D.decayProd_mul_conv},
+  \lean{D.mul_partialSum_le}, \lean{D.virtualSeq_cmpCum_lt_one}, \lean{D.spliceGap_cmpCum_nonneg}
+  & \lean{C/DecayProd}, \lean{C/Comparison} \\
+Lemmas~\ref{lem:chebyshev}--\ref{lem:cheb-step}, Theorem~\ref{thm:core}
+  & \lean{Auctions.sum_mul_mul_nonneg_of_single_crossing}, \lean{Auctions.le_of_lt_of_ratio},
+  \lean{D.ratio_mul_cum_le_iff}, \lean{D.costMass_le_of_succ}, \lean{D.cum_single_crossing},
+  \lean{D.spliceGap_nonneg_of_crossing}, \lean{D.spliceGap_nonneg}
+  & \lean{C/Crossing}, \lean{C/CoreInequality} \\
+\bottomrule
+\end{tabularx}
+\caption{Results of Part~II other than Section~\ref{sec:general}, and their formal
+counterparts. Unless prefixed by
+\texttt{Auctions.}, names are relative to \texttt{Auctions.BilateralTrade}; \texttt{D.}
+abbreviates \texttt{Auctions.BilateralTrade.Discrete}, and \texttt{ValueDistribution} is in
+\texttt{Auctions}. Files are relative to \texttt{Auctions/HalfEfficiency/}, except those marked
+$^\dagger$, which are relative to \texttt{Auctions/}; \texttt{C/} stands for
+\texttt{Certificate/}, and the extension \texttt{.lean} is omitted.}
+\label{tab:lean}
+\end{table}
+
+\begin{table}[tbp]
+\centering
+\footnotesize
+\renewcommand{\arraystretch}{1.08}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.19\textwidth}
+  >{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{0.21\textwidth}@{}}
+\toprule
+Result & Lean declarations & Files \\
+\midrule
+Sections~\ref{sec:gen-quantile}--\ref{sec:gen-envelope}: polygon and envelope
+  & \lean{D.cumCost}, \lean{D.envCost}, \lean{D.convexOn_envCost}, \lean{D.envCost_le}
+  & \lean{C/CumCost}, \lean{C/Hull}, \lean{C/ChainCost}, \lean{C/Envelope} \\
+Sections~\ref{sec:gen-fine}--\ref{sec:gen-coarse}: fine profile, comparison, masses
+  & \lean{D.fineCum}, \lean{D.isWeaklyRegular_fineMass}, \lean{D.mul_cumArea_sub_le_fineArea},
+  \lean{D.exists_masses_of_convex_minorant}
+  & \lean{C/FineScheme}, \lean{C/FineMass}, \lean{C/FineComparison}, \lean{C/ConvexMinorant} \\
+Section~\ref{sec:gen-rule}: ironed rows, row identity
+  & \lean{D.ironedRow}, \lean{D.HFull_ironedRule}; \lean{D.HFull},
+  \lean{D.dGains_add_mul_dSurplus_sub_eq_sum_HFull}, \lean{D.hasGeneralCertificate_iff}
+  & \lean{C/Blocks}, \lean{C/IronedRow}, \lean{C/CertificateAll}, \lean{Discrete/General},
+  \lean{C/General} \\
+Theorem~\ref{thm:certificate-all} & \lean{D.HasGeneralCertificate}, \lean{D.hasGeneralCertificate},
+  \lean{D.hasCertificate_of_nonneg} & \lean{Discrete/General}, \lean{C/CertificateAll} \\
+Corollary~\ref{cor:lower-all}
+  & \lean{half_firstBest_le_secondBest_of_hasGeneralCertificate},
+  \lean{half_firstBest_le_secondBest} & \lean{LowerBoundGeneral}, \lean{LowerBoundAll} \\
+\bottomrule
+\end{tabularx}
+\caption{Results of Section~\ref{sec:general} and their formal counterparts, with the conventions
+of Table~\ref{tab:lean}. The rows give the formal counterparts of the steps of the proof, which
+differ in presentation from the lemmas of that section (see the text).}
+\label{tab:lean-gen}
+\end{table}
+
+\begin{table}[tbp]
+\centering
+\footnotesize
+\renewcommand{\arraystretch}{1.08}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.19\textwidth}
+  >{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{0.21\textwidth}@{}}
+\toprule
+Result & Lean declarations & Files \\
+\midrule
+Section~\ref{sec:pd-bench}, Lemma~\ref{lem:pd-endpoints}, \eqref{eq:pd-fb-affine}
+  & \lean{firstBest}, \lean{secondBest}, \lean{secondBest_le_firstBest}; \lean{secondBest_one},
+  \lean{secondBest_zero}, \lean{firstBest_eq}
+  & \lean{TwoPartner}, \lean{TwoLot}, \lean{Relabel} \\
+Lemma~\ref{lem:pd-mixing}; Theorem~\ref{thm:pd-twolots}, first two claims
+  & \lean{mix_mem_feasibleGains}; \lean{secondBest_ge},
+  \lean{half_firstBest_le_secondBest_of_bilateral}
+  & \lean{Mixing}, \lean{TwoLot}, \lean{HalfEfficiency} \\
+(H) for each pair, in both directions; $\SB_r\ge\frac12\FB_r$ for each pair and every $r$
+  & \lean{BilateralTrade.half_firstBest_le_secondBest}; \lean{half_firstBest_le_secondBest},
+  \lean{half_firstBest_le_secondBest_of_monotoneOn}
+  & \lean{HalfEfficiency/LowerBoundAll}$^\dagger$, \lean{HalfEfficiency} \\
+Theorem~\ref{thm:pd-shape}(a); exchange of names in~(b)
+  & \lean{concaveOn_secondBest}, \lean{firstBest_mix}; \lean{secondBest_relabel},
+  \lean{firstBest_relabel}
+  & \lean{Mixing}, \lean{Relabel} \\
+Proposition~\ref{prop:pd-quantile}, Lemma~\ref{lem:pd-estar}
+  & \lean{exists_isEfficient_of_cdf_eq}, \lean{secondBest_eq_firstBest_of_cdf_eq},
+  \lean{exists_efficientShare}
+  & \lean{EfficientShare}, \lean{EfficientRule}, \lean{NetGain},
+  \lean{Probability/CdfLine}$^\dagger$ \\
+Lemma~\ref{lem:pd-posted}, as bounds on $\SB_1$ and $\SB_0$
+  & \lean{BilateralTrade.mul_firstBest_le_secondBest_of_cdf},
+  \lean{mul_gains_postedRule_mem_feasibleGains}, \lean{mul_firstBest_le_secondBest_one},
+  \lean{mul_firstBest_le_secondBest_zero}
+  & \lean{BilateralTrade/PostedPrice}$^\dagger$, \lean{UniformBound} \\
+Theorem~\ref{thm:pd-uniform}(a); Corollary~\ref{cor:pd-uniform}(a), first claim
+  & \lean{lowerRatio_mul_firstBest_le_secondBest}, \lean{sqrt_two_mul_firstBest_le_secondBest}
+  & \lean{UniformBound} \\
+Theorem~\ref{thm:pd-uniform}(b) for $R\ge\frac34$; Corollary~\ref{cor:pd-uniform}(b), second
+  claim; $\SB_r\ge\max(\Lambda_0(R),\frac12)\,\FB_r$
+  & \lean{firstBest_div_two_mul_max_le_secondBest},
+  \lean{max_lowerRatio_half_mul_firstBest_le_secondBest}
+  & \lean{HalfEfficiency} \\
+\bottomrule
+\end{tabularx}
+\caption{Results of Part~I and their formal counterparts, for $F_1,F_2\in\Dcal$. There the
+quantile conditions of Proposition~\ref{prop:pd-quantile} and Lemma~\ref{lem:pd-estar} become
+$F_2(m)=r$ and $F_1(m)=1-r$, and bounds that the paper states for $\rho$ are formalized in the
+form $c\,\FB_r\le\SB_r$ for each pair. Names are relative to \texttt{Auctions.TwoPartner}, except
+those prefixed by \texttt{BilateralTrade.}, which are relative to \texttt{Auctions}. Files are
+relative to \texttt{Auctions/Partnership/}, except those marked $^\dagger$, which are relative to
+\texttt{Auctions/}, and the extension \texttt{.lean} is omitted.}
+\label{tab:lean-pd}
+\end{table}
+
+\paragraph{Scope and limits.} All formal results concern distributions with continuous
+densities that are positive on a compact interval (the class $\Dcal$ of
+Definition~\ref{def:vd}), for both traders and for both partners. Distributions with atoms, gaps
+in the support, densities vanishing inside the support, or unbounded supports are not covered;
+in particular the tightness of $\tfrac12$ is established within this class, through a smoothed
+variant of the extremal family of \citet{LQRW26}, and nothing about that paper's own family is
+formalized. The second best is defined over direct mechanisms with Bayesian
+incentive compatibility, interim individual rationality and ex post budget balance (in bilateral
+trade also weak budget balance, which gives the same value); no statement about indirect
+mechanisms is formalized. Within these limits the results of the paper fall into three groups.
+
+\emph{Machine checked} (Tables~\ref{tab:lean}, \ref{tab:lean-gen} and~\ref{tab:lean-pd}):
+\begin{itemize}
+  \item every theorem, proposition and lemma of Sections~\ref{sec:model}--\ref{sec:cert}, some
+  under auxiliary names not listed in Table~\ref{tab:lean}: the
+  benchmarks, the Myerson--Satterthwaite characterization, weak and strong duality, the
+  tightness of $\tfrac12$ (Theorem~\ref{thm:tight} and Corollary~\ref{cor:half}), and the lower
+  bound $\SB\ge\FB/2$ for every seller whose virtual cost $c^1_S$ is nondecreasing and every
+  buyer (Theorem~\ref{thm:lower}), with the reduction (Theorem~\ref{thm:reduction}) and the
+  certificate for weakly regular sellers (Theorem~\ref{thm:certificate});
+  \item the two main results of Section~\ref{sec:general}: the certificate property for all
+  sellers (Theorem~\ref{thm:certificate-all}) and the lower bound $\SB\ge\FB/2$ for all
+  $S,B\in\Dcal$, with no regularity assumed on either side (Corollary~\ref{cor:lower-all});
+  with Theorem~\ref{thm:tight}, $\tfrac12$ is the largest $c$ with $c\,\FB\le\SB$ for all
+  $S,B\in\Dcal$;
+  \item the mirror symmetry of bilateral trade: for all $S,B\in\Dcal$ and $c\in\R$, the pair
+  whose seller's cost has the law of $c-v$ and whose buyer's value has the law of $c-s$, with
+  $s\sim S$ and $v\sim B$, has the same first and second best as $(S,B)$; hence, independently of
+  Section~\ref{sec:general}, $\SB\ge\FB/2$ whenever the seller's virtual cost $c^1_S$ or the
+  buyer's virtual value $v^1_B$ is nondecreasing;
+  \item in Part~I, for $F_1,F_2\in\Dcal$ and every $r\in[0,1]$: formula~\eqref{eq:pd-fb-affine},
+  $\SB_r\le\FB_r$, and $\SB_1=\SB(1\to2)$, $\SB_0=\SB(2\to1)$ (Lemma~\ref{lem:pd-endpoints});
+  mixing (Lemma~\ref{lem:pd-mixing}); the first two claims of Theorem~\ref{thm:pd-twolots};
+  the hypothesis (H), in both directions, which is Corollary~\ref{cor:lower-all} applied to
+  $(F_1,F_2)$ and to $(F_2,F_1)$; hence $\SB_r\ge\frac12\FB_r$ for every pair and every $r$,
+  the bound of Theorem~\ref{thm:pd-twolots} in the form for each pair (a separate formal proof
+  derives it from Theorem~\ref{thm:lower} alone when both partners' virtual costs are
+  nondecreasing); the
+  concavity of $r\mapsto\SB_r$ (Theorem~\ref{thm:pd-shape}(a)) and the exchange of names in
+  Theorem~\ref{thm:pd-shape}(b); Proposition~\ref{prop:pd-quantile} and
+  Lemma~\ref{lem:pd-estar} with the quantile conditions $F_2(m)=r$ and $F_1(m)=1-r$; the
+  posted-price bounds $\SB_1\ge(1-r^\ast)\FB_1$ and $\SB_0\ge r^\ast\FB_0$ that
+  Lemma~\ref{lem:pd-posted} gives at the common-quantile share $r^\ast$; the uniform bound
+  $\SB_r\ge\Lambda_0(R)\,\FB_r$ of Theorem~\ref{thm:pd-uniform}(a), with
+  $\SB_{1/2}\ge(2\sqrt2-2)\,\FB_{1/2}$ (Corollary~\ref{cor:pd-uniform}(a)), whose formal proof,
+  like the proof in Section~\ref{sec:pd-uniform}, does not use the one-half bound for bilateral
+  trade; and the branch $1/(2R)$ of $L$, that is $\SB_r\ge\FB_r/(2R)$ whenever $R\ge\frac34$
+  (Theorem~\ref{thm:pd-uniform}(b) and the second claim of Corollary~\ref{cor:pd-uniform}(b), in
+  the form for each pair), whose formal proof uses Corollary~\ref{cor:lower-all} in place of
+  (H). Together, $\SB_r\ge L(r)\,\FB_r$ for every pair in $\Dcal$ and every $r\in[0,1]$. In
+  terms of the worst-case ratio $\rho_{\Dcal}$ over pairs in $\Dcal$
+  (Section~\ref{sec:pd-bench}), these inequalities give $\rho_{\Dcal}(r)\ge L(r)$ for every $r$,
+  and with Theorem~\ref{thm:tight} and Lemma~\ref{lem:pd-endpoints} they give
+  $\rho_{\Dcal}(0)=\rho_{\Dcal}(1)=\frac12$; the last step, taking the infimum, is not
+  formalized, as $\rho_{\Dcal}$ is not defined in the formal development.
+\end{itemize}
+
+\emph{Proved in this paper but not machine checked:}
+\begin{itemize}
+  \item Part~I for distributions outside $\Dcal$. Part~I is stated for arbitrary distributions
+  with bounded support, atoms allowed, and its formal counterparts cover only $\Dcal$; in
+  particular the interval $E^\ast$ of common-quantile shares of Lemma~\ref{lem:pd-estar}, which
+  has more than one point only when there are atoms, is not formalized, and for instances outside $\Dcal$ the hypothesis
+  (H) rests on the cited bilateral theorem.
+  \item Statements about $\rho$. The worst-case ratio $\rho(r)$ is an infimum over all
+  instances, atoms included, so instance-wise formal bounds on $\Dcal$ do not bound it, and
+  $\rho$ is not defined formally: the claims on $\rho$ in Theorems~\ref{thm:pd-twolots},
+  \ref{thm:pd-shape} and~\ref{thm:pd-uniform} and Corollary~\ref{cor:pd-uniform}, including the
+  symmetry and the quasi-concavity of $\rho$, are not machine checked; nor is the reflection
+  $I\mapsto I^c$ of Theorem~\ref{thm:pd-shape}(b) at interior shares. Only their counterparts
+  for each pair in $\Dcal$, listed above, are.
+  \item Other results of Part~I: Lemma~\ref{lem:pd-budget} on weak budget balance,
+  Proposition~\ref{prop:pd-necessity} (necessity of the budget test for interval supports),
+  the two-uniforms case of Example~\ref{ex:pd-estar}(i), and
+  Theorem~\ref{thm:pd-interp} as stated (the formal proofs of the uniform bound and of the
+  branch $1/(2R)$ use the same interpolation within $\Dcal$).
+  \item The intermediate lemmas of Section~\ref{sec:general} in the form stated there. The
+  formal proof of its two main results uses the variants described above; for instance, the
+  formal envelope is not shown to be the greatest convex minorant of Lemma~\ref{lem:gen-pava}.
+  \item The upper bound: the family of Section~\ref{sec:pd-family}, the closed form of its second
+  best (Theorem~\ref{thm:pd-family}), the bound $B$, and the other results of
+  Section~\ref{sec:pd-upper}.
+  \item The remarks of both parts.
+\end{itemize}
+
+\emph{Numerical, conjectural, or stated without proof.} The values of $B$ in Table~\ref{tab:pd-B} and the bound
+$\rho(\frac12)\le0.968580$ of Corollary~\ref{cor:pd-equal} are floating-point evaluations of the
+closed form; the exact certificates in the last column of that table, among them
+$\rho(\frac12)\le0.970403$, are computations in rational arithmetic outside the formal
+development. The linear-programming computations of Sections~\ref{sec:pd-numbers}
+and~\ref{sec:pd-open}, Remark~\ref{rem:pd-2x2-numerical}, and the other values marked as
+numerical, are numerical evidence only; the results of Appendix~\ref{app:further}, among them
+the shoot-out bound quoted in Section~\ref{sec:pd-open}, are proved on paper only; Conjectures~\ref{conj:pd-K1} and~\ref{conj:pd-shootout} and the other
+questions of Section~\ref{sec:pd-open} are open.
+
+In the tight pairs neither trader is regular (Remark~\ref{rem:tight}), so the formal results do
+not show that $\tfrac12$ is the best constant for pairs in which the seller's virtual cost or the
+buyer's virtual value is nondecreasing. Finally, the proof sketches in this paper, for instance
+of Lemma~\ref{lem:ms} and Proposition~\ref{prop:discretization}, abbreviate arguments that are
+complete in the formal development.

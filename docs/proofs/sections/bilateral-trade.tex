@@ -1,0 +1,1471 @@
+\section{Second-best bilateral trade: Myerson--Satterthwaite and the double auction}
+\label{sec:bt}
+
+This section explains the Lean proof of Theorems~1 and~2 of Myerson and Satterthwaite,
+\emph{Efficient mechanisms for bilateral trading} (J.\ Econ.\ Theory 29, 1983), and of their
+uniform example, in which the linear equilibrium of the split-the-difference double auction of
+Chatterjee and Samuelson (Oper.\ Res.\ 31, 1983) is a second-best mechanism. The Lean files are
+\lean{Auctions/Analysis/MonotonePrimitive.lean},
+\lean{Auctions/MeasureTheory/PrimitiveExpectation.lean},
+\lean{Auctions/Probability/\{LawIntegral, VirtualType\}.lean},
+\lean{Auctions/Mechanism/Envelope.lean}, the thirteen files of
+\lean{Auctions/BilateralTrade/} and
+\lean{Auctions/Examples/Uniform\{BilateralTrade, LinearStrategies, BuyerBestResponse,
+SellerBestResponse, DoubleAuction\}.lean}. Lean names are relative to the namespace
+\lean{Auctions}; we abbreviate \lean{BilateralTrade.} to \lean{BT.} and
+\lean{ValueDistribution.} to \lean{VD.}. A few names from mathlib (such as
+\lean{integral\_integral\_swap}, \lean{intermediate\_value\_Icc}, \lean{Set.IccExtend},
+\lean{MonotoneOn}) are written as in mathlib.
+
+The proof of the general theory uses no integration by parts and no fundamental theorem of
+calculus. The envelope formula is proved at every type from an inequality between lines and
+a monotone primitive (Lemmas~\ref{lem:bt-primitive}--\ref{lem:bt-envformula}); one exchange of
+integrals turns expected utilities into expected information rents
+(Lemma~\ref{lem:bt-primexp}); and the Lagrange multiplier of Theorem~2 is found with dominated
+convergence and the intermediate value theorem. In the paper the seller carries the index~$1$
+and the buyer the index~$2$; in Lean the seller is agent $0$ and the buyer agent $1$, and we
+follow Lean.
+
+\subsection{Setting and definitions}
+\label{sec:bt-setting}
+
+Two conventions of Lean matter below. (i) The integral of a function that is not integrable
+(for instance, not measurable) is $0$. Some identities below hold ``for every function'' for
+this reason: the two sides are integrable or not together, and when they are not, both are
+$0$. (ii) For reals $a,b$ the interval integral $\int_a^b h(u)\,\dd u$ is
+$\int_{(a,b]}h\,\dd u$ if $a\le b$ and $-\int_{(b,a]}h\,\dd u$ if $b<a$; so
+$\int_a^b h=-\int_b^a h$ and $\int_a^b h+\int_b^c h=\int_a^c h$ whenever the pieces are
+integrable.
+
+\begin{definition}[Value distribution, \lean{ValueDistribution}]
+\label{def:bt-vd}
+A \emph{value distribution} $D$ consists of reals $a_D<b_D$ (\lean{lo}, \lean{hi}) and a
+function $f_D:\R\to\R$ (\lean{pdf}) that is continuous on $[a_D,b_D]$, satisfies $f_D(u)>0$
+for every $u\in[a_D,b_D]$, and has $\int_{a_D}^{b_D}f_D(u)\,\dd u=1$. Nothing is assumed
+about $f_D$ outside $[a_D,b_D]$. The \emph{law} of $D$ is the measure
+$\mu_D(A)=\int_{A\cap[a_D,b_D]}f_D(u)\,\dd u$ (\lean{VD.law}, Lebesgue measure restricted to
+$[a_D,b_D]$ with density $f_D$), a probability measure with $\mu_D([a_D,b_D])=1$
+(\lean{VD.law\_Icc}). The distribution function is $F_D(u)=\mu_D((-\infty,u])$
+(\lean{VD.cdf}). The uniform distribution $U$ on $[0,1]$ has $a_U=0$, $b_U=1$ and
+$f_U(u)=(1-0)^{-1}=1$ (\lean{VD.uniform}).
+\end{definition}
+
+Throughout, $S$ and $B$ are value distributions: the seller's cost $\theta_0$ has law
+$\mu_S$ on $[a_S,b_S]$ and the buyer's value $\theta_1$ has law $\mu_B$ on $[a_B,b_B]$,
+independently. In the paper these are $F_1,f_1$ on $[a_1,b_1]$ and $F_2,f_2$ on $[a_2,b_2]$.
+
+\begin{definition}[The bilateral trade environment, \lean{BT.env}]
+\label{def:bt-env}
+A type profile is $\theta=(\theta_0,\theta_1)\in\R^2$. The \emph{type box} is
+$\Theta=[a_S,b_S]\times[a_B,b_B]$ and the \emph{prior} is the product measure
+$\pi=\mu_S\otimes\mu_B$ on $\R^2$ (\lean{Environment.prior}); $\pi(\Theta)=1$
+(\lean{Environment.ae\_mem\_typeBox}). An \emph{alternative} is a probability of trade
+$x\in[0,1]$ (\lean{unitInterval}). Agent $i$ of type $t$ values $x$ at $q_i(x)\,t+c_i(x)$ with
+\[
+  q_0(x)=-x,\qquad q_1(x)=x,\qquad c_0=c_1=0,
+\]
+so the seller's value is $-xt$ and the buyer's is $xt$ (\lean{BT.value\_zero},
+\lean{BT.value\_one}). A \emph{trade rule} is any function $p:\R^2\to[0,1]$; randomized rules
+are allowed.
+\end{definition}
+
+\begin{definition}[Mechanisms, \lean{Mechanism}]
+\label{def:bt-mech}
+A mechanism $M$ consists of a measurable trade rule $p_M:\R^2\to[0,1]$ (\lean{alloc}) and
+measurable payments $t_0,t_1:\R^2\to\R$ (\lean{payment}); $t_i(\theta)$ is what agent $i$
+pays when $\theta$ is reported, so the seller's revenue is $-t_0(\theta)$. Each $t_i$ is
+$\pi$-integrable, and so is $\theta\mapsto t_i(\theta[i\mapsto s])$ for every $s$ in agent
+$i$'s interval, where $\theta[i\mapsto s]$ is $\theta$ with coordinate $i$ replaced by $s$.
+The constructor \lean{Mechanism.ofBounded} builds a mechanism from a measurable rule and
+measurable payments that are bounded on $\Theta$.
+\end{definition}
+
+\begin{definition}[Interim quantities]
+\label{def:bt-interim}
+For $h:\R^2\to\R$, agent $i$ and every $s\in\R$, the \emph{interim expectation} is
+$\mathcal I_i[h](s)=\int h(\theta[i\mapsto s])\,\pi(\dd\theta)$ (\lean{interim}). For
+measurable $h$,
+\[
+  \mathcal I_0[h](s)=\int h(s,v)\,\mu_B(\dd v),\qquad
+  \mathcal I_1[h](s)=\int h(v,s)\,\mu_S(\dd v)
+\]
+(\lean{BT.interim\_zero}, \lean{BT.interim\_one}). For a mechanism $M$ let
+\begin{align*}
+  u_i(t;\theta)&=q_i(p_M(\theta))\,t-t_i(\theta) &&\text{(ex post utility, \lean{Mechanism.utility})},\\
+  \mathcal U_i(t,s)&=\mathcal I_i[u_i(t;\cdot)](s) &&\text{(type $t$ reports $s$, \lean{Mechanism.interimUtility})},\\
+  U_i(t)&=\mathcal U_i(t,t) &&\text{(\lean{Mechanism.truthfulUtility})},\\
+  Q_i(s)&=\mathcal I_i[q_i\circ p_M](s) &&\text{(interim slope, \lean{Environment.interimSlope})},\\
+  P_i&=\int t_i\,\dd\pi &&\text{(\lean{Mechanism.expectedPayment})}.
+\end{align*}
+For any trade rule $p$ the interim trade probabilities and the expected gains from trade are
+\[
+  \bar p_S(s)=\mathcal I_0[p](s),\qquad \bar p_B(s)=\mathcal I_1[p](s),\qquad
+  G(p)=\int(\theta_1-\theta_0)\,p(\theta)\,\pi(\dd\theta)
+\]
+(\lean{BT.sellerTradeProb}, \lean{BT.buyerTradeProb}, \lean{BT.gains}; the paper's
+$\bar p_1,\bar p_2$). By convention (i), $G(p)=0$ if $p$ is not measurable; all theorems
+below concern measurable rules. The slopes are $Q_0=-\bar p_S$ and $Q_1=\bar p_B$
+(\lean{BT.interimSlope\_zero}, \lean{BT.interimSlope\_one}).
+\end{definition}
+
+\begin{definition}[Incentive compatibility, participation, budget balance]
+\label{def:bt-ic}
+Write $I_0=[a_S,b_S]$ and $I_1=[a_B,b_B]$. A mechanism $M$ is
+\begin{itemize}
+  \item \emph{incentive compatible} (\lean{Mechanism.IsBIC}) if
+    $\mathcal U_i(t,s)\le U_i(t)$ for every $i$ and all $t,s\in I_i$;
+  \item \emph{individually rational} (\lean{Mechanism.IsIR}) if $0\le U_i(t)$ for every $i$
+    and every $t\in I_i$;
+  \item \emph{dominant-strategy incentive compatible} (\lean{Mechanism.IsDSIC}) if
+    $u_i(\theta_i;\theta[i\mapsto s])\le u_i(\theta_i;\theta)$ for every $i$, every
+    $\theta\in\Theta$ and every $s\in I_i$;
+  \item \emph{budget balanced} (\lean{Mechanism.IsBudgetBalanced}) if
+    $t_0(\theta)+t_1(\theta)=0$ for every $\theta\in\Theta$ (\lean{BT.isBudgetBalanced\_iff}).
+\end{itemize}
+All four conditions are imposed at every type of the interval, not almost every type, and
+reports range over the interval.
+\end{definition}
+
+\begin{definition}[Hazard terms and virtual types, \texttt{VirtualType.lean}]
+\label{def:bt-virtual}
+For a value distribution $D$ let $\kappa_D(v)=\max(a_D,\min(v,b_D))$ be the nearest point of
+$[a_D,b_D]$ (\lean{Set.IccExtend}). The \emph{hazard terms} are
+\[
+  L_D(v)=\frac{F_D(\kappa_D(v))}{f_D(\kappa_D(v))},\qquad
+  H_D(v)=\frac{1-F_D(\kappa_D(v))}{f_D(\kappa_D(v))}\qquad(v\in\R)
+\]
+(\lean{VD.lowerHazard}, \lean{VD.upperHazard}), and for $\alpha\in\R$ the \emph{virtual cost}
+and \emph{virtual value} are
+\[
+  C_D(\alpha,v)=v+\alpha L_D(v),\qquad V_D(\alpha,v)=v-\alpha H_D(v)
+\]
+(\lean{VD.virtualCost}, \lean{VD.virtualValue}). Only the hazard term is clamped, not $v$.
+The paper's $c_1(v,\alpha)$ and $c_2(v,\alpha)$ are $C_S(\alpha,v)$ and $V_B(\alpha,v)$.
+\end{definition}
+
+The clamping is needed because $f_D$ is arbitrary off $[a_D,b_D]$; it leaves every value on
+the interval unchanged and makes $L_D,H_D$ continuous on $\R$ (Lemma~\ref{lem:bt-hazard}).
+
+\begin{definition}[Virtual gain, virtual surplus, the rules $p^\alpha$]
+\label{def:bt-rules}
+Let
+\begin{align*}
+  R(\theta)&=L_S(\theta_0)+H_B(\theta_1) &&\text{(\lean{BT.informationRent})},\\
+  g_\alpha(\theta)&=V_B(\alpha,\theta_1)-C_S(\alpha,\theta_0) &&\text{(\lean{BT.virtualGain})},\\
+  \mathrm{VS}(p)&=\int g_1(\theta)\,p(\theta)\,\pi(\dd\theta) &&\text{(\lean{BT.virtualSurplus})},\\
+  T_\alpha&=\{\theta\in\R^2: C_S(\alpha,\theta_0)\le V_B(\alpha,\theta_1)\} &&\text{(\lean{BT.tradeSet})},\\
+  p^\alpha&=\ind_{T_\alpha} &&\text{(\lean{BT.tradeRule})},\\
+  Z_\alpha&=\{\theta\in\R^2: g_\alpha(\theta)=0\} &&\text{(\lean{BT.tieSet})}.
+\end{align*}
+So $p^\alpha$ trades with probability one exactly when the virtual gain is nonnegative; ties
+trade.
+\end{definition}
+
+\begin{definition}[Regularity]
+\label{def:bt-regular}
+The seller is \emph{regular} if $v\mapsto C_S(1,v)$ is monotone (nondecreasing) on
+$[a_S,b_S]$, and the buyer is regular if $v\mapsto V_B(1,v)$ is monotone on $[a_B,b_B]$
+(\lean{MonotoneOn}). Weak monotonicity is all that is assumed.
+\end{definition}
+
+\subsection{The headline theorems}
+\label{sec:bt-headline}
+
+\begin{theorem}[Virtual surplus identity, \lean{BT.virtualSurplus\_eq}]
+\label{thm:bt-identity}
+For all value distributions $S,B$ and every incentive compatible mechanism $M$,
+\[
+  U_0(b_S)+U_1(a_B)+P_0+P_1=\mathrm{VS}(p_M).
+\]
+If $M$ is moreover budget balanced, $\mathrm{VS}(p_M)=U_0(b_S)+U_1(a_B)$
+(\lean{BT.virtualSurplus\_eq\_of\_isBudgetBalanced}); if it is also individually rational,
+$\mathrm{VS}(p_M)\ge0$ (\lean{BT.virtualSurplus\_nonneg}). For every budget balanced $M$,
+incentive compatible or not, $G(p_M)=\int U_0\,\dd\mu_S+\int U_1\,\dd\mu_B$
+(\lean{BT.gains\_eq\_of\_isBudgetBalanced}).
+\end{theorem}
+
+\begin{theorem}[Theorem~1 of the paper, \lean{BT.implementable\_iff}]
+\label{thm:bt-thm1}
+Let $p:\R^2\to[0,1]$ be measurable. There is an incentive compatible, individually rational,
+budget balanced mechanism $M$ with $p_M=p$ if and only if $\bar p_S$ is nonincreasing on
+$[a_S,b_S]$, $\bar p_B$ is nondecreasing on $[a_B,b_B]$, and $\mathrm{VS}(p)\ge0$.
+\end{theorem}
+
+\begin{theorem}[Theorem~2, optimality, \lean{BT.gains\_le\_of\_virtualSurplus\_eq\_zero}]
+\label{thm:bt-opt}
+Let $\alpha\in[0,1]$ with $\mathrm{VS}(p^\alpha)=0$. Every incentive compatible, individually
+rational, budget balanced mechanism $M$ has $G(p_M)\le G(p^\alpha)$. No regularity is
+assumed.
+\end{theorem}
+
+\begin{theorem}[Theorem~2 in the paper's form, \lean{BT.gains\_le\_of\_alloc\_eq\_tradeRule}]
+\label{thm:bt-opt-paper}
+Let $\alpha\in[0,1]$ and let $M$ be incentive compatible and budget balanced, with
+$p_M(\theta)=p^\alpha(\theta)$ for every $\theta\in\Theta$, $U_0(b_S)=0$ and $U_1(a_B)=0$.
+Then $G(p_{M'})\le G(p_M)$ for every incentive compatible, individually rational, budget
+balanced mechanism $M'$.
+\end{theorem}
+
+\begin{theorem}[Existence of the multiplier, \lean{BT.exists\_virtualSurplus\_tradeRule\_eq\_zero}]
+\label{thm:bt-exists-alpha}
+If the seller is regular and $a_B\le b_S$, there is $\alpha\in[0,1]$ with
+$\mathrm{VS}(p^\alpha)=0$.
+\end{theorem}
+
+\begin{theorem}[Theorem~2, existence, \lean{BT.exists\_secondBest}]
+\label{thm:bt-secondbest}
+If the seller and the buyer are regular and $a_B\le b_S$, there are $\alpha\in[0,1]$ and a
+mechanism $M$ with $p_M=p^\alpha$ (on all of $\R^2$) that is incentive compatible,
+individually rational and budget balanced, has $U_0(b_S)=0$ and $U_1(a_B)=0$, and satisfies
+$G(p_{M'})\le G(p_M)$ for every incentive compatible, individually rational, budget balanced
+mechanism $M'$.
+\end{theorem}
+
+\begin{theorem}[Overlapping supports, \lean{BT.exists\_virtualSurplus\_tradeRule\_eq\_zero\_of\_overlap}, \lean{BT.exists\_secondBest\_of\_overlap}]
+\label{thm:bt-overlap}
+If the seller is regular, $a_B<b_S$ and $a_S<b_B$, there is $\alpha\in(0,1)$ with
+$\mathrm{VS}(p^\alpha)=0$. If moreover the buyer is regular, the conclusion of
+Theorem~\ref{thm:bt-secondbest} holds with $\alpha\in(0,1)$.
+\end{theorem}
+
+\begin{theorem}[The uniform example, \texttt{UniformDoubleAuction.lean}]
+\label{thm:bt-uniform}
+Let $S=B=U$, and let $\mathrm{ask}(v)=\tfrac23v+\tfrac14$ and
+$\mathrm{bid}(v)=\tfrac23v+\tfrac1{12}$.
+\begin{enumerate}
+  \item (\lean{BT.Uniform.isBayesNash}) $(\mathrm{ask},\mathrm{bid})$ is a Bayesian Nash
+    equilibrium of the split-the-difference double auction (Definition~\ref{def:bt-da}),
+    against deviations to every real ask or bid.
+  \item (\lean{BT.Uniform.gains\_tradeRule\_third}) $G(p^{1/3})=9/64$.
+  \item (\lean{BT.Uniform.gains\_le}) Every incentive compatible, individually rational,
+    budget balanced mechanism $M$ has $G(p_M)\le 9/64$.
+  \item (\lean{BT.Uniform.linearMechanism\_isSecondBest}) The direct mechanism $M^\ast$
+    induced by the equilibrium (\lean{BT.Uniform.linearMechanism}) is incentive compatible,
+    individually rational and budget balanced, satisfies $p_{M^\ast}(\theta)=p^{1/3}(\theta)$
+    for every $\theta\in\Theta$, has $G(p_{M^\ast})=9/64$, and $G(p_M)\le G(p_{M^\ast})$ for
+    every incentive compatible, individually rational, budget balanced $M$.
+\end{enumerate}
+\end{theorem}
+
+\subsection{The proof}
+\label{sec:bt-proof}
+
+The order follows the lemma graph \texttt{blueprint/bilateral-trade.md}: analysis
+(\S\ref{sec:bt-analysis}), properties of the distributions (\S\ref{sec:bt-dist}), the
+envelope formula in a general environment (\S\ref{sec:bt-env}), the identity
+(\S\ref{sec:bt-ident}), Theorem~1 (\S\ref{sec:bt-thm1}), optimality (\S\ref{sec:bt-opt}),
+continuity in $\alpha$ (\S\ref{sec:bt-cont}), existence (\S\ref{sec:bt-exist}), overlap
+(\S\ref{sec:bt-overlap}) and the double auction (\S\ref{sec:bt-da}).
+
+\subsubsection{Monotone functions and their primitives}
+\label{sec:bt-analysis}
+
+Let $I\subseteq\R$ be an interval (in Lean, an order-connected set) and $Q:\R\to\R$.
+
+\begin{lemma}[\lean{intervalIntegrable\_of\_monotoneOn}, \lean{mul\_sub\_le\_integral\_of\_monotoneOn}, \lean{integral\_le\_mul\_sub\_of\_monotoneOn}]
+\label{lem:bt-mono}
+Let $Q$ be monotone on $I$ and $s,t\in I$. Then $Q$ is integrable on the interval between $s$
+and $t$, and if $s\le t$,
+\[
+  Q(s)\,(t-s)\le\int_s^tQ(u)\,\dd u\le Q(t)\,(t-s).
+\]
+\end{lemma}
+
+\begin{proof}
+The closed interval between $s$ and $t$ lies in $I$, and a function monotone on a compact
+interval is integrable there. For $u\in[s,t]$ monotonicity gives $Q(s)\le Q(u)\le Q(t)$;
+integrating over $[s,t]$ and using $\int_s^t Q(s)\,\dd u=Q(s)(t-s)$ and
+$\int_s^tQ(t)\,\dd u=Q(t)(t-s)$ gives the two inequalities.
+\end{proof}
+
+\begin{lemma}[\lean{primitive\_add\_le\_of\_monotoneOn}]
+\label{lem:bt-primitive}
+Let $Q$ be monotone on $I$ and $c,s,t\in I$. Then
+\[
+  \int_c^sQ(u)\,\dd u+Q(s)\,(t-s)\le\int_c^tQ(u)\,\dd u .
+\]
+\end{lemma}
+
+\begin{proof}
+By Lemma~\ref{lem:bt-mono} all integrals exist and
+$\int_c^tQ-\int_c^sQ=\int_s^tQ$. If $s\le t$, Lemma~\ref{lem:bt-mono} gives
+$\int_s^tQ\ge Q(s)(t-s)$. If $t\le s$, Lemma~\ref{lem:bt-mono} on $[t,s]$ gives
+$\int_t^sQ\le Q(s)(s-t)$, hence
+\[
+  \int_s^tQ=-\int_t^sQ\ge -Q(s)(s-t)=Q(s)(t-s).
+\]
+In both cases $\int_c^tQ=\int_c^sQ+\int_s^tQ\ge\int_c^sQ+Q(s)(t-s)$.
+\end{proof}
+
+Say that $Q$ is a \emph{subgradient selection} for $W:\R\to\R$ on $I$ if
+$W(s)+Q(s)(t-s)\le W(t)$ for all $s,t\in I$.
+
+\begin{lemma}[Subgradient sandwich, \lean{sub\_mem\_Icc\_of\_subgradient}, \lean{monotoneOn\_of\_subgradient}, \lean{sub\_eq\_sub\_of\_subgradient}]
+\label{lem:bt-sandwich}
+Let $Q$ be a subgradient selection for $U$ on $I$.
+\begin{enumerate}
+  \item For $s,t\in I$: $Q(s)(t-s)\le U(t)-U(s)\le Q(t)(t-s)$; hence $Q$ is monotone on $I$.
+  \item If $Q$ is also a subgradient selection for $W$ on $I$, then $U-W$ is constant on $I$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(1) The hypothesis at $(s,t)$ is $U(s)+Q(s)(t-s)\le U(t)$, and at $(t,s)$ it is
+$U(t)+Q(t)(s-t)\le U(s)$, that is $U(t)-U(s)\le Q(t)(t-s)$. For $s<t$ the two bounds give
+$Q(s)(t-s)\le Q(t)(t-s)$, and dividing by $t-s>0$ gives $Q(s)\le Q(t)$.
+
+(2) Let $D=U-W$ and $s\le t$ in $I$ (the case $t\le s$ is symmetric). For $r\le r'$ in $I$,
+part (1) puts both $U(r')-U(r)$ and $W(r')-W(r)$ in the interval
+$[Q(r)(r'-r),\,Q(r')(r'-r)]$, so
+$|D(r')-D(r)|\le\bigl(Q(r')-Q(r)\bigr)(r'-r)$. For $N\ge1$ let $h=(t-s)/N$ and
+$x_k=s+kh$ ($k=0,\dots,N$); all $x_k$ lie in $I$. Telescoping,
+\[
+  |D(t)-D(s)|
+  =\Bigl|\sum_{k=0}^{N-1}\bigl(D(x_{k+1})-D(x_k)\bigr)\Bigr|
+  \le\sum_{k=0}^{N-1}\bigl(Q(x_{k+1})-Q(x_k)\bigr)h
+  =\bigl(Q(t)-Q(s)\bigr)\frac{t-s}{N}.
+\]
+The right side tends to $0$ as $N\to\infty$, so $D(t)=D(s)$.
+\end{proof}
+
+\begin{lemma}[Envelope formula, \lean{eq\_add\_integral\_of\_subgradient}]
+\label{lem:bt-envformula}
+If $Q$ is a subgradient selection for $U$ on $I$, then for all $c,t\in I$
+\[
+  U(t)=U(c)+\int_c^tQ(u)\,\dd u .
+\]
+\end{lemma}
+
+\begin{proof}
+By Lemma~\ref{lem:bt-sandwich}(1) $Q$ is monotone on $I$, so by Lemma~\ref{lem:bt-primitive}
+it is a subgradient selection for $W(t)=\int_c^tQ$ on $I$. By
+Lemma~\ref{lem:bt-sandwich}(2), $U(t)-W(t)=U(c)-W(c)=U(c)-0$.
+\end{proof}
+
+\begin{lemma}[Truncated kernel, \lean{MeasureTheory.intervalIntegrable\_of\_abs\_le}, \lean{MeasureTheory.integrable\_prod\_ite\_le}, \lean{MeasureTheory.setIntegral\_Ioc\_ite\_le}, \lean{MeasureTheory.integral\_ite\_le\_eq\_mul\_measureReal\_Ici}]
+\label{lem:bt-kernel}
+Let $\mu$ be a probability measure on $\R$, $a,b,C\in\R$ and $Q$ measurable with
+$|Q(s)|\le C$ for $s\in[a,b]$. Put $K(t,s)=\ind_{\{s\le t\}}\,Q(s)$.
+\begin{enumerate}
+  \item If $a\le b$, $Q$ is integrable on $[a,b]$.
+  \item $K$ is integrable for $\mu\otimes\lambda_{(a,b]}$, where $\lambda_{(a,b]}$ is Lebesgue
+    measure restricted to $(a,b]$.
+  \item For $t\in[a,b]$: $\int_{(a,b]}K(t,s)\,\dd s=\int_a^tQ(s)\,\dd s$.
+  \item For every $s$: $\int K(t,s)\,\mu(\dd t)=Q(s)\,\mu([s,\infty))$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(1) $Q$ is measurable and bounded by $C$ on a set of finite measure. (2) $K$ is measurable,
+$|K|\le C$ at almost every point (the second coordinate lies in $(a,b]$ almost surely), and
+the product measure is finite. (3) $K(t,\cdot)=\ind_{(-\infty,t]}Q$ and
+$(a,b]\cap(-\infty,t]=(a,t]$ because $t\le b$; the integral over $(a,t]$ is $\int_a^tQ$
+because $a\le t$. (4) $K(\cdot,s)=Q(s)\,\ind_{[s,\infty)}$.
+\end{proof}
+
+\begin{lemma}[Expectation of a primitive, \lean{MeasureTheory.integral\_primitive\_left}, \lean{MeasureTheory.integral\_primitive\_right}]
+\label{lem:bt-primexp}
+In the setting of Lemma~\ref{lem:bt-kernel} assume also $\mu([a,b])=1$. Then $a\le b$
+(\lean{MeasureTheory.le\_of\_Icc\_measure\_eq\_one}), the functions $t\mapsto\int_a^tQ$ and
+$t\mapsto\int_t^bQ$ are $\mu$-integrable (\lean{MeasureTheory.integrable\_primitive\_left},
+\lean{MeasureTheory.integrable\_primitive\_right}), and
+\begin{align*}
+  \int\Bigl(\int_a^tQ(s)\,\dd s\Bigr)\mu(\dd t)&=\int_a^bQ(s)\,\mu([s,\infty))\,\dd s,\\
+  \int\Bigl(\int_t^bQ(s)\,\dd s\Bigr)\mu(\dd t)&=\int_a^bQ(s)\,\mu((-\infty,s))\,\dd s .
+\end{align*}
+Atoms of $\mu$ are allowed.
+\end{lemma}
+
+\begin{proof}
+If $b<a$ then $[a,b]=\emptyset$ and $\mu([a,b])=0\ne1$; so $a\le b$. $\mu$-almost every $t$
+lies in $[a,b]$, so by Lemma~\ref{lem:bt-kernel}(3), Fubini's theorem
+(\lean{integral\_integral\_swap}, justified by Lemma~\ref{lem:bt-kernel}(2)) and
+Lemma~\ref{lem:bt-kernel}(4),
+\[
+  \int\Bigl(\int_a^tQ\Bigr)\dd\mu
+  =\int\Bigl(\int_{(a,b]}K(t,s)\,\dd s\Bigr)\mu(\dd t)
+  =\int_{(a,b]}\Bigl(\int K(t,s)\,\mu(\dd t)\Bigr)\dd s
+  =\int_{(a,b]}Q(s)\,\mu([s,\infty))\,\dd s ,
+\]
+and the last integral is $\int_a^b$ because $a\le b$. Integrability of $t\mapsto\int_a^tQ$ is
+the integrability of the inner integral of $K$. For the second formula,
+$\int_t^bQ=\int_a^bQ-\int_a^tQ$ for $t\in[a,b]$ (\lean{MeasureTheory.integral\_right\_eq\_sub}),
+and $\mu((-\infty,s))=1-\mu([s,\infty))$ (\lean{MeasureTheory.measureReal\_Iio\_eq\_one\_sub}).
+The function $s\mapsto Q(s)\mu([s,\infty))$ is integrable on $[a,b]$, because
+$s\mapsto\mu([s,\infty))$ is antitone (hence measurable) with values in $[0,1]$
+(\lean{MeasureTheory.intervalIntegrable\_mul\_measureReal\_Ici}). Hence
+\begin{align*}
+  \int\Bigl(\int_t^bQ\Bigr)\dd\mu
+  &=\int\Bigl(\int_a^bQ-\int_a^tQ\Bigr)\mu(\dd t)
+   =\mu(\R)\int_a^bQ-\int_a^bQ(s)\,\mu([s,\infty))\,\dd s\\
+  &=\int_a^bQ(s)\bigl(1-\mu([s,\infty))\bigr)\dd s
+   =\int_a^bQ(s)\,\mu((-\infty,s))\,\dd s .\qedhere
+\end{align*}
+\end{proof}
+
+\subsubsection{Laws, hazard terms and virtual types}
+\label{sec:bt-dist}
+
+In this subsection $D$ is a value distribution with $a=a_D$, $b=b_D$, $f=f_D$, $F=F_D$,
+$\mu=\mu_D$, $L=L_D$, $H=H_D$, $C=C_D$, $V=V_D$.
+
+\begin{lemma}[\lean{VD.integral\_law}, \lean{VD.nullSingletonClass\_law}, \lean{VD.law\_real\_Iio}, \lean{VD.law\_real\_Ici}, \lean{VD.law\_Iio\_pos}, \lean{VD.law\_Ioi\_pos}]
+\label{lem:bt-law}
+\leavevmode
+\begin{enumerate}
+  \item For every $g:\R\to\R$: $\int g\,\dd\mu=\int_a^bg(u)f(u)\,\dd u$.
+  \item $\mu(\{s\})=0$, $\mu((-\infty,s))=F(s)$ and $\mu([s,\infty))=1-F(s)$ for every
+    $s\in\R$.
+  \item $\mu((-\infty,x))>0$ if $x>a$, and $\mu((y,\infty))>0$ if $y<b$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(1) This is the change of variables for a measure with a density; the density
+$\max(f,0)$ of Definition~\ref{def:bt-vd} equals $f$ on $[a,b]$ because $f>0$ there, and the
+integral over $[a,b]$ equals the integral over $(a,b]$. By convention (i) no assumption on
+$g$ is needed. (2) Points have Lebesgue measure $0$, so $\mu$ has no atoms and
+$\mu((-\infty,s))=\mu((-\infty,s])=F(s)$; then $\mu([s,\infty))=1-\mu((-\infty,s))$.
+(3) $\mu((-\infty,x))=F(x)\ge F(\min(x,b))>0$, since $F$ is monotone (\lean{VD.monotone\_cdf})
+and $F(u)>0$ for $u\in(a,b]$ (\lean{VD.cdf\_pos}). Similarly
+$\mu((y,\infty))=\mu([y,\infty))=1-F(y)\ge1-F(\max(y,a))>0$ by \lean{VD.cdf\_lt\_one}.
+\end{proof}
+
+\begin{lemma}[\lean{VD.lowerHazard\_of\_mem}, \lean{VD.upperHazard\_of\_mem}, \lean{VD.lowerHazard\_nonneg}, \lean{VD.upperHazard\_nonneg}, \lean{VD.lowerHazard\_lo}, \lean{VD.upperHazard\_hi}, \lean{VD.continuous\_lowerHazard}, \lean{VD.continuous\_upperHazard}]
+\label{lem:bt-hazard}
+For $v\in[a,b]$, $L(v)=F(v)/f(v)$ and $H(v)=(1-F(v))/f(v)$. For every $v\in\R$,
+$L(v)\ge0$ and $H(v)\ge0$. Moreover $L(a)=0$, $H(b)=0$, and $L,H$ are continuous on $\R$.
+\end{lemma}
+
+\begin{proof}
+On $[a,b]$ the clamp $\kappa$ is the identity. Nonnegativity holds because
+$0\le F\le1$ and $f>0$ on $[a,b]$, and $\kappa(v)\in[a,b]$. $F(a)=\mu((-\infty,a])=0$ and
+$F(b)=\mu((-\infty,b])=1$. $F$ is continuous (no atoms), $f$ is continuous and positive on
+$[a,b]$, so $F/f$ and $(1-F)/f$ are continuous on $[a,b]$; composing with the continuous
+clamp $\kappa:\R\to[a,b]$ gives continuity on $\R$.
+\end{proof}
+
+\begin{lemma}[\lean{VD.continuous\_virtualCost}, \lean{VD.continuous\_virtualValue}, \lean{VD.le\_virtualCost}, \lean{VD.virtualValue\_le}, \lean{VD.virtualCost\_zero}, \lean{VD.virtualCost\_lo}, \lean{VD.virtualValue\_hi}, \lean{VD.virtualCost\_eq\_combination}, \lean{VD.virtualValue\_eq\_combination}]
+\label{lem:bt-vtypes}
+$(\alpha,v)\mapsto C(\alpha,v)$ and $(\alpha,v)\mapsto V(\alpha,v)$ are continuous on $\R^2$;
+$C(0,v)=V(0,v)=v$; for $\alpha\ge0$, $v\le C(\alpha,v)$ and $V(\alpha,v)\le v$; for every
+$\alpha$, $C(\alpha,a)=a$ and $V(\alpha,b)=b$; and
+\[
+  C(\alpha,v)=(1-\alpha)v+\alpha\,C(1,v),\qquad V(\alpha,v)=(1-\alpha)v+\alpha\,V(1,v).
+\]
+\end{lemma}
+
+\begin{proof}
+Continuity follows from Lemma~\ref{lem:bt-hazard}; the inequalities from $L,H\ge0$; the
+endpoint values from $L(a)=0$, $H(b)=0$. For the combination,
+$(1-\alpha)v+\alpha(v+L(v))=v-\alpha v+\alpha v+\alpha L(v)=v+\alpha L(v)$, and likewise
+$(1-\alpha)v+\alpha(v-H(v))=v-\alpha H(v)$.
+\end{proof}
+
+\begin{lemma}[\lean{VD.exists\_gt\_forall\_virtualCost\_lt}, \lean{VD.exists\_lt\_forall\_lt\_virtualValue}]
+\label{lem:bt-corner-types}
+Let $\alpha\in\R$. If $c>a$, there is $x>a$ with $C(\alpha,v)<c$ for all $v\in[a,x)$. If
+$c<b$, there is $y<b$ with $c<V(\alpha,v)$ for all $v\in(y,b]$.
+\end{lemma}
+
+\begin{proof}
+$v\mapsto C(\alpha,v)$ is continuous at $a$ with $C(\alpha,a)=a<c$, so there is $\delta>0$
+with $C(\alpha,v)<c$ whenever $|v-a|<\delta$; take $x=a+\delta$. The second claim is the same
+at $b$, using $V(\alpha,b)=b>c$, with $y=b-\delta$.
+\end{proof}
+
+\begin{lemma}[\lean{VD.integral\_mul\_cdf}, \lean{VD.integral\_mul\_one\_sub\_cdf}]
+\label{lem:bt-cdf}
+For every $h:\R\to\R$,
+\[
+  \int_a^bh(s)F(s)\,\dd s=\int h(s)L(s)\,\mu(\dd s),\qquad
+  \int_a^bh(s)\bigl(1-F(s)\bigr)\dd s=\int h(s)H(s)\,\mu(\dd s).
+\]
+\end{lemma}
+
+\begin{proof}
+By Lemma~\ref{lem:bt-law}(1) the right side of the first identity is
+$\int_a^bh(s)L(s)f(s)\,\dd s$, and for $s\in[a,b]$,
+$h(s)L(s)f(s)=h(s)\,\frac{F(s)}{f(s)}\,f(s)=h(s)F(s)$ because $f(s)\ne0$. The second identity
+is the same with $1-F$ and $H$.
+\end{proof}
+
+This is the only place where the densities enter the identity of
+Theorem~\ref{thm:bt-identity}.
+
+\begin{lemma}[\lean{VD.monotoneOn\_virtualCost}, \lean{VD.strictMonoOn\_virtualCost}, \lean{VD.monotoneOn\_virtualValue}]
+\label{lem:bt-regular-alpha}
+If $C(1,\cdot)$ is monotone on $[a,b]$, then $C(\alpha,\cdot)$ is monotone on $[a,b]$ for
+$\alpha\in[0,1]$ and strictly monotone for $\alpha\in[0,1)$. If $V(1,\cdot)$ is monotone on
+$[a,b]$, so is $V(\alpha,\cdot)$ for $\alpha\in[0,1]$.
+\end{lemma}
+
+\begin{proof}
+For $s<t$ in $[a,b]$, by Lemma~\ref{lem:bt-vtypes},
+\[
+  C(\alpha,t)-C(\alpha,s)=(1-\alpha)(t-s)+\alpha\bigl(C(1,t)-C(1,s)\bigr)\ge(1-\alpha)(t-s),
+\]
+using $\alpha\ge0$ and $C(1,t)\ge C(1,s)$. The right side is $\ge0$ for $\alpha\le1$ and
+$>0$ for $\alpha<1$. The same computation applies to $V$.
+\end{proof}
+
+\subsubsection{The envelope formula}
+\label{sec:bt-env}
+
+The results of this subsection are proved in Lean for every environment of the library
+(\texttt{Mechanism/Envelope.lean}); we state them for bilateral trade, with $I_0=[a_S,b_S]$,
+$I_1=[a_B,b_B]$, $\mu_0=\mu_S$, $\mu_1=\mu_B$, $\ell_0=a_S$, $\ell_1=a_B$, $h_0=b_S$,
+$h_1=b_B$. $M$ is a mechanism.
+
+\begin{lemma}[\lean{Mechanism.interimUtility\_eq\_add}]
+\label{lem:bt-linear}
+For $s\in I_i$ and $t,t'\in\R$: $\mathcal U_i(t,s)=\mathcal U_i(t',s)+Q_i(s)(t-t')$. In
+particular $\mathcal U_i(t,s)=U_i(s)+Q_i(s)(t-s)$ for $s\in I_i$.
+\end{lemma}
+
+\begin{proof}
+Pointwise $u_i(t;\theta)-u_i(t';\theta)=q_i(p_M(\theta))\,(t-t')$, since the payment does not
+depend on the true type. The function $\theta\mapsto q_i(p_M(\theta[i\mapsto s]))$ is
+measurable and bounded, hence integrable; taking interim expectations at $s$ gives the claim.
+\end{proof}
+
+\begin{lemma}[\lean{Environment.measurable\_interimSlope}, \lean{Environment.exists\_abs\_interimSlope\_le}, \lean{Environment.intervalIntegrable\_interimSlope}, \lean{BT.interim\_coe\_mem\_Icc}]
+\label{lem:bt-slope}
+Each $Q_i$ is measurable, bounded (here $|Q_i|\le1$, because $\bar p_S,\bar p_B$ take values
+in $[0,1]$), and integrable on every bounded interval.
+\end{lemma}
+
+\begin{proof}
+Measurability of an interim expectation of a measurable function is a Fubini fact
+(\lean{measurable\_interim}); the bound passes from $q_i$ to its average; a bounded
+measurable function is integrable on a bounded interval.
+\end{proof}
+
+\begin{lemma}[Necessity, \lean{Mechanism.IsBIC.truthfulUtility\_add\_le}, \lean{Mechanism.IsBIC.monotoneOn\_interimSlope}, \lean{Mechanism.IsBIC.truthfulUtility\_eq\_add\_integral}]
+\label{lem:bt-necessity}
+If $M$ is incentive compatible, then for each $i$: $U_i(s)+Q_i(s)(t-s)\le U_i(t)$ for all
+$s,t\in I_i$; $Q_i$ is monotone on $I_i$; and
+\[
+  U_i(t)=U_i(c)+\int_c^tQ_i(u)\,\dd u\qquad\text{for all }c,t\in I_i .
+\]
+\end{lemma}
+
+\begin{proof}
+Incentive compatibility at true type $t$ and report $s$, with Lemma~\ref{lem:bt-linear}:
+$U_i(t)\ge\mathcal U_i(t,s)=U_i(s)+Q_i(s)(t-s)$. So $Q_i$ is a subgradient selection for
+$U_i$ on $I_i$; apply Lemma~\ref{lem:bt-sandwich}(1) and Lemma~\ref{lem:bt-envformula}.
+\end{proof}
+
+\begin{lemma}[Expected utility, \lean{Mechanism.IsBIC.integral\_truthfulUtility\_eq\_lo}, \lean{Mechanism.IsBIC.integral\_truthfulUtility\_eq\_hi}]
+\label{lem:bt-expU}
+If $M$ is incentive compatible, then for each $i$
+\[
+  \int U_i\,\dd\mu_i=U_i(\ell_i)+\int_{\ell_i}^{h_i}Q_i(s)\,\mu_i([s,\infty))\,\dd s
+  =U_i(h_i)-\int_{\ell_i}^{h_i}Q_i(s)\,\mu_i((-\infty,s))\,\dd s .
+\]
+\end{lemma}
+
+\begin{proof}
+$\mu_i$-almost every $t$ lies in $I_i$, where Lemma~\ref{lem:bt-necessity} with $c=\ell_i$
+gives $U_i(t)=U_i(\ell_i)+\int_{\ell_i}^tQ_i$. Integrate in $t$ and apply
+Lemma~\ref{lem:bt-primexp} with $Q=Q_i$ (measurable and bounded by
+Lemma~\ref{lem:bt-slope}) and $\mu_i(I_i)=1$:
+\[
+  \int U_i\,\dd\mu_i=U_i(\ell_i)\,\mu_i(\R)+\int\Bigl(\int_{\ell_i}^tQ_i\Bigr)\mu_i(\dd t)
+  =U_i(\ell_i)+\int_{\ell_i}^{h_i}Q_i(s)\,\mu_i([s,\infty))\,\dd s .
+\]
+With $c=h_i$, $U_i(t)=U_i(h_i)+\int_{h_i}^tQ_i=U_i(h_i)-\int_t^{h_i}Q_i$, and the second
+formula of Lemma~\ref{lem:bt-primexp} gives the second expression.
+\end{proof}
+
+For a base point $c$ define the \emph{envelope payment}
+\[
+  e_i^c(s)=\mathcal I_i\bigl[\theta\mapsto q_i(p_M(\theta))\,\theta_i\bigr](s)-\int_c^sQ_i(u)\,\dd u
+\]
+(\lean{Environment.envelopePayment}; it depends only on the trade rule). It is measurable in
+$s$ and bounded on $I_i$ (\lean{Environment.measurable\_envelopePayment},
+\lean{Environment.exists\_abs\_envelopePayment\_le}).
+
+\begin{lemma}[\lean{Mechanism.truthfulUtility\_eq\_interim\_sub\_interim}, \lean{Mechanism.truthfulUtility\_eq\_of\_interim\_payment}]
+\label{lem:bt-envpay}
+For $t\in I_i$, $U_i(t)=\mathcal I_i[\theta\mapsto q_i(p_M(\theta))\theta_i](t)-\mathcal I_i[t_i](t)$.
+Hence, if $\mathcal I_i[t_i](t)=e_i^c(t)-d$ for some constants $c,d$, then
+$U_i(t)=\int_c^tQ_i+d$.
+\end{lemma}
+
+\begin{proof}
+The first identity is linearity of the interim expectation (both functions are integrable).
+Substituting the payment,
+$U_i(t)=\mathcal I_i[\cdots](t)-\bigl(\mathcal I_i[\cdots](t)-\int_c^tQ_i-d\bigr)=\int_c^tQ_i+d$.
+\end{proof}
+
+\begin{lemma}[Sufficiency, \lean{Mechanism.isBIC\_of\_truthfulUtility\_eq}]
+\label{lem:bt-sufficiency}
+Suppose each $Q_i$ is monotone on $I_i$ and there are $c_i\in I_i$ and $d_i\in\R$ with
+$U_i(t)=\int_{c_i}^tQ_i+d_i$ for all $t\in I_i$. Then $M$ is incentive compatible.
+\end{lemma}
+
+\begin{proof}
+For $t,s\in I_i$, by Lemma~\ref{lem:bt-linear}, the hypothesis and
+Lemma~\ref{lem:bt-primitive},
+\[
+  \mathcal U_i(t,s)=U_i(s)+Q_i(s)(t-s)=\int_{c_i}^sQ_i+Q_i(s)(t-s)+d_i
+  \le\int_{c_i}^tQ_i+d_i=U_i(t).\qedhere
+\]
+\end{proof}
+
+\subsubsection{The virtual surplus identity}
+\label{sec:bt-ident}
+
+\begin{lemma}[\lean{BT.integrable\_mul\_coe}, \lean{BT.exists\_abs\_sub\_le}, \lean{BT.sellerTradeProb\_eq\_integral}, \lean{BT.buyerTradeProb\_eq\_integral}]
+\label{lem:bt-setup}
+If $g$ is measurable with $|g|\le C$ on $\Theta$ and $p$ is a measurable trade rule, then
+$g\,p$ is $\pi$-integrable. On $\Theta$,
+$|\theta_1-\theta_0|\le|a_S|+|b_S|+|a_B|+|b_B|$. For measurable $p$,
+$\bar p_S(s)=\int p(s,v)\,\mu_B(\dd v)$ and $\bar p_B(s)=\int p(v,s)\,\mu_S(\dd v)$.
+\end{lemma}
+
+\begin{proof}
+$|g\,p|\le|g|\le C$ on $\Theta$ because $0\le p\le1$, and $\pi(\Theta)=1$. On $\Theta$,
+$|\theta_0|\le\max(|a_S|,|b_S|)\le|a_S|+|b_S|$ and similarly for $\theta_1$, so
+$|\theta_1-\theta_0|\le|\theta_1|+|\theta_0|$ gives the bound. The last two formulas are
+Definition~\ref{def:bt-interim}.
+\end{proof}
+
+\begin{lemma}[\lean{BT.virtualGain\_eq}, \lean{BT.virtualGain\_zero}, \lean{BT.virtualGain\_eq\_combination}, \lean{BT.virtualGain\_anti}, \lean{BT.continuous\_virtualGain}, \lean{BT.exists\_abs\_informationRent\_le}, \lean{BT.exists\_abs\_virtualGain\_le}]
+\label{lem:bt-vgain}
+For all $\alpha,\theta$:
+\[
+  g_\alpha(\theta)=(\theta_1-\theta_0)-\alpha R(\theta),\qquad g_0(\theta)=\theta_1-\theta_0,\qquad
+  g_\alpha(\theta)=(1-\alpha)(\theta_1-\theta_0)+\alpha\,g_1(\theta).
+\]
+If $\alpha\le\beta$ then $g_\beta(\theta)\le g_\alpha(\theta)$. The map
+$(\alpha,\theta)\mapsto g_\alpha(\theta)$ is continuous, and there is $C$ with
+$|g_\alpha(\theta)|\le C$ for all $\alpha\in[0,1]$ and $\theta\in\Theta$.
+\end{lemma}
+
+\begin{proof}
+Unfolding,
+\[
+  g_\alpha(\theta)=\theta_1-\alpha H_B(\theta_1)-\theta_0-\alpha L_S(\theta_0)
+  =(\theta_1-\theta_0)-\alpha\bigl(L_S(\theta_0)+H_B(\theta_1)\bigr),
+\]
+and
+$(1-\alpha)(\theta_1-\theta_0)+\alpha\bigl((\theta_1-\theta_0)-R(\theta)\bigr)
+=(\theta_1-\theta_0)-\alpha R(\theta)$. Monotonicity in $\alpha$ follows from $R\ge0$
+(Lemma~\ref{lem:bt-hazard}); continuity from Lemma~\ref{lem:bt-vtypes}. $R$ is continuous and
+$\Theta$ is compact, so $|R|\le C_1$ on $\Theta$; with $C_0$ from Lemma~\ref{lem:bt-setup},
+$|g_\alpha(\theta)|\le C_0+|\alpha|\,C_1\le C_0+|C_1|$ for $\alpha\in[0,1]$.
+\end{proof}
+
+\begin{lemma}[Weighted objective, \lean{BT.integral\_virtualGain\_mul}, \lean{BT.integrable\_lowerHazard\_mul}, \lean{BT.integrable\_upperHazard\_mul}, \lean{BT.virtualSurplus\_eq\_gains\_sub}]
+\label{lem:bt-weighted}
+For every measurable trade rule $p$ and every $\alpha\in\R$,
+\[
+  \int g_\alpha\,p\,\dd\pi=(1-\alpha)\,G(p)+\alpha\,\mathrm{VS}(p),\qquad
+  \mathrm{VS}(p)=G(p)-\int L_S(\theta_0)\,p(\theta)\,\pi(\dd\theta)-\int H_B(\theta_1)\,p(\theta)\,\pi(\dd\theta),
+\]
+and all integrands are $\pi$-integrable.
+\end{lemma}
+
+\begin{proof}
+By Lemma~\ref{lem:bt-vgain},
+$g_\alpha p=(1-\alpha)\bigl((\theta_1-\theta_0)p\bigr)+\alpha\bigl(g_1p\bigr)$ and
+$g_1p=(\theta_1-\theta_0)p-L_S(\theta_0)p-H_B(\theta_1)p$. Each term is a function bounded on
+$\Theta$ times $p$, integrable by Lemma~\ref{lem:bt-setup} ($L_S$, $H_B$ are continuous,
+hence bounded on the compact intervals); integrate term by term.
+\end{proof}
+
+\begin{lemma}[Worst-off types, \lean{BT.antitoneOn\_sellerTradeProb}, \lean{BT.monotoneOn\_buyerTradeProb}, \lean{BT.truthfulUtility\_zero\_hi\_le}, \lean{BT.truthfulUtility\_one\_lo\_le}, \lean{BT.isIR\_iff}]
+\label{lem:bt-worstoff}
+Let $M$ be incentive compatible. Then $\bar p_S$ (for $p=p_M$) is nonincreasing on
+$[a_S,b_S]$, $\bar p_B$ is nondecreasing on $[a_B,b_B]$, $U_0(b_S)\le U_0(t)$ for
+$t\in[a_S,b_S]$, $U_1(a_B)\le U_1(t)$ for $t\in[a_B,b_B]$, and $M$ is individually rational
+if and only if $0\le U_0(b_S)$ and $0\le U_1(a_B)$.
+\end{lemma}
+
+\begin{proof}
+By Lemma~\ref{lem:bt-necessity}, $Q_0=-\bar p_S$ and $Q_1=\bar p_B$ are monotone. The
+subgradient inequality of Lemma~\ref{lem:bt-necessity} at $s=b_S$ reads, for
+$t\in[a_S,b_S]$,
+\[
+  U_0(t)\ge U_0(b_S)+\bigl(-\bar p_S(b_S)\bigr)(t-b_S)=U_0(b_S)+\bar p_S(b_S)\,(b_S-t)\ge U_0(b_S),
+\]
+because $\bar p_S(b_S)\ge0$ and $b_S-t\ge0$. At $s=a_B$ for the buyer,
+$U_1(t)\ge U_1(a_B)+\bar p_B(a_B)(t-a_B)\ge U_1(a_B)$. Individual rationality at the two
+worst-off types is necessary by definition, and sufficient by these two inequalities.
+\end{proof}
+
+\begin{lemma}[Expected information rents, \lean{BT.integral\_lowerHazard\_mul}, \lean{BT.integral\_upperHazard\_mul}]
+\label{lem:bt-rents}
+For measurable $p$,
+\[
+  \int L_S(\theta_0)\,p(\theta)\,\pi(\dd\theta)=\int_{a_S}^{b_S}\bar p_S(s)\,F_S(s)\,\dd s,\qquad
+  \int H_B(\theta_1)\,p(\theta)\,\pi(\dd\theta)=\int_{a_B}^{b_B}\bar p_B(s)\bigl(1-F_B(s)\bigr)\dd s .
+\]
+\end{lemma}
+
+\begin{proof}
+The tower property (\lean{integral\_interim}) says
+$\int h\,\dd\pi=\int\mathcal I_0[h](s)\,\mu_S(\dd s)$ for $\pi$-integrable $h$. For
+$h(\theta)=L_S(\theta_0)p(\theta)$ (integrable by Lemma~\ref{lem:bt-weighted}),
+$\mathcal I_0[h](s)=\int L_S(s)\,p(s,v)\,\mu_B(\dd v)=L_S(s)\,\bar p_S(s)$. Hence, by
+Lemma~\ref{lem:bt-cdf} with $h=\bar p_S$,
+\[
+  \int L_S(\theta_0)\,p\,\dd\pi=\int\bar p_S(s)\,L_S(s)\,\mu_S(\dd s)=\int_{a_S}^{b_S}\bar p_S(s)\,F_S(s)\,\dd s .
+\]
+The buyer's identity is the same with $\mathcal I_1$, $H_B$ and $1-F_B$.
+\end{proof}
+
+\begin{lemma}[Expected utilities, \lean{BT.integral\_truthfulUtility\_zero}, \lean{BT.integral\_truthfulUtility\_one}, \lean{BT.integral\_truthfulUtility\_add}]
+\label{lem:bt-expU-bt}
+If $M$ is incentive compatible,
+\[
+  \int U_0\,\dd\mu_S=U_0(b_S)+\int L_S(\theta_0)\,p_M\,\dd\pi,\qquad
+  \int U_1\,\dd\mu_B=U_1(a_B)+\int H_B(\theta_1)\,p_M\,\dd\pi .
+\]
+For every mechanism $M$,
+$\int U_0\,\dd\mu_S+\int U_1\,\dd\mu_B=G(p_M)-P_0-P_1$.
+\end{lemma}
+
+\begin{proof}
+Seller: the second formula of Lemma~\ref{lem:bt-expU} with $Q_0=-\bar p_S$ and
+$\mu_S((-\infty,s))=F_S(s)$ (Lemma~\ref{lem:bt-law}), then Lemma~\ref{lem:bt-rents}:
+\[
+  \begin{aligned}
+  \int U_0\,\dd\mu_S&=U_0(b_S)-\int_{a_S}^{b_S}\bigl(-\bar p_S(s)\bigr)F_S(s)\,\dd s\\
+  &=U_0(b_S)+\int_{a_S}^{b_S}\bar p_S(s)F_S(s)\,\dd s=U_0(b_S)+\int L_S(\theta_0)\,p_M\,\dd\pi .
+  \end{aligned}
+\]
+Buyer: the first formula with $Q_1=\bar p_B$ and $\mu_B([s,\infty))=1-F_B(s)$, then
+Lemma~\ref{lem:bt-rents}. For the sum, the tower property gives
+$\int U_i\,\dd\mu_i=\int q_i(p_M(\theta))\theta_i\,\pi(\dd\theta)-P_i$
+(\lean{Mechanism.integral\_truthfulUtility}), and
+$-p_M(\theta)\theta_0+p_M(\theta)\theta_1=(\theta_1-\theta_0)p_M(\theta)$, whose integral is
+$G(p_M)$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:bt-identity}]
+By Lemma~\ref{lem:bt-expU-bt} (both parts) and Lemma~\ref{lem:bt-weighted},
+\begin{align*}
+  U_0(b_S)+U_1(a_B)
+  &=\int U_0\,\dd\mu_S+\int U_1\,\dd\mu_B-\int L_S(\theta_0)p_M\,\dd\pi-\int H_B(\theta_1)p_M\,\dd\pi\\
+  &=G(p_M)-P_0-P_1-\int L_S(\theta_0)p_M\,\dd\pi-\int H_B(\theta_1)p_M\,\dd\pi
+   =\mathrm{VS}(p_M)-P_0-P_1 .
+\end{align*}
+If $M$ is budget balanced, $t_0+t_1=0$ on $\Theta$ and $\pi(\Theta)=1$, so
+$P_0+P_1=\int(t_0+t_1)\,\dd\pi=0$ (\lean{Mechanism.IsBudgetBalanced.sum\_expectedPayment}).
+This gives $\mathrm{VS}(p_M)=U_0(b_S)+U_1(a_B)$, and the formula for $G(p_M)$ from the last
+part of Lemma~\ref{lem:bt-expU-bt}. Under individual rationality both terms are $\ge0$
+(Lemma~\ref{lem:bt-worstoff}).
+\end{proof}
+
+\subsubsection{Theorem 1: the envelope mechanism}
+\label{sec:bt-thm1}
+
+Fix a measurable trade rule $p$ and write $e_S=e_0^{b_S}$ and $e_B=e_1^{a_B}$ for the
+envelope payments of $p$ with base points $b_S$ and $a_B$ (\lean{BT.sellerEnvelope},
+\lean{BT.buyerEnvelope}). Unfolding, with $Q_0=-\bar p_S$ and $Q_1=\bar p_B$,
+\[
+  e_S(s)=-s\,\bar p_S(s)-\int_s^{b_S}\bar p_S(u)\,\dd u,\qquad
+  e_B(s)=s\,\bar p_B(s)-\int_{a_B}^s\bar p_B(u)\,\dd u .
+\]
+Both are integrable for $\mu_S$, respectively $\mu_B$ (\lean{BT.integrable\_sellerEnvelope},
+\lean{BT.integrable\_buyerEnvelope}). Let $m_S=\int e_S\,\dd\mu_S$ and
+$m_B=\int e_B\,\dd\mu_B$.
+
+\begin{definition}[Envelope mechanism, \lean{BT.envelopeMechanism}]
+\label{def:bt-envmech}
+The envelope mechanism of $p$ has trade rule $p$ and payments
+\[
+  t_1(\theta)=e_B(\theta_1)-e_S(\theta_0)-m_B,\qquad t_0(\theta)=-t_1(\theta)
+\]
+(\lean{BT.envelopeTransfer}): the buyer pays the seller $t_1(\theta)$. The payments are
+measurable and bounded on $\Theta$ (\lean{BT.measurable\_envelopeTransfer},
+\lean{BT.exists\_abs\_envelopeTransfer\_le}), and $t_0+t_1=0$ everywhere, so the mechanism is
+budget balanced (\lean{BT.isBudgetBalanced\_envelopeMechanism}).
+\end{definition}
+
+\begin{lemma}[\lean{BT.interim\_envelopeTransfer\_zero}, \lean{BT.interim\_envelopeTransfer\_one}, \lean{BT.truthfulUtility\_envelopeMechanism\_zero}, \lean{BT.truthfulUtility\_envelopeMechanism\_one}]
+\label{lem:bt-envmech-U}
+In the envelope mechanism, for every $s$,
+\[
+  \mathcal I_0[t_0](s)=e_S(s),\qquad \mathcal I_1[t_1](s)=e_B(s)-(m_S+m_B),
+\]
+and for $t\in[a_S,b_S]$, respectively $t\in[a_B,b_B]$,
+\[
+  U_0(t)=\int_t^{b_S}\bar p_S(u)\,\dd u,\qquad U_1(t)=\int_{a_B}^t\bar p_B(u)\,\dd u+m_S+m_B .
+\]
+\end{lemma}
+
+\begin{proof}
+Since $\mu_B$ and $\mu_S$ are probability measures,
+\begin{align*}
+  \mathcal I_0[t_0](s)&=-\int\bigl(e_B(v)-e_S(s)-m_B\bigr)\mu_B(\dd v)=-\bigl(m_B-e_S(s)-m_B\bigr)=e_S(s),\\
+  \mathcal I_1[t_1](s)&=\int\bigl(e_B(s)-e_S(v)-m_B\bigr)\mu_S(\dd v)=e_B(s)-m_S-m_B .
+\end{align*}
+Lemma~\ref{lem:bt-envpay} with $c=b_S$, $d=0$ gives
+$U_0(t)=\int_{b_S}^t(-\bar p_S)=\int_t^{b_S}\bar p_S$; with $c=a_B$, $d=m_S+m_B$ it gives
+$U_1(t)=\int_{a_B}^t\bar p_B+m_S+m_B$.
+\end{proof}
+
+\begin{lemma}[\lean{BT.isBIC\_envelopeMechanism}, \lean{BT.truthfulUtility\_envelopeMechanism\_zero\_hi}, \lean{BT.truthfulUtility\_envelopeMechanism\_one\_lo}, \lean{BT.isIR\_envelopeMechanism}, \lean{BT.exists\_mechanism\_of\_virtualSurplus\_nonneg}]
+\label{lem:bt-envmech}
+Let $p$ be measurable, $\bar p_S$ nonincreasing on $[a_S,b_S]$ and $\bar p_B$ nondecreasing on
+$[a_B,b_B]$. Then the envelope mechanism of $p$ is incentive compatible, $U_0(b_S)=0$ and
+$U_1(a_B)=\mathrm{VS}(p)$. If $\mathrm{VS}(p)\ge0$ it is individually rational. Hence there
+is an incentive compatible, individually rational, budget balanced $M$ with $p_M=p$,
+$U_0(b_S)=0$ and $U_1(a_B)=\mathrm{VS}(p)$.
+\end{lemma}
+
+\begin{proof}
+The slopes $Q_0=-\bar p_S$ and $Q_1=\bar p_B$ are nondecreasing, and
+Lemma~\ref{lem:bt-envmech-U} gives the form required by Lemma~\ref{lem:bt-sufficiency} with
+$(c_0,c_1)=(b_S,a_B)$ and $(d_0,d_1)=(0,m_S+m_B)$; so the mechanism is incentive compatible.
+$U_0(b_S)=\int_{b_S}^{b_S}\bar p_S=0$. The mechanism is budget balanced, so
+Theorem~\ref{thm:bt-identity} gives $\mathrm{VS}(p)=U_0(b_S)+U_1(a_B)=U_1(a_B)$. If
+$\mathrm{VS}(p)\ge0$, both worst-off utilities are $\ge0$ and Lemma~\ref{lem:bt-worstoff}
+gives individual rationality.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:bt-thm1}]
+If $M$ is incentive compatible, individually rational and budget balanced with $p_M=p$, then
+Lemma~\ref{lem:bt-worstoff} gives the monotonicity of $\bar p_S$ and $\bar p_B$ and
+Theorem~\ref{thm:bt-identity} gives $\mathrm{VS}(p)\ge0$. Conversely
+Lemma~\ref{lem:bt-envmech} provides the mechanism.
+\end{proof}
+
+\subsubsection{The rules $p^\alpha$ and optimality}
+\label{sec:bt-opt}
+
+\begin{lemma}[\lean{BT.mem\_tradeSet\_iff\_virtualGain}, \lean{BT.coe\_tradeRule}, \lean{BT.tradeRule\_zero\_eq\_one\_iff}, \lean{BT.isClosed\_tradeSet}, \lean{BT.measurable\_tradeRule}]
+\label{lem:bt-rule}
+$p^\alpha(\theta)=1$ if $g_\alpha(\theta)\ge0$ and $p^\alpha(\theta)=0$ otherwise;
+$p^0(\theta)=1$ if and only if $\theta_0\le\theta_1$ (so $p^0$ is the ex post efficient rule);
+$T_\alpha$ is closed and $p^\alpha$ is measurable.
+\end{lemma}
+
+\begin{proof}
+$\theta\in T_\alpha$ iff $C_S(\alpha,\theta_0)\le V_B(\alpha,\theta_1)$ iff
+$g_\alpha(\theta)\ge0$; and $g_0(\theta)=\theta_1-\theta_0$ (Lemma~\ref{lem:bt-vgain}).
+$T_\alpha$ is the set where one continuous function of $\theta$ is at most another
+(Lemma~\ref{lem:bt-vtypes}), hence closed, hence measurable.
+\end{proof}
+
+\begin{lemma}[Pointwise maximization, \lean{BT.virtualGain\_mul\_le}, \lean{BT.virtualGain\_mul\_tradeRule\_nonneg}, \lean{BT.virtualSurplus\_tradeRule\_one\_nonneg}, \lean{BT.gains\_tradeRule\_nonneg}]
+\label{lem:bt-pointwise}
+For every $\alpha$, $\theta$ and $x\in[0,1]$: $g_\alpha(\theta)\,x\le g_\alpha(\theta)\,p^\alpha(\theta)$
+and $0\le g_\alpha(\theta)\,p^\alpha(\theta)$. Hence $\mathrm{VS}(p^1)\ge0$, and
+$G(p^\alpha)\ge0$ for $\alpha\ge0$.
+\end{lemma}
+
+\begin{proof}
+If $g_\alpha(\theta)\ge0$ the right side is $g_\alpha(\theta)\cdot1\ge g_\alpha(\theta)x\ge0$
+because $x\le1$. Otherwise the right side is $0$ and $g_\alpha(\theta)x\le0$ because $x\ge0$.
+$\mathrm{VS}(p^1)$ is the integral of the nonnegative $g_1p^1$. If $\alpha\ge0$ and
+$p^\alpha(\theta)=1$, then $\theta_1-\theta_0=g_0(\theta)\ge g_\alpha(\theta)\ge0$
+(Lemma~\ref{lem:bt-vgain}), so $(\theta_1-\theta_0)p^\alpha(\theta)\ge0$ everywhere.
+\end{proof}
+
+\begin{lemma}[\lean{BT.tradeRule\_anti}, \lean{BT.virtualGain\_one\_mul\_tradeRule\_mono}, \lean{BT.virtualSurplus\_tradeRule\_mono}]
+\label{lem:bt-mono-alpha}
+If $\alpha\le\beta$ then $p^\beta\le p^\alpha$ pointwise. If $\alpha\le\beta\le1$ then
+$g_1p^\alpha\le g_1p^\beta$ pointwise, and so $\mathrm{VS}(p^\alpha)\le\mathrm{VS}(p^\beta)$.
+\end{lemma}
+
+\begin{proof}
+If $p^\beta(\theta)=1$ then $g_\alpha(\theta)\ge g_\beta(\theta)\ge0$, so $p^\alpha(\theta)=1$.
+For the second claim, the two rules differ only where $p^\alpha(\theta)=1$ and
+$p^\beta(\theta)=0$, that is $g_\beta(\theta)<0$; there $g_1(\theta)\le g_\beta(\theta)<0$
+because $\beta\le1$, so $g_1(\theta)\cdot1\le0=g_1(\theta)\cdot0$. Integrate
+(Lemma~\ref{lem:bt-weighted} gives integrability).
+\end{proof}
+
+\begin{lemma}[Lagrangian inequality, \lean{BT.lagrangian\_le}]
+\label{lem:bt-lagrangian}
+For $\alpha\in[0,1]$ and every measurable trade rule $p$,
+\[
+  (1-\alpha)\,G(p)+\alpha\,\mathrm{VS}(p)\le(1-\alpha)\,G(p^\alpha)+\alpha\,\mathrm{VS}(p^\alpha).
+\]
+\end{lemma}
+
+\begin{proof}
+By Lemma~\ref{lem:bt-weighted} applied to $p$ and to $p^\alpha$ (measurable by
+Lemma~\ref{lem:bt-rule}), and Lemma~\ref{lem:bt-pointwise} with $x=p(\theta)$,
+\[
+  (1-\alpha)G(p)+\alpha\mathrm{VS}(p)=\int g_\alpha\,p\,\dd\pi\le\int g_\alpha\,p^\alpha\,\dd\pi
+  =(1-\alpha)G(p^\alpha)+\alpha\mathrm{VS}(p^\alpha),
+\]
+where both integrands are integrable because $|g_\alpha|$ is bounded on $\Theta$ for
+$\alpha\in[0,1]$ (Lemma~\ref{lem:bt-vgain}).
+\end{proof}
+
+The case $\alpha=1$ of Theorem~\ref{thm:bt-opt} needs left continuity in $\alpha$, which
+holds without any regularity.
+
+\begin{lemma}[Left continuity, \lean{BT.continuousWithinAt\_tradeRule}, \lean{BT.continuousWithinAt\_integral\_mul\_tradeRule}, \lean{BT.continuousWithinAt\_gains\_tradeRule}, \lean{BT.continuousWithinAt\_virtualSurplus\_tradeRule}]
+\label{lem:bt-leftcont}
+For every $\theta$ and $\alpha_0$, the function $\alpha\mapsto p^\alpha(\theta)$ is continuous
+at $\alpha_0$ within $(-\infty,\alpha_0]$. If $g$ is measurable and $|g|\le C$ on $\Theta$,
+then $\alpha\mapsto\int g\,p^\alpha\,\dd\pi$ is continuous at $\alpha_0$ within
+$(-\infty,\alpha_0]$; in particular so are $\alpha\mapsto G(p^\alpha)$ and
+$\alpha\mapsto\mathrm{VS}(p^\alpha)$.
+\end{lemma}
+
+\begin{proof}
+If $g_{\alpha_0}(\theta)\ge0$, then for $\alpha\le\alpha_0$, $g_\alpha(\theta)\ge
+g_{\alpha_0}(\theta)\ge0$, so $p^\alpha(\theta)=1$ on $(-\infty,\alpha_0]$. If
+$g_{\alpha_0}(\theta)<0$, then, $\alpha\mapsto g_\alpha(\theta)$ being continuous, it is
+negative on a neighbourhood of $\alpha_0$, where $p^\alpha(\theta)=0$. In both cases the
+function is locally constant from the left. For the integrals use dominated convergence
+(\lean{continuousWithinAt\_of\_dominated}): $|g\,p^\alpha|\le C$ $\pi$-almost everywhere (on
+$\Theta$), constants are $\pi$-integrable, and the integrands converge pointwise. Take
+$g(\theta)=\theta_1-\theta_0$ and $g=g_1$ (bounded by Lemmas~\ref{lem:bt-setup}
+and~\ref{lem:bt-vgain}).
+\end{proof}
+
+\begin{lemma}[\lean{BT.gains\_le\_gains\_tradeRule\_of\_lt\_one}]
+\label{lem:bt-opt-lt1}
+Let $\alpha\in[0,1)$ with $\mathrm{VS}(p^\alpha)\le0$, and let $M$ be incentive compatible,
+individually rational and budget balanced. Then $G(p_M)\le G(p^\alpha)$.
+\end{lemma}
+
+\begin{proof}
+By Theorem~\ref{thm:bt-identity}, $\mathrm{VS}(p_M)\ge0$, so $\alpha\,\mathrm{VS}(p_M)\ge0$,
+while $\alpha\,\mathrm{VS}(p^\alpha)\le0$. Lemma~\ref{lem:bt-lagrangian} with $p=p_M$ gives
+\[
+  (1-\alpha)G(p_M)\le(1-\alpha)G(p^\alpha)+\alpha\mathrm{VS}(p^\alpha)-\alpha\mathrm{VS}(p_M)
+  \le(1-\alpha)G(p^\alpha),
+\]
+and $1-\alpha>0$. (The paper's Lagrange multiplier is $\lambda=\alpha/(1-\alpha)$.)
+\end{proof}
+
+\begin{lemma}[\lean{BT.gains\_le\_gains\_tradeRule\_one}]
+\label{lem:bt-opt-1}
+If $\mathrm{VS}(p^1)=0$ and $M$ is incentive compatible, individually rational and budget
+balanced, then $G(p_M)\le G(p^1)$.
+\end{lemma}
+
+\begin{proof}
+For $\beta\in[0,1)$, Lemma~\ref{lem:bt-mono-alpha} gives
+$\mathrm{VS}(p^\beta)\le\mathrm{VS}(p^1)=0$, so $G(p_M)\le G(p^\beta)$ by
+Lemma~\ref{lem:bt-opt-lt1}. As $\beta\uparrow1$, $G(p^\beta)\to G(p^1)$ by
+Lemma~\ref{lem:bt-leftcont}, and the inequality passes to the limit.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:bt-opt}]
+If $\alpha<1$ apply Lemma~\ref{lem:bt-opt-lt1} with $\mathrm{VS}(p^\alpha)=0\le0$; if
+$\alpha=1$ apply Lemma~\ref{lem:bt-opt-1}.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:bt-opt-paper}]
+Since $\pi(\Theta)=1$, $p_M=p^\alpha$ $\pi$-almost everywhere, so $\mathrm{VS}(p_M)=
+\mathrm{VS}(p^\alpha)$ and $G(p_M)=G(p^\alpha)$ (\lean{BT.virtualSurplus\_congr},
+\lean{BT.gains\_congr}). By Theorem~\ref{thm:bt-identity} (budget balanced form),
+$\mathrm{VS}(p^\alpha)=\mathrm{VS}(p_M)=U_0(b_S)+U_1(a_B)=0+0=0$. Theorem~\ref{thm:bt-opt}
+applied to $M'$ gives $G(p_{M'})\le G(p^\alpha)=G(p_M)$.
+\end{proof}
+
+\subsubsection{Continuity in $\alpha$ under seller regularity}
+\label{sec:bt-cont}
+
+\begin{lemma}[Ties are null, \lean{BT.law\_virtualCost\_eq}, \lean{BT.interim\_indicator\_tieSet}, \lean{BT.prior\_tieSet}]
+\label{lem:bt-ties}
+Let the seller be regular and $\alpha\in[0,1)$. Then
+$\mu_S(\{v:C_S(\alpha,v)=c\})=0$ for every $c\in\R$, $\mathcal I_1[\ind_{Z_\alpha}](s)=0$ for
+every $s$, and $\pi(Z_\alpha)=0$.
+\end{lemma}
+
+\begin{proof}
+The level set lies in $([a_S,b_S])^c\cup\{v\in[a_S,b_S]:C_S(\alpha,v)=c\}$. The first set is
+$\mu_S$-null. The second has at most one point, because $C_S(\alpha,\cdot)$ is strictly
+increasing on $[a_S,b_S]$ (Lemma~\ref{lem:bt-regular-alpha}), and points are null
+(Lemma~\ref{lem:bt-law}). For fixed $s$,
+\[
+  \mathcal I_1[\ind_{Z_\alpha}](s)=\int\ind_{Z_\alpha}(v,s)\,\mu_S(\dd v)
+  =\mu_S\bigl(\{v:C_S(\alpha,v)=V_B(\alpha,s)\}\bigr)=0 .
+\]
+By the tower property,
+$\pi(Z_\alpha)=\int\ind_{Z_\alpha}\dd\pi=\int\mathcal I_1[\ind_{Z_\alpha}](s)\,\mu_B(\dd s)=0$.
+\end{proof}
+
+\begin{lemma}[\lean{BT.continuousAt\_tradeRule}, \lean{BT.continuousAt\_integral\_mul\_tradeRule}, \lean{BT.continuousOn\_virtualSurplus\_tradeRule}]
+\label{lem:bt-cont}
+If $\theta\notin Z_{\alpha_0}$, then $\alpha\mapsto p^\alpha(\theta)$ is continuous at
+$\alpha_0$. If the seller is regular, $\alpha_0\in[0,1)$, and $g$ is measurable with
+$|g|\le C$ on $\Theta$, then $\alpha\mapsto\int g\,p^\alpha\,\dd\pi$ is continuous at
+$\alpha_0$. If the seller is regular, $\alpha\mapsto\mathrm{VS}(p^\alpha)$ is continuous on
+$[0,1]$.
+\end{lemma}
+
+\begin{proof}
+If $g_{\alpha_0}(\theta)\ne0$, its strict sign persists for $\alpha$ near $\alpha_0$, where
+$p^\alpha(\theta)$ is then constant. Under regularity and $\alpha_0<1$, almost every $\theta$
+is off $Z_{\alpha_0}$ (Lemma~\ref{lem:bt-ties}), so dominated convergence with the constant
+bound $C$ (\lean{continuousAt\_of\_dominated}) gives continuity of the integral at
+$\alpha_0$. For $\mathrm{VS}$ take $g=g_1$: at $\alpha_0\in[0,1)$ it is continuous, and at
+$\alpha_0=1$ continuity within $[0,1]$ is the left continuity of Lemma~\ref{lem:bt-leftcont}.
+\end{proof}
+
+\subsubsection{The pivot mechanism and existence of the multiplier}
+\label{sec:bt-exist}
+
+\begin{definition}[Pivot mechanism, \lean{BT.pivotMechanism}]
+\label{def:bt-pivot}
+The pivot mechanism has the efficient rule $p^0$ and payments (\lean{BT.pivotTransfer})
+\[
+  t_0(\theta)=-p^0(\theta)\,\min(\theta_1,b_S),\qquad t_1(\theta)=p^0(\theta)\,\max(\theta_0,a_B):
+\]
+under trade the buyer pays $\max(\theta_0,a_B)$ and the seller receives
+$\min(\theta_1,b_S)$. The payments are measurable and bounded on $\Theta$.
+\end{definition}
+
+\begin{lemma}[\lean{BT.utility\_pivotMechanism\_zero}, \lean{BT.utility\_pivotMechanism\_one}, \lean{BT.isDSIC\_pivotMechanism}, \lean{BT.truthfulUtility\_pivotMechanism\_zero\_hi}, \lean{BT.truthfulUtility\_pivotMechanism\_one\_lo}, \lean{BT.pivotTransfer\_add\_nonpos}]
+\label{lem:bt-pivot}
+In the pivot mechanism
+\[
+  u_0(t;\theta)=\ind_{\{\theta_0\le\theta_1\}}\bigl(\min(\theta_1,b_S)-t\bigr),\qquad
+  u_1(t;\theta)=\ind_{\{\theta_0\le\theta_1\}}\bigl(t-\max(\theta_0,a_B)\bigr).
+\]
+Truthful reporting is dominant, $U_0(b_S)=0$, $U_1(a_B)=0$, and if $a_B\le b_S$ then
+$t_0(\theta)+t_1(\theta)\le0$ for every $\theta\in\Theta$.
+\end{lemma}
+
+\begin{proof}
+The formulas follow from $u_0(t;\theta)=-p^0(\theta)t-t_0(\theta)$,
+$u_1(t;\theta)=p^0(\theta)t-t_1(\theta)$ and Lemma~\ref{lem:bt-rule}. Seller with true cost
+$\theta_0$, $\theta\in\Theta$, reporting $s\in[a_S,b_S]$: if $\theta_0\le\theta_1$, the
+truthful payoff $\min(\theta_1,b_S)-\theta_0$ is $\ge0$ (as $\theta_0\le\theta_1$ and
+$\theta_0\le b_S$), and a report yields either the same payoff or $0$. If
+$\theta_0>\theta_1$, the truthful payoff is $0$, and a report yields $0$ or
+$\min(\theta_1,b_S)-\theta_0\le\theta_1-\theta_0<0$. The buyer is symmetric, with
+$\theta_1-\max(\theta_0,a_B)\ge0$ under truthful trade and
+$\theta_1-\max(\theta_0,a_B)\le\theta_1-\theta_0<0$ otherwise. Dominant-strategy incentive
+compatibility implies incentive compatibility (\lean{Mechanism.IsDSIC.isBIC}). For the
+worst-off types,
+\[
+  \begin{aligned}
+  U_0(b_S)&=\int\ind_{\{b_S\le v\}}\bigl(\min(v,b_S)-b_S\bigr)\mu_B(\dd v)=0,\\
+  U_1(a_B)&=\int\ind_{\{v\le a_B\}}\bigl(a_B-\max(v,a_B)\bigr)\mu_S(\dd v)=0,
+  \end{aligned}
+\]
+since $\min(v,b_S)=b_S$ when $b_S\le v$ and $\max(v,a_B)=a_B$ when $v\le a_B$. Finally
+$t_0+t_1=p^0(\theta)\bigl(\max(\theta_0,a_B)-\min(\theta_1,b_S)\bigr)$; under trade
+$\theta_0\le\theta_1$, $\theta_0\le b_S$, $a_B\le\theta_1$ and $a_B\le b_S$, so
+$\max(\theta_0,a_B)\le\min(\theta_1,b_S)$.
+\end{proof}
+
+\begin{lemma}[\lean{BT.virtualSurplus\_tradeRule\_zero\_eq}, \lean{BT.virtualSurplus\_tradeRule\_zero\_nonpos}]
+\label{lem:bt-vs0}
+$\mathrm{VS}(p^0)=\int(t_0+t_1)\,\dd\pi$ for the pivot payments; if $a_B\le b_S$ then
+$\mathrm{VS}(p^0)\le0$.
+\end{lemma}
+
+\begin{proof}
+Theorem~\ref{thm:bt-identity} for the (incentive compatible) pivot mechanism reads
+$0+0+P_0+P_1=\mathrm{VS}(p^0)$. The integrand is $\le0$ on $\Theta$ by
+Lemma~\ref{lem:bt-pivot}.
+\end{proof}
+
+This replaces the paper's explicit computation of the deficit of the efficient rule: the
+efficient rule cannot be paid for.
+
+\begin{proof}[Proof of Theorem~\ref{thm:bt-exists-alpha}]
+$\varphi(\alpha)=\mathrm{VS}(p^\alpha)$ is continuous on $[0,1]$ (Lemma~\ref{lem:bt-cont}),
+$\varphi(0)\le0$ (Lemma~\ref{lem:bt-vs0}) and $\varphi(1)\ge0$
+(Lemma~\ref{lem:bt-pointwise}). By the intermediate value theorem
+(\lean{intermediate\_value\_Icc}) some $\alpha\in[0,1]$ has $\varphi(\alpha)=0$.
+\end{proof}
+
+\begin{lemma}[\lean{BT.tradeRule\_anti\_seller}, \lean{BT.tradeRule\_mono\_buyer}, \lean{BT.antitoneOn\_sellerTradeProb\_tradeRule}, \lean{BT.monotoneOn\_buyerTradeProb\_tradeRule}, \lean{BT.exists\_mechanism\_alloc\_eq\_tradeRule}]
+\label{lem:bt-implement-alpha}
+If $C_S(\alpha,\cdot)$ is monotone on $[a_S,b_S]$, then $p^\alpha(s',v)\le p^\alpha(s,v)$ for
+$s\le s'$ in $[a_S,b_S]$ and every $v$; if $V_B(\alpha,\cdot)$ is monotone on $[a_B,b_B]$,
+then $p^\alpha(v,s)\le p^\alpha(v,s')$ for $s\le s'$ in $[a_B,b_B]$ and every $v$. Let
+$\alpha\in[0,1]$. If the seller is regular, $\bar p_S$ (for $p^\alpha$) is nonincreasing on
+$[a_S,b_S]$; if the buyer is regular, $\bar p_B$ (for $p^\alpha$) is nondecreasing on
+$[a_B,b_B]$. If both are regular and $\mathrm{VS}(p^\alpha)=0$, there is an incentive
+compatible, individually rational, budget balanced $M$ with $p_M=p^\alpha$, $U_0(b_S)=0$ and
+$U_1(a_B)=0$.
+\end{lemma}
+
+\begin{proof}
+If $p^\alpha(s',v)=1$ then $C_S(\alpha,s)\le C_S(\alpha,s')\le V_B(\alpha,v)$, so
+$p^\alpha(s,v)=1$; the buyer is symmetric. Under regularity Lemma~\ref{lem:bt-regular-alpha}
+gives the monotonicity of $C_S(\alpha,\cdot)$ and $V_B(\alpha,\cdot)$ for $\alpha\in[0,1]$,
+and integrating, $\bar p_S(s')=\int p^\alpha(s',v)\mu_B(\dd v)\le\int p^\alpha(s,v)\mu_B(\dd v)
+=\bar p_S(s)$; likewise for $\bar p_B$. Lemma~\ref{lem:bt-envmech} with
+$\mathrm{VS}(p^\alpha)=0\ge0$ gives $M$ with $U_1(a_B)=\mathrm{VS}(p^\alpha)=0$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:bt-secondbest}]
+Theorem~\ref{thm:bt-exists-alpha} gives $\alpha\in[0,1]$ with $\mathrm{VS}(p^\alpha)=0$;
+Lemma~\ref{lem:bt-implement-alpha} gives $M$; Theorem~\ref{thm:bt-opt} gives
+$G(p_{M'})\le G(p^\alpha)=G(p_M)$.
+\end{proof}
+
+\subsubsection{Overlapping supports}
+\label{sec:bt-overlap}
+
+\begin{lemma}[\lean{BT.prior\_corner\_pos}, \lean{BT.integral\_pos\_of\_pos\_on\_corner}]
+\label{lem:bt-corner}
+If $x>a_S$ and $y<b_B$, then
+$\pi(\{\theta:\theta_0<x,\ y<\theta_1\})=\mu_S((-\infty,x))\,\mu_B((y,\infty))>0$. If $f$ is
+$\pi$-integrable, $f\ge0$ on $\Theta$, and $f(\theta)>0$ for $\theta\in\Theta$ with
+$\theta_0<x$ and $y<\theta_1$, then $\int f\,\dd\pi>0$.
+\end{lemma}
+
+\begin{proof}
+The set is a product of two sets, each of positive measure by Lemma~\ref{lem:bt-law}(3). For
+the second claim, $f\ge0$ almost everywhere. If $\int f\,\dd\pi=0$, then $f=0$ almost
+everywhere, so almost no $\theta\in\Theta$ lies in the corner set; as $\pi(\Theta)=1$, the
+corner set would be null, a contradiction.
+\end{proof}
+
+\begin{lemma}[\lean{BT.exists\_corner\_virtualGain\_pos}, \lean{BT.virtualSurplus\_tradeRule\_one\_pos}]
+\label{lem:bt-vs1pos}
+If $a_S<b_B$, there are $x>a_S$ and $y<b_B$ with $g_1(\theta)>0$ for all $\theta\in\Theta$
+with $\theta_0<x$ and $y<\theta_1$. Hence $\mathrm{VS}(p^1)>0$.
+\end{lemma}
+
+\begin{proof}
+Choose $c$ with $a_S<c<b_B$. Lemma~\ref{lem:bt-corner-types} gives $x>a_S$ with
+$C_S(1,v)<c$ for $v\in[a_S,x)$ and $y<b_B$ with $V_B(1,v)>c$ for $v\in(y,b_B]$. For such
+$\theta\in\Theta$, $g_1(\theta)=V_B(1,\theta_1)-C_S(1,\theta_0)>c-c=0$. Apply
+Lemma~\ref{lem:bt-corner} to $f=g_1p^1$: it is integrable, nonnegative
+(Lemma~\ref{lem:bt-pointwise}), and on the corner $p^1=1$, so $f=g_1>0$.
+\end{proof}
+
+\begin{lemma}[\lean{BT.pivotTransfer\_add\_neg}, \lean{BT.virtualSurplus\_tradeRule\_zero\_neg}]
+\label{lem:bt-vs0neg}
+If $a_B<m<b_S$ and $\theta_0<m<\theta_1$, the pivot payments satisfy
+$t_0(\theta)+t_1(\theta)<0$. If $a_B<b_S$ and $a_S<b_B$, then $\mathrm{VS}(p^0)<0$.
+\end{lemma}
+
+\begin{proof}
+$\theta_0<\theta_1$, so trade occurs, and $\max(\theta_0,a_B)<m<\min(\theta_1,b_S)$, so
+$t_0+t_1=\max(\theta_0,a_B)-\min(\theta_1,b_S)<0$. For the second claim the four
+inequalities $a_S<b_S$, $a_B<b_B$, $a_B<b_S$, $a_S<b_B$ give
+$\max(a_S,a_B)<\min(b_S,b_B)$; pick $m$ strictly between. Then $f=-(t_0+t_1)$ is integrable,
+$\ge0$ on $\Theta$ (Lemma~\ref{lem:bt-pivot}, as $a_B\le b_S$) and $>0$ on the corner with
+$x=y=m$ (note $m>a_S$ and $m<b_B$). By Lemma~\ref{lem:bt-corner}, $\int f\,\dd\pi>0$, and by
+Lemma~\ref{lem:bt-vs0}, $\mathrm{VS}(p^0)=-\int f\,\dd\pi<0$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:bt-overlap}]
+Theorem~\ref{thm:bt-exists-alpha} (with $a_B\le b_S$) gives $\alpha\in[0,1]$ with
+$\mathrm{VS}(p^\alpha)=0$. $\alpha\ne0$ because $\mathrm{VS}(p^0)<0$
+(Lemma~\ref{lem:bt-vs0neg}), and $\alpha\ne1$ because $\mathrm{VS}(p^1)>0$
+(Lemma~\ref{lem:bt-vs1pos}). The second statement follows as in the proof of
+Theorem~\ref{thm:bt-secondbest}.
+\end{proof}
+
+\subsubsection{The double auction}
+\label{sec:bt-da}
+
+\begin{definition}[Double auction, \lean{BT.DoubleAuction}]
+\label{def:bt-da}
+The seller names an ask $s$ and the buyer a bid $b$; if $s\le b$ the object is sold at
+$(s+b)/2$, otherwise nothing happens (ties trade). The payoffs of a seller of cost $v$ and a
+buyer of value $v$ are (\lean{DoubleAuction.sellerPayoff}, \lean{DoubleAuction.buyerPayoff})
+\[
+  \mathrm{sp}(v,s,b)=\ind_{\{s\le b\}}\Bigl(\frac{s+b}2-v\Bigr),\qquad
+  \mathrm{bp}(v,s,b)=\ind_{\{s\le b\}}\Bigl(v-\frac{s+b}2\Bigr).
+\]
+Strategies $\sigma_1$ (ask as a function of cost) and $\sigma_2$ (bid as a function of value)
+are \emph{admissible} (\lean{DoubleAuction.IsAdmissible}) if both are measurable and bounded
+on $[a_S,b_S]$, respectively $[a_B,b_B]$. They are a \emph{Bayesian Nash equilibrium}
+(\lean{DoubleAuction.IsBayesNash}) if for every $v\in[a_S,b_S]$ and every $s\in\R$,
+\[
+  \int\mathrm{sp}(v,s,\sigma_2(w))\,\mu_B(\dd w)\le\int\mathrm{sp}(v,\sigma_1(v),\sigma_2(w))\,\mu_B(\dd w),
+\]
+and for every $v\in[a_B,b_B]$ and every $b\in\R$,
+$\int\mathrm{bp}(v,\sigma_1(w),b)\,\mu_S(\dd w)\le\int\mathrm{bp}(v,\sigma_1(w),\sigma_2(v))\,\mu_S(\dd w)$.
+By convention (i) these integrals are genuine expectations only for admissible strategies,
+and every statement about equilibria assumes both. The induced direct mechanism
+(\lean{DoubleAuction.mechanism}) has $p(\theta)=\ind_{\{\sigma_1(\theta_0)\le\sigma_2(\theta_1)\}}$,
+$t_1(\theta)=p(\theta)\,\frac{\sigma_1(\theta_0)+\sigma_2(\theta_1)}2$ and $t_0=-t_1$.
+\end{definition}
+
+\begin{lemma}[\lean{DoubleAuction.measurable\_alloc}, \lean{DoubleAuction.exists\_abs\_transfer\_le}, \lean{DoubleAuction.isBudgetBalanced\_mechanism}, \lean{DoubleAuction.utility\_mechanism\_zero}, \lean{DoubleAuction.interimUtility\_mechanism\_zero}, \lean{DoubleAuction.interimUtility\_mechanism\_one}]
+\label{lem:bt-da-mech}
+For admissible strategies the induced mechanism is well defined and budget balanced, and
+\[
+  \mathcal U_0(t,r)=\int\mathrm{sp}(t,\sigma_1(r),\sigma_2(w))\,\mu_B(\dd w),\qquad
+  \mathcal U_1(t,r)=\int\mathrm{bp}(t,\sigma_1(w),\sigma_2(r))\,\mu_S(\dd w):
+\]
+reporting $r$ is bidding as type $r$.
+\end{lemma}
+
+\begin{proof}
+The trade set $\{\sigma_1(\theta_0)\le\sigma_2(\theta_1)\}$ is measurable; if
+$|\sigma_1|\le C_1$ on $[a_S,b_S]$ and $|\sigma_2|\le C_2$ on $[a_B,b_B]$, then on $\Theta$
+both payments are bounded by $\frac{|C_1|+|C_2|}2\le|C_1|+|C_2|$; and $t_0+t_1=0$. The ex post
+utility of the seller is
+$-p(\theta)t+p(\theta)\frac{\sigma_1(\theta_0)+\sigma_2(\theta_1)}2=\mathrm{sp}(t,\sigma_1(\theta_0),\sigma_2(\theta_1))$,
+and similarly for the buyer; Definition~\ref{def:bt-interim} gives the interim utilities.
+\end{proof}
+
+\begin{lemma}[\lean{DoubleAuction.IsBayesNash.isBIC}, \lean{DoubleAuction.exists\_integral\_sellerPayoff\_eq\_zero}, \lean{DoubleAuction.exists\_integral\_buyerPayoff\_eq\_zero}, \lean{DoubleAuction.IsBayesNash.isIR}]
+\label{lem:bt-da-ic}
+The direct mechanism induced by an admissible Bayesian Nash equilibrium is incentive
+compatible and individually rational.
+\end{lemma}
+
+\begin{proof}
+By Lemma~\ref{lem:bt-da-mech}, $\mathcal U_0(t,r)\le U_0(t)$ is the equilibrium condition for
+the ask $s=\sigma_1(r)$; similarly for the buyer. With $C$ a bound for $\sigma_2$ on
+$[a_B,b_B]$, the ask $s=C+1$ exceeds $\sigma_2(w)$ for every $w\in[a_B,b_B]$, hence for
+$\mu_B$-almost every $w$, so its expected payoff is $0$; by the equilibrium condition
+$U_0(t)\ge0$. Likewise the bid $-C-1$, with $C$ a bound for $\sigma_1$ on $[a_S,b_S]$, is
+below $\sigma_1(w)$ for $\mu_S$-almost every $w$ and never trades, so $U_1(t)\ge0$.
+\end{proof}
+
+\subsection{The uniform example}
+\label{sec:bt-uniform}
+
+Here $S=B=U$, so $\Theta=[0,1]^2$, and by Lemma~\ref{lem:bt-law}(1)
+$\int g\,\dd\mu_U=\int_0^1g(u)\,\dd u$ for every $g$ (\lean{VD.integral\_uniform\_law}). Lean
+names in this subsection are in \lean{BT.Uniform}.
+
+\begin{lemma}[\lean{lowerHazard\_eq}, \lean{upperHazard\_eq}, \lean{virtualCost\_eq}, \lean{virtualValue\_eq}, \lean{monotoneOn\_virtualCost}, \lean{monotoneOn\_virtualValue}, \lean{tradeRule\_third\_eq\_one\_iff}]
+\label{lem:bt-u-types}
+For $v\in[0,1]$: $F_U(v)=v$, $f_U(v)=1$, $L_U(v)=v$, $H_U(v)=1-v$, and
+\[
+  C_U(\alpha,v)=v+\alpha v=(1+\alpha)v,\qquad V_U(\alpha,v)=v-\alpha(1-v)=(1+\alpha)v-\alpha .
+\]
+Both agents are regular: $C_U(1,v)=2v$ and $V_U(1,v)=2v-1$ are increasing on $[0,1]$. For
+$\theta\in\Theta$, $p^{1/3}(\theta)=1$ if and only if $\theta_0+\tfrac14\le\theta_1$.
+\end{lemma}
+
+\begin{proof}
+For $v\in[0,1]$, $f_U(v)=1$ and $F_U(v)=\mu_U((-\infty,v])=\int_0^v1\,\dd u=v$, so by
+Lemma~\ref{lem:bt-hazard} $L_U(v)=v/1=v$ and $H_U(v)=(1-v)/1=1-v$. Hence
+$C_U(\alpha,v)=v+\alpha v$ and $V_U(\alpha,v)=v-\alpha(1-v)=v+\alpha v-\alpha$. At $\alpha=1$
+these are $2v$ and $2v-1$, nondecreasing on $[0,1]$.
+On $\Theta$ the condition $C_U(\tfrac13,\theta_0)\le V_U(\tfrac13,\theta_1)$ reads
+$\tfrac43\theta_0\le\tfrac43\theta_1-\tfrac13$; multiplying by $\tfrac34$ gives
+$\theta_0\le\theta_1-\tfrac14$.
+\end{proof}
+
+In particular the hypotheses of Theorems~\ref{thm:bt-thm1}--\ref{thm:bt-overlap} are
+satisfiable; the file\\ \lean{UniformBilateralTrade.lean} checks that $p^1$ is implementable
+and that Theorem~\ref{thm:bt-overlap} applies.
+
+\begin{lemma}[\lean{ask\_le\_bid\_iff}, \lean{isAdmissible}, \lean{integral\_ite\_le}, \lean{integral\_ite\_ge}]
+\label{lem:bt-u-linear}
+With $\mathrm{ask}(v)=\tfrac23v+\tfrac14$ and $\mathrm{bid}(w)=\tfrac23w+\tfrac1{12}$:
+$\mathrm{ask}(v)\le\mathrm{bid}(w)$ if and only if $v+\tfrac14\le w$; the strategies are
+admissible; and for $h$ integrable on $[0,1]$ and $z,y\in[0,1]$,
+$\int_0^1\ind_{\{w\le z\}}h(w)\,\dd w=\int_0^zh$ and
+$\int_0^1\ind_{\{y\le w\}}h(w)\,\dd w=\int_y^1h$.
+\end{lemma}
+
+\begin{proof}
+$\tfrac23v+\tfrac14\le\tfrac23w+\tfrac1{12}$ iff $\tfrac23(w-v)\ge\tfrac14-\tfrac1{12}=\tfrac16$
+iff $w-v\ge\tfrac14$. Both strategies are affine, hence measurable, and on $[0,1]$ take
+values in $[\tfrac14,\tfrac{11}{12}]$ and $[\tfrac1{12},\tfrac34]$, so are bounded by $1$.
+The truncation identities split $[0,1]$ at $z$ (respectively $y$; the single point $w=y$ is
+null).
+\end{proof}
+
+\begin{lemma}[Buyer's best response, \lean{integral\_buyerPayoff\_of\_lt}, \lean{integral\_buyerPayoff\_of\_mem}, \lean{integral\_buyerPayoff\_of\_gt}, \lean{integral\_buyerPayoff\_le}, \lean{integral\_buyerPayoff\_bid}]
+\label{lem:bt-u-buyer}
+Let $\Pi_B(v,b)=\int_0^1\mathrm{bp}(v,\mathrm{ask}(w),b)\,\dd w$ and $z=\tfrac32(b-\tfrac14)$.
+Then
+\[
+  \Pi_B(v,b)=\begin{cases}
+    0 & b<\tfrac14,\\
+    z\,(v-\tfrac14)-\tfrac{z^2}2 & \tfrac14\le b\le\tfrac{11}{12},\\
+    v-\tfrac b2-\tfrac7{24} & b>\tfrac{11}{12}.
+  \end{cases}
+\]
+For $v\in[0,1]$ and every $b\in\R$, $\Pi_B(v,b)\le\max(v-\tfrac14,0)^2/2=\Pi_B(v,\mathrm{bid}(v))$.
+\end{lemma}
+
+\begin{proof}
+Trade occurs iff $\tfrac23w+\tfrac14\le b$ iff $w\le z$, and then the payoff is
+\[
+  v-\frac{\mathrm{ask}(w)+b}2=v-\frac w3-\frac18-\frac b2=\Bigl(v-\frac b2-\frac18\Bigr)-\frac w3 .
+\]
+If $b<\tfrac14$ then $z<0$ and no $w\in[0,1]$ trades. If $\tfrac14\le b\le\tfrac{11}{12}$ then
+$z\in[0,1]$, and with $k=v-\tfrac b2-\tfrac18$, Lemma~\ref{lem:bt-u-linear} gives
+$\Pi_B=\int_0^z(k-\tfrac w3)\,\dd w=kz-\tfrac{z^2}6$. Since $b=\tfrac23z+\tfrac14$,
+$\tfrac b2=\tfrac z3+\tfrac18$ and $k=v-\tfrac z3-\tfrac14$, so
+\[
+  kz-\frac{z^2}6=z\Bigl(v-\frac14\Bigr)-\frac{z^2}3-\frac{z^2}6=z\Bigl(v-\frac14\Bigr)-\frac{z^2}2 .
+\]
+If $b>\tfrac{11}{12}=\mathrm{ask}(1)$ every $w$ trades and
+$\Pi_B=\int_0^1(k-\tfrac w3)\,\dd w=k-\tfrac16=v-\tfrac b2-\tfrac18-\tfrac16=v-\tfrac b2-\tfrac7{24}$.
+
+Let $m=\max(v-\tfrac14,0)$, so $m\ge0$ and $v-\tfrac14\le m$. In the first case
+$\Pi_B=0\le m^2/2$. In the second, $z\ge0$ and
+\[
+  z\Bigl(v-\frac14\Bigr)-\frac{z^2}2\le zm-\frac{z^2}2=\frac{m^2}2-\frac{(z-m)^2}2\le\frac{m^2}2 .
+\]
+In the third,
+$v-\tfrac b2-\tfrac7{24}<v-\tfrac{11}{24}-\tfrac7{24}=v-\tfrac34=(v-\tfrac14)-\tfrac12\le
+m-\tfrac12=\tfrac{m^2}2-\tfrac{(m-1)^2}2\le\tfrac{m^2}2$.
+At $b=\mathrm{bid}(v)$: if $v<\tfrac14$ then $\mathrm{bid}(v)<\tfrac16+\tfrac1{12}=\tfrac14$,
+so $\Pi_B=0=m^2/2$. If $v\ge\tfrac14$ then
+$\mathrm{bid}(v)\in[\tfrac14,\tfrac34]\subseteq[\tfrac14,\tfrac{11}{12}]$ and
+$z=\tfrac32(\tfrac23v+\tfrac1{12}-\tfrac14)=\tfrac32(\tfrac23v-\tfrac16)=v-\tfrac14=m$, so
+$\Pi_B=m\cdot m-\tfrac{m^2}2=\tfrac{m^2}2$.
+\end{proof}
+
+\begin{lemma}[Seller's best response, \lean{integral\_sellerPayoff\_of\_gt}, \lean{integral\_sellerPayoff\_of\_mem}, \lean{integral\_sellerPayoff\_of\_lt}, \lean{integral\_sellerPayoff\_le}, \lean{integral\_sellerPayoff\_ask}]
+\label{lem:bt-u-seller}
+Let $\Pi_S(v,s)=\int_0^1\mathrm{sp}(v,s,\mathrm{bid}(w))\,\dd w$ and $y=\tfrac32(s-\tfrac1{12})$.
+Then
+\[
+  \Pi_S(v,s)=\begin{cases}
+    0 & s>\tfrac34,\\
+    (1-y)\bigl(\tfrac y2+\tfrac14-v\bigr) & \tfrac1{12}\le s\le\tfrac34,\\
+    \tfrac s2+\tfrac5{24}-v & s<\tfrac1{12}.
+  \end{cases}
+\]
+For $v\in[0,1]$ and every $s\in\R$, $\Pi_S(v,s)\le\max(\tfrac34-v,0)^2/2=\Pi_S(v,\mathrm{ask}(v))$.
+\end{lemma}
+
+\begin{proof}
+Trade occurs iff $s\le\tfrac23w+\tfrac1{12}$ iff $w\ge y$, with payoff
+$\frac{s+\mathrm{bid}(w)}2-v=\bigl(\frac s2+\frac1{24}-v\bigr)+\frac w3$. If
+$s>\tfrac34=\mathrm{bid}(1)$ nothing trades. If $s<\tfrac1{12}=\mathrm{bid}(0)$ everything
+trades and $\Pi_S=\tfrac s2+\tfrac1{24}-v+\tfrac16=\tfrac s2+\tfrac5{24}-v$. If
+$\tfrac1{12}\le s\le\tfrac34$ then $y\in[0,1]$; with $d=\tfrac s2+\tfrac1{24}-v$ and
+$\tfrac s2=\tfrac y3+\tfrac1{24}$ (from $s=\tfrac23y+\tfrac1{12}$), so $d=\tfrac y3+\tfrac1{12}-v$,
+\[
+  \Pi_S=\int_y^1\Bigl(d+\frac w3\Bigr)\dd w=d(1-y)+\frac{1-y^2}6
+  =(1-y)\Bigl(d+\frac{1+y}6\Bigr)=(1-y)\Bigl(\frac y2+\frac14-v\Bigr).
+\]
+Let $n=\max(\tfrac34-v,0)$ and, in the middle case, $u=1-y\in[0,1]$. Then
+$\tfrac y2+\tfrac14-v=\tfrac34-v-\tfrac u2$, so
+\[
+  \Pi_S=u\Bigl(\frac34-v\Bigr)-\frac{u^2}2\le un-\frac{u^2}2=\frac{n^2}2-\frac{(u-n)^2}2\le\frac{n^2}2 .
+\]
+If $s<\tfrac1{12}$, $\Pi_S<\tfrac1{24}+\tfrac5{24}-v=\tfrac14-v=(\tfrac34-v)-\tfrac12\le
+n-\tfrac12=\tfrac{n^2}2-\tfrac{(n-1)^2}2\le\tfrac{n^2}2$. If $s>\tfrac34$, $\Pi_S=0\le\tfrac{n^2}2$. At
+$s=\mathrm{ask}(v)$: if $v>\tfrac34$ then $\mathrm{ask}(v)>\tfrac12+\tfrac14=\tfrac34$ and
+$\Pi_S=0=\tfrac{n^2}2$. If $v\le\tfrac34$ then
+$\mathrm{ask}(v)\in[\tfrac14,\tfrac34]\subseteq[\tfrac1{12},\tfrac34]$,
+$y=\tfrac32(\tfrac23v+\tfrac14-\tfrac1{12})=\tfrac32(\tfrac23v+\tfrac16)=v+\tfrac14$, so
+$u=\tfrac34-v=n$ and $\Pi_S=n\cdot n-\tfrac{n^2}2=\tfrac{n^2}2$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:bt-uniform}(1)]
+For a seller of cost $v\in[0,1]$ and any ask $s$, Lemma~\ref{lem:bt-u-seller} gives
+$\Pi_S(v,s)\le\max(\tfrac34-v,0)^2/2=\Pi_S(v,\mathrm{ask}(v))$; for a buyer,
+Lemma~\ref{lem:bt-u-buyer}.
+\end{proof}
+
+\begin{lemma}[\lean{isBIC\_linearMechanism}, \lean{isIR\_linearMechanism}, \lean{isBudgetBalanced\_linearMechanism}, \lean{alloc\_linearMechanism}, \lean{truthfulUtility\_linearMechanism\_zero}, \lean{truthfulUtility\_linearMechanism\_one}, \lean{virtualSurplus\_tradeRule\_third}]
+\label{lem:bt-u-mech}
+The induced mechanism $M^\ast$ is incentive compatible, individually rational and budget
+balanced; $p_{M^\ast}=p^{1/3}$ on $\Theta$; for $v\in[0,1]$,
+\[
+  U_0(v)=\frac{\max(\frac34-v,0)^2}2,\qquad U_1(v)=\frac{\max(v-\frac14,0)^2}2;
+\]
+and $\mathrm{VS}(p^{1/3})=0$.
+\end{lemma}
+
+\begin{proof}
+The first three properties are Lemmas~\ref{lem:bt-da-ic} and~\ref{lem:bt-da-mech} with
+Theorem~\ref{thm:bt-uniform}(1) and Lemma~\ref{lem:bt-u-linear}. On $\Theta$,
+$p_{M^\ast}(\theta)=1$ iff $\mathrm{ask}(\theta_0)\le\mathrm{bid}(\theta_1)$ iff
+$\theta_0+\tfrac14\le\theta_1$ iff $p^{1/3}(\theta)=1$ (Lemmas~\ref{lem:bt-u-linear},
+\ref{lem:bt-u-types}). The utilities are $\Pi_S(v,\mathrm{ask}(v))$ and
+$\Pi_B(v,\mathrm{bid}(v))$ by Lemma~\ref{lem:bt-da-mech}. Since $p_{M^\ast}=p^{1/3}$ almost
+everywhere, Theorem~\ref{thm:bt-identity} gives
+\[
+  \mathrm{VS}(p^{1/3})=\mathrm{VS}(p_{M^\ast})=U_0(1)+U_1(0)
+  =\frac{\max(-\frac14,0)^2}2+\frac{\max(-\frac14,0)^2}2=0+0=0 .\qedhere
+\]
+\end{proof}
+
+\begin{lemma}[\lean{integral\_max\_sub\_sq}, \lean{integral\_max\_sub\_sq'}, \lean{gains\_linearMechanism}]
+\label{lem:bt-u-gains}
+$\int_0^1\frac{\max(\frac34-t,0)^2}2\,\dd t=\frac9{128}$,
+$\int_0^1\frac{\max(t-\frac14,0)^2}2\,\dd t=\frac9{128}$, and $G(p_{M^\ast})=\frac9{64}$.
+\end{lemma}
+
+\begin{proof}
+Split the first integral at $\tfrac34$; the integrand is $(\tfrac34-t)^2/2$ on $[0,\tfrac34]$
+and $0$ on $[\tfrac34,1]$. With the antiderivative $-(\tfrac34-t)^3/6$,
+\[
+  \int_0^{3/4}\frac{(\frac34-t)^2}2\,\dd t=0-\Bigl(-\frac{(3/4)^3}6\Bigr)=\frac{27}{64\cdot6}
+  =\frac{27}{384}=\frac9{128}.
+\]
+Split the second at $\tfrac14$: with the antiderivative $(t-\tfrac14)^3/6$,
+$\int_{1/4}^1\frac{(t-\frac14)^2}2\,\dd t=\frac{(3/4)^3}6-0=\frac9{128}$. $M^\ast$ is budget
+balanced, so by Theorem~\ref{thm:bt-identity} and Lemma~\ref{lem:bt-u-mech} (the utility
+formulas hold $\mu_U$-almost everywhere),
+\[
+  G(p_{M^\ast})=\int U_0\,\dd\mu_U+\int U_1\,\dd\mu_U=\frac9{128}+\frac9{128}=\frac{18}{128}=\frac9{64}.
+\]
+No two-dimensional integral is computed.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:bt-uniform}(2)--(4)]
+$G(p^{1/3})=G(p_{M^\ast})=\tfrac9{64}$ because the rules agree almost everywhere
+(\lean{gains\_tradeRule\_third}). Theorem~\ref{thm:bt-opt} with $\alpha=\tfrac13$ and
+$\mathrm{VS}(p^{1/3})=0$ gives $G(p_M)\le G(p^{1/3})=\tfrac9{64}$ (\lean{gains\_le}).
+Item~(4) collects Lemmas~\ref{lem:bt-u-mech}, \ref{lem:bt-u-gains} and item~(3).
+\end{proof}
+
+\begin{remark}[Comparison with the first best; not part of the Lean development]
+\label{rem:bt-firstbest}
+The efficient rule would give expected gains
+\[
+  \int_0^1\!\!\int_0^w(w-v)\,\dd v\,\dd w=\int_0^1\Bigl(w^2-\frac{w^2}2\Bigr)\dd w
+  =\int_0^1\frac{w^2}2\,\dd w=\frac16 .
+\]
+This number appears only in docstrings, not in a Lean statement. The second best achieves
+$\frac{9/64}{1/6}=\frac{54}{64}=\frac{27}{32}=0.84375$ of it. Also not stated in Lean: for
+general $\alpha\ge0$, Lemma~\ref{lem:bt-u-types} gives on $\Theta$ that $p^\alpha(\theta)=1$
+iff $(1+\alpha)\theta_0\le(1+\alpha)\theta_1-\alpha$ iff
+$\theta_1-\theta_0\ge\frac{\alpha}{1+\alpha}$, which is $\frac{1/3}{4/3}=\frac14$ at
+$\alpha=\frac13$; the paper's multiplier is then $\lambda=\frac{\alpha}{1-\alpha}=\frac{1/3}{2/3}=\frac12$.
+\end{remark}
+
+\subsection{Differences from the literature}
+\label{sec:bt-diff}
+
+\begin{enumerate}
+  \item \emph{Optimality without regularity.} Theorem~\ref{thm:bt-opt} assumes only
+    $\alpha\in[0,1]$ and $\mathrm{VS}(p^\alpha)=0$, and Theorem~\ref{thm:bt-opt-paper} does
+    not assume that $p^\alpha$ is implementable. Regularity is used only for continuity in
+    $\alpha$ (seller's side, Lemma~\ref{lem:bt-ties}) and for implementability of $p^\alpha$
+    (Lemma~\ref{lem:bt-implement-alpha}). Without it the theorem is an upper bound that may
+    not be attained.
+  \item \emph{Existence under weaker hypotheses.} The multiplier exists under the seller's
+    regularity and $a_B\le b_S$ (Theorem~\ref{thm:bt-exists-alpha}); the mechanism needs the
+    buyer's regularity as well (Theorem~\ref{thm:bt-secondbest}). The condition $a_B\le b_S$
+    allows intervals that only touch, and then $\alpha=0$ is possible. If $b_B\le a_S$, trade
+    never gains and the theorems still apply. If $b_S<a_B$, no multiplier in $[0,1]$ exists;
+    this is not stated in Lean, and follows from the lemmas above: for $\theta\in\Theta$,
+    $\theta_0\le b_S<a_B\le\theta_1$, so $p^0(\theta)=1$, $\max(\theta_0,a_B)=a_B$ and
+    $\min(\theta_1,b_S)=b_S$; the pivot payments give $t_0(\theta)+t_1(\theta)=a_B-b_S$, so by
+    Lemma~\ref{lem:bt-vs0} and $\pi(\Theta)=1$, $\mathrm{VS}(p^0)=a_B-b_S>0$, and by
+    Lemma~\ref{lem:bt-mono-alpha} $\mathrm{VS}(p^\alpha)\ge\mathrm{VS}(p^0)>0$ for every
+    $\alpha\in[0,1]$.
+  \item \emph{Interior multiplier.} Under overlap ($a_B<b_S$, $a_S<b_B$) the multiplier lies
+    in the open interval $(0,1)$ (Theorem~\ref{thm:bt-overlap}), sharper than the paper's
+    $(0,1]$; so the second best is not ex post efficient. The impossibility of efficient trade
+    under overlap follows from $\mathrm{VS}(p^0)<0$ and Theorem~\ref{thm:bt-thm1} but is not
+    stated as a separate theorem.
+  \item \emph{Deficit of the efficient rule.} The paper computes $\mathrm{VS}(p^0)$ as an
+    integral; Lean instead reads it off the pivot mechanism (Lemma~\ref{lem:bt-vs0}).
+  \item \emph{The setting.} Incentive compatibility and individual rationality hold at every
+    type of the interval; budget balance is ex post on $\Theta$; randomized trade rules are
+    allowed; densities are continuous and positive on the intervals and arbitrary outside,
+    which is why the hazard terms are clamped (Definition~\ref{def:bt-virtual}).
+  \item \emph{The double auction equals $p^{1/3}$ only on $\Theta$.} Off the box the clamped
+    virtual types are not $(1+\alpha)v$ and $(1+\alpha)v-\alpha$, and the two rules can
+    differ; $\pi(\Theta)=1$, so no expectation is affected.
+  \item \emph{Direct mechanisms.} Optimality is among direct incentive compatible mechanisms,
+    as in the paper's Theorem~2. That this covers the equilibria of every bargaining game (the
+    revelation principle) is proved only for the double auction (Lemma~\ref{lem:bt-da-ic}).
+    Equilibrium strategies are required to be measurable and bounded on the intervals.
+  \item \emph{Scope.} Uniqueness of the optimal mechanism is not claimed. The value $9/64$ is
+    computed in Lean; the first-best value $1/6$ is not (Remark~\ref{rem:bt-firstbest}).
+\end{enumerate}

@@ -1,0 +1,12 @@
+# LaTeX build by-products (the compiled paper is committed as partnership-dissolution.pdf)
+*.aux
+*.log
+*.out
+*.toc
+*.bbl
+*.blg
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+*.xdv
+main.pdf

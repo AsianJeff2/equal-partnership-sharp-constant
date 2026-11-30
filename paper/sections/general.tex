@@ -1,0 +1,432 @@
+\section{Sellers without regularity}
+\label{sec:general}
+
+The hypothesis on the seller in Theorem~\ref{thm:lower} is used once: by
+Lemma~\ref{lem:sellermass-regular} it makes the cell masses weakly regular, so that
+Theorem~\ref{thm:certificate} applies. This section removes it on the discrete side.
+
+\begin{theorem}[Certificate property for all sellers]
+\label{thm:certificate-all}
+For every $\alpha\ge0$ and every $f:\N\to\R$ with $f\ge0$, $f(0)>0$ and $\{s:f(s)\ne0\}$ finite,
+there is a discrete rule $x$ satisfying \ref{C1}--\ref{C4}.
+\end{theorem}
+
+Hence $\tfrac12\FB\le\SB$ for all $S,B\in\Dcal$ (Corollary~\ref{cor:lower-all}); in particular
+the seller of Remark~\ref{rem:no-regularity} has a certificate. The regular case enters once, as a
+black box: Proposition~\ref{prop:mass-exists} is applied to an auxiliary seller on a finer grid.
+The seller is ironed in quantile space: the polygon of its cumulative cost masses is replaced by
+its lower convex envelope (Sections~\ref{sec:gen-quantile}--\ref{sec:gen-envelope}). On the grid of mesh $1/L$ a seller without holes has the vertices of its polygon on the envelope;
+it is weakly regular (Section~\ref{sec:gen-fine}), and its first best falls short of the original
+one by a bounded amount (Section~\ref{sec:gen-compare}). Its mass solution, read at the buyers
+$Lb$, solves the coarse problem once $L$ is large, because the fine buyers below the first coarse
+buyer leave a slack that does not shrink with the mesh (Section~\ref{sec:gen-coarse}). A
+truncation and ironed rows give the certificate (Section~\ref{sec:gen-rule}).
+The main results of this section, Theorem~\ref{thm:certificate-all} and Corollary~\ref{cor:lower-all}, are machine checked; Section~\ref{sec:formal} describes how the formal proof differs in presentation.
+
+\paragraph{Conventions.} In Sections~\ref{sec:gen-quantile}--\ref{sec:gen-rule}, $\alpha>0$,
+$z=(1+\alpha)^{-1}$ and $a=1-z$. A \emph{profile} is an $f:\N\to\R$ with $f\ge0$ and $f_0=1$ for
+which some $n$, the \emph{top}, has $f_n>0$ and $f_s=0$ for $s>n$. Zeros among $f_1,\dots,f_{n-1}$
+(\emph{holes}) are allowed, and no regularity is assumed. Let $\mathrm{supp}=\{s:f_s>0\}$, so
+$0,n\in\mathrm{supp}$, and for $i\in\mathrm{supp}$, $i\ge1$, let $\mathrm{pred}(i)$ be the largest element of $\mathrm{supp}$
+below $i$. We use $C=C_f$, $A=A_f$, $K=K_f$, $\tau_f$, $R_f$ and $\Delta_f$ from
+Section~\ref{sec:cert}, the total mass $T=C(n+1)\ge1$, $\Lambda(s)=\sum_{t\le s}K(t)$, and
+$w_s(q)=f_s\tau_f(q,s)=\max(0,\min(f_s,q-C(s)))$, the mass supplied by type $s$ when the quantity
+$q\in[0,T]$ is bought from the lowest types upwards. Each $w_s$ is nondecreasing, $0\le w_s\le f_s$,
+$w_s=0$ for $s>n$, and $\sum_sw_s(q)=q$ by Lemma~\ref{lem:threshold}(d), which needs only $f\ge0$.
+
+\subsection{The seller in quantile space}
+\label{sec:gen-quantile}
+
+The \emph{cost function} of a profile is $W(q)=\sum_s s\,w_s(q)$ on $[0,T]$, the least cost of
+the quantity $q$. The \emph{polygon} $\Psi$ is the piecewise linear function on $[0,T]$ through
+$(0,0)$ and the points $(C(i+1),\Lambda(i))$, $i\in\mathrm{supp}$. Without holes, its slope on
+$[C(i),C(i+1)]$ is the discrete virtual cost $K(i)/f_i$, so weak regularity says that $\Psi$ is
+convex; a hole $t$ adds its cost mass $K(t)=\alpha C(t)$ to the next atom above it.
+
+\begin{lemma}[Quantile space]
+\label{lem:gen-quantile}
+Let $f$ be a profile.
+\begin{enumerate}[label=(\alph*)]
+  \item $\Lambda(s)=\sum_{t\le s}t\,f_t+\alpha\,s\,C(s+1)$ for every $s$. For $i\in\mathrm{supp}$,
+  $i\ge1$, and $i^-=\mathrm{pred}(i)$, $\Lambda(i)-\Lambda(i^-)=(1+\alpha)\,i\,f_i+\alpha(i-i^-)\,C(i^-+1)>0$.
+  Moreover $\Lambda\ge0=\Lambda(0)$, and $\Lambda(i)>0$ for $i\in\mathrm{supp}$, $i\ge1$.
+  \item For $i\in\N$ and $q\in[C(i),C(i+1)]$, $W(q)=iq-A(i)$; so $W(C(s+1))=\sum_{t\le s}t\,f_t$,
+  and (a) reads $\Lambda(s)=W(C(s+1))+\alpha\,s\,C(s+1)$. If $0\le u\le q\le C(j+1)$, then
+  $W(q)-W(u)\le j(q-u)$.
+  \item For $b\in\N$ and $q\in[0,T]$, $A(b)\ge bq-W(q)$, with equality at $q=C(b)$.
+  \item If $f$ has no holes, $b\in\N$ and $0\le m\le C(b)$, then $R_f(b,m)=\Psi(m)$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(a) Both sides of the identity vanish at $s=0$, and for $s\ge1$ they increase by
+$K(s)=sf_s+\alpha(sf_s+C(s))$ and by $sf_s+\alpha(sC(s+1)-(s-1)C(s))$, which agree. For
+$i^-<t<i$, $f_t=0$ and $C(t)=C(i^-+1)$, so $K(t)=\alpha C(i^-+1)$; and
+$K(i)=(1+\alpha)if_i+\alpha C(i^-+1)$. Sum over $i^-<t\le i$; the result is positive as $f_i>0$
+and $C(i^-+1)\ge f_0$. Finally $K\ge0$, $K(0)=0$, and $\Lambda(i)\ge\Lambda(i)-\Lambda(i^-)>0$.
+(b) For $q\in[C(i),C(i+1)]$, $w_s(q)=f_s$ for $s<i$ (as $q\ge C(s+1)$), $w_i(q)=q-C(i)$, and
+$w_s(q)=0$ for $s>i$ (as $q\le C(s)$). So $W(q)=\sum_{s<i}sf_s+i(q-C(i))=iq-A(i)$, as $A(i)=\sum_{s<i}(i-s)f_s$. If
+$u\le q\le C(j+1)$, then $w_s(q)=w_s(u)=0$ for $s>j$, and the differences $w_s(q)-w_s(u)\ge0$ sum to
+$q-u$; so $W(q)-W(u)=\sum_{s\le j}s(w_s(q)-w_s(u))\le j(q-u)$.
+(c) $bq-W(q)=\sum_s(b-s)w_s(q)\le\sum_s\pos{b-s}f_s=A(b)$. At $q=C(b)$, $w_s(q)=f_s$ for $s<b$
+and $w_s(q)=0$ for $s\ge b$, and equality holds.
+(d) If $b=0$ both sides vanish. Otherwise let $i$ be least with $m\le C(i+1)$; then $i<b$,
+$i\le n$ and $C(i)\le m$. As $f_s>0$ for $s\le n$, Lemma~\ref{lem:threshold}(b) gives
+$\tau_f(m,s)=1$ for $s<i$ and $0$ for $s>i$, and $\tau_f(m,i)=(m-C(i))/f_i$. So
+$R_f(b,m)=\Lambda(i-1)+\frac{m-C(i)}{f_i}K(i)$, with $\Lambda(-1)=0$: the segment of $\Psi$ from
+$(C(i),\Lambda(i-1))$ to $(C(i+1),\Lambda(i))$.
+\end{proof}
+
+By (c), the first best $A(b)=\sum_sf_s\pos{b-s}$ against a buyer at $b$ is the largest gain
+$bq-W(q)$ over quantities. By (b), $\Psi=W+\alpha\,qW'$ at the vertices, $W'$ being the slope of
+$W$ just below. For a continuous seller, $(W+\alpha qW')'=(1+\alpha)(W'+aqW'')$ is $(1+\alpha)$
+times the virtual cost at the weight $a$ of the type at quantile $q$; so $\Psi$ is the integrated
+virtual cost in quantile space, and its lower convex envelope is the ironing of \citet{Myerson81}.
+
+\subsection{The lower convex envelope}
+\label{sec:gen-envelope}
+
+\begin{lemma}[Pooling adjacent violators]
+\label{lem:gen-pava}
+Let $(u_0,y_0),\dots,(u_\rho,y_\rho)$ be points with $u_0<\dots<u_\rho$ and $Y$ their polygon.
+There is a subfamily containing the first and the last point whose polygon $\bar Y$ has
+nondecreasing slopes, satisfies $\bar Y(u_k)\le y_k$ for every $k$, with equality exactly on the
+subfamily, and is the greatest convex function below $Y$. So $\bar Y$ and the subfamily
+$\{k:\bar Y(u_k)=y_k\}$ do not depend on any choice.
+\end{lemma}
+
+\begin{proof}
+Induction on $\rho$. If the slopes of $Y$ are nondecreasing, keep all points. Otherwise the slope
+drops at some $0<k<\rho$: with $u_k=\lambda u_{k-1}+(1-\lambda)u_{k+1}$, $\lambda\in(0,1)$,
+$y_k>\lambda y_{k-1}+(1-\lambda)y_{k+1}$. Remove the point $k$ and apply the induction hypothesis
+to the others; by convexity, $\bar Y(u_k)\le\lambda\bar Y(u_{k-1})+(1-\lambda)\bar Y(u_{k+1})\le
+\lambda y_{k-1}+(1-\lambda)y_{k+1}<y_k$. Then $\bar Y\le Y$, since on each $[u_k,u_{k+1}]$ the convex
+$\bar Y$ lies below its chord, which lies below that of $Y$. If $c$ is convex with $c\le Y$, then
+$c\le y=\bar Y$ at the points of the subfamily, and between two consecutive ones $c$ lies below its
+chord while $\bar Y$ is linear; so $c\le\bar Y$.
+\end{proof}
+
+For a profile, apply Lemma~\ref{lem:gen-pava} to the vertices of $\Psi$; the result is the
+\emph{envelope} $\bar\Psi$. Its kept points have abscissae $0=v_0<v_1<\dots<v_r=T$, where for
+$k\ge1$, $v_k=C(i_k+1)$ with $i_k\in\mathrm{supp}$ and $\bar\Psi(v_k)=\Lambda(i_k)$. Let
+$\sigma_k$ be the slope of $\bar\Psi$ on $[v_{k-1},v_k]$, so $\sigma_1\le\dots\le\sigma_r$. The atoms
+$i\in\mathrm{supp}$ with $v_{k-1}<C(i+1)\le v_k$ form \emph{block} $k$, with top atom $i_k$.
+
+\begin{lemma}[Bottom and blocks]
+\label{lem:gen-envelope}
+\textup{(a)} $\bar\Psi\ge0$, $\bar\Psi=0$ on $[0,1]$, $v_1=1$, $i_1=0$, $\sigma_1=0$, and
+$\bar\Psi(C(i+1))\le\Lambda(i)$ for every $i\in\mathrm{supp}$. \textup{(b)} For $2\le k\le r$,
+the slope of block $k$ exceeds $(1+\alpha)$ times its top position: $\sigma_k>(1+\alpha)\,i_k$.
+\end{lemma}
+
+\begin{proof}
+(a) As $\Lambda\ge0$, the zero function is a convex minorant of $\Psi$, so $\bar\Psi\ge0$. As
+$\bar\Psi(0)=0$ and $\bar\Psi(1)\le\Lambda(0)=0$, convexity gives $\bar\Psi=0$ on $[0,1]$. All
+abscissae other than $0$ are at least $C(1)=1$; if $v_1>1$, then $\bar\Psi$, linear on $[0,v_1]$ and
+zero on $[0,1]$, would vanish at $v_1=C(i_1+1)$ with $i_1\ge1$, whereas $\bar\Psi(v_1)=\Lambda(i_1)
+>0$. The last claim is Lemma~\ref{lem:gen-pava}. (b) Here $i_k\ge1$. Let $i^-=\mathrm{pred}(i_k)$
+and $u=C(i^-+1)$; as $i_{k-1}\le i^-$, $u\in[v_{k-1},v_k)$ and $v_k-u=f_{i_k}$. As $\bar\Psi$ is linear
+on $[v_{k-1},v_k]$ and $\bar\Psi(u)\le\Lambda(i^-)$, Lemma~\ref{lem:gen-quantile}(a) gives
+$\sigma_k=(\Lambda(i_k)-\bar\Psi(u))/f_{i_k}\ge(\Lambda(i_k)-\Lambda(i^-))/f_{i_k}=(1+\alpha)i_k+
+\alpha(i_k-i^-)C(i^-+1)/f_{i_k}>(1+\alpha)i_k$.
+\end{proof}
+
+\subsection{The fine profile}
+\label{sec:gen-fine}
+
+Fix a profile $f$ and an integer $L\ge1$. The fine profile is indexed by $\N$; its index $j$ stands
+for the cost $j/L$ in the units of $f$, so the coarse buyer $b$ is the fine buyer $Lb$. Quantities
+are not rescaled; costs in fine units are $L$ times larger, and the envelope becomes $L\bar\Psi$,
+convex, continuous, nonnegative, and zero on $[0,1]$.
+
+\begin{definition}[Fine scheme]
+\label{def:gen-scheme}
+Let $q_0=1$ and $\gamma_0=-L\bar\Psi$. For $j\ge1$, as long as $q_{j-1}<T$, let
+\[
+  \gamma_j(q)=(1+\alpha)\,j\,q-L\bar\Psi(q)-\textstyle\sum_{i<j}q_i\quad(q\in[0,T]),\qquad
+  q_j=\max\bigl\{q\in[q_{j-1},T]:\gamma_j(q)\ge0\bigr\}.
+\]
+\end{definition}
+
+By Lemma~\ref{lem:gen-quantile}(a),(b), $\Lambda(s)=(1+\alpha)sC(s+1)-A(s)$ for every profile. The
+scheme picks the fine vertices $q_j$ so that this holds with $L\bar\Psi$ in place of $\Lambda$: an
+implicit Euler scheme for $(1+\alpha)tF(t)-\bar\Psi(F(t))=\int_0^tF$, the relation of a continuous
+seller with cumulative mass $F$ and polygon $\bar\Psi$.
+
+\begin{lemma}[The scheme]
+\label{lem:gen-scheme}
+For every $j\ge1$ with $q_{j-1}<T$:
+\textup{(a)} $\gamma_j(q)=\gamma_{j-1}(q)+(1+\alpha)q-q_{j-1}$;
+\textup{(b)} $\gamma_{j-1}\le0$ on $[q_{j-1},T]$ and $\gamma_{j-1}(q_{j-1})=0$;
+\textup{(c)} $\gamma_j(q_{j-1})=\alpha q_{j-1}>0$, and $q_j$ is well defined with $q_j>q_{j-1}$;
+\textup{(d)} $\gamma_j\ge0$ on $[q_{j-1},q_j]$, $\gamma_j<0$ on $(q_j,T]$, and $\gamma_j(q_j)=0$ if
+$q_j<T$; \textup{(e)} if $q_j<T$, then $j<L\bar\Psi(T)/(\alpha T)$. Consequently there is a least
+$\tilde n\in\N$ with $q_{\tilde n}=T$, and $\tilde n\le\lceil L\Lambda(n)/(\alpha T)\rceil$.
+\end{lemma}
+
+\begin{proof}
+Induction on $j$. (a) The sum $\sum_{i<j}q_i$ grows by $q_{j-1}$. (b) For $j=1$, $\gamma_0\le0$
+and $\bar\Psi(1)=0$; for $j\ge2$, this is (d) at $j-1$, as $q_{j-1}<T$. (c) By (a) and (b),
+$\gamma_j(q_{j-1})=(1+\alpha)q_{j-1}-q_{j-1}$, and $q_{j-1}\ge1$. As $\gamma_j$ is continuous and
+$q_{j-1}<T$, the set defining $q_j$ is closed and contains a right neighbourhood of $q_{j-1}$.
+(d) $\gamma_j$ is concave and nonnegative at both ends of $[q_{j-1},q_j]$; it is negative to the
+right of $q_j$ by maximality, and $\gamma_j(q_j)>0$ with $q_j<T$ would contradict maximality, by
+continuity. (e) By (d) and $q_i\le T$, $0>\gamma_j(T)\ge(1+\alpha)jT-L\bar\Psi(T)-jT$. So the
+strictly increasing $q_j$ stay below $T$ for finitely many $j$ only; the bound on $\tilde n$
+follows from (e) at $j=\tilde n-1$ and $\bar\Psi(T)=\Lambda(n)$, which is positive if $T>1$.
+\end{proof}
+
+The \emph{fine profile} $\tilde f$ has $\tilde f_0=1$, $\tilde f_j=q_j-q_{j-1}$ for $1\le
+j\le\tilde n$, and $\tilde f_j=0$ for $j>\tilde n$. By Lemma~\ref{lem:gen-scheme}(c) it is a
+profile without holes, with top $\tilde n$ and total mass $T$; $C_{\tilde f}(j+1)=q_j$ for
+$j\le\tilde n$, and $A_{\tilde f}(j)=\sum_{i<j}q_i$ for $j\le\tilde n+1$, so
+$\gamma_j(q)=(1+\alpha)jq-L\bar\Psi(q)-A_{\tilde f}(j)$ for $1\le j\le\tilde n$. Objects of $\tilde f$
+carry the subscript $\tilde f$. If $T=1$, then $\tilde n=0$ and $\tilde f=f$.
+
+\begin{lemma}[The fine profile]
+\label{lem:gen-fine}
+\textup{(a)} $\Lambda_{\tilde f}(j)=(1+\alpha)jq_j-A_{\tilde f}(j)=L\bar\Psi(q_j)+\gamma_j(q_j)$ for
+$j\le\tilde n$; hence $\Lambda_{\tilde f}(j)=L\bar\Psi(q_j)$ for $j<\tilde n$ and
+$\Lambda_{\tilde f}(\tilde n)\ge L\bar\Psi(T)$. \textup{(b)} The slopes $\phi_j=K_{\tilde f}(j)/
+\tilde f_j$ of $\Psi_{\tilde f}$ on $[q_{j-1},q_j]$ satisfy $0\le\phi_1\le\dots\le\phi_{\tilde n}$,
+and $\tilde f$ is weakly regular at $\alpha$. \textup{(c)} $\Psi_{\tilde f}\ge L\bar\Psi$ on
+$[0,T]$; hence $R_{\tilde f}(k,m)\ge L\bar\Psi(m)$ for all $k\in\N$ and $0\le m\le C_{\tilde f}(k)$.
+\end{lemma}
+
+\begin{proof}
+(a) Lemma~\ref{lem:gen-quantile}(b) for $\tilde f$ at $q_j=C_{\tilde f}(j+1)$ gives the first form;
+for $j\ge1$ the second is the definition of $\gamma_j$, and at $j=0$ all three vanish. The rest is
+Lemma~\ref{lem:gen-scheme}(d). (b) For $1\le j<\tilde n$, by (a) and the convexity of $L\bar\Psi$,
+$\phi_j=\frac{L\bar\Psi(q_j)-L\bar\Psi(q_{j-1})}{q_j-q_{j-1}}\le
+\frac{L\bar\Psi(q_{j+1})-L\bar\Psi(q_j)}{q_{j+1}-q_j}\le\phi_{j+1}$, the last step as
+$\Lambda_{\tilde f}(j+1)\ge L\bar\Psi(q_{j+1})$; and $\phi_1\ge0$ as $\Lambda_{\tilde f}(1)\ge0=
+\Lambda_{\tilde f}(0)$. Weak regularity, $K_{\tilde f}(s)\tilde f_{s+1}\le K_{\tilde f}(s+1)
+\tilde f_s$, holds at $s=0$ and $s\ge\tilde n$ because the left side vanishes and the right side is
+nonnegative, and for
+$1\le s<\tilde n$ it is $\phi_s\le\phi_{s+1}$ times $\tilde f_s\tilde f_{s+1}>0$. (c) Both vanish
+on $[0,1]$; on $[q_{j-1},q_j]$, $\Psi_{\tilde f}$ is the chord between two points on or above the
+graph of the convex $L\bar\Psi$, by (a). The rest is Lemma~\ref{lem:gen-quantile}(d).
+\end{proof}
+
+\subsection{The cost comparison}
+\label{sec:gen-compare}
+
+In fine units the cost function of $f$ is $LW$. In the next lemma, (a) bounds the defect of the
+scheme, (b) is a discrete Gronwall step, and (c) compares first bests.
+
+\begin{lemma}[Cost comparison]
+\label{lem:gen-compare}
+\textup{(a)} For $1\le j\le\tilde n$ and $q\in[q_{j-1},q_j]$, $W_{\tilde f}(q)+\alpha jq=
+L\bar\Psi(q)+\gamma_j(q)$ and $0\le\gamma_j(q)\le(1+\alpha)q-q_{j-1}\le(1+\alpha)T$.
+\textup{(b)} For $i\in\mathrm{supp}$, $W_{\tilde f}(C(i+1))\le L\,W(C(i+1))+(1+\alpha)T$.
+\textup{(c)} For $b\ge1$, $A_{\tilde f}(Lb)\ge L\,A(b)-(1+\alpha)T$.
+\end{lemma}
+
+\begin{proof}
+(a) As $[q_{j-1},q_j]=[C_{\tilde f}(j),C_{\tilde f}(j+1)]$, $W_{\tilde f}(q)=jq-A_{\tilde f}(j)$
+(Lemma~\ref{lem:gen-quantile}(b)), and the identity is the definition of $\gamma_j$. The lower bound
+is Lemma~\ref{lem:gen-scheme}(d); the upper one follows from Lemma~\ref{lem:gen-scheme}(a),(b).
+
+(b) Let $D(i)=L\,W(C(i+1))-W_{\tilde f}(C(i+1))+(1+\alpha)T$; we show $D(i)\ge0$ by strong
+induction over $i\in\mathrm{supp}$. As $C(1)=1=C_{\tilde f}(1)$ and $W=W_{\tilde f}=0$ on $[0,1]$,
+$D(0)=(1+\alpha)T$. Let $i\ge1$, $q=C(i+1)\in(1,T]$, and $1\le j\le\tilde n$ with $q_{j-1}<q\le q_j$.
+\emph{If $Li\le j$:} by Lemmas~\ref{lem:gen-quantile}(b) and~\ref{lem:gen-envelope}(a),
+$L\,W(q)+\alpha\,Li\,q=L\Lambda(i)\ge L\bar\Psi(q)$, and by (a), $W_{\tilde f}(q)+\alpha jq\le
+L\bar\Psi(q)+(1+\alpha)T$; subtracting, $D(i)\ge\alpha q(j-Li)\ge0$. \emph{If $Li>j$:} let $i'$ be
+the largest $t\in\mathrm{supp}$ with $Lt\le j$ (it exists as $0\in\mathrm{supp}$; $i'<i$) and $u=C(i'+1)<q$. Every
+$t\in\mathrm{supp}$ with $i'<t\le i$ has $Lt>j$, so $L(W(q)-W(u))=L\sum_{i'<t\le i}tf_t\ge
+j(q-u)$; and $W_{\tilde f}(q)-W_{\tilde f}(u)\le j(q-u)$ by Lemma~\ref{lem:gen-quantile}(b) for
+$\tilde f$, as $q\le q_j=C_{\tilde f}(j+1)$. Hence $D(i)\ge D(i')\ge0$.
+
+(c) Let $i$ be the largest element of $\mathrm{supp}$ with $i<b$, so $C(i+1)=C(b)$. By
+Lemma~\ref{lem:gen-quantile}(c) for $\tilde f$ at $Lb$, then (b), then
+Lemma~\ref{lem:gen-quantile}(c) for $f$ with equality, $A_{\tilde f}(Lb)\ge LbC(b)-W_{\tilde f}(C(b))
+\ge L(bC(b)-W(C(b)))-(1+\alpha)T=LA(b)-(1+\alpha)T$.
+\end{proof}
+
+\subsection{From fine buyers to coarse buyers}
+\label{sec:gen-coarse}
+
+For $m:\N\to[0,T]$, the \emph{envelope row slack} of $f$ is the row slack of
+Definition~\ref{def:mass-solution} with the row cost $R_f(b,m_b)$ replaced by the envelope:
+\[
+  \bar\Delta(m;b)=(1+\alpha)\,b\,m_b-\bar\Psi(m_b)-\alpha\textstyle\sum_{j<b}m_j-\tfrac12A(b).
+\]
+
+\begin{lemma}[Left Riemann sums]
+\label{lem:gen-riemann}
+\textup{(a)} If $\mu:\N\to\R$ is nondecreasing with $\mu_0=0$ and $b\ge1$, then
+$\sum_{k<Lb}\mu_k\ge L\sum_{b'<b}\mu_{Lb'}+(L-1)\mu_1$. \textup{(b)} A mass solution $\mu$ at
+$\alpha$ of a profile has $\mu_1\ge z/2$.
+\end{lemma}
+
+\begin{proof}
+(a) Split $\{1,\dots,Lb-1\}$ into $\{1,\dots,L-1\}$ and the blocks $\{Lb',\dots,Lb'+L-1\}$,
+$1\le b'<b$, and bound each term by the first of its block; on the right, $\mu_0=0$. (b) Row $1$
+of Definition~\ref{def:mass-solution} reads $(1+\alpha)\mu_1-R(1,\mu_1)-\alpha\mu_0-\frac12A(1)\ge0$,
+where $R(1,\mu_1)=\tau(\mu_1,0)K(0)=0$, $\mu_0=0$ and $A(1)=f_0=1$.
+\end{proof}
+
+\begin{theorem}[Masses for all sellers]
+\label{thm:gen-masses}
+Let $f$ be a profile and $L\ge1+(1+\alpha)^2T/\alpha$ an integer. Let $\mu$ be a mass solution of
+$\tilde f$ at $\alpha$, which exists by Lemma~\ref{lem:gen-fine}(b) and
+Proposition~\ref{prop:mass-exists}. Then $m_b=\mu_{Lb}$ defines a nondecreasing $m:\N\to[0,T]$
+with $m_0=0$ and $\bar\Delta(m;b)\ge\frac12\bigl(a(1-\frac1L)-\frac{(1+\alpha)T}{L}\bigr)\ge0$ for
+every $b\ge1$.
+\end{theorem}
+
+\begin{proof}
+$\mu$ is nondecreasing and $0=\mu_0\le\mu_k\le C_{\tilde f}(k)\le T$. For $b\ge1$, comparing term
+by term with the row slack of $\mu$ at the fine buyer $Lb$,
+\[
+  L\bar\Delta(m;b)-\Delta_{\tilde f}(\mu;Lb)=\bigl[R_{\tilde f}(Lb,m_b)-L\bar\Psi(m_b)\bigr]
+  +\alpha\Bigl[\sum_{k<Lb}\mu_k-L\sum_{b'<b}\mu_{Lb'}\Bigr]+\tfrac12\bigl[A_{\tilde f}(Lb)-LA(b)\bigr].
+\]
+The brackets are at least $0$ (Lemma~\ref{lem:gen-fine}(c), as $m_b\le C_{\tilde f}(Lb)$),
+$(L-1)z/2$ (Lemma~\ref{lem:gen-riemann}) and $-(1+\alpha)T/2$ (Lemma~\ref{lem:gen-compare}(c)).
+As $\Delta_{\tilde f}(\mu;Lb)\ge0$ and $\alpha z=a$, $L\bar\Delta(m;b)\ge\frac12(a(L-1)-(1+\alpha)T)$,
+which is nonnegative exactly when $L-1\ge(1+\alpha)^2T/\alpha$.
+\end{proof}
+
+The coarse rows do not charge the rent $\alpha(L-1)\mu_1$ of the fine buyers $1,\dots,L-1$; per
+coarse row this slack tends to $a/2$, while the loss is of order $1/L$.
+
+\subsection{Truncation and the certificate}
+\label{sec:gen-rule}
+
+The masses of Theorem~\ref{thm:gen-masses} are bounded by $T$, not by $C(b)$, so rows serving them
+could trade with sellers at or above the buyer. For $b\ge1$ let $\mathrm{cap}(b)=v_k$ for the
+largest $k$ with $v_k\le C(b)$ (as $v_1=1$, $k\ge1$). Since $v_k=C(i_k+1)$ with $i_k\in\mathrm{supp}$,
+$v_k\le C(b)$ if and only if $i_k<b$; so if $\mathrm{cap}(b)=v_k$ with $k<r$, then $i_{k+1}\ge b$.
+Also, $\mathrm{cap}$ is nondecreasing and $\mathrm{cap}(b)\le C(b)$.
+
+\begin{lemma}[Truncation]
+\label{lem:gen-truncation}
+Let $\nu:\N\to[0,T]$ be nondecreasing with $\nu_0=0$, and let $m_0=0$ and
+$m_b=\min(\nu_b,\mathrm{cap}(b))$ for $b\ge1$. Then $m:\N\to[0,T]$ is nondecreasing,
+$m_b\le\mathrm{cap}(b)$, and $\bar\Delta(m;b)\ge\bar\Delta(\nu;b)$ for every $b\ge1$.
+\end{lemma}
+
+\begin{proof}
+$m$ is a minimum of nondecreasing sequences, and $\sum_{j<b}m_j\le\sum_{j<b}\nu_j$. Let
+$h_b(q)=(1+\alpha)bq-\bar\Psi(q)$. If $\nu_b\le\mathrm{cap}(b)$, then $m_b=\nu_b$, and the claim
+follows from $\alpha\ge0$. Otherwise $\nu_b>\mathrm{cap}(b)=v_k$, so $k<r$ and $i_{k+1}\ge b$. On
+$[v_k,T]$ the slopes of $\bar\Psi$ are at least $\sigma_{k+1}>(1+\alpha)i_{k+1}\ge(1+\alpha)b$
+(Lemma~\ref{lem:gen-envelope}(b)), so $h_b(v_k)\ge h_b(\nu_b)$, and $\bar\Delta(m;b)=
+h_b(v_k)-\alpha\sum_{j<b}m_j-\frac12A(b)\ge\bar\Delta(\nu;b)$.
+\end{proof}
+
+The rows are \emph{ironed}: each block is served with one probability, and a hole is treated as
+the next atom above it, at no extra cost, as its cost mass is part of the increment of $\Lambda$ at
+that atom. For $s\le n$ let $\mathrm{up}(s)$ be the least element of $\mathrm{supp}$ that is $\ge s$,
+and $c_s=C(\mathrm{up}(s)+1)$. For $m\in[0,T]$ let $k$ be the least $k\ge1$ with $m\le v_k$ and
+$\theta=(m-v_{k-1})/(v_k-v_{k-1})$; put $y_m(s)=0$ for $s>n$ and, for $s\le n$,
+\[
+  y_m(s)=1\ \text{if }c_s\le v_{k-1},\qquad y_m(s)=\theta\ \text{if }v_{k-1}<c_s\le v_k,\qquad
+  y_m(s)=0\ \text{if }c_s>v_k .
+\]
+
+\begin{lemma}[Ironed rows]
+\label{lem:gen-ironed}
+Let $m,m'\in[0,T]$. \textup{(a)} $0\le y_m\le1$, and $s\mapsto y_m(s)$ is nonincreasing.
+\textup{(b)} If $m\le m'$, then $y_m\le y_{m'}$; and $y_0=0$. \textup{(c)} $\sum_sf_sy_m(s)=m$ and
+$\sum_sK(s)y_m(s)=\bar\Psi(m)$. \textup{(d)} If $b\ge1$ and $m\le\mathrm{cap}(b)$, then
+$y_m(s)=0$ for all $s\ge b$.
+\end{lemma}
+
+\begin{proof}
+(a) $c_s$ is nondecreasing in $s\le n$, and $y_m(s)$ is a nonincreasing function of $c_s$.
+(b) If $k,\theta$ belong to $m$ and $k',\theta'$ to $m'$, then $k\le k'$; if $k=k'$, then
+$\theta\le\theta'$, and if $k<k'$, then $y_m(s)\le\ind\{c_s\le v_k\}\le\ind\{c_s\le v_{k'-1}\}\le
+y_{m'}(s)$. For $m=0$, $k=1$, $\theta=0$, and $c_s\ge1>v_0$. (c) Only atoms enter the first sum,
+with $c_s=C(s+1)$; the atoms of blocks below $k$ have total mass $v_{k-1}$, those of block $k$ have
+mass $v_k-v_{k-1}$, so the sum is $v_{k-1}+\theta(v_k-v_{k-1})=m$. For the second sum, group the
+$s\le n$ by $i=\mathrm{up}(s)$: the group of $0$ is $\{0\}$, where $K(0)=0$, and the group of $i\ge1$
+is $\{\mathrm{pred}(i)+1,\dots,i\}$, on which $K$ sums to $\Lambda(i)-\Lambda(\mathrm{pred}(i))$.
+Over the blocks below $k$ the groups give $\Lambda(i_{k-1})=\bar\Psi(v_{k-1})$ (read $0$ if $k=1$),
+over block $k$ they give $\bar\Psi(v_k)-\bar\Psi(v_{k-1})$, and $\bar\Psi$ is linear on
+$[v_{k-1},v_k]$. (d) If $\mathrm{cap}(b)=v_{k^*}$, then $k\le k^*$, so $v_k\le C(b)$. If
+$y_m(s)>0$, then $s\le n$ and $c_s\le v_k\le C(b)$, which forces $\mathrm{up}(s)<b$ as for the
+cap, and so $s<b$.
+\end{proof}
+
+\begin{lemma}[Row identity for ironed rows]
+\label{lem:gen-row-identity}
+Let $m:\N\to\R$ satisfy $m_0=0$ and $0\le m_b\le\mathrm{cap}(b)$ for $b\ge1$, and let
+$x(s,b)=y_{m_b}(s)$. Then $H^{\alpha,1/2}_f(b;x)=\bar\Delta(m;b)$ for every $b\in\N$.
+\end{lemma}
+
+\begin{proof}
+By Lemma~\ref{lem:gen-ironed}(d) and $y_0=0$, $x(s,b')=0$ whenever $s\ge b'$. So in
+\eqref{eq:H-collected}, with $\mathrm{cum}_f=C$, all sums over $s<b$ or $s<b'$ may be taken over all
+$s$. By Lemma~\ref{lem:gen-ironed}(c) and $(1+\alpha)f_s(b-s)-\alpha C(s)=(1+\alpha)bf_s-K(s)$, the
+first and third terms give $(1+\alpha)bm_b-\bar\Psi(m_b)$, the last $-\alpha\sum_{b'<b}m_{b'}$,
+and the second is $-\frac12A(b)$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:certificate-all}]
+If $\alpha=0$, use Lemma~\ref{lem:easy}(a). Let $\alpha>0$. As $H^{\alpha,1/2}_f(b;x)$ is linear in
+$f$ and \ref{C1}--\ref{C3} do not involve $f$, we may replace $f$ by the profile $f/f(0)$. Take an
+integer $L\ge1+(1+\alpha)^2T/\alpha$, $\nu$ from Theorem~\ref{thm:gen-masses}, its truncation $m$
+(Lemma~\ref{lem:gen-truncation}), and $x(s,b)=y_{m_b}(s)$. Lemma~\ref{lem:gen-ironed} gives
+\ref{C1}, \ref{C2} (as $m$ is nondecreasing) and \ref{C3} (by (d) for $b\ge1$, and $y_0=0$). By
+Lemmas~\ref{lem:gen-row-identity} and~\ref{lem:gen-truncation} and Theorem~\ref{thm:gen-masses},
+$H^{\alpha,1/2}_f(b;x)=\bar\Delta(m;b)\ge\bar\Delta(\nu;b)\ge0$ for $b\ge1$, and
+$H^{\alpha,1/2}_f(0;x)=0$.
+\end{proof}
+
+\subsection{All pairs of distributions}
+\label{sec:gen-all}
+
+\begin{corollary}[Lower bound for all pairs]
+\label{cor:lower-all}
+For all $S,B\in\Dcal$, $\tfrac12\FB\le\SB$.
+\end{corollary}
+
+\begin{proof}
+In the proof of Theorem~\ref{thm:reduction}, the regularity of $c^1_S$ serves only to make the
+cell masses $f_n$ weakly regular. As $f_n\ge0$, $f_n(0)>0$ and $f_n$ has finite support
+(Lemma~\ref{lem:grid}), Theorem~\ref{thm:certificate-all} gives a certificate for $f_n$ at
+$\alpha=\kappa$ without it, and the rest of that proof uses only \ref{C1}--\ref{C4} and $g_n\ge0$.
+\end{proof}
+
+No regularity is assumed on either side. With Corollary~\ref{cor:half}, $\tfrac12$ is the largest
+$c$ with $c\,\FB\le\SB$ for all $S,B\in\Dcal$.
+
+\subsection{What does not work}
+\label{sec:gen-fail}
+
+The following examples were computed in exact rational arithmetic; they are not used above.
+
+\emph{The explicit construction of the regular case.} Unwinding the induction of
+Proposition~\ref{prop:mass-exists} (end of Section~\ref{sec:cert-assembly}) defines a sequence for
+every profile, but without weak regularity it need not be a mass solution. For
+$f=(1,\frac1{10000},\frac1{10000},840,9592)$ and $\alpha=\frac{1186}{100}$ (not weakly regular at
+$s=2$), it follows the virtual sequence of $f$ in rows $0$ to $3$ and that of the three-fold merge,
+shifted by three rows, in rows $4$ to $15$, and $\Delta_f(m;15)\approx-0.183$. At the switch it serves more than row $4$
+needs (slack about $11.0$), and the excess enters the buyers' rent of every later row with weight
+$\alpha$.
+
+\emph{An exact first-best comparison.} The loss $(1+\alpha)T$ in Lemma~\ref{lem:gen-compare}(c)
+cannot be dropped at a fixed mesh, even for weakly regular profiles. Let $\alpha=\frac14$. For
+$f=(1,1)$ and $L=2$, the fine masses are $(1,\frac17,\frac47,\frac27)$ and $\frac12A_{\tilde
+f}(4)-A(2)=-\frac1{14}$. On the same grid, ironing lowers the first best: for $f=(1,0,1)$ and
+$L=1$, $A_{\tilde f}(3)-A(3)=-\frac17$. Further, $\frac13A_{\tilde f}(6)-A(2)=-\frac5{156}$ for
+$f=(1,1)$, $L=3$, and $\frac14A_{\tilde f}(8)-A(2)=-\frac{123}{952}$ for $f=(1,2)$, $L=4$. So the
+loss has to be paid for, and the mesh in Theorem~\ref{thm:gen-masses} depends on $T$.
+
+\emph{Small meshes.} With $\alpha=\frac14$, the pointwise least mass solution $\mu$ of $\tilde f$
+and $m_b=\mu_{Lb}$: for $f=(1,0,1)$ and $L=1$, $(m_1,m_2,m_3)=(\frac25,\frac{82}{175},
+\frac{1502}{2625})$ and $\bar\Delta(m;3)=-\frac1{14}$; for $f=(1,2)$ and $L=2$,
+$\bar\Delta(m;2)=-\frac{467}{9000}$, while Theorem~\ref{thm:gen-masses} asks for $L\ge20$ (a
+threshold not claimed to be sharp).
+
+\emph{Relation to the literature.} Ironing in quantile space, the replacement of the integrated
+virtual function by its convex hull, appears in \citet{Myerson81}. For the problem of this paper,
+exact finite regularizations of the seller, which, as we read them, keep the masses and move the
+support off the grid, are given by \citet[Proposition~3.4]{LQW26a}, and a continuum version,
+quantile ironing at a fixed multiplier, by \citet[Lemma~3.3]{Jo26}.
+The argument here stays on integer grids by refining the grid, so that the regular case,
+Proposition~\ref{prop:mass-exists}, can be applied as a black box; the price is the first-best loss
+of Lemma~\ref{lem:gen-compare}(c), paid for by the slack of Lemma~\ref{lem:gen-riemann}.

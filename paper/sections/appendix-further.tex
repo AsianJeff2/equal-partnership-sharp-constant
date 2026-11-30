@@ -1,0 +1,391 @@
+\section{Further instance-wise bounds}
+\label{app:further}
+
+This appendix proves four lower bounds on the second best of Part~I that hold for each instance
+separately. These results are not machine checked: the proofs below are on paper only, and none
+of the statements is part of the formal development of Part~II. They do not improve the uniform
+bound of Theorem~\ref{thm:pd-uniform}. The surplus-funded interpolation of
+Section~\ref{app:surplus} and the buy-sell mechanism of Section~\ref{app:shootout} are the two
+mechanisms of Conjecture~\ref{conj:pd-shootout}. The notation is that of
+Sections~\ref{sec:pd-model} and~\ref{sec:pd-lower}; supports are bounded, and hypothesis (H) is
+not used. As a test, and not as part of the proofs, each bound was compared with the value of the
+linear program for the second best (allocation and interim payments, all BIC and IIR constraints,
+ex ante budget balance) on randomly generated and adversarially chosen instances with at most six
+support points per partner; no violation was found.
+
+\subsection{The second best with a budget}
+\label{app:budget}
+
+For $r\in[0,1]$ and $\sigma\in\R$ let
+\[
+  W_r(\sigma)=\sup\bigl\{G_r(y):\ (y,t)\ \text{is BIC and IIR at share}\ r,\
+  \Ex[t_1+t_2]\le\sigma\bigr\},
+\]
+with $\sup\emptyset=-\infty$; here $\sigma$ is an admissible expected deficit (an expected
+surplus that must be raised if $\sigma<0$). By Lemma~\ref{lem:pd-budget}, $W_r(0)=\SB_r$, and
+$W_r(\sigma)\le\FB_r$ because $G_r(y)\le\FB_r$ for every rule (Section~\ref{sec:pd-bench}). Write
+$\kappa_1(r)$ and $\kappa_2(r)$ for the numbers $\kappa_1$ and $\kappa_2$ of the proof of
+Proposition~\ref{prop:pd-quantile} at share $r$, and
+\[
+  D(r)=\FB_r-\kappa_1(r)-\kappa_2(r),
+\]
+the expected deficit of the pivot mechanism of that proof.
+
+\begin{proposition}[Budgeted second best]
+\label{prop:app-budget}
+\leavevmode
+\begin{enumerate}[label=(\alph*)]
+  \item $W_r(\sigma)$ is nondecreasing in $\sigma$, and it is jointly concave in $(r,\sigma)$:
+  for $r',r''\in[0,1]$, $\sigma',\sigma''\in\R$ and $a\in[0,1]$ such that $W_{r'}(\sigma')$ and
+  $W_{r''}(\sigma'')$ are finite,
+  \[
+    W_{ar'+(1-a)r''}\bigl(a\sigma'+(1-a)\sigma''\bigr)\ \ge\ a\,W_{r'}(\sigma')+(1-a)\,W_{r''}(\sigma'').
+  \]
+  \item $W_r(\sigma)=\FB_r$ for every $\sigma\ge D(r)$.
+  \item $D$ is convex on $[0,1]$, and $D\le0$ on $E^\ast$. Hence $\{r\in[0,1]:D(r)\le0\}$ is an
+  interval that contains $E^\ast$, and $\SB_r=\FB_r$ for every $r$ in it.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+(a) Enlarging $\sigma$ enlarges the set of admissible mechanisms. Let $M'=(y',t')$ be BIC and IIR
+at share $r'$ with $\Ex[t_1'+t_2']\le\sigma'$, and $M''=(y'',t'')$ BIC and IIR at share $r''$ with
+$\Ex[t_1''+t_2'']\le\sigma''$. The proof of Lemma~\ref{lem:pd-mixing} does not use budget
+balance: it shows that $M=aM'+(1-a)M''$ is BIC and IIR at share $r=ar'+(1-a)r''$, with
+$G_r(y)=a\,G_{r'}(y')+(1-a)\,G_{r''}(y'')$. Moreover
+$\Ex[t_1+t_2]=a\,\Ex[t_1'+t_2']+(1-a)\,\Ex[t_1''+t_2'']\le a\sigma'+(1-a)\sigma''$. Taking the
+suprema over $M'$ and $M''$ gives the inequality.
+
+(b) The pivot mechanism of the proof of Proposition~\ref{prop:pd-quantile} with
+$c_i=\kappa_i(r)$ is BIC and IIR at share $r$, has the efficient allocation, hence the gains
+$\FB_r$, and has $\Ex[t_1+t_2]=\FB_r-\kappa_1(r)-\kappa_2(r)=D(r)$. So
+$W_r(D(r))\ge\FB_r$, and by~(a) and $W_r\le\FB_r$, $W_r(\sigma)=\FB_r$ for $\sigma\ge D(r)$.
+
+(c) $\FB_r$ is affine in $r$ by~\eqref{eq:pd-fb-affine}. For real $z$,
+$\varphi_r(z)=z^+-rz$ is affine in $r$; so for fixed $v_1\in S_1$ the function
+$r\mapsto\Ex[\varphi_r(v_1-v_2)]=\Ex\pos{v_1-v_2}-r\,(v_1-\Ex[v_2])$ is affine, and
+$\kappa_1(r)$, an infimum of affine functions of $r$, is concave. In the same way $\kappa_2$ is
+concave, and $D$ is convex. For $r\in E^\ast$ the point $m$ of Lemma~\ref{lem:pd-estar} is an
+$r$-quantile of $F_2$ and a $(1-r)$-quantile of $F_1$ (proof of that lemma), and the proof of
+Proposition~\ref{prop:pd-quantile} gives $\FB_r\le\kappa_1(r)+\kappa_2(r)$, that is,
+$D(r)\le0$. A sublevel set of a convex function is an interval, and on it
+$\SB_r=W_r(0)=\FB_r$ by~(b).
+\end{proof}
+
+For two values uniform on $[0,1]$ (Example~\ref{ex:pd-estar}(i)), $D(r)=\frac16-r(1-r)$, so the
+interval $\{D\le0\}=[\frac{3-\sqrt3}6,\frac{3+\sqrt3}6]$ is much larger than $E^\ast=\{\frac12\}$.
+At a share $r$ with $D(r)<0$ the pivot mechanism leaves the expected surplus $-D(r)$, which
+Lemma~\ref{lem:pd-budget} hands back to the partners. The next result spends it instead.
+
+\subsection{Spending the surplus at an endpoint}
+\label{app:surplus}
+
+\begin{lemma}[Two prices at an endpoint]
+\label{lem:app-twoprice}
+Let $p_b\le p_s$. At share $r=1$ consider the mechanism in which partner~2 obtains the asset
+($y=0$), partner~1 receives $p_s$ and partner~2 pays $p_b$ ($t_1=p_s$, $t_2=-p_b$) if
+$v_1\le p_s$ and $v_2\ge p_b$, and nothing happens ($y=1$, $t=0$) otherwise. It is
+dominant-strategy incentive compatible and ex post individually rational, and its expected deficit
+and gains are
+\[
+  d=(p_s-p_b)\,F_1(p_s)\,\bigl(1-F_2(p_b-)\bigr),\qquad
+  g=\Ex\bigl[(v_2-v_1)\,\ind\{v_1\le p_s,\ v_2\ge p_b\}\bigr].
+\]
+Hence $W_1(d)\ge g$. Symmetrically, at share $r=0$ the mechanism in which partner~2 sells to
+partner~1 if $v_2\le p_s$ and $v_1\ge p_b$, partner~2 receiving $p_s$ and partner~1 paying
+$p_b$, gives $W_0(d')\ge g'$ with $d'=(p_s-p_b)\,F_2(p_s)\,(1-F_1(p_b-))$ and
+$g'=\Ex[(v_1-v_2)\,\ind\{v_2\le p_s,\ v_1\ge p_b\}]$.
+\end{lemma}
+
+\begin{proof}
+At share $1$, partner~1 of value $v_1$ who reports $w$ while partner~2 reports $w_2$ obtains the
+ex post net utility $(p_s-v_1)\ind\{w\le p_s\}\ind\{w_2\ge p_b\}$, and partner~2 of value $v_2$
+who reports $w$ while partner~1 reports $w_1$ obtains $(v_2-p_b)\ind\{w_1\le p_s\}\ind\{w\ge p_b\}$.
+As in the proof of Lemma~\ref{lem:pd-posted}(a), the truthful report attains the larger of the two
+possible values, one of which is $0$; so truthful reporting is dominant and the ex post net
+utilities are nonnegative, which implies BIC and IIR, and the payments are bounded. On the
+trading event $t_1+t_2=p_s-p_b$, and the event has probability $F_1(p_s)(1-F_2(p_b-))$ by
+independence. The gains are $\Ex[(y-1)(v_1-v_2)]=\Ex[(v_2-v_1)\ind\{v_1\le p_s,\ v_2\ge p_b\}]$.
+The mechanism at share $0$ is the first one for the instance with the names exchanged
+(Theorem~\ref{thm:pd-shape}(b)).
+\end{proof}
+
+\begin{theorem}[Surplus-funded interpolation]
+\label{thm:app-surplus}
+Let $0\le r'<r\le1$ with $D(r')\le0$, put $\lambda=(1-r)/(1-r')$, let $p_b\le p_s$ with $d$ and $g$
+as in Lemma~\ref{lem:app-twoprice}, and let $\theta\in[0,1]$ satisfy
+$(1-\lambda)\,\theta d\le\lambda\,(-D(r'))$. Then
+\[
+  \SB_r\ \ge\ \lambda\,\FB_{r'}+(1-\lambda)\bigl[\theta g+(1-\theta)\,\SB_1\bigr].
+\]
+Symmetrically, if $0\le r<r''\le1$ with $D(r'')\le0$, $\lambda'=r/r''$ and
+$(1-\lambda')\,\theta d'\le\lambda'\,(-D(r''))$, then
+$\SB_r\ge\lambda'\,\FB_{r''}+(1-\lambda')[\theta g'+(1-\theta)\,\SB_0]$.
+\end{theorem}
+
+\begin{proof}
+By Proposition~\ref{prop:app-budget}(b), $W_{r'}(D(r'))=\FB_{r'}$. By
+Proposition~\ref{prop:app-budget}(a) at the single share $1$, Lemma~\ref{lem:app-twoprice} and
+$W_1(0)=\SB_1$, we have $W_1(\theta d)\ge\theta\,W_1(d)+(1-\theta)\,W_1(0)\ge\theta g+(1-\theta)\,\SB_1$.
+Since
+$r=\lambda r'+(1-\lambda)\cdot1$ and $\lambda D(r')+(1-\lambda)\theta d\le0$, the same
+proposition gives
+\begin{align*}
+  \SB_r=W_r(0)\ &\ge\ W_r\bigl(\lambda D(r')+(1-\lambda)\theta d\bigr)
+  \ \ge\ \lambda\,W_{r'}(D(r'))+(1-\lambda)\,W_1(\theta d)\\
+  &\ge\ \lambda\,\FB_{r'}+(1-\lambda)\bigl[\theta g+(1-\theta)\,\SB_1\bigr].
+\end{align*}
+The second statement is the same with $r=\lambda'r''+(1-\lambda')\cdot0$
+and the mechanism at share $0$ of Lemma~\ref{lem:app-twoprice}.
+\end{proof}
+
+With $\theta=0$ and $r'\in E^\ast$ this is Theorem~\ref{thm:pd-interp}(a). The improvement is that
+the surplus $-D(r')$ that the pivot mechanism leaves at $r'$ pays, after mixing, for the deficit
+of the two-price mechanism at the endpoint, and that $r'$ may be any share with $D(r')\le0$.
+
+\subsection{The buy-sell mechanism at equal shares}
+\label{app:shootout}
+
+In this subsection $r=\frac12$ and the supports $S_1,S_2$ are finite. For a partner $j$ and
+$s\in\R$ put $N_j(s)=1-2F_j(s)$ and $h_j(s)=\Ex|v_j-s|$. In the buy-sell (shoot-out) mechanism,
+one of the simple dissolution mechanisms studied by \citet{McAfee92}, partner~$i$, the proposer,
+names a price $p$ for the whole asset, and partner~$j$, the chooser, either buys the proposer's
+half for $p/2$ or sells his own half to the proposer for $p/2$. We let the chooser buy if his
+value exceeds $p$ and sell otherwise, and let the proposer choose from a finite menu
+$P\subset\R$ that contains $S_i$. For $v\in S_i$ let
+\[
+  \pi(v)=\max_{p\in P}\,(p-v)\,N_j(p),
+\]
+and let $p^\ast(v)\in P$ be a maximizer. The corresponding direct mechanism, written for $i=1$
+(the case $i=2$ is the same with the names exchanged), sets the price $p=p^\ast(w_1)$ at the
+reported profile $(w_1,w_2)$, and then $y=0$, $t_1=p/2$, $t_2=-p/2$ if $w_2>p$, and $y=1$,
+$t_1=-p/2$, $t_2=p/2$ otherwise.
+
+\begin{proposition}[Buy-sell mechanism]
+\label{prop:app-shootout}
+Let the supports be finite and $r=\frac12$.
+\begin{enumerate}[label=(\alph*)]
+  \item The direct mechanism belongs to $\Mr{1/2}(I)$. The interim net utility of the proposer of
+  value $v_i$ is $\frac12\pi(v_i)$, the ex post net utility of the chooser is
+  $\frac12|v_j-p^\ast(v_i)|$, and the gains are $\frac12\Ex\bigl[h_j(p^\ast(v_i))+\pi(v_i)\bigr]$.
+  \item The first-best gain conditional on $v_i$ is $\Ex[\varphi_{1/2}(v_1-v_2)\mid v_i]=\frac12h_j(v_i)$,
+  and $h_j(v)-h_j(p)=\int_v^pN_j(s)\dd s$ for all real $v,p$ (an oriented integral). Hence the
+  loss conditional on $v_i$ is
+  \[
+    \tfrac12h_j(v_i)-\tfrac12\bigl[h_j(p^\ast)+\pi(v_i)\bigr]
+    =\tfrac12\int_{v_i}^{p^\ast}\bigl(N_j(s)-N_j(p^\ast)\bigr)\dd s,\qquad p^\ast=p^\ast(v_i):
+  \]
+  the proposer acts as a monopolist with marginal cost $v_i$ facing the demand curve $N_j$, and
+  the loss is the deadweight triangle.
+  \item For either choice of the proposer and a suitable menu, the gains are at least
+  $c_0\,\FB_{1/2}-\varepsilon$ for any given $\varepsilon>0$. Hence $\SB_{1/2}\ge c_0\,\FB_{1/2}$, where
+  \[
+    c_0=\min_{0<c\le1}f(c),\qquad f(c)=\frac{1+c-c\ln(1/c)}{1+c+c\ln(1/c)},\qquad
+    c_0=0.5643765\ldots,
+  \]
+  the minimum being attained at $c\approx0.27846$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+(a) Take $i=1$. If the price is $p$ and the chooser buys, which happens with probability
+$1-F_2(p)$, the proposer gives up half of the asset for $p/2$ and gains $(p-v_1)/2$; otherwise he
+buys the other half for $p/2$ and gains $(v_1-p)/2$. So the proposer of value $v_1$ who reports
+$w$ obtains $\frac12(p^\ast(w)-v_1)N_2(p^\ast(w))\le\frac12\pi(v_1)$, with equality for $w=v_1$:
+the mechanism is BIC for the proposer. Since $v_1\in S_1\subseteq P$, $\pi(v_1)\ge(v_1-v_1)N_2(v_1)=0$,
+which is IIR. Given the price $p$, the chooser of value $v_2$ obtains $(v_2-p)/2$ if he buys and
+$(p-v_2)/2$ if he sells, and his report only decides which; the truthful report gives
+$\frac12|v_2-p|\ge0$, the better of the two, so truthful reporting is dominant for him. Payments
+balance at every profile. By~\eqref{eq:pd-budget} the gains are the sum of the expected net
+utilities, $\frac12\Ex[\pi(v_1)]+\frac12\Ex[h_2(p^\ast(v_1))]$.
+
+(b) $\varphi_{1/2}(z)=\frac12|z|$. The function $h_j$ is convex and $1$-Lipschitz with right
+derivative $F_j(s)-(1-F_j(s))=-N_j(s)$, so $h_j(p)-h_j(v)=-\int_v^pN_j$. Then
+$\frac12h_j(v)-\frac12[h_j(p^\ast)+(p^\ast-v)N_j(p^\ast)]
+=\frac12\int_v^{p^\ast}(N_j(s)-N_j(p^\ast))\dd s$.
+
+(c) The function $f$ is continuous on $(0,1]$, with $f(1)=1$ and $f(c)\to1$ as $c\to0$, so the
+minimum exists. Fix $\varepsilon>0$. For $v\in S_i$ the supremum of $(s-v)N_j(s)$ over $s\in\R$ is
+finite, since $|N_j|\le1$ and $(s-v)N_j(s)<0$ for $s$ outside the convex hull of $S_j\cup\{v\}$;
+we choose the finite menu $P\supseteq S_i$ so that $\pi(v)\ge\sup_{s\in\R}(s-v)N_j(s)-\varepsilon$
+for every $v\in S_i$. Fix $v\in S_i$ and a median $m$ of $F_j$, so that $F_j(m-)\le\frac12\le F_j(m)$;
+then $N_j\ge0$ on $(-\infty,m)$ and $N_j\le0$ on $[m,\infty)$. Put $x=h_j(m)$. By~(a) and~(b), and
+because the convex function $h_j$ is minimized at the median $m$, the gains conditional on $v$
+and the first best conditional on $v$ satisfy
+\[
+  \text{gains}\ \ge\ \tfrac12\bigl(x+\textstyle\sup_s(s-v)N_j(s)-\varepsilon\bigr),\qquad
+  \text{first best}=\tfrac12h_j(v)=\tfrac12\bigl(x+h_j(v)-h_j(m)\bigr).
+\]
+
+Suppose first $v\le m$, and put $w=m-v$ and $A=\int_v^mN_j(s)\dd s=h_j(v)-h_j(m)$. If $s\le v$
+and $s<m$, then $s-v\le0\le N_j(s)$, and if $s\ge m$, then $s-v\ge0\ge N_j(s)$; so
+$\sup_s(s-v)N_j(s)=cw$, where $cw=\sup_{v<s<m}(s-v)N_j(s)\ge0$ ($cw=0$ if $w=0$). As $N_j$ is
+nonincreasing and nonnegative on $(v,m)$, $(s-v)N_j(s)\le\int_v^sN_j\le A$, so $cw\le A\le w$;
+and $N_j(s)\le\min(1,cw/(s-v))$ on $(v,m)$, so that, if $c>0$,
+\[
+  A\ \le\ \int_0^w\min\Bigl(1,\frac{cw}{u}\Bigr)\dd u\ =\ cw\bigl(1+\ln(1/c)\bigr).
+\]
+Finally $x=\int_{-\infty}^mF_j(s)\dd s+\int_m^\infty(1-F_j(s))\dd s\ge\int_v^mF_j(s)\dd s
+=\frac12(w-A)$, because $F_j=\frac12(1-N_j)$.
+
+We show $x+cw\ge c_0(x+A)$. If $w=0$, or if $c=0$ (then $N_j=0$ on $(v,m)$), we have $A=0$ and
+this holds because $c_0\le1$. Otherwise $0<c\le1$ and $x+A\ge\frac12(w+A)>0$. Since $cw\le A$,
+the ratio $(x+cw)/(x+A)$ is nondecreasing in $x$, so it is at least its value at
+$x=\frac12(w-A)$, which is $(w+2cw-A)/(w+A)$. This is decreasing in $A$, and inserting the upper
+bound on $A$ gives
+\[
+  \frac{x+cw}{x+A}\ \ge\ \frac{1+2c-c(1+\ln(1/c))}{1+c(1+\ln(1/c))}=f(c)\ \ge\ c_0 .
+\]
+
+If $v>m$, the same argument applies to $-N_j$ on $[m,v)$, where $0\le-N_j\le1$ and $-N_j$ is
+nondecreasing: with $w=v-m$, $A=\int_m^v(-N_j)=h_j(v)-h_j(m)$ and
+$cw=\sup_{m\le s<v}(v-s)(-N_j(s))$, which equals $\sup_s(s-v)N_j(s)$ because $(s-v)N_j(s)\le0$ for
+$s<m$ and for $s\ge v$; then $(v-s)(-N_j(s))\le\int_s^v(-N_j)\le A$, $-N_j(s)\le\min(1,cw/(v-s))$,
+and $x\ge\int_m^v(1-F_j)=\frac12(w-A)$.
+
+In both cases the gains conditional on $v$ are at least $c_0$ times the first best conditional on
+$v$, minus $\varepsilon/2$. Taking expectations over $v_i$, the gains of the mechanism are at
+least $c_0\,\FB_{1/2}-\varepsilon/2$, and they are at most $\SB_{1/2}$ by~(a). Let
+$\varepsilon\to0$.
+\end{proof}
+
+For a single proposer the constant appears to be the best possible. Let the proposer's value be
+$0$ and let the chooser's value take the values $s_k=c^{1-k/K}$ ($k=0,\dots,K$) with
+$F_j(s)=\frac12(1-c/s_{k+1})$ on $[s_k,s_{k+1})$ for $k<K$ and with the remaining mass at
+$s_K=1$, which discretizes $N_j(s)=c/s$ on $[c,1)$. For $c=0.27846$ the ratio of the gains to
+the first best, computed numerically, is $0.6055$, $0.5751$, $0.5671$ and $0.5651$ for
+$K=5,20,80,300$. We have not proved that it converges to $c_0$.
+
+\subsection{Censoring the efficient rule at equal shares}
+\label{app:anchored}
+
+In this subsection $r=\frac12$. For a measurable rule $y:\R\times\R\to[0,1]$ defined at all
+profiles, not only on $S_1\times S_2$, the net interim shares are
+\[
+  x_1(s)=\Ex[y(s,v_2)]-\tfrac12,\qquad x_2(s)=\tfrac12-\Ex[y(v_1,s)]\qquad(s\in\R);
+\]
+on $S_i$ they are $Y_i-\frac12$.
+
+\begin{lemma}[Anchored rents]
+\label{lem:app-anchor}
+Let $y:\R\times\R\to[0,1]$ be measurable with $x_1$ and $x_2$ nondecreasing on $\R$, and let
+$c\in\R$ be such that, for $i=1,2$, $x_i(s)\le0$ for $s<c$ and $x_i(s)\ge0$ for $s>c$. Put
+$U_i(s)=\int_c^sx_i(u)\dd u$. Then
+\[
+  \Ex[U_i(v_i)]=\int_c^\infty x_i(s)\bigl(1-F_i(s)\bigr)\dd s-\int_{-\infty}^cx_i(s)F_i(s)\dd s,
+\]
+and if $G_{1/2}(y)\ge\Ex[U_1(v_1)]+\Ex[U_2(v_2)]$, then $\SB_{1/2}\ge G_{1/2}(y)$.
+\end{lemma}
+
+\begin{proof}
+Let $t_i(v)=U_i(v_i)-x_i(v_i)\,v_i$, a bounded payment that depends only on partner~$i$'s own
+report. Since $Y_i=x_i+\frac12$ on $S_i$, the type $v_i$ who reports $w$ obtains
+$u_i(w\mid v_i)=v_i(x_i(w)+\frac12)+U_i(w)-x_i(w)\,w-\frac12v_i=U_i(w)+(v_i-w)\,x_i(w)$. As
+$x_i$ is nondecreasing, $U_i(v_i)-U_i(w)=\int_w^{v_i}x_i\ge(v_i-w)\,x_i(w)$, which is BIC, and
+the sign condition gives $U_i\ge0$, which is IIR. The formula for $\Ex[U_i(v_i)]$ follows from
+Fubini's theorem, since $\Pr(v_i>s)=1-F_i(s)$ and $\Pr(v_i<s)=F_i(s)$ for all but countably
+many $s$. By~\eqref{eq:pd-budget}, $\Ex[t_1+t_2]=\Ex[U_1]+\Ex[U_2]-G_{1/2}(y)\le0$, and
+Lemma~\ref{lem:pd-budget} gives a mechanism in $\Mr{1/2}(I)$ with the rule $y$.
+\end{proof}
+
+Fix $p\in\R$ and $a,b\in[0,1]$. Call a value \emph{low} if it is at most $p$ and \emph{high}
+otherwise. Let $y_e(v)=1$ if $v_1>v_2$, $y_e(v)=\frac12$ if $v_1=v_2$ and $y_e(v)=0$ if
+$v_1<v_2$ (the efficient rule with ties split). The rule $C(p;a,b)$ gives the whole asset to the
+high partner when one value is low and the other high; when both values are low it is
+$(1-a)\,y_e+\frac a2$ (with probability $a$ nothing moves), and when both are high it is
+$(1-b)\,y_e+\frac b2$. Since $(y_e-\frac12)(v_1-v_2)=\frac12|v_1-v_2|$, its gains are
+\[
+  G_{1/2}(C(p;a,b))=\FB_{1/2}-a\,L_{\mathrm{low}}(p)-b\,L_{\mathrm{high}}(p),
+\]
+where $L_{\mathrm{low}}(p)=\frac12\Ex[|v_1-v_2|\,\ind\{v_1\le p,\ v_2\le p\}]$ and
+$L_{\mathrm{high}}(p)=\frac12\Ex[|v_1-v_2|\,\ind\{v_1>p,\ v_2>p\}]$. The rule $C(p;0,0)$ is
+efficient, and $C(p;1,1)$ is the two-way posted price $p$.
+
+\begin{theorem}[Anchored censoring]
+\label{thm:app-anchored}
+Let $\alpha=F_1(p)$, $\beta=F_2(p)$, $\bar\mu=\max(\alpha,\beta)$ and
+$\underline\mu=\min(\alpha,\beta)$, and put $a(p)=\pos{2-1/\bar\mu}$ if $\bar\mu>0$, $a(p)=0$ if
+$\bar\mu=0$, $b(p)=\pos{2-1/(1-\underline\mu)}$ if $\underline\mu<1$, and $b(p)=0$ if
+$\underline\mu=1$. For $a\in[a(p),1]$ and $b\in[b(p),1]$ the rule $C(p;a,b)$ satisfies the
+hypotheses of Lemma~\ref{lem:app-anchor} with $c=p$, and
+\begin{align*}
+  \Ex[U_1(v_1)]+\Ex[U_2(v_2)]-G_{1/2}(C(p;a,b))
+  &=-(1-b)\,\Ex\pos{\min(v_1,v_2)-p}\\
+  &\quad-(1-a)\,\Ex\pos{p-\max(v_1,v_2)}\ \le\ 0 .
+\end{align*}
+Consequently
+\[
+  \SB_{1/2}\ \ge\ \FB_{1/2}-a(p)\,L_{\mathrm{low}}(p)-b(p)\,L_{\mathrm{high}}(p).
+\]
+The same holds when a value is called low if it is smaller than $p$, with $\alpha=F_1(p-)$ and
+$\beta=F_2(p-)$.
+\end{theorem}
+
+\begin{proof}
+Let $\Phi_j(s)=\Pr(v_j<s)+\frac12\Pr(v_j=s)$, so that $\Ex[y_e(s,v_2)]=\Phi_2(s)$, and
+$\Phi_j=F_j$ except at countably many points. For $s>p$ we have
+$\Ex[y_e(s,v_2)\ind\{v_2>p\}]=\Phi_2(s)-\beta$, and for $s\le p$,
+$\Ex[y_e(s,v_2)\ind\{v_2\le p\}]=\Phi_2(s)$. Hence, with $y=C(p;a,b)$,
+\[
+  x_1(s)=\begin{cases}
+  (1-b)\bigl(\Phi_2(s)-\frac12\bigr)+\frac{b\beta}2, & s>p,\\[2pt]
+  (1-a)\bigl(\Phi_2(s)-\frac12\bigr)-\frac{a(1-\beta)}2, & s\le p.
+  \end{cases}
+\]
+The rule satisfies $y(v_2,v_1)=1-y(v_1,v_2)$, so $x_2(s)=\Ex[y(s,v_1)]-\frac12$ is given by the
+same formula with $\Phi_1$ and $\alpha$ in place of $\Phi_2$ and $\beta$.
+
+Both pieces of $x_1$ are nondecreasing. Since $\Phi_2(s)\ge\beta$ for $s>p$ and $\Phi_2(s)\le\beta$
+for $s\le p$,
+\[
+  x_1(s)\ge(1-b)(\beta-\tfrac12)+\tfrac{b\beta}2=\beta-\tfrac12+\tfrac b2(1-\beta)\quad(s>p),\qquad
+  x_1(s)\le\beta-\tfrac12-\tfrac{a\beta}2\quad(s\le p).
+\]
+The first bound is nonnegative if $\beta=1$ or $b\ge2-1/(1-\beta)$, and the second is
+nonpositive if $\beta=0$ or $a\ge2-1/\beta$. Both hold for $a\ge a(p)$ and $b\ge b(p)$, and then
+$x_1\le0$ on $(-\infty,p]$, $x_1\ge0$ on $(p,\infty)$, and $x_1$ is nondecreasing on $\R$. The
+same argument with $\alpha$ applies to $x_2$, by the definitions of $\bar\mu$ and $\underline\mu$.
+
+For the identity, write the gains as integrals over $s$. For all but countably many $s$,
+$\Pr(\min(v_1,v_2)<s<\max(v_1,v_2))=F_1(1-F_2)+F_2(1-F_1)$ (evaluated at $s$), and
+$\frac12|v_1-v_2|=\frac12\int\ind\{\min(v_1,v_2)<s<\max(v_1,v_2)\}\dd s$. Restricting to both
+values high or both low,
+\begin{align*}
+  G_{1/2}(C(p;a,b))=\ &\tfrac12\int_{\R}\bigl[F_1(1-F_2)+F_2(1-F_1)\bigr]\dd s\\
+  &-\tfrac b2\int_p^\infty\bigl[(F_1-\alpha)(1-F_2)+(F_2-\beta)(1-F_1)\bigr]\dd s\\
+  &-\tfrac a2\int_{-\infty}^p\bigl[F_1(\beta-F_2)+F_2(\alpha-F_1)\bigr]\dd s .
+\end{align*}
+By Lemma~\ref{lem:app-anchor} with $c=p$ and $\Phi_j=F_j$ almost everywhere, for $s>p$ the
+integrand of $\Ex[U_1]+\Ex[U_2]$ is
+\[
+  x_1(1-F_1)+x_2(1-F_2)=(1-b)\bigl[(F_2-\tfrac12)(1-F_1)+(F_1-\tfrac12)(1-F_2)\bigr]
+  +\tfrac b2\bigl[\beta(1-F_1)+\alpha(1-F_2)\bigr],
+\]
+and subtracting the integrand of the gains leaves, since
+$\beta(1-F_1)+\alpha(1-F_2)+(F_1-\alpha)(1-F_2)+(F_2-\beta)(1-F_1)=F_1(1-F_2)+F_2(1-F_1)$,
+\[
+  (1-b)\bigl[(F_2-\tfrac12)(1-F_1)+(F_1-\tfrac12)(1-F_2)\bigr]
+  -\tfrac{1-b}2\bigl[F_1(1-F_2)+F_2(1-F_1)\bigr]=-(1-b)(1-F_1)(1-F_2).
+\]
+For $s<p$ the integrand of $\Ex[U_1]+\Ex[U_2]$ is
+$-x_1F_1-x_2F_2=-(1-a)\bigl[(F_2-\frac12)F_1+(F_1-\frac12)F_2\bigr]+\frac a2\bigl[(1-\beta)F_1+(1-\alpha)F_2\bigr]$,
+and subtracting the integrand of the gains leaves, since
+$(1-\beta)F_1+(1-\alpha)F_2+F_1(\beta-F_2)+F_2(\alpha-F_1)=F_1+F_2-2F_1F_2$,
+\[
+  -(1-a)\bigl[2F_1F_2-\tfrac12(F_1+F_2)\bigr]-\tfrac{1-a}2\bigl[F_1+F_2-2F_1F_2\bigr]=-(1-a)F_1F_2 .
+\]
+Finally $\int_p^\infty(1-F_1)(1-F_2)\dd s=\int_p^\infty\Pr(\min(v_1,v_2)>s)\dd s=\Ex\pos{\min(v_1,v_2)-p}$
+and $\int_{-\infty}^pF_1F_2\dd s=\Ex\pos{p-\max(v_1,v_2)}$. This proves the identity, and
+Lemma~\ref{lem:app-anchor} gives $\SB_{1/2}\ge G_{1/2}(C(p;a(p),b(p)))$.
+
+If a value is called low when it is smaller than $p$, then $\Phi_2(s)\ge F_2(p-)=\beta$ for
+$s\ge p$ and $\Phi_2(s)\le F_2(s)\le\beta$ for $s<p$, and the rest of the proof is unchanged,
+since the integrals do not see the single point $p$.
+\end{proof}
+
+If $F_1(p)=F_2(p)=\frac12$, then $a(p)=b(p)=0$ and the theorem gives $\SB_{1/2}=\FB_{1/2}$, a case
+of Proposition~\ref{prop:pd-quantile}. If $F_1(p)\le\frac12\le F_2(p)$, the thresholds are
+$a(p)=2-1/F_2(p)$ and $b(p)=2-1/(1-F_1(p))$. The bound is not uniform: for the instance with
+$v_1\in\{0.301,\,0.83\}$ with probabilities $(0.984,\,0.016)$ and $v_2\in\{0.099,\,0.311\}$ with
+probabilities $(0.043,\,0.957)$, its maximum over $p$ is about $0.394\,\FB_{1/2}$, while the linear
+program gives $\SB_{1/2}=\FB_{1/2}$ (numerical).

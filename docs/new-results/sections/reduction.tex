@@ -1,0 +1,1196 @@
+\section{The lower bound, reduced to a discrete statement}
+\label{sec:red}
+
+Liu, Qin, Ren and Wang, \emph{Second-Best Bilateral Trade is 1/2 Efficient}
+(arXiv:2606.03849), state that the second-best gains from trade are at least half of the
+first-best gains for every pair of independent seller and buyer distributions. This section
+explains the first half of the Lean proof of this bound for a restricted class of pairs: the
+\emph{reduction} of the bound to a statement about finitely many numbers, the
+\emph{certificate property}. The second half, the proof of the certificate property, is the
+subject of the next section.
+
+\emph{Scope.} This section proves the reduction for sellers whose virtual cost
+$v\mapsto v+F_S(v)/f_S(v)$ is nondecreasing on the seller's interval, for every buyer, and for
+continuous densities that are positive on a compact interval, on both sides (the library's
+class of distributions). Section~\ref{sec:gen-reduction} adapts it to every pair of the class,
+with no hypothesis on the seller (Theorem~\ref{thm:gen-red}). Distributions without such
+densities are not covered.
+
+The Lean files are \lean{Auctions/HalfEfficiency/Discrete/\{Model, Identity\}.lean},
+\lean{Auctions/Analysis/PlanarDuality.lean}, the four files of
+\lean{Auctions/HalfEfficiency/Duality/}, \lean{Auctions/Probability/CellIntegral.lean}, the ten
+files of \lean{Auctions/HalfEfficiency/Discretization/} and
+\lean{Auctions/HalfEfficiency/LowerBound.lean}. Lean names are relative to the namespace
+\lean{Auctions}; \lean{BT.} abbreviates \lean{BilateralTrade.}, \lean{VD.} abbreviates
+\lean{ValueDistribution.}, and \lean{BT.D.} abbreviates \lean{BilateralTrade.Discrete.}. The
+route differs from the paper's chain of reductions; the differences are listed in
+Section~\ref{sec:red-diff}.
+
+\subsection{Setting and definitions}
+\label{sec:red-setting}
+
+\paragraph{The continuous model.} We use the bilateral trade model of the companion document
+on the textbook results. A value distribution $D$ has an interval $[a_D,b_D]$ with $a_D<b_D$
+(\lean{lo}, \lean{hi}) and a density $f_D$ (\lean{pdf}) that is continuous and positive on
+$[a_D,b_D]$ and integrates to $1$ there; nothing is assumed about $f_D$ off the interval. Its
+law $\mu_D$ is Lebesgue measure on $[a_D,b_D]$ with density $f_D$, and
+$F_D(u)=\mu_D((-\infty,u])$ (\lean{VD.cdf}). So $F_D(u)=0$ for $u\le a_D$, $F_D(u)=1$ for
+$u\ge b_D$, $F_D$ is strictly increasing on $[a_D,b_D]$ (\lean{VD.strictMonoOn\_cdf}) and has
+derivative $f_D(u)$ at every $u\in(a_D,b_D)$ (\lean{VD.hasDerivAt\_cdf}). The seller $S$ is
+agent $0$ and the buyer $B$ agent $1$; a profile is $\theta=(\theta_0,\theta_1)\in\R^2$, the
+type box is $\Theta=[a_S,b_S]\times[a_B,b_B]$, and the prior is $\pi=\mu_S\otimes\mu_B$.
+
+A \emph{trade rule} is any function $p:\R^2\to[0,1]$. For a trade rule $p$,
+\begin{align*}
+  G(p)&=\int(\theta_1-\theta_0)\,p(\theta)\,\pi(\dd\theta)
+    &&\text{(gains, \lean{BT.gains})},\\
+  \mathrm{VS}(p)&=\int\bigl(V_B(1,\theta_1)-C_S(1,\theta_0)\bigr)\,p(\theta)\,\pi(\dd\theta)
+    &&\text{(virtual surplus, \lean{BT.virtualSurplus})},
+\end{align*}
+where, for $v\in[a_D,b_D]$, the virtual cost and the virtual value at weight $1$ are
+\[
+  C_S(1,v)=v+\frac{F_S(v)}{f_S(v)},\qquad V_B(1,v)=v-\frac{1-F_B(v)}{f_B(v)}
+\]
+(\lean{VD.virtualCost}, \lean{VD.virtualValue}; off the interval the hazard term is evaluated
+at the nearest point of the interval, which makes both functions continuous on $\R$). The
+interim trade probabilities are $\bar p_S(s)=\int p(s,v)\,\mu_B(\dd v)$ and
+$\bar p_B(v)=\int p(s,v)\,\mu_S(\dd s)$ for measurable $p$ (\lean{BT.sellerTradeProb},
+\lean{BT.buyerTradeProb}, \lean{BT.sellerTradeProb\_eq\_integral}).
+
+\emph{A Lean convention.} The integral of a function that is not integrable is $0$. So
+$G(p)$ or $\mathrm{VS}(p)$ is $0$ whenever its integrand is not $\pi$-integrable, which can
+happen for a trade rule that is not measurable. Every rule used below is measurable, and for a
+measurable rule both integrands are $\pi$-integrable (\lean{BT.integrable\_sub\_mul},
+\lean{BT.integrable\_virtualGain\_mul}). The product formula of Lemma~\ref{lem:red-prior-mul} holds with no integrability
+hypothesis for the same reason.
+
+\begin{definition}[The two benchmarks, \lean{BT.firstBest}, \lean{BT.secondBest}]
+\label{def:red-benchmarks}
+The \emph{first best} is $\mathrm{FB}=\int\max(\theta_1-\theta_0,0)\,\pi(\dd\theta)$. The
+\emph{second best} $\mathrm{SB}$ is the supremum of $G(p_M)$ over the mechanisms $M$ that are
+Bayesian incentive compatible and interim individually rational at every type of the
+intervals, and budget balanced ex post at every profile of $\Theta$, $p_M$ being the trade rule
+of $M$ (\lean{BT.feasibleGains}). The set of these
+values contains $0$ and is bounded above by $\mathrm{FB}$ (\lean{BT.zero\_mem\_feasibleGains},
+\lean{BT.bddAbove\_feasibleGains}), so the supremum is a real number with
+$0\le\mathrm{SB}\le\mathrm{FB}$ (\lean{BT.secondBest\_nonneg},
+\lean{BT.secondBest\_le\_firstBest}). Every trade rule has $G(p)\le\mathrm{FB}$
+(\lean{BT.gains\_le\_firstBest}), and $\mathrm{FB}=0$ when $b_B\le a_S$
+(\lean{BT.firstBest\_eq\_zero\_of\_le}).
+\end{definition}
+
+\begin{definition}[Interim monotone rules, \lean{BT.IsInterimMonotone}]
+\label{def:red-im}
+A trade rule $p$ is \emph{interim monotone} if $\bar p_S$ is nonincreasing on $[a_S,b_S]$ and
+$\bar p_B$ is nondecreasing on $[a_B,b_B]$.
+\end{definition}
+
+\paragraph{The discrete model} (\lean{Discrete/Model.lean}). Seller and buyer types are
+indices $s,b\in\mathbb N=\{0,1,2,\dots\}$, the index $k$ standing for $k$ grid steps above an
+origin. The seller has mass $f(s)$ at $s$, the buyer has mass $g(b)$ at $b$, and a
+\emph{discrete rule} $x:\mathbb N\times\mathbb N\to\R$ gives the probability of trade $x(s,b)$.
+All sums run over indices below an explicit $N\in\mathbb N$, and the masses need not add up
+to one.
+
+\begin{definition}[Discrete quantities]
+\label{def:red-discrete}
+For $f,g:\mathbb N\to\R$, $x:\mathbb N\times\mathbb N\to\R$, $N\in\mathbb N$ and
+$\alpha,\beta\in\R$, let
+\begin{align*}
+  \mathrm{cum}_f(s)&=\sum_{t<s}f(t)
+    &&\text{(\lean{BT.D.cum})},\\
+  \mathrm{tail}_g(b)&=\sum_{b<b'<N}g(b')
+    &&\text{(\lean{BT.D.tail}; $N$ is fixed)},\\
+  \mathcal G_N(x)&=\sum_{s<N}\sum_{b<N}x(s,b)\,f(s)\,g(b)\,(b-s)
+    &&\text{(\lean{BT.D.dGains})},\\
+  \mathcal F_N&=\sum_{s<N}\sum_{b<N}f(s)\,g(b)\max(b-s,0)
+    &&\text{(\lean{BT.D.dFirstBest})},
+\end{align*}
+the discrete virtual surplus (\lean{BT.D.dSurplus})
+\[
+  \mathcal V_N(x)=\sum_{s<N}\sum_{b<N}x(s,b)\bigl(f(s)\,g(b)\,(b-s)-f(s)\,\mathrm{tail}_g(b)
+    -g(b)\,\mathrm{cum}_f(s)\bigr),
+\]
+and the \emph{row function} of the buyer index $b$ (\lean{BT.D.H})
+\[
+  H_{\alpha,\beta}(b;x)=\sum_{s<b}f(s)\Bigl[(b-s)\bigl((1+\alpha)x(s,b)-\beta\bigr)
+    -\alpha\sum_{s<s'<b}x(s',b)-\alpha\sum_{s<b'<b}x(s,b')\Bigr].
+\]
+The dependence of $\mathcal G_N,\mathcal V_N,\mathcal F_N$ on $f,g$ and of $H$ on $f$ is not
+shown; $H$ does not depend on $g$. All quantities are in units of the grid step.
+\end{definition}
+
+The discrete virtual surplus subtracts from the gains the buyer's information rent
+$f(s)\,\mathrm{tail}_g(b)$ and the seller's information rent $g(b)\,\mathrm{cum}_f(s)$. It is
+written without division, so the seller's rent is charged also where $f(s)=0$.
+
+\begin{definition}[Weak regularity, \lean{BT.D.IsWeaklyRegular}]
+\label{def:red-wr}
+The masses $f$ are \emph{weakly regular at $\alpha$} if for every $s\in\mathbb N$
+\[
+  \bigl((1+\alpha)\,s\,f(s)+\alpha\,\mathrm{cum}_f(s)\bigr)f(s+1)
+  \le\bigl((1+\alpha)(s+1)\,f(s+1)+\alpha\,\mathrm{cum}_f(s+1)\bigr)f(s).
+\]
+\end{definition}
+
+When $f(s)>0$ and $f(s+1)>0$, dividing by $f(s)f(s+1)$ shows that this says that the discrete
+virtual cost $(1+\alpha)s+\alpha\,\mathrm{cum}_f(s)/f(s)$ does not decrease from $s$ to $s+1$.
+The cross-multiplied form reads a quotient by a zero mass with positive mass below it as
+$+\infty$, not as $0$. At $\alpha=0$ the condition holds for all nonnegative $f$
+(\lean{BT.D.isWeaklyRegular\_zero}): it reads $s\,f(s)f(s+1)\le(s+1)f(s+1)f(s)$.
+
+\begin{definition}[The certificate property, \lean{BT.D.HasCertificate}]
+\label{def:red-cert}
+The \emph{certificate property} is the proposition: for every $\alpha\ge0$ and every
+$f:\mathbb N\to\R$ with $f(s)\ge0$ for all $s$, $f(0)>0$, $\{s:f(s)\ne0\}$ finite, and $f$
+weakly regular at $\alpha$, there is $x:\mathbb N\times\mathbb N\to\R$ with
+\begin{enumerate}
+  \item $x(s,b)\in[0,1]$ for all $s,b$;
+  \item $b\mapsto x(s,b)$ nondecreasing for every $s$, and $s\mapsto x(s,b)$ nonincreasing for
+    every $b$;
+  \item $x(s,b)=0$ whenever $b\le s$;
+  \item $H_{\alpha,1/2}(b;x)\ge0$ for every $b\in\mathbb N$ (also far above the support
+    of $f$).
+\end{enumerate}
+Such an $x$ is a \emph{certificate} for $f$ at $\alpha$.
+\end{definition}
+
+In this section the certificate property is a hypothesis. It is proved in the next section
+(\lean{BT.D.hasCertificate}).
+
+\paragraph{The grid} (\lean{Discretization/}). Fix the seller $S$ and $n\in\mathbb N$ with
+$n\ge1$.
+
+\begin{definition}[Grid, cells, masses, step rule]
+\label{def:red-grid}
+The mesh is $\varepsilon_n=(b_S-a_S)/n$ (\lean{BT.gridMesh}) and the grid points are
+$t_k=a_S+k\,\varepsilon_n$ for $k\in\mathbb N$ (\lean{BT.gridPoint}); so $t_0=a_S$,
+$t_n=b_S$, and the grid continues above $b_S$. The index maps are
+\[
+  \iota_S(s)=\Bigl\lceil\frac{s-a_S}{\varepsilon_n}\Bigr\rceil_+\mathbin{\dot-}1,\qquad
+  \iota_B(v)=\Bigl\lfloor\frac{v-a_S}{\varepsilon_n}\Bigr\rfloor_+\mathbin{\dot-}1
+\]
+(\lean{BT.sellerIdx}, \lean{BT.buyerIdx}), where $\lceil y\rceil_+$ and
+$\lfloor y\rfloor_+$ are the natural-number ceiling and floor ($0$ for $y\le0$) and
+$m\mathbin{\dot-}1=\max(m-1,0)$ is subtraction in $\mathbb N$. The seller's cell $i$ is
+$I_i=\iota_S^{-1}(i)$ and the buyer's cell $j$ is $J_j=\iota_B^{-1}(j)$ (\lean{BT.sellerCell},
+\lean{BT.buyerCell}). The masses are
+\[
+  f_n(i)=F_S(t_{i+1})-F_S(t_i),\qquad g_n(j)=F_B(t_{j+2})-F_B(t_{j+1})
+\]
+(\lean{BT.sellerMass}, \lean{BT.buyerMass}; not to be confused with the densities
+$f_S,f_B$). For a discrete rule $x$, the \emph{step rule} is
+\[
+  p_x(\theta)=\max\Bigl(0,\min\bigl(x(\iota_S(\theta_0),\iota_B(\theta_1)),1\bigr)\Bigr)
+\]
+(\lean{BT.stepRule}); when $x$ takes values in $[0,1]$, $p_x(\theta)=x(\iota_S(\theta_0),
+\iota_B(\theta_1))$ (\lean{BT.coe\_stepRule}).
+\end{definition}
+
+By Lemma~\ref{lem:red-cells} below, $I_0=(-\infty,t_1]$, $I_i=(t_i,t_{i+1}]$ for $i\ge1$,
+$J_0=(-\infty,t_2)$ and $J_j=[t_{j+1},t_{j+2})$ for $j\ge1$. Both cells with index $k$ are
+represented by the grid point $t_{k+1}$: costs are rounded up and values rounded down, so the
+discrete gain $(j-i)\varepsilon_n$ never overstates the true gain. The buyer's cell $0$ holds
+the values too low to trade with any seller cell; $g_n(0)$ is the mass of its top part
+$(t_1,t_2]$ only.
+
+\subsection{The headline theorems}
+\label{sec:red-headline}
+
+\begin{theorem}[The reduction, \lean{BT.half\_firstBest\_le\_secondBest\_of\_hasCertificate}]
+\label{thm:red-main}
+Assume the certificate property (Definition~\ref{def:red-cert}). Let $S$ and $B$ be value
+distributions such that $v\mapsto C_S(1,v)$ is nondecreasing on $[a_S,b_S]$. Then
+\[
+  \frac{\mathrm{FB}}{2}\le\mathrm{SB}.
+\]
+\end{theorem}
+
+Nothing is assumed about the buyer beyond his being a value distribution. With the certificate
+property proved (\lean{BT.D.hasCertificate}), Theorem~\ref{thm:red-main} gives the lower bound
+for sellers with nondecreasing virtual cost
+(\lean{BT.half\_firstBest\_le\_secondBest\_of\_monotoneOn}).
+
+\begin{theorem}[Buyer-wise decomposition, \lean{BT.D.dGains\_add\_mul\_dSurplus\_sub}]
+\label{thm:red-decomp}
+Let $f,g:\mathbb N\to\R$, $x:\mathbb N\times\mathbb N\to\R$ with $x(s,b)=0$ whenever $b\le s$,
+$N\in\mathbb N$ and $\alpha,\beta\in\R$. Then
+\[
+  \mathcal G_N(x)+\alpha\,\mathcal V_N(x)-\beta\,\mathcal F_N=\sum_{b<N}g(b)\,H_{\alpha,\beta}(b;x).
+\]
+\end{theorem}
+
+No sign condition on $f$, $g$, $x$, $\alpha$ or $\beta$ is needed.
+
+\begin{theorem}[Lagrangian duality in the plane, \lean{exists\_multiplier\_of\_convex}]
+\label{thm:red-planar}
+Let $K\subseteq\R^2$ be convex and $c\in\R$. Suppose some $z\in K$ has $z_2>0$, and
+$z_1\le c$ for every $z\in K$ with $z_2\ge0$. Then there is $\kappa\ge0$ with
+$z_1+\kappa z_2\le c$ for every $z\in K$.
+\end{theorem}
+
+\begin{theorem}[Strong duality for the second best]
+\label{thm:red-strong}
+Let $S,B$ be value distributions.
+\begin{enumerate}
+  \item (\lean{BT.exists\_multiplier\_lagrangian\_le\_secondBest}) If $a_S<b_B$, there is
+    $\kappa\ge0$ such that $G(p)+\kappa\,\mathrm{VS}(p)\le\mathrm{SB}$ for every measurable
+    interim monotone trade rule $p$.
+  \item (\lean{BT.le\_secondBest\_of\_forall\_lagrangian}) Let $c\in\R$. If for every
+    $\kappa\ge0$ and every $\eta>0$ some measurable interim monotone trade rule $p$ has
+    $c-\eta\le G(p)+\kappa\,\mathrm{VS}(p)$, then $c\le\mathrm{SB}$.
+\end{enumerate}
+\end{theorem}
+
+No regularity of $S$ or $B$ is assumed in Theorem~\ref{thm:red-strong}, and the rules $p$ in
+part~1 need not be implementable.
+
+\subsection{The plan of the proof}
+\label{sec:red-plan}
+
+Fix $\kappa\ge0$ and $\eta>0$. Choose a grid with mesh $\varepsilon=\varepsilon_n<\eta$ and
+$b_B<t_{N+1}$. The seller's masses $f_n$ meet every hypothesis of the certificate property at
+$\alpha=\kappa$; let $x$ be the certificate and $p=p_x$ its step rule. With the buyer's masses
+$g=g_n$,
+\begin{align*}
+  G(p)+\kappa\,\mathrm{VS}(p)
+  &\ge\varepsilon\,\bigl(\mathcal G_N(x)+\kappa\,\mathcal V_N(x)\bigr)
+    &&\text{(Lemmas \ref{lem:red-gains} and \ref{lem:red-surplus})}\\
+  &\ge\varepsilon\,\frac{\mathcal F_N}{2}
+    &&\text{(Lemma \ref{lem:red-half}, from Theorem \ref{thm:red-decomp})}\\
+  &\ge\frac{\mathrm{FB}-2\varepsilon}{2}
+    &&\text{(Lemma \ref{lem:red-fb})}\\
+  &>\frac{\mathrm{FB}}{2}-\eta.
+\end{align*}
+The step rule is measurable and interim monotone, so part~2 of Theorem~\ref{thm:red-strong}
+with $c=\mathrm{FB}/2$ gives Theorem~\ref{thm:red-main}. No limit is taken: each multiplier and
+each tolerance gets its own grid and its own certificate. The multiplier of strong duality is
+never computed, which is why the certificate is needed at every $\alpha\ge0$. The hypothesis on
+the seller is used once, to show that $f_n$ is weakly regular (Lemma~\ref{lem:red-regular}).
+
+\subsection{Step 1: the discrete identity}
+\label{sec:red-identity}
+
+The lemmas of this subsection are in \lean{Discrete/Identity.lean}.
+
+\begin{lemma}[Exchanges of summation, \lean{BT.D.sum\_range\_sum\_range\_of\_le}, \lean{BT.D.sum\_range\_sum\_Ioo\_comm}, \lean{BT.D.sum\_range\_sum\_range\_comm}]
+\label{lem:red-exchange}
+Let $w:\mathbb N\times\mathbb N\to\R$ and $N,b\in\mathbb N$.
+\begin{enumerate}
+  \item If $w(s,b')=0$ whenever $b'\le s$, then
+    $\sum_{s<N}\sum_{b'<N}w(s,b')=\sum_{b'<N}\sum_{s<b'}w(s,b')$.
+  \item $\sum_{s<b}\sum_{s<s'<b}w(s,s')=\sum_{s'<b}\sum_{s<s'}w(s,s')$.
+  \item $\sum_{b<N}\sum_{b'<b}w(b',b)=\sum_{b'<N}\sum_{b'<b<N}w(b',b)$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(1) Exchange the two sums; for fixed $b'<N$ the terms with $b'\le s<N$ vanish, and the others
+are those with $s<b'$. (2) Both sides sum $w(s,s')$ over the pairs with $s<s'<b$. (3) Both
+sides sum $w(b',b)$ over the pairs with $b'<b<N$.
+\end{proof}
+
+\begin{lemma}[Row function with the rents collected, \lean{BT.D.H\_eq}]
+\label{lem:red-Heq}
+For all $f,\alpha,\beta,b,x$,
+\begin{align*}
+  H_{\alpha,\beta}(b;x)
+  &=(1+\alpha)\sum_{s<b}x(s,b)\,f(s)(b-s)-\beta\sum_{s<b}f(s)(b-s)\\
+  &\quad-\alpha\sum_{s<b}x(s,b)\,\mathrm{cum}_f(s)
+    -\alpha\sum_{b'<b}\sum_{s<b'}f(s)\,x(s,b').
+\end{align*}
+\end{lemma}
+
+\begin{proof}
+By Lemma~\ref{lem:red-exchange}(2) with $w(s,s')=f(s)x(s',b)$,
+\[
+  \sum_{s<b}f(s)\sum_{s<s'<b}x(s',b)=\sum_{s'<b}x(s',b)\sum_{s<s'}f(s)
+  =\sum_{s'<b}x(s',b)\,\mathrm{cum}_f(s'),
+\]
+and by the same lemma with $w(s,b')=f(s)x(s,b')$,
+\[
+  \sum_{s<b}f(s)\sum_{s<b'<b}x(s,b')=\sum_{b'<b}\sum_{s<b'}f(s)\,x(s,b').
+\]
+Multiply out the bracket in the definition of $H_{\alpha,\beta}(b;x)$. Its first term gives
+\[
+  (1+\alpha)\sum_{s<b}x(s,b)f(s)(b-s)-\beta\sum_{s<b}f(s)(b-s),
+\]
+and the two inner sums give the two displays above, each times $-\alpha$.
+\end{proof}
+
+Write the seller's and the buyer's rents as
+\[
+  R_S(x)=\sum_{b<N}g(b)\sum_{s<b}x(s,b)\,\mathrm{cum}_f(s),\qquad
+  R_B(x)=\sum_{b<N}\sum_{s<b}x(s,b)\,f(s)\,\mathrm{tail}_g(b).
+\]
+
+\begin{lemma}[Sums over the triangle, \lean{BT.D.dGains\_eq}, \lean{BT.D.dFirstBest\_eq}, \lean{BT.D.sum\_mul\_sum\_range\_eq\_tail}, \lean{BT.D.dSurplus\_eq}]
+\label{lem:red-triangle}
+Let $x(s,b)=0$ whenever $b\le s$. Then
+\begin{align*}
+  \mathcal G_N(x)&=\sum_{b<N}g(b)\sum_{s<b}x(s,b)\,f(s)(b-s),\qquad
+  \mathcal F_N=\sum_{b<N}g(b)\sum_{s<b}f(s)(b-s),\\
+  R_B(x)&=\sum_{b<N}g(b)\sum_{b'<b}\sum_{s<b'}f(s)\,x(s,b'),\qquad
+  \mathcal V_N(x)=\mathcal G_N(x)-R_B(x)-R_S(x).
+\end{align*}
+The formulas for $\mathcal F_N$ and $R_B$ need no hypothesis on $x$.
+\end{lemma}
+
+\begin{proof}
+For $\mathcal G_N$, $\mathcal V_N$ apply Lemma~\ref{lem:red-exchange}(1); the summands vanish
+for $b\le s$ because $x(s,b)=0$. For $\mathcal F_N$ the summand $f(s)g(b)\max(b-s,0)$ vanishes
+for $b\le s$ and equals $f(s)g(b)(b-s)$ for $s<b$. For $R_B$, by
+Lemma~\ref{lem:red-exchange}(3) with $w(b',b)=g(b)\sum_{s<b'}f(s)x(s,b')$,
+\begin{align*}
+  \sum_{b<N}g(b)\sum_{b'<b}\sum_{s<b'}f(s)x(s,b')
+  &=\sum_{b'<N}\sum_{b'<b<N}g(b)\sum_{s<b'}f(s)x(s,b')\\
+  &=\sum_{b'<N}\mathrm{tail}_g(b')\sum_{s<b'}f(s)x(s,b')
+   =\sum_{b'<N}\sum_{s<b'}x(s,b')\,f(s)\,\mathrm{tail}_g(b').
+\end{align*}
+For $\mathcal V_N$, after the reduction to the triangle the summand
+$x(s,b)\bigl(f(s)g(b)(b-s)-f(s)\mathrm{tail}_g(b)-g(b)\mathrm{cum}_f(s)\bigr)$ splits into
+the three sums $\mathcal G_N(x)$, $R_B(x)$ and $R_S(x)$.
+\end{proof}
+
+\begin{lemma}[\lean{BT.D.sum\_mul\_H\_eq}]
+\label{lem:red-sumH}
+For all $N,f,g,\alpha,\beta,x$,
+\begin{align*}
+  \sum_{b<N}g(b)H_{\alpha,\beta}(b;x)
+  &=(1+\alpha)\sum_{b<N}g(b)\sum_{s<b}x(s,b)f(s)(b-s)
+    -\beta\sum_{b<N}g(b)\sum_{s<b}f(s)(b-s)\\
+  &\quad-\alpha R_S(x)-\alpha\sum_{b<N}g(b)\sum_{b'<b}\sum_{s<b'}f(s)x(s,b').
+\end{align*}
+\end{lemma}
+
+\begin{proof}
+Multiply the formula of Lemma~\ref{lem:red-Heq} by $g(b)$ and sum over $b<N$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:red-decomp}]
+Rewrite the right side of Lemma~\ref{lem:red-sumH} with Lemma~\ref{lem:red-triangle}: the four
+terms are $(1+\alpha)\mathcal G_N(x)$, $-\beta\mathcal F_N$, $-\alpha R_S(x)$ and
+$-\alpha R_B(x)$. With $\mathcal V_N(x)=\mathcal G_N(x)-R_B(x)-R_S(x)$,
+\begin{align*}
+  \mathcal G_N(x)+\alpha\mathcal V_N(x)-\beta\mathcal F_N
+  &=\mathcal G_N(x)+\alpha\bigl(\mathcal G_N(x)-R_B(x)-R_S(x)\bigr)-\beta\mathcal F_N\\
+  &=(1+\alpha)\mathcal G_N(x)-\beta\mathcal F_N-\alpha R_S(x)-\alpha R_B(x)
+   =\sum_{b<N}g(b)H_{\alpha,\beta}(b;x).\qedhere
+\end{align*}
+\end{proof}
+
+\begin{lemma}[\lean{BT.D.half\_dFirstBest\_le}]
+\label{lem:red-half}
+If $g(b)\ge0$ for all $b$, $x(s,b)=0$ whenever $b\le s$, and $H_{\alpha,1/2}(b;x)\ge0$ for all
+$b$, then $\mathcal F_N/2\le\mathcal G_N(x)+\alpha\,\mathcal V_N(x)$.
+\end{lemma}
+
+\begin{proof}
+By Theorem~\ref{thm:red-decomp} with $\beta=1/2$,
+$\mathcal G_N(x)+\alpha\mathcal V_N(x)-\mathcal F_N/2=\sum_{b<N}g(b)H_{\alpha,1/2}(b;x)$, a sum
+of products of nonnegative numbers.
+\end{proof}
+
+\begin{lemma}[The certificate property is not void at $\alpha=0$, \lean{BT.D.H\_zero\_half\_indicator\_nonneg}]
+\label{lem:red-alpha0}
+If $f\ge0$ and $x(s,b)=1$ for $s<b$, $x(s,b)=0$ otherwise, then $H_{0,1/2}(b;x)\ge0$ for
+every $b$.
+\end{lemma}
+
+\begin{proof}
+At $\alpha=0$ the two inner sums of $H$ are multiplied by $0$, and $x(s,b)=1$ for $s<b$, so
+$H_{0,1/2}(b;x)=\sum_{s<b}f(s)(b-s)(1-\tfrac12)$, a sum of nonnegative terms.
+\end{proof}
+
+\subsection{Step 2: strong duality by separation}
+\label{sec:red-duality}
+
+\paragraph{Planar duality} (\lean{Analysis/PlanarDuality.lean}). Let $Q=\{(g,v):g>c,\ v>0\}$,
+the open quadrant with corner $(c,0)$.
+
+\begin{lemma}[\lean{nonpos\_left\_of\_forall\_quadrant\_lt}, \lean{nonpos\_right\_of\_forall\_quadrant\_lt}, \lean{mul\_le\_of\_forall\_quadrant\_lt}]
+\label{lem:red-quadrant}
+Let $A,B,c,u\in\R$ with $gA+vB<u$ for every $(g,v)\in Q$. Then $A\le0$, $B\le0$ and
+$cA\le u$.
+\end{lemma}
+
+\begin{proof}
+If $A>0$, take $g=\max(c+1,(u-B)/A)$ and $v=1$: then $gA\ge\frac{u-B}{A}A=u-B$, so
+$gA+vB\ge u$, a contradiction. If $B>0$, take $g=c+1$ and $v=\max(1,(u-(c+1)A)/B)$: then
+$vB\ge u-(c+1)A$, so $gA+vB\ge u$, a contradiction. For the third claim let $e>0$, put
+$K=-(A+B)\ge0$ and $\delta=e/(K+1)>0$. The point $(c+\delta,\delta)$ lies in $Q$, so
+\[
+  cA=(c+\delta)A+\delta B-\delta(A+B)<u+\delta K=u+\frac{eK}{K+1}\le u+e.
+\]
+As $e>0$ is arbitrary, $cA\le u$.
+\end{proof}
+
+\begin{lemma}[\lean{exists\_separation\_quadrant}]
+\label{lem:red-separation}
+Let $K\subseteq\R^2$ be convex with $z_1\le c$ for every $z\in K$ with $z_2\ge0$. Then there
+are $A,B,u$ with $gA+vB<u$ for every $(g,v)\in Q$ and $u\le z_1A+z_2B$ for every $z\in K$.
+\end{lemma}
+
+\begin{proof}
+$Q$ is open and convex, and disjoint from $K$: a point $z\in Q\cap K$ would have $z_2>0$, hence
+$z_1\le c$, against $z_1>c$. The Hahn--Banach separation theorem for an open convex set
+(\lean{geometric\_hahn\_banach\_open}) gives a continuous linear $\ell$ on $\R^2$ and $u$ with
+$\ell<u$ on $Q$ and $u\le\ell$ on $K$. Put $A=\ell(1,0)$ and $B=\ell(0,1)$; by linearity
+$\ell(g,v)=gA+vB$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:red-planar}]
+Take $A,B,u$ from Lemma~\ref{lem:red-separation}. By Lemma~\ref{lem:red-quadrant}, $A\le0$,
+$B\le0$ and $cA\le u$. Let $z^0\in K$ with $z^0_2>0$. Suppose $A=0$. Then $0=cA\le u$ and
+$u\le z^0_2B\le0$, so $z^0_2B=0$ and $B=0$; but the point $(c+1,1)\in Q$ gives $0<u$, against
+$u\le0$. So $A<0$. Put $\kappa=B/A\ge0$. For $z\in K$,
+$(z_1+\kappa z_2)A=z_1A+z_2B\ge u\ge cA$; dividing by $A<0$ gives $z_1+\kappa z_2\le c$.
+\end{proof}
+
+\paragraph{Interim monotone rules} (\lean{Duality/InterimMonotone.lean}).
+
+\begin{lemma}[\lean{BT.integrable\_coe\_cons\_left}, \lean{BT.integrable\_coe\_cons\_right}, \lean{BT.isInterimMonotone\_of\_pointwise}]
+\label{lem:red-pointwise}
+Let $p$ be measurable. For every $s$, $v\mapsto p(s,v)$ is $\mu_B$-integrable, and for every
+$v$, $s\mapsto p(s,v)$ is $\mu_S$-integrable. If $p(s',v)\le p(s,v)$ whenever $s\le s'$ and
+$p(s,v)\le p(s,v')$ whenever $v\le v'$, then $p$ is interim monotone.
+\end{lemma}
+
+\begin{proof}
+The sections are measurable with values in $[0,1]$, hence integrable for the probability
+measures $\mu_B$, $\mu_S$. For $s\le s'$,
+$\bar p_S(s')=\int p(s',v)\,\mu_B(\dd v)\le\int p(s,v)\,\mu_B(\dd v)=\bar p_S(s)$ by monotonicity
+of the integral; the buyer's side is the same.
+\end{proof}
+
+\begin{lemma}[\lean{BT.IsInterimMonotone.gains\_le\_secondBest}]
+\label{lem:red-im-sb}
+If $p$ is measurable, interim monotone and $\mathrm{VS}(p)\ge0$, then $G(p)\le\mathrm{SB}$.
+\end{lemma}
+
+\begin{proof}
+By the sufficiency half of Theorem~1 of Myerson and Satterthwaite as proved in the library
+(\lean{BT.exists\_mechanism\_of\_virtualSurplus\_nonneg}, used through
+\lean{BT.gains\_le\_secondBest\_of\_virtualSurplus\_nonneg}), there is an incentive compatible,
+individually rational, budget balanced mechanism with trade rule $p$. Its gains $G(p)$ belong
+to the set whose supremum is $\mathrm{SB}$ (\lean{BT.gains\_le\_secondBest}).
+\end{proof}
+
+\paragraph{Mixtures} (\lean{Duality/Convex.lean}). For $t\in[0,1]$ and trade rules $p,q$ the
+mixture is $\mathrm{mix}_t(p,q)=t\,p+(1-t)\,q$ (\lean{BT.mix}), a trade rule since
+$0\le tp+(1-t)q\le t+(1-t)=1$. The \emph{attainable set} is
+$\mathcal A=\{(G(p),\mathrm{VS}(p)):p\text{ measurable and interim monotone}\}\subseteq\R^2$
+(\lean{BT.attainable}).
+
+\begin{lemma}[\lean{BT.measurable\_mix}, \lean{BT.gains\_mix}, \lean{BT.virtualSurplus\_mix}, \lean{BT.sellerTradeProb\_mix}, \lean{BT.buyerTradeProb\_mix}, \lean{BT.IsInterimMonotone.mix}, \lean{BT.convex\_attainable}]
+\label{lem:red-mix}
+Let $p,q$ be measurable and $t\in[0,1]$. Then $\mathrm{mix}_t(p,q)$ is measurable,
+\[
+  G(\mathrm{mix}_t(p,q))=t\,G(p)+(1-t)\,G(q),\qquad
+  \mathrm{VS}(\mathrm{mix}_t(p,q))=t\,\mathrm{VS}(p)+(1-t)\,\mathrm{VS}(q),
+\]
+and the same holds for $\bar p_S$ and $\bar p_B$ at every type. If $p$ and $q$ are interim
+monotone, so is $\mathrm{mix}_t(p,q)$. The set $\mathcal A$ is convex.
+\end{lemma}
+
+\begin{proof}
+Measurability is clear. The integrand of $G$ is
+$(\theta_1-\theta_0)\,\mathrm{mix}_t(p,q)(\theta)
+=t(\theta_1-\theta_0)p(\theta)+(1-t)(\theta_1-\theta_0)q(\theta)$, and both terms are
+$\pi$-integrable (\lean{BT.integrable\_sub\_mul}: a measurable rule times the integrable
+$\theta_1-\theta_0$), so the integral splits. The same argument with the integrable virtual
+gain (\lean{BT.integrable\_virtualGain\_mul}) gives $\mathrm{VS}$, and with the integrable
+sections of Lemma~\ref{lem:red-pointwise} gives $\bar p_S$, $\bar p_B$. If $s\le s'$ lie in
+$[a_S,b_S]$, then
+$\bar p_S(s')=t\bar p_S^{\,p}(s')+(1-t)\bar p_S^{\,q}(s')\le t\bar p_S^{\,p}(s)
++(1-t)\bar p_S^{\,q}(s)$, since $t\ge0$ and $1-t\ge0$; the buyer's side is the same. Finally
+let $z=(G(p),\mathrm{VS}(p))$, $z'=(G(q),\mathrm{VS}(q))$ be in $\mathcal A$ and $a,b\ge0$ with
+$a+b=1$. Then $t=a\in[0,1]$, $1-t=b$, and $az+bz'$ is the pair of the measurable interim
+monotone rule $\mathrm{mix}_a(p,q)$, so $az+bz'\in\mathcal A$.
+\end{proof}
+
+\paragraph{A Slater point} (\lean{Duality/Slater.lean}). For prices $x,y$ the \emph{corner
+rule} $k_{x,y}(\theta)$ is $1$ if $\theta_0<x$ and $y<\theta_1$, and $0$ otherwise
+(\lean{BT.cornerRule}).
+
+\begin{lemma}[\lean{BT.exists\_corner\_virtualGain\_pos}, \lean{BT.measurable\_cornerRule}, \lean{BT.isInterimMonotone\_cornerRule}, \lean{BT.virtualSurplus\_cornerRule\_pos}, \lean{BT.exists\_isInterimMonotone\_virtualSurplus\_pos}]
+\label{lem:red-slater}
+If $a_S<b_B$, there is a measurable interim monotone trade rule $p$ with $\mathrm{VS}(p)>0$.
+\end{lemma}
+
+\begin{proof}
+Pick $c$ with $a_S<c<b_B$. The virtual cost is continuous and $C_S(1,a_S)=a_S$ because
+$F_S(a_S)=0$ (\lean{VD.virtualCost\_lo}); so there is $x>a_S$ with $C_S(1,v)<c$ for
+$v\in[a_S,x)$ (\lean{VD.exists\_gt\_forall\_virtualCost\_lt}). In the same way there is
+$y<b_B$ with $V_B(1,v)>c$ for $v\in(y,b_B]$ (\lean{VD.exists\_lt\_forall\_lt\_virtualValue}).
+Hence for $\theta\in\Theta$ with $\theta_0<x$ and $\theta_1>y$,
+\[
+  V_B(1,\theta_1)-C_S(1,\theta_0)>c-c=0.
+\]
+The corner rule $k_{x,y}$ is the indicator of a measurable set, and it is pointwise
+nonincreasing in $\theta_0$ and nondecreasing in $\theta_1$, so it is interim monotone by
+Lemma~\ref{lem:red-pointwise}. The integrand
+$h(\theta)=(V_B(1,\theta_1)-C_S(1,\theta_0))\,k_{x,y}(\theta)$ of $\mathrm{VS}(k_{x,y})$ is
+integrable, nonnegative on $\Theta$ (it is $0$ off the corner and positive on it), and positive
+on the part of $\Theta$ where $\theta_0<x$, $\theta_1>y$. Since $\pi(\Theta)=1$, $h\ge0$
+holds $\pi$-almost everywhere, and the set where $h>0$ contains almost all of the corner set
+$\{\theta:\theta_0<x,\ \theta_1>y\}$. The corner set has prior mass
+$\mu_S((-\infty,x))\,\mu_B((y,\infty))>0$ (\lean{VD.law\_Iio\_pos}, \lean{VD.law\_Ioi\_pos},
+since $x>a_S$ and $y<b_B$); so $\int h\,\dd\pi>0$
+(\lean{BT.integral\_pos\_of\_pos\_on\_corner}).
+\end{proof}
+
+\begin{lemma}[\lean{BT.fst\_le\_secondBest\_of\_mem\_attainable}]
+\label{lem:red-fst}
+If $z\in\mathcal A$ and $z_2\ge0$, then $z_1\le\mathrm{SB}$.
+\end{lemma}
+
+\begin{proof}
+Write $z=(G(p),\mathrm{VS}(p))$ with $p$ measurable and interim monotone, and apply
+Lemma~\ref{lem:red-im-sb}.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:red-strong}]
+(1) Apply Theorem~\ref{thm:red-planar} to $K=\mathcal A$, convex by Lemma~\ref{lem:red-mix},
+with $c=\mathrm{SB}$: the Slater point is the pair of the rule of Lemma~\ref{lem:red-slater},
+and the hypothesis on $K$ is Lemma~\ref{lem:red-fst}. The resulting $\kappa\ge0$ works for
+every measurable interim monotone $p$, because $(G(p),\mathrm{VS}(p))\in\mathcal A$.
+
+(2) It suffices to show $c\le\mathrm{SB}+\eta$ for every $\eta>0$. If $a_S<b_B$, take
+$\kappa$ from part~(1) and $p$ from the hypothesis at $(\kappa,\eta)$: then
+$c-\eta\le G(p)+\kappa\mathrm{VS}(p)\le\mathrm{SB}$. Otherwise $b_B\le a_S$, and
+$\mathrm{FB}=0$. Take $p$ from the hypothesis at $(0,\eta)$: then
+$c-\eta\le G(p)\le\mathrm{FB}=0\le\mathrm{SB}$.
+\end{proof}
+
+\subsection{Step 3: integrals over a cell}
+\label{sec:red-cell}
+
+The lemmas of this subsection are in \lean{Probability/CellIntegral.lean}; $D$ is any value
+distribution, written $F=F_D$, $f=f_D$, $\mu=\mu_D$, $[a_D,b_D]=[\ell,h]$.
+
+\begin{lemma}[\lean{VD.law\_Iic\_lo}, \lean{VD.law\_Ioi\_hi}, \lean{VD.law\_real\_Ioc}, \lean{VD.law\_real\_Ico}, \lean{VD.setIntegral\_law\_Ioc\_inter}, \lean{VD.setIntegral\_law\_Ioc\_of\_le\_lo}, \lean{VD.setIntegral\_law\_Ioc\_of\_hi\_le}]
+\label{lem:red-cellmass}
+$\mu((-\infty,\ell])=0$ and $\mu((h,\infty))=0$. For $a\le c$,
+$\mu((a,c])=\mu([a,c))=F(c)-F(a)$. For every $\psi$ and all $a,c$,
+$\int_{(a,c]}\psi\,\dd\mu=\int_{(\max(\ell,a),\min(h,c)]}\psi\,\dd\mu$; and
+$\int_{(a,c]}\psi\,\dd\mu=0$ if $c\le\ell$ or $h\le a$.
+\end{lemma}
+
+\begin{proof}
+$F(\ell)=0$, and $\mu$ lives on $[\ell,h]$. $(a,c]=(-\infty,c]\setminus(-\infty,a]$ gives
+$F(c)-F(a)$, and $[a,c)$ differs from $(a,c]$ by two points, which are null. For $\mu$-almost
+every $u$ we have $u\in[\ell,h]$ and $u\ne\ell$, and for such $u$, $u\in(a,c]$ if and only if
+$u\in(\max(\ell,a),\min(h,c)]$. If $c\le\ell$ the cell lies in $(-\infty,\ell]$; if $h\le a$ it
+lies in $(h,\infty)$; both are null.
+\end{proof}
+
+\begin{lemma}[Cell integrals of the virtual types, \lean{VD.integral\_mul\_pdf\_add\_cdf}, \lean{VD.setIntegral\_law\_Ioc}, \lean{VD.setIntegral\_virtualCost\_one}, \lean{VD.setIntegral\_virtualValue\_one}]
+\label{lem:red-cellvirtual}
+Let $\ell\le a\le c\le h$. Then
+\begin{align*}
+  \int_{(a,c]}C_D(1,u)\,\mu(\dd u)&=c\,F(c)-a\,F(a),\\
+  \int_{(a,c]}V_D(1,u)\,\mu(\dd u)&=a\bigl(1-F(a)\bigr)-c\bigl(1-F(c)\bigr).
+\end{align*}
+\end{lemma}
+
+\begin{proof}
+For a cell inside $[\ell,h]$, $\int_{(a,c]}\psi\,\dd\mu=\int_a^c\psi(u)f(u)\,\dd u$. On
+$(a,c]$ we have $f(u)>0$, so
+\[
+  C_D(1,u)f(u)=uf(u)+F(u),\qquad V_D(1,u)f(u)=uf(u)-(1-F(u))=\bigl(uf(u)+F(u)\bigr)-1.
+\]
+The function $u\mapsto uF(u)$ is continuous on $[a,c]$ and has derivative $F(u)+uf(u)$ at
+every $u\in(a,c)\subseteq(\ell,h)$; the derivative is continuous on $[a,c]$, so by the
+fundamental theorem of calculus
+\[
+  \int_a^c\bigl(uf(u)+F(u)\bigr)\dd u=cF(c)-aF(a).
+\]
+This is the first formula. For the second subtract $\int_a^c1\,\dd u=c-a$:
+\[
+  cF(c)-aF(a)-(c-a)=a\bigl(1-F(a)\bigr)-c\bigl(1-F(c)\bigr).\qedhere
+\]
+\end{proof}
+
+\begin{lemma}[An arbitrary cell, \lean{VD.cdf\_max\_lo}, \lean{VD.cdf\_min\_hi}, \lean{VD.mul\_one\_sub\_cdf\_le\_max\_lo}, \lean{VD.min\_hi\_mul\_one\_sub\_cdf}, \lean{VD.le\_setIntegral\_virtualValue\_one}]
+\label{lem:red-anycell}
+For all $a\le c$,
+\[
+  a\bigl(1-F(a)\bigr)-c\bigl(1-F(c)\bigr)\le\int_{(a,c]}V_D(1,u)\,\mu(\dd u).
+\]
+\end{lemma}
+
+\begin{proof}
+First, $F(\max(\ell,a))=F(a)$ and $F(\min(h,c))=F(c)$, since $F=0$ on $(-\infty,\ell]$ and
+$F=1$ on $[h,\infty)$. Hence $a(1-F(a))\le\max(\ell,a)(1-F(\max(\ell,a)))$, because
+$a\le\max(\ell,a)$ and $1-F(a)\ge0$; and $\min(h,c)(1-F(\min(h,c)))=c(1-F(c))$, both sides
+being $0$ when $h\le c$. Three cases. If $c\le\ell$, the integral is $0$ and
+$F(a)=F(c)=0$, so the left side is $a-c\le0$. If $h\le a$, the integral is $0$ and
+$F(a)=F(c)=1$, so the left side is $0$. Otherwise $\ell<c$ and $a<h$; put $a'=\max(\ell,a)$
+and $c'=\min(h,c)$, so $\ell\le a'\le c'\le h$. By Lemmas~\ref{lem:red-cellmass}
+and~\ref{lem:red-cellvirtual},
+\begin{align*}
+  \int_{(a,c]}V_D(1,u)\,\mu(\dd u)
+  &=\int_{(a',c']}V_D(1,u)\,\mu(\dd u)
+   =a'\bigl(1-F(a')\bigr)-c'\bigl(1-F(c')\bigr)\\
+  &\ge a\bigl(1-F(a)\bigr)-c\bigl(1-F(c)\bigr).\qedhere
+\end{align*}
+\end{proof}
+
+The inequality is strict when $a<\ell<c$: the left side is then $a-c(1-F(c))$ and the right
+side $\ell-c(1-F(c))$. A cell that reaches below $\ell$ contains no types there, so no
+information rent is paid on that part.
+
+\begin{lemma}[\lean{VD.mul\_le\_setIntegral\_of\_monotoneOn}, \lean{VD.setIntegral\_le\_mul\_of\_monotoneOn}, \lean{VD.mul\_le\_setIntegral\_id}, \lean{VD.setIntegral\_id\_le\_mul}]
+\label{lem:red-monotone}
+If $\psi$ is nondecreasing on $[\ell,h]$ and $\ell\le a\le c\le h$, then
+\[
+  \psi(a)\bigl(F(c)-F(a)\bigr)\le\int_{(a,c]}\psi\,\dd\mu\le\psi(c)\bigl(F(c)-F(a)\bigr).
+\]
+For all $a\le c$, $a(F(c)-F(a))\le\int_{(a,c]}u\,\mu(\dd u)\le c(F(c)-F(a))$.
+\end{lemma}
+
+\begin{proof}
+A monotone function on a compact interval is integrable. On $(a,c]$,
+$\psi(a)\le\psi(u)\le\psi(c)$ and $a<u\le c$; integrate over $(a,c]$, whose mass is
+$F(c)-F(a)$ by Lemma~\ref{lem:red-cellmass}.
+\end{proof}
+
+\subsection{Step 4: grid, cells, masses and step rules}
+\label{sec:red-grid}
+
+Throughout, $n\ge1$, $\varepsilon=\varepsilon_n>0$ and $t_k=t_k^{(n)}$.
+
+\begin{lemma}[Grid, \lean{BT.gridPoint\_sub\_gridPoint}, \lean{BT.strictMono\_gridPoint}, \lean{BT.gridPoint\_self}, \lean{BT.gridPoint\_mem\_Icc}, \lean{BT.hi\_le\_gridPoint}, \lean{BT.exists\_grid}]
+\label{lem:red-gridpts}
+$t_j-t_i=(j-i)\varepsilon$; $k\mapsto t_k$ is strictly increasing; $t_n=b_S$; $t_k\in[a_S,b_S]$
+for $k\le n$ and $t_k\ge b_S$ for $k\ge n$. For every $c\in\R$ and $\eta>0$ there are
+$n,N\in\mathbb N$ with $1\le n\le N$, $\varepsilon_n<\eta$ and $c<t_{N+1}$.
+\end{lemma}
+
+\begin{proof}
+The first four claims follow from $t_k=a_S+k(b_S-a_S)/n$ and $a_S<b_S$. For the last, choose
+$n\ge1$ with $n>(b_S-a_S)/\eta$, so $\varepsilon_n<\eta$ (\lean{BT.exists\_gridMesh\_lt}); then
+choose $N\ge n$ so large that $a_S+(N+1)\varepsilon_n>c$ (\lean{BT.exists\_lt\_gridPoint}).
+\end{proof}
+
+\begin{lemma}[Index maps, \lean{BT.sellerIdx\_le\_iff}, \lean{BT.le\_buyerIdx\_iff}, \lean{BT.monotone\_sellerIdx}, \lean{BT.monotone\_buyerIdx}, \lean{BT.le\_gridPoint\_sellerIdx}, \lean{BT.gridPoint\_sellerIdx\_le}, \lean{BT.lt\_gridPoint\_buyerIdx}, \lean{BT.sellerIdx\_lt}, \lean{BT.buyerIdx\_lt}]
+\label{lem:red-index}
+For all $s,v\in\R$ and $i,j,N\in\mathbb N$:
+\begin{enumerate}
+  \item $\iota_S(s)\le i$ if and only if $s\le t_{i+1}$; and, for $j\ge1$, $j\le\iota_B(v)$ if
+    and only if $t_{j+1}\le v$;
+  \item $\iota_S$ and $\iota_B$ are nondecreasing;
+  \item $s\le t_{\iota_S(s)+1}$; if $s\ge a_S$ then $t_{\iota_S(s)}\le s$; and
+    $v<t_{\iota_B(v)+2}$;
+  \item if $s\le b_S$ then $\iota_S(s)<n$; if $N\ge1$ and $v<t_{N+1}$ then $\iota_B(v)<N$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(1) Put $y=(s-a_S)/\varepsilon$. For $m\in\mathbb N$, $m\mathbin{\dot-}1\le i$ if and only if
+$m\le i+1$, and $\lceil y\rceil_+\le i+1$ if and only if $y\le i+1$, that is $s\le t_{i+1}$.
+For the buyer put $y=(v-a_S)/\varepsilon$; for $j\ge1$, $j\le m\mathbin{\dot-}1$ if and only if
+$j+1\le m$, and $j+1\le\lfloor y\rfloor_+$ if and only if $j+1\le y$ (as $j+1\ge1$), that is
+$t_{j+1}\le v$. (The truncated subtraction affects only the index $0$, which is why $j\ge1$ is
+needed.) (2) Composites of nondecreasing maps. (3) The first claim is (1) with
+$i=\iota_S(s)$. For the second: if $\iota_S(s)=0$ it says $a_S\le s$; otherwise
+$\iota_S(s)=i+1$ and $\iota_S(s)\le i$ fails, so $t_{i+1}<s$ by (1). For the third: with
+$j=\iota_B(v)$, $j+1\le\iota_B(v)$ fails, so $t_{j+2}\le v$ fails by (1). (4) By (1) with
+$i=n-1$, $\iota_S(s)\le n-1$ if and only if $s\le t_n=b_S$. If $N\le\iota_B(v)$, then
+$t_{N+1}\le v$ by (1).
+\end{proof}
+
+\begin{lemma}[Cells, \lean{BT.measurable\_sellerIdx}, \lean{BT.measurable\_buyerIdx}, \lean{BT.sellerCell\_zero}, \lean{BT.sellerCell\_succ}, \lean{BT.buyerCell\_zero}, \lean{BT.buyerCell\_succ}, \lean{BT.sellerCell\_ae\_eq}, \lean{BT.buyerCell\_ae\_eq}]
+\label{lem:red-cells}
+The index maps are measurable. $I_0=(-\infty,t_1]$, $I_{i+1}=(t_{i+1},t_{i+2}]$,
+$J_0=(-\infty,t_2)$ and $J_{j+1}=[t_{j+2},t_{j+3})$. Up to $\mu_S$-null sets $I_i=(t_i,t_{i+1}]$
+for every $i$, and up to $\mu_B$-null sets $J_j=(t_{j+1},t_{j+2}]$ for every $j\ge1$.
+\end{lemma}
+
+\begin{proof}
+The ceiling and floor are measurable, and every map on $\mathbb N$ is. The interval forms
+follow from Lemma~\ref{lem:red-index}(1): for instance $\iota_S(s)=i+1$ if and only if
+$\iota_S(s)\le i+1$ and not $\iota_S(s)\le i$, that is $t_{i+1}<s\le t_{i+2}$; and
+$\iota_B(v)=0$ if and only if not $1\le\iota_B(v)$, that is $v<t_2$. The set $I_0$ differs from
+$(t_0,t_1]=(a_S,t_1]$ by $(-\infty,a_S]$, which is $\mu_S$-null; $[t_{j+1},t_{j+2})$ differs
+from $(t_{j+1},t_{j+2}]$ by two points.
+\end{proof}
+
+\begin{lemma}[Masses, \lean{BT.sellerMass\_nonneg}, \lean{BT.buyerMass\_nonneg}, \lean{BT.law\_real\_sellerCell}, \lean{BT.law\_real\_buyerCell}, \lean{BT.cum\_sellerMass}, \lean{BT.sum\_buyerMass\_Ioo}, \lean{BT.tail\_buyerMass}, \lean{BT.sellerMass\_pos}, \lean{BT.sellerMass\_eq\_zero}, \lean{BT.finite\_support\_sellerMass}]
+\label{lem:red-masses}
+$f_n\ge0$ and $g_n\ge0$; $\mu_S(I_i)=f_n(i)$ for every $i$ and $\mu_B(J_j)=g_n(j)$ for $j\ge1$;
+$\mathrm{cum}_{f_n}(i)=F_S(t_i)$. If $j<N$ and $b_B\le t_{N+1}$, then with $N$ in the definition
+of the tail,
+\[
+  \mathrm{tail}_{g_n}(j)=1-F_B(t_{j+2}).
+\]
+Finally $f_n(i)>0$ for $i<n$, $f_n(i)=0$ for $i\ge n$, and $\{i:f_n(i)\ne0\}$ is finite.
+\end{lemma}
+
+\begin{proof}
+Nonnegativity: $F_S,F_B$ are nondecreasing. The masses of the cells: Lemma~\ref{lem:red-cells}
+and Lemma~\ref{lem:red-cellmass}. The sum $\mathrm{cum}_{f_n}(i)=\sum_{k<i}(F_S(t_{k+1})-F_S(t_k))$
+telescopes to $F_S(t_i)-F_S(t_0)=F_S(t_i)$, by induction on $i$ with $F_S(a_S)=0$. Likewise
+\[
+  \mathrm{tail}_{g_n}(j)=\sum_{j<b'<N}\bigl(F_B(t_{b'+2})-F_B(t_{b'+1})\bigr)
+  =F_B(t_{N+1})-F_B(t_{j+2})
+\]
+by induction on $N>j$, and $F_B(t_{N+1})=1$ when $t_{N+1}\ge b_B$. For $i<n$ both $t_i<t_{i+1}$
+lie in $[a_S,b_S]$, where $F_S$ is strictly increasing; for $i\ge n$ both are $\ge b_S$, where
+$F_S=1$. So the support of $f_n$ lies in $\{0,\dots,n-1\}$.
+\end{proof}
+
+In particular $f_n(0)>0$: the index $0$ is the seller's first cell.
+
+\begin{lemma}[Step rules, \lean{BT.measurable\_stepRule}, \lean{BT.stepRule\_anti\_left}, \lean{BT.stepRule\_mono\_right}, \lean{BT.isInterimMonotone\_stepRule}]
+\label{lem:red-step}
+Every step rule $p_x$ is measurable. If $b\mapsto x(s,b)$ is nondecreasing for every $s$ and
+$s\mapsto x(s,b)$ is nonincreasing for every $b$, then $p_x$ is nonincreasing in $\theta_0$,
+nondecreasing in $\theta_1$, and interim monotone, for every buyer distribution $B$.
+\end{lemma}
+
+\begin{proof}
+$p_x$ is a function on the countable set $\mathbb N\times\mathbb N$ composed with the measurable
+map $\theta\mapsto(\iota_S(\theta_0),\iota_B(\theta_1))$. For $s\le s'$,
+$\iota_S(s)\le\iota_S(s')$, so $x(\iota_S(s'),j)\le x(\iota_S(s),j)$, and clipping to $[0,1]$
+preserves the order; similarly in $\theta_1$. Interim monotonicity follows by
+Lemma~\ref{lem:red-pointwise}.
+\end{proof}
+
+\subsection{Step 5: the cell formula}
+\label{sec:red-cellformula}
+
+The lemmas are in \lean{Discretization/CellFormula.lean}. In this subsection $1\le n\le N$ and
+$b_B<t_{N+1}$.
+
+\begin{lemma}[Product formula, \lean{BT.integral\_prior\_mul}, \lean{BT.integrable\_prior\_mul}]
+\label{lem:red-prior-mul}
+For all $a,b:\R\to\R$,
+$\int a(\theta_0)\,b(\theta_1)\,\pi(\dd\theta)=\int a\,\dd\mu_S\cdot\int b\,\dd\mu_B$; and the
+integrand is $\pi$-integrable if $a$ is $\mu_S$-integrable and $b$ is $\mu_B$-integrable.
+\end{lemma}
+
+\begin{proof}
+This is the integral of a product over a finite product measure (\lean{integral\_fintype\_prod\_eq\_prod}).
+When a factor is not integrable both sides are $0$ by the convention of
+Section~\ref{sec:red-setting}, so no hypothesis is needed.
+\end{proof}
+
+For $u,v:\R\to\R$ and $i,j\in\mathbb N$ the \emph{cell term} (\lean{BT.cellTerm}) is
+\[
+  T_{ij}(\theta)=\ind_{I_i}(\theta_0)\,\ind_{J_j}(\theta_1)\,v(\theta_1)
+  -\ind_{I_i}(\theta_0)\,u(\theta_0)\,\ind_{J_j}(\theta_1),
+\]
+which equals $v(\theta_1)-u(\theta_0)$ if $\iota_S(\theta_0)=i$ and $\iota_B(\theta_1)=j$,
+and $0$ otherwise (\lean{BT.cellTerm\_eq}).
+
+\begin{lemma}[The cell formula, \lean{BT.ae\_idx\_lt}, \lean{BT.sub\_mul\_eq\_sum\_cellTerm}, \lean{BT.integrable\_cellTerm}, \lean{BT.integral\_cellTerm}, \lean{BT.integral\_sub\_mul\_comp\_idx}]
+\label{lem:red-cellformula}
+Let $u$ be $\mu_S$-integrable, $v$ be $\mu_B$-integrable and $\varphi:\mathbb N\times\mathbb N\to\R$.
+Then
+\begin{align*}
+  &\int\bigl(v(\theta_1)-u(\theta_0)\bigr)\varphi\bigl(\iota_S(\theta_0),\iota_B(\theta_1)\bigr)
+    \pi(\dd\theta)\\
+  &\qquad=\sum_{i<N}\sum_{j<N}\varphi(i,j)\Bigl(\mu_S(I_i)\int_{J_j}v\,\dd\mu_B
+    -\mu_B(J_j)\int_{I_i}u\,\dd\mu_S\Bigr).
+\end{align*}
+\end{lemma}
+
+\begin{proof}
+For $\pi$-almost every $\theta$ we have $\theta\in\Theta$, so $\theta_0\le b_S$ and
+$\theta_1\le b_B<t_{N+1}$, hence $\iota_S(\theta_0)<n\le N$ and $\iota_B(\theta_1)<N$ by
+Lemma~\ref{lem:red-index}(4). At such $\theta$,
+\[
+  \bigl(v(\theta_1)-u(\theta_0)\bigr)\varphi\bigl(\iota_S(\theta_0),\iota_B(\theta_1)\bigr)
+  =\sum_{i<N}\sum_{j<N}\varphi(i,j)\,T_{ij}(\theta),
+\]
+because only the term $i=\iota_S(\theta_0)$, $j=\iota_B(\theta_1)$ is nonzero. Each $T_{ij}$
+is the difference of two products of an integrable function of $\theta_0$ and an integrable
+function of $\theta_1$, so it is integrable by Lemma~\ref{lem:red-prior-mul}, and by the same
+lemma
+\[
+  \int T_{ij}\,\dd\pi=\mu_S(I_i)\int_{J_j}v\,\dd\mu_B-\mu_B(J_j)\int_{I_i}u\,\dd\mu_S.
+\]
+Integrate the finite sum term by term.
+\end{proof}
+
+\begin{lemma}[\lean{BT.integrable\_comp\_idx}, \lean{BT.integral\_comp\_idx}]
+\label{lem:red-compidx}
+For every $\varphi:\mathbb N\times\mathbb N\to\R$, $\theta\mapsto\varphi(\iota_S(\theta_0),
+\iota_B(\theta_1))$ is $\pi$-integrable, and its integral is
+$\sum_{i<N}\sum_{j<N}\varphi(i,j)\,\mu_S(I_i)\,\mu_B(J_j)$.
+\end{lemma}
+
+\begin{proof}
+Lemma~\ref{lem:red-cellformula} with $u=0$ and $v=1$; integrability from the almost-everywhere
+equality with the finite sum of cell terms.
+\end{proof}
+
+\subsection{Step 6: three one-sided estimates}
+\label{sec:red-estimates}
+
+In this subsection $1\le n\le N$, $b_B<t_{N+1}$, $f=f_n$, $g=g_n$, and $x$ takes values in
+$[0,1]$ with $x(i,0)=0$ for every $i$.
+
+\begin{lemma}[Gains, \lean{BT.gains\_stepRule\_eq}, \lean{BT.setIntegral\_sellerCell\_id\_le}, \lean{BT.mul\_buyerMass\_le\_setIntegral\_buyerCell\_id}, \lean{BT.gridMesh\_mul\_le\_gains\_cell}, \lean{BT.gridMesh\_mul\_dGains\_le\_gains}]
+\label{lem:red-gains}
+$\varepsilon\,\mathcal G_N(x)\le G(p_x)$.
+\end{lemma}
+
+\begin{proof}
+By Lemma~\ref{lem:red-cellformula} with $u(s)=s$, $v(b)=b$ (both integrable) and
+$\varphi=x$,
+\[
+  G(p_x)=\sum_{i<N}\sum_{j<N}x(i,j)\Bigl(\mu_S(I_i)\int_{J_j}b\,\mu_B(\dd b)
+  -\mu_B(J_j)\int_{I_i}s\,\mu_S(\dd s)\Bigr).
+\]
+Compare with $\varepsilon\mathcal G_N(x)=\sum_{i<N}\sum_{j<N}x(i,j)\,
+\varepsilon f(i)g(j)(j-i)$ term by term. For $j=0$ both terms are $0$. Let $j\ge1$. By
+Lemmas~\ref{lem:red-cells} and~\ref{lem:red-monotone}, $\int_{I_i}s\,\dd\mu_S\le t_{i+1}f(i)$
+and $\int_{J_j}b\,\dd\mu_B\ge t_{j+1}g(j)$; by Lemma~\ref{lem:red-masses},
+$\mu_S(I_i)=f(i)$ and $\mu_B(J_j)=g(j)$. Since $f(i),g(j)\ge0$,
+\begin{align*}
+  f(i)\int_{J_j}b\,\dd\mu_B-g(j)\int_{I_i}s\,\dd\mu_S
+  &\ge f(i)\,t_{j+1}\,g(j)-g(j)\,t_{i+1}\,f(i)\\
+  &=f(i)g(j)\bigl(t_{j+1}-t_{i+1}\bigr)=\varepsilon f(i)g(j)(j-i).
+\end{align*}
+Multiply by $x(i,j)\ge0$ and sum.
+\end{proof}
+
+\begin{lemma}[Virtual surplus, \lean{BT.virtualSurplus\_stepRule\_eq}, \lean{BT.setIntegral\_sellerCell\_virtualCost}, \lean{BT.setIntegral\_sellerCell\_virtualCost\_le}, \lean{BT.le\_setIntegral\_buyerCell\_virtualValue}, \lean{BT.gridMesh\_mul\_le\_surplus\_cell}, \lean{BT.gridMesh\_mul\_dSurplus\_le\_virtualSurplus}]
+\label{lem:red-surplus}
+$\varepsilon\,\mathcal V_N(x)\le\mathrm{VS}(p_x)$. Moreover, for $i<n$,
+\[
+  \int_{I_i}C_S(1,s)\,\mu_S(\dd s)=t_{i+1}f(i)+\varepsilon\,\mathrm{cum}_f(i),
+\]
+for every $i$ the left side is at most the right side, and for $1\le j<N$,
+\[
+  t_{j+1}\,g(j)-\varepsilon\,\mathrm{tail}_g(j)\le\int_{J_j}V_B(1,v)\,\mu_B(\dd v).
+\]
+\end{lemma}
+
+\begin{proof}
+\emph{Seller.} For $i<n$ the cell $(t_i,t_{i+1}]$ lies in $[a_S,b_S]$. By
+Lemmas~\ref{lem:red-cells} and~\ref{lem:red-cellvirtual}, then $t_{i+1}-t_i=\varepsilon$ and
+$F_S(t_i)=\mathrm{cum}_f(i)$ (Lemma~\ref{lem:red-masses}),
+\begin{align*}
+  \int_{I_i}C_S(1,s)\,\mu_S(\dd s)
+  &=t_{i+1}F_S(t_{i+1})-t_iF_S(t_i)\\
+  &=t_{i+1}\bigl(F_S(t_{i+1})-F_S(t_i)\bigr)+(t_{i+1}-t_i)F_S(t_i)
+   =t_{i+1}f(i)+\varepsilon\,\mathrm{cum}_f(i).
+\end{align*}
+For $i\ge n$ the cell starts at $t_i\ge b_S$, so the integral is $0$
+(Lemma~\ref{lem:red-cellmass}), while $f(i)=0$ and $\varepsilon\,\mathrm{cum}_f(i)\ge0$.
+
+\emph{Buyer.} Let $1\le j<N$, $a=t_{j+1}$ and $c=t_{j+2}=a+\varepsilon$. By
+Lemma~\ref{lem:red-cells}, Lemma~\ref{lem:red-anycell} and, since $b_B<t_{N+1}$,
+$1-F_B(c)=\mathrm{tail}_g(j)$ (Lemma~\ref{lem:red-masses}),
+\begin{align*}
+  \int_{J_j}V_B(1,v)\,\mu_B(\dd v)
+  &\ge a\bigl(1-F_B(a)\bigr)-c\bigl(1-F_B(c)\bigr)\\
+  &=a\bigl(F_B(c)-F_B(a)\bigr)-(c-a)\bigl(1-F_B(c)\bigr)
+   =t_{j+1}g(j)-\varepsilon\,\mathrm{tail}_g(j).
+\end{align*}
+
+\emph{Assembly.} The virtual surplus is the integral of
+$(V_B(1,\theta_1)-C_S(1,\theta_0))\,p_x(\theta)$, and both virtual types are integrable
+(\lean{VD.integrable\_virtualCost}, \lean{VD.integrable\_virtualValue}). By
+Lemma~\ref{lem:red-cellformula} with $u=C_S(1,\cdot)$, $v=V_B(1,\cdot)$ and $\varphi=x$,
+\[
+  \mathrm{VS}(p_x)=\sum_{i<N}\sum_{j<N}x(i,j)\Bigl(f(i)\int_{J_j}V_B(1,\cdot)\,\dd\mu_B
+  -\mu_B(J_j)\int_{I_i}C_S(1,\cdot)\,\dd\mu_S\Bigr).
+\]
+For $j=0$ the term is $0$, as is the corresponding term of $\varepsilon\mathcal V_N(x)$. For
+$1\le j<N$, $\mu_B(J_j)=g(j)$ and, multiplying the two bounds above by $f(i)\ge0$ and
+$g(j)\ge0$,
+\begin{align*}
+  &f(i)\int_{J_j}V_B(1,\cdot)\,\dd\mu_B-g(j)\int_{I_i}C_S(1,\cdot)\,\dd\mu_S\\
+  &\quad\ge f(i)\bigl(t_{j+1}g(j)-\varepsilon\,\mathrm{tail}_g(j)\bigr)
+    -g(j)\bigl(t_{i+1}f(i)+\varepsilon\,\mathrm{cum}_f(i)\bigr)\\
+  &\quad=f(i)g(j)\bigl(t_{j+1}-t_{i+1}\bigr)-\varepsilon f(i)\,\mathrm{tail}_g(j)
+    -\varepsilon g(j)\,\mathrm{cum}_f(i)\\
+  &\quad=\varepsilon\bigl(f(i)g(j)(j-i)-f(i)\,\mathrm{tail}_g(j)-g(j)\,\mathrm{cum}_f(i)\bigr).
+\end{align*}
+Multiply by $x(i,j)\ge0$ and sum over $i,j<N$.
+\end{proof}
+
+The two sides of $\varepsilon\mathcal V_N(x)\le\mathrm{VS}(p_x)$ need not be equal: a buyer cell
+reaching below $a_B$ gives strict slack in Lemma~\ref{lem:red-anycell}, and a seller cell
+$i\ge n$ gives slack $\varepsilon\,\mathrm{cum}_f(i)g(j)$. The continuous model has no types
+outside the supports, while the discrete expression charges rent on every cell.
+
+\begin{lemma}[First best, \lean{BT.max\_sub\_le\_gridMesh\_mul}, \lean{BT.integral\_max\_idx\_eq\_dFirstBest}, \lean{BT.firstBest\_le\_gridMesh\_mul\_dFirstBest}]
+\label{lem:red-fb}
+$\mathrm{FB}\le\varepsilon\,\mathcal F_N+2\varepsilon$.
+\end{lemma}
+
+\begin{proof}
+Let $\theta_0\ge a_S$, $i=\iota_S(\theta_0)$ and $j=\iota_B(\theta_1)$. By
+Lemma~\ref{lem:red-index}(3), $t_i\le\theta_0$ and $\theta_1<t_{j+2}$, so
+\[
+  \theta_1-\theta_0<t_{j+2}-t_i=(j+2-i)\varepsilon=\varepsilon(j-i)+2\varepsilon
+  \le\varepsilon\max(j-i,0)+2\varepsilon,
+\]
+and also $0\le\varepsilon\max(j-i,0)+2\varepsilon$. Hence
+$\max(\theta_1-\theta_0,0)\le\varepsilon\max(j-i,0)+2\varepsilon$ for every $\theta\in\Theta$,
+that is $\pi$-almost everywhere. Integrating (the right side is integrable by
+Lemma~\ref{lem:red-compidx}) and using $\pi(\R^2)=1$,
+\[
+  \mathrm{FB}\le\varepsilon\int\max\bigl(\iota_B(\theta_1)-\iota_S(\theta_0),0\bigr)
+  \pi(\dd\theta)+2\varepsilon.
+\]
+By Lemma~\ref{lem:red-compidx} the integral is
+$\sum_{i<N}\sum_{j<N}\max(j-i,0)\,\mu_S(I_i)\,\mu_B(J_j)$. The terms with $j=0$ are $0$, as
+are those of $\mathcal F_N$; for $j\ge1$, $\mu_S(I_i)\mu_B(J_j)=f(i)g(j)$. So the integral is
+$\mathcal F_N$.
+\end{proof}
+
+\subsection{Step 7: a monotone virtual cost gives weakly regular masses}
+\label{sec:red-regular}
+
+\begin{lemma}[\lean{BT.setIntegral\_sellerCell\_virtualCost\_le\_mul}, \lean{BT.mul\_le\_setIntegral\_sellerCell\_virtualCost}, \lean{BT.setIntegral\_sellerCell\_mul\_le}, \lean{BT.isWeaklyRegular\_sellerMass\_succ}, \lean{BT.isWeaklyRegular\_sellerMass}]
+\label{lem:red-regular}
+Let $v\mapsto C_S(1,v)$ be nondecreasing on $[a_S,b_S]$, $n\ge1$ and $\alpha\ge0$. Then $f_n$
+is weakly regular at $\alpha$.
+\end{lemma}
+
+\begin{proof}
+Write $f=f_n$, $\varepsilon=\varepsilon_n$ and $\Psi_i=\int_{I_i}C_S(1,\cdot)\,\dd\mu_S$. Fix
+$s\in\mathbb N$.
+
+\emph{Case $s+1\ge n$.} Then $f(s+1)=0$ (Lemma~\ref{lem:red-masses}), the left side of the
+condition is $0$, and the right side is $\alpha\,\mathrm{cum}_f(s+1)f(s)\ge0$.
+
+\emph{Case $s+1<n$.} Both cells $(t_s,t_{s+1}]$ and $(t_{s+1},t_{s+2}]$ lie in $[a_S,b_S]$.
+Put $\psi=C_S(1,t_{s+1})$. By Lemma~\ref{lem:red-monotone}, $\Psi_s\le\psi f(s)$ and
+$\psi f(s+1)\le\Psi_{s+1}$. Multiplying by $f(s+1)\ge0$ and $f(s)\ge0$,
+\[
+  \Psi_s\,f(s+1)\le\psi\,f(s)\,f(s+1)\le\Psi_{s+1}\,f(s).
+\]
+By Lemma~\ref{lem:red-surplus}, $\Psi_s=t_{s+1}f(s)+\varepsilon\,\mathrm{cum}_f(s)$ and
+$\Psi_{s+1}=(t_{s+1}+\varepsilon)f(s+1)+\varepsilon\,\mathrm{cum}_f(s+1)$. So
+\[
+  D:=\bigl((t_{s+1}+\varepsilon)f(s+1)+\varepsilon\,\mathrm{cum}_f(s+1)\bigr)f(s)
+  -\bigl(t_{s+1}f(s)+\varepsilon\,\mathrm{cum}_f(s)\bigr)f(s+1)\ge0,
+\]
+and $D=\varepsilon f(s)f(s+1)+\varepsilon\,\mathrm{cum}_f(s+1)f(s)-\varepsilon\,\mathrm{cum}_f(s)
+f(s+1)$. Let $L$ and $R$ be the left and right sides of the condition of
+Definition~\ref{def:red-wr}. Then
+\begin{align*}
+  \varepsilon(R-L)
+  &=(1+\alpha)\varepsilon f(s)f(s+1)
+    +\alpha\bigl(\varepsilon\,\mathrm{cum}_f(s+1)f(s)-\varepsilon\,\mathrm{cum}_f(s)f(s+1)\bigr)\\
+  &=(1+\alpha)\varepsilon f(s)f(s+1)+\alpha\bigl(D-\varepsilon f(s)f(s+1)\bigr)
+   =\varepsilon f(s)f(s+1)+\alpha D\ge0.
+\end{align*}
+As $\varepsilon>0$, $L\le R$.
+\end{proof}
+
+The identity behind the proof, not stated in Lean: for $f(s)>0$ the cell average of the virtual
+cost is $\Psi_s/f(s)=t_{s+1}+\varepsilon\,\mathrm{cum}_f(s)/f(s)$, so
+\[
+  \varepsilon\Bigl((1+\alpha)s+\alpha\frac{\mathrm{cum}_f(s)}{f(s)}\Bigr)
+  =(t_{s+1}-t_1)+\alpha\Bigl(\frac{\Psi_s}{f(s)}-t_1\Bigr),
+\]
+an affine function of the grid point and of the cell average, increasing in the grid point
+and, as $\alpha\ge0$, nondecreasing in the cell average. Averages of a
+nondecreasing function over consecutive cells are in order. No derivative of the virtual cost
+is used.
+
+\subsection{Step 8: the chain}
+\label{sec:red-chain}
+
+\begin{lemma}[\lean{BT.half\_firstBest\_sub\_le\_lagrangian\_stepRule}]
+\label{lem:red-chain}
+Let $1\le n\le N$, $b_B<t_{N+1}$, $\kappa\ge0$, and let $x$ take values in $[0,1]$, satisfy
+$x(s,b)=0$ whenever $b\le s$, and $H_{\kappa,1/2}(b;x)\ge0$ for every $b$, where $H$ is formed
+with $f=f_n$. Then
+\[
+  \frac{\mathrm{FB}}{2}-\varepsilon_n\le G(p_x)+\kappa\,\mathrm{VS}(p_x).
+\]
+\end{lemma}
+
+\begin{proof}
+Write $\varepsilon=\varepsilon_n>0$, $f=f_n$, $g=g_n$. Since $0\le s$, $x(s,0)=0$ for every $s$,
+so Lemmas~\ref{lem:red-gains} and~\ref{lem:red-surplus} apply: $\varepsilon\mathcal G_N(x)\le
+G(p_x)$ and, multiplied by $\kappa\ge0$, $\kappa\varepsilon\mathcal V_N(x)\le\kappa
+\mathrm{VS}(p_x)$. Lemma~\ref{lem:red-half} with $g\ge0$ (Lemma~\ref{lem:red-masses}) gives
+$\mathcal F_N/2\le\mathcal G_N(x)+\kappa\mathcal V_N(x)$, and Lemma~\ref{lem:red-fb} gives
+$\mathrm{FB}/2-\varepsilon\le\varepsilon\mathcal F_N/2$. So
+\begin{align*}
+  \frac{\mathrm{FB}}{2}-\varepsilon
+  &\le\varepsilon\,\frac{\mathcal F_N}{2}
+   \le\varepsilon\bigl(\mathcal G_N(x)+\kappa\,\mathcal V_N(x)\bigr)\\
+  &=\varepsilon\,\mathcal G_N(x)+\kappa\,\varepsilon\,\mathcal V_N(x)
+   \le G(p_x)+\kappa\,\mathrm{VS}(p_x).\qedhere
+\end{align*}
+\end{proof}
+
+\begin{lemma}[\lean{BT.exists\_lagrangian\_ge\_of\_hasCertificate}]
+\label{lem:red-exists}
+Assume the certificate property and that $C_S(1,\cdot)$ is nondecreasing on $[a_S,b_S]$. For
+every $\kappa\ge0$ and $\eta>0$ there is a measurable interim monotone trade rule $p$ with
+$\mathrm{FB}/2-\eta\le G(p)+\kappa\,\mathrm{VS}(p)$.
+\end{lemma}
+
+\begin{proof}
+By Lemma~\ref{lem:red-gridpts} with $c=b_B$, choose $1\le n\le N$ with $\varepsilon_n<\eta$ and
+$b_B<t_{N+1}$. The masses $f_n$ are nonnegative, $f_n(0)>0$ (as $0<n$), their support is
+finite (Lemma~\ref{lem:red-masses}), and they are weakly regular at $\kappa$
+(Lemma~\ref{lem:red-regular}). The certificate property at $\alpha=\kappa$ gives $x$ with
+values in $[0,1]$, monotone in both indices, zero for $b\le s$, and
+$H_{\kappa,1/2}(b;x)\ge0$ for all $b$. Its step rule $p_x$ is measurable and interim monotone
+(Lemma~\ref{lem:red-step}), and by Lemma~\ref{lem:red-chain},
+$\mathrm{FB}/2-\eta<\mathrm{FB}/2-\varepsilon_n\le G(p_x)+\kappa\mathrm{VS}(p_x)$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:red-main}]
+Part~2 of Theorem~\ref{thm:red-strong} with $c=\mathrm{FB}/2$; its hypothesis is
+Lemma~\ref{lem:red-exists}.
+\end{proof}
+
+\subsection{A worked example}
+\label{sec:red-example}
+
+\emph{This example is not part of the Lean development; every number is derived here.} Let
+$S$ and $B$ be uniform on $[0,1]$: $a_S=a_B=0$, $b_S=b_B=1$, $f_S=f_B=1$ and $F(u)=u$ on
+$[0,1]$. On $[0,1]$,
+\[
+  C_S(1,v)=v+\frac{v}{1}=2v,\qquad V_B(1,v)=v-\frac{1-v}{1}=2v-1,
+\]
+so the seller's virtual cost is nondecreasing. The first best is
+\[
+  \mathrm{FB}=\int_0^1\!\!\int_0^v(v-s)\,\dd s\,\dd v=\int_0^1\frac{v^2}{2}\,\dd v=\frac16.
+\]
+
+\emph{Grid.} Take $n=N=4$. Then $\varepsilon=1/4$, $t_k=k/4$, and $b_B=1<t_5=5/4$. The cells
+are $I_0=(-\infty,\tfrac14]$, $I_1=(\tfrac14,\tfrac12]$, $I_2=(\tfrac12,\tfrac34]$,
+$I_3=(\tfrac34,1]$, $J_0=(-\infty,\tfrac12)$, $J_1=[\tfrac12,\tfrac34)$,
+$J_2=[\tfrac34,1)$, $J_3=[1,\tfrac54)$. The masses are
+\begin{align*}
+  f(i)&=F_S\bigl(\tfrac{i+1}4\bigr)-F_S\bigl(\tfrac i4\bigr)=\tfrac14\quad(i=0,1,2,3),
+  \qquad f(i)=0\quad(i\ge4),\\
+  g(0)&=F_B\bigl(\tfrac24\bigr)-F_B\bigl(\tfrac14\bigr)=\tfrac14,\quad
+  g(1)=F_B\bigl(\tfrac34\bigr)-F_B\bigl(\tfrac24\bigr)=\tfrac14,\\
+  g(2)&=F_B(1)-F_B\bigl(\tfrac34\bigr)=\tfrac14,\quad
+  g(3)=F_B\bigl(\tfrac54\bigr)-F_B(1)=1-1=0.
+\end{align*}
+So $\mathrm{cum}_f(i)=i/4$ for $i\le4$, and $\mathrm{tail}_g(1)=g(2)+g(3)=\tfrac14$,
+$\mathrm{tail}_g(2)=g(3)=0$, $\mathrm{tail}_g(3)=0$.
+
+\emph{Weak regularity.} For $s+1<4$ the condition reads
+\[
+  \Bigl((1+\alpha)\frac s4+\alpha\frac s4\Bigr)\frac14=\frac{(1+2\alpha)s}{16}
+  \le\frac{(1+2\alpha)(s+1)}{16}=\Bigl((1+\alpha)\frac{s+1}4+\alpha\frac{s+1}4\Bigr)\frac14,
+\]
+which holds for $\alpha\ge0$. For $s=3$ the left side is $0$ (as $f(4)=0$) and the right side
+is $\alpha\cdot1\cdot\tfrac14\ge0$; for $s\ge4$ both sides are $0$. This agrees with
+Lemma~\ref{lem:red-regular}. By contrast, $f=(1,0,1,0,0,\dots)$ is not weakly regular at
+$\alpha=1$: at $s=1$, $\mathrm{cum}_f(1)=1$ and $\mathrm{cum}_f(2)=1$, and the condition reads
+$(2\cdot1\cdot0+1)\cdot1=1\le(2\cdot2\cdot1+1)\cdot0=0$, which fails.
+
+\emph{A discrete rule.} Let $x(s,b)=1$ for $s<b$ and $0$ otherwise. Only the pairs $(0,1)$,
+$(0,2)$, $(1,2)$ have $s<b$ and $g(b)>0$ among $s,b<4$. Each has $f(s)g(b)=\tfrac1{16}$, so
+\[
+  \mathcal G_4(x)=\mathcal F_4=\tfrac1{16}(1+2+1)=\tfrac14.
+\]
+The summands of $\mathcal V_4(x)$ at these pairs are
+\begin{align*}
+  (0,1)&:\ \tfrac1{16}\cdot1-\tfrac14\cdot\tfrac14-\tfrac14\cdot0=0,\qquad
+  (0,2):\ \tfrac1{16}\cdot2-\tfrac14\cdot0-\tfrac14\cdot0=\tfrac18,\\
+  (1,2)&:\ \tfrac1{16}\cdot1-\tfrac14\cdot0-\tfrac14\cdot\tfrac14=0,
+\end{align*}
+and those with $b=3$ are $0$ because $g(3)=0$ and $\mathrm{tail}_g(3)=0$; so
+$\mathcal V_4(x)=\tfrac18$.
+
+\emph{The decomposition at $\alpha=1$, $\beta=\tfrac12$.} For this $x$ the two inner sums of
+$H$ count the indices strictly between $s$ and $b$, so
+\begin{align*}
+  H_{\alpha,\beta}(b;x)&=\sum_{s<b}f(s)\bigl[(b-s)(1+\alpha-\beta)-2\alpha(b-s-1)\bigr]\\
+  &=\sum_{s<b}f(s)\bigl[(b-s)(1-\alpha-\beta)+2\alpha\bigr].
+\end{align*}
+At $\alpha=1$, $\beta=\tfrac12$ the bracket is $2-\tfrac{b-s}2$, so
+$H(1)=\tfrac14\cdot\tfrac32=\tfrac38$ and $H(2)=\tfrac14\cdot1+\tfrac14\cdot\tfrac32=\tfrac58$.
+Theorem~\ref{thm:red-decomp} is confirmed:
+\begin{align*}
+  \mathcal G_4+\mathcal V_4-\tfrac12\mathcal F_4&=\tfrac14+\tfrac18-\tfrac18=\tfrac14,\\
+  \sum_{b<4}g(b)H(b)&=\tfrac14\cdot0+\tfrac14\cdot\tfrac38+\tfrac14\cdot\tfrac58+0
+  =\tfrac3{32}+\tfrac5{32}=\tfrac14.
+\end{align*}
+This $x$ is a certificate at $\alpha=0$ (Lemma~\ref{lem:red-alpha0}), but not at $\alpha=1$:
+for $b=8$ the brackets for $s=0,1,2,3$ are $2-4$, $2-\tfrac72$, $2-3$, $2-\tfrac52$, and
+$H(8)=\tfrac14(-2-\tfrac32-1-\tfrac12)=-\tfrac54<0$. This is why the certificate property
+asks for $H\ge0$ at every $b$, far above the support included.
+
+\emph{The step rule.} $p_x(\theta)=1$ if $\iota_S(\theta_0)<\iota_B(\theta_1)$ and $0$
+otherwise. In the sum of Lemma~\ref{lem:red-cellformula} over $i,j<4$, the pairs with $i<j$
+are $(0,1)$, $(0,2)$, $(1,2)$ and the three pairs $(i,3)$; the latter contribute $0$, because
+$\mu_B(J_3)=0$ and $\int_{J_3}\psi\,\dd\mu_B=0$ for every $\psi$ ($J_3=[1,\tfrac54)$ meets
+$[0,1]$ only in the point $1$). With $\int_{I_0}s\,\dd s=\tfrac1{32}$, $\int_{I_1}s\,\dd s=\tfrac3{32}$,
+$\int_{J_1}b\,\dd b=\tfrac5{32}$, $\int_{J_2}b\,\dd b=\tfrac7{32}$ and all masses
+$\tfrac14$, Lemma~\ref{lem:red-cellformula} gives
+\[
+  G(p_x)=\tfrac14\bigl(\tfrac5{32}-\tfrac1{32}\bigr)+\tfrac14\bigl(\tfrac7{32}-\tfrac1{32}\bigr)
+  +\tfrac14\bigl(\tfrac7{32}-\tfrac3{32}\bigr)=\tfrac{4+6+4}{128}=\tfrac7{64},
+\]
+and indeed $\varepsilon\mathcal G_4(x)=\tfrac14\cdot\tfrac14=\tfrac4{64}\le\tfrac7{64}$
+(Lemma~\ref{lem:red-gains}). For the virtual surplus,
+$\int_{I_0}2s\,\dd s=\tfrac1{16}=t_1f(0)+\varepsilon\cdot0$ and
+$\int_{I_1}2s\,\dd s=\tfrac14-\tfrac1{16}=\tfrac3{16}=\tfrac12\cdot\tfrac14+\tfrac14\cdot\tfrac14$,
+as in Lemma~\ref{lem:red-surplus}; and
+\begin{align*}
+  \int_{J_1}(2b-1)\,\dd b&=\bigl[b^2-b\bigr]_{1/2}^{3/4}=-\tfrac3{16}+\tfrac14=\tfrac1{16}
+    =\tfrac12\cdot\tfrac14-\tfrac14\cdot\tfrac14,\\
+  \int_{J_2}(2b-1)\,\dd b&=\bigl[b^2-b\bigr]_{3/4}^{1}=0+\tfrac3{16}=\tfrac3{16}
+    =\tfrac34\cdot\tfrac14-\tfrac14\cdot0,
+\end{align*}
+with equality in the buyer's bound because $J_1,J_2$ lie inside $[a_B,b_B]$. Hence
+\[
+  \mathrm{VS}(p_x)=\tfrac14\bigl(\tfrac1{16}-\tfrac1{16}\bigr)+\tfrac14\bigl(\tfrac3{16}-\tfrac1{16}\bigr)
+  +\tfrac14\bigl(\tfrac3{16}-\tfrac3{16}\bigr)=\tfrac1{32}=\tfrac14\cdot\tfrac18
+  =\varepsilon\,\mathcal V_4(x).
+\]
+Finally Lemma~\ref{lem:red-fb} reads $\tfrac16\le\tfrac14\cdot\tfrac14+2\cdot\tfrac14=
+\tfrac9{16}$. At this coarse grid the chain of Section~\ref{sec:red-plan} gives only
+$\mathrm{FB}/2-\varepsilon=\tfrac1{12}-\tfrac14<0$; the bound becomes informative as
+$\varepsilon\to0$, which the proof never needs to take as a limit, because every $\eta>0$ is
+handled by its own grid.
+
+\subsection{Differences from the literature}
+\label{sec:red-diff}
+
+\begin{itemize}
+  \item \emph{Scope.} The paper states $\mathrm{SB}\ge\mathrm{FB}/2$ for every pair of
+    independent distributions. Here it is proved only for sellers with nondecreasing
+    $C_S(1,\cdot)$, any buyer, and continuous positive densities on compact intervals on both
+    sides; atoms, gaps in the support and vanishing densities are outside the library's class.
+    Theorem~\ref{thm:red-main} carries, in addition, the certificate property as a hypothesis;
+    it is discharged in the next section. The step from a monotone virtual cost to an
+    arbitrary seller (the paper's ironing lemma) is not formalized.
+  \item \emph{The route.} The paper discretizes the second-best program, passes to the limit
+    of discrete second bests, and uses finite linear-programming duality, a minimax exchange,
+    position-wise monotone rules, ironing, and a shift to positive mass at the lowest seller
+    type. The Lean proof uses none of these. It proves strong duality in the continuum with an
+    attained multiplier by separation in the plane (Theorem~\ref{thm:red-strong}; the Slater
+    point needs $a_S<b_B$, and otherwise $\mathrm{FB}=0$), and for each multiplier it
+    discretizes one certificate with one-sided estimates and no limit. Only the direction
+    ``one allocation that works for every buyer'' is used, so no minimax theorem is needed.
+    It is a different reduction to the same kind of discrete statement.
+  \item \emph{Conventions of the discrete model.} Weak regularity is cross-multiplied, which
+    reads a quotient by a zero mass with positive mass below as $+\infty$; for $\alpha>0$ it
+    excludes a zero mass that has positive mass both below and above it, so the class of masses in the certificate
+    property is contained in the paper's. $\mathcal V_N$ charges the seller's rent also where
+    $f(s)=0$. Masses are not normalized. Discrete rules are defined on all of
+    $\mathbb N\times\mathbb N$ and are required to vanish for $b\le s$, a hypothesis of the
+    Lean statement of Theorem~\ref{thm:red-decomp}; the paper's allocations live on the
+    seller's support, and here they are extended by zero. Index $0$ is the seller's first cell, so $f_n(0)>0$ holds without a shift.
+  \item \emph{One-sided estimates.} $\varepsilon\mathcal V_N(x)\le\mathrm{VS}(p_x)$ is an
+    inequality where the paper has an identity: the continuous model has no types outside
+    the supports. Only this direction, $\varepsilon\mathcal G_N(x)\le G(p_x)$ and
+    $\mathrm{FB}\le\varepsilon\mathcal F_N+2\varepsilon$ are used.
+  \item \emph{Budget balance.} $\mathrm{SB}$ is defined with ex post budget balance, as in
+    Myerson and Satterthwaite. The paper allows strong or weak budget balance and shows that
+    the two give the same program; in the library this is a separate result,
+    Theorem~\ref{thm:tt-weak}.
+\end{itemize}

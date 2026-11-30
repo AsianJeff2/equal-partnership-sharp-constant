@@ -1,0 +1,1299 @@
+\section{Auctions with affiliated signals: the Milgrom--Weber theorems}
+\label{sec:aff}
+
+One object is sold to several bidders. Before bidding, each bidder privately observes a
+\emph{signal}, a number that carries information about the value of the object. The value to
+a bidder may depend on the other bidders' signals as well, and the signals need not be
+independent. Milgrom and Weber assume that the signals are \emph{affiliated}: roughly, a high
+signal of one bidder makes high signals of the others more likely. They show that bidding a
+certain value is an equilibrium of the second-price auction, give an equilibrium of the
+first-price auction, and prove that the second-price auction brings the seller at least as
+much expected revenue as the first-price auction.
+
+The Lean development follows the presentation of Krishna (\emph{Auction Theory}, Chapter 6),
+which looks at the auction from the position of one bidder and needs only two variables: the
+bidder's own signal $X$ and the highest of the rivals' signals $Y$. Besides the fundamental
+theorem of calculus, the product, quotient and chain rules and the intermediate value theorem,
+it uses one further fact from calculus: a function continuous on a closed interval whose
+derivative has a sign on the open interval is monotone. No derivative of the value or of the
+density is taken, no Stieltjes integral appears, and the equilibrium conditions and the weak
+rankings hold at every signal, endpoints included (the strict ranking holds for every positive
+signal, and cannot hold at the signal $0$).
+
+Lean names are given relative to the namespaces \lean{Auctions},
+\lean{Auctions.SignalDensity} and \lean{Auctions.SymmetricAuction}; the names of the worked
+examples lie in \lean{Auctions.SymmetricAuction.Example}. Three conventions of Lean and
+mathlib matter and are recalled where they are used: functions are total, so a function
+``on the square'' is a function on $\R\times\R$ whose values outside the square are never
+used; division by $0$ returns $0$; and the integral of a function that is not integrable is
+defined to be $0$. For reals $a\le b$, $\int_a^b F(t)\,\dd t$ is the integral over $(a,b]$
+with respect to Lebesgue measure, and for $a>b$ it is the oriented integral
+$\int_a^bF=-\int_b^aF$. Every integral below has $a\le b$, except in the definition of
+$L_\sigma(y\mid x)$ for arbitrary $y,x$ and in Lemma~\ref{lem:aff-Lquot}, where the
+orientation is used.
+
+\subsection{Setting and definitions}
+\label{sec:aff-setting}
+
+\begin{definition}[Signal densities, \lean{SignalDensity}]
+\label{def:aff-density}
+A \emph{signal density} consists of a real number $w>0$ (\lean{hi}, \lean{hi\_pos}), the
+highest signal, and a function $h\colon\R\times\R\to\R$ (\lean{pdf}) such that
+\begin{enumerate}
+\item[(D1)] $h$ is continuous, as a function of two variables, on the closed square
+$[0,w]\times[0,w]$ (\lean{continuousOn\_pdf});
+\item[(D2)] $h(x,y)>0$ for every $x\in[0,w]$ and every $y\in(0,w]$ (\lean{pdf\_pos}).
+\end{enumerate}
+Here $h(x,y)$ is the joint density, up to a positive constant, of the own signal $X=x$ and
+the highest rival signal $Y=y$. It is not required to integrate to one: every quantity below
+is a ratio, unchanged when $h$ is multiplied by a positive constant.
+\end{definition}
+
+\begin{remark}
+\label{rem:aff-edge}
+Positivity is not asked on the edge $y=0$. With three or more bidders, $Y$ is the maximum of
+two or more rival signals, and the density of such a maximum vanishes at the bottom of the
+interval. For three bidders with independent signals uniform on $[0,1]$, the higher of the
+two rival signals is at most $y$ with probability $y\cdot y=y^2$, so its density is
+$\frac{\dd}{\dd y}y^2=2y$ and $h(x,y)=1\cdot 2y=2y$, which is $0$ at $y=0$ (this derivation
+is not part of the Lean development; the density $2y$ itself is, in
+Section~\ref{sec:aff-examples}).
+\end{remark}
+
+\begin{definition}[Affiliation, \lean{IsAffiliated}, \lean{IsStrictlyAffiliated}, \lean{IsProduct}, \lean{IsSymmetric}]
+\label{def:aff-affiliation}
+Order $\R^2$ componentwise, so that $(x,y)\vee(x',y')=(\max(x,x'),\max(y,y'))$ and
+$(x,y)\wedge(x',y')=(\min(x,x'),\min(y,y'))$. A function $F\colon\R^2\to\R$ is
+\emph{log-supermodular} on a set $S$ (\lean{LogSupermodularOn}) if
+$F(a)F(b)\le F(a\vee b)F(a\wedge b)$ for all $a,b\in S$. A function $f\colon\R\times\R\to\R$
+is \emph{totally positive of order two} on $I\times J$ (\lean{TP2On}) if
+\begin{equation}
+\label{eq:aff-tp2}
+f(x,y')\,f(x',y)\le f(x,y)\,f(x',y')\qquad\text{for } x\le x' \text{ in } I,\ y\le y' \text{ in } J,
+\end{equation}
+and \emph{strictly} so (\lean{StrictTP2On}) if the inequality is strict whenever $x<x'$ and
+$y<y'$. For a signal density $h$:
+\begin{itemize}
+\item the signals are \emph{affiliated} if $h$ is log-supermodular on $[0,w]\times[0,w]$;
+\item they are \emph{strictly affiliated} if $h$ is strictly totally positive of order two on
+$[0,w]\times(0,w]$ (the edge $y=0$ is left out because $h$ may vanish there, and then no
+strict inequality can hold);
+\item they are \emph{independent} if there are functions $\alpha,\beta\colon\R\to\R$ with
+$h(x,y)=\alpha(x)\beta(y)$ for all $x,y\in[0,w]$ (nothing is assumed about $\alpha$ and
+$\beta$);
+\item $h$ is \emph{symmetric} if $h(x,y)=h(y,x)$ for all $x,y\in[0,w]$.
+\end{itemize}
+Affiliation is a hypothesis of each theorem, not part of the definition of a signal density,
+so each statement shows whether it uses it. Symmetry is assumed by no theorem.
+\end{definition}
+
+\begin{definition}[Conditional distributions, \lean{cum}, \lean{marginal}, \lean{condCdf}, \lean{condPdf}, \lean{revHazard}, \lean{diagHazard}, \lean{mass}, \lean{marginalPdf}]
+\label{def:aff-conditional}
+For a signal density $h$ and reals $x,y,t$ put
+\begin{align*}
+H(x,y)&=\int_0^y h(x,t)\,\dd t, & M(x)&=H(x,w),\\
+G(y\mid x)&=\frac{H(x,y)}{M(x)}, & g(y\mid x)&=\frac{h(x,y)}{M(x)},\\
+r(x,y)&=\frac{h(x,y)}{H(x,y)}, & \sigma(t)&=r(t,t)=\frac{h(t,t)}{H(t,t)},\\
+\mu&=\int_0^w M(x)\,\dd x, & f(x)&=\frac{M(x)}{\mu}.
+\end{align*}
+$G(\cdot\mid x)$ and $g(\cdot\mid x)$ are the conditional distribution function and density of
+$Y$ given $X=x$, $r(x,\cdot)$ is the \emph{reverse hazard rate} of type $x$, $\sigma$ is its
+value on the diagonal, and $f$ is the marginal density of the own signal. At $y=0$ the reverse
+hazard rate is $h(x,0)/0$, which Lean sets to $0$; in particular $\sigma(0)=0$
+(\lean{diagHazard\_zero}). Statements about $r$ and $\sigma$ are made for $y>0$.
+\end{definition}
+
+\begin{definition}[Values, \lean{SignalValue}, \lean{SignalValue.IsStrictMono}, \lean{SignalValue.diag}]
+\label{def:aff-value}
+A \emph{value} on $[0,w]$ is a function $v\colon\R\times\R\to\R$ such that
+\begin{enumerate}
+\item[(V1)] $v$ is continuous on $[0,w]\times[0,w]$;
+\item[(V2)] for every $y\in[0,w]$, $x\mapsto v(x,y)$ is nondecreasing on $[0,w]$;
+\item[(V3)] for every $x\in[0,w]$, $y\mapsto v(x,y)$ is nondecreasing on $[0,w]$;
+\item[(V4)] $v(0,0)=0$.
+\end{enumerate}
+$v(x,y)$ stands for the expected value of the object to a bidder with signal $x$ when the
+highest rival signal is $y$, but this interpretation is not part of the statements: $v$ is any
+function with (V1)--(V4). The value is \emph{strictly increasing in the own signal} if for
+every $y\in[0,w]$ the function $x\mapsto v(x,y)$ is strictly increasing on $[0,w]$; this is
+a separate hypothesis, assumed only where stated. Write $\bar v(y)=v(y,y)$.
+\end{definition}
+
+\begin{definition}[Auctions, \lean{winSet}, \lean{secondPricePayoff}, \lean{firstPricePayoff}, \lean{IsEquilibrium}, \lean{secondPriceDev}]
+\label{def:aff-auctions}
+All rivals use one strategy $b\colon\R\to\R$. A bid $\beta\in\R$ wins against the rival types
+in the \emph{win set}
+\[
+W_b(\beta)=\{\,y\in[0,w] : b(y)<\beta\,\};
+\]
+ties lose. A bidder with signal $x$ who bids $\beta$ against rivals using $b$ receives
+\begin{align*}
+U^{\mathrm{II}}_b(x,\beta)&=\int_{W_b(\beta)}\bigl(v(x,y)-b(y)\bigr)\,g(y\mid x)\,\dd y
+&&\text{in the second-price auction,}\\
+U^{\mathrm{I}}_b(x,\beta)&=\int_{W_b(\beta)}\bigl(v(x,y)-\beta\bigr)\,g(y\mid x)\,\dd y
+&&\text{in the first-price auction.}
+\end{align*}
+For a payoff $U$, the strategy $b$ satisfies the \emph{equilibrium condition}
+$\mathrm{Eq}(w,U,b)$ if
+\[
+U_b(x,\beta)\le U_b\bigl(x,b(x)\bigr)\qquad\text{for every } x\in[0,w] \text{ and every } \beta\in\R .
+\]
+Deviations to every real number count, including bids that no type makes. Finally, the
+second-price payoff of type $x$ bidding as type $z$ would, against rivals who bid $\bar v$, is
+\[
+\Pi^{\mathrm{II}}(x,z)=\int_0^z\bigl(v(x,y)-\bar v(y)\bigr)\,g(y\mid x)\,\dd y .
+\]
+\end{definition}
+
+The equilibrium condition is the best-reply condition of one bidder. In a symmetric model
+every bidder faces it, and then $b$ is a symmetric equilibrium; with two bidders $Y$ is the
+other bidder's signal and the symmetry needed is $h(x,y)=h(y,x)$. For the strategies to which
+the theorems apply, $b$ is continuous on $[0,w]$, so $W_b(\beta)$ is measurable
+(\lean{measurableSet\_winSet}) and the integrands, continuous on $[0,w]$, are integrable on it:
+the convention that a non-integrable function has integral $0$ never enters a payoff.
+
+\begin{definition}[Integrating factor and average, \lean{integratingFactor}, \lean{integratingFactorExt}, \lean{factorAverage}, \lean{factorPrimitive}]
+\label{def:aff-factor}
+For functions $\sigma,\varphi\colon\R\to\R$ and reals $w,x,y$ put
+\begin{align*}
+L_\sigma(y\mid x)&=\exp\Bigl(-\int_y^x\sigma(t)\,\dd t\Bigr), &
+\bar L_\sigma(y)&=\begin{cases}0,& y\le 0,\\ L_\sigma(y\mid w),& y>0,\end{cases}\\
+A_{\sigma,\varphi}(x)&=\int_0^x\varphi(y)\,\sigma(y)\,L_\sigma(y\mid x)\,\dd y, &
+B_{\sigma,\varphi}(x)&=\int_0^x\varphi(y)\,\sigma(y)\,L_\sigma(y\mid w)\,\dd y .
+\end{align*}
+$L_\sigma(\cdot\mid x)$ is Krishna's $L(\cdot\mid x)$ and $A_{\sigma,\varphi}(x)$ is the average
+of $\varphi$ against it. Under the hypotheses used below $\sigma$ is not integrable near $0$,
+so Lean gives $\int_0^x\sigma$ the value $0$ and $L_\sigma(0\mid x)$ the value $1$; this value
+has no meaning, no statement uses it, and in integrals over $y\in[0,x]$ the single point
+$y=0$ does not matter.
+\end{definition}
+
+\begin{definition}[The first-price strategy, \lean{firstPriceBid}, \lean{firstPriceDev}]
+\label{def:aff-bid}
+With $\sigma$ the diagonal reverse hazard rate of $h$ and $\bar v(y)=v(y,y)$,
+\[
+b_1(x)=A_{\sigma,\bar v}(x)=\int_0^x v(y,y)\,\sigma(y)\,\exp\Bigl(-\int_y^x\sigma(t)\,\dd t\Bigr)\dd y
+\qquad(\lean{firstPriceBid\_eq}),
+\]
+which is Krishna's $\int_0^x v(y,y)\,\dd L(y\mid x)$ with $\dd L$ written through its density.
+The first-price payoff of type $x$ bidding as type $z$ would, against rivals using $b_1$, is
+\[
+\Pi^{\mathrm{I}}(x,z)=\int_0^z\bigl(v(x,y)-b_1(z)\bigr)\,g(y\mid x)\,\dd y .
+\]
+\end{definition}
+
+\begin{definition}[Payments and revenue, \lean{secondPricePayment}, \lean{firstPricePayment},\\ \lean{secondPriceRevenue}, \lean{firstPriceRevenue}, \lean{paymentGap}]
+\label{def:aff-payments}
+The expected payments of type $x$ and the ex ante expected payments of one bidder are
+\begin{align*}
+m^{\mathrm{II}}(x)&=\int_0^x v(y,y)\,g(y\mid x)\,\dd y, &
+m^{\mathrm{I}}(x)&=b_1(x)\,G(x\mid x),\\
+R^{\mathrm{II}}&=\int_0^w m^{\mathrm{II}}(x)\,f(x)\,\dd x, &
+R^{\mathrm{I}}&=\int_0^w m^{\mathrm{I}}(x)\,f(x)\,\dd x .
+\end{align*}
+For fixed $x$ the \emph{payment gap} is
+$P_x(z)=\int_0^z v(y,y)\,h(x,y)\,\dd y-b_1(z)\,H(x,z)$.
+\end{definition}
+
+In the second-price equilibrium a bidder with signal $x$ wins when $Y<x$ and then pays
+$v(Y,Y)$; in the first-price equilibrium the bidder wins with probability $G(x\mid x)$ and pays
+$b_1(x)$. The payments are defined by the formulas above; that they are what the equilibrium
+payoffs subtract from the expected value of winning is Lemma~\ref{lem:aff-self}. In a
+symmetric model with $n$ bidders the seller's expected revenue is $n$ times the ex ante
+payment of one bidder, so it is ranked the same way.
+
+\subsection{The theorems}
+\label{sec:aff-theorems}
+
+Throughout, $h$ is a signal density on $[0,w]$ and $v$ a value on $[0,w]$.
+
+\begin{theorem}[Affiliation orders the conditional laws, \lean{IsAffiliated.revHazard\_mono}, \lean{IsAffiliated.condCdf\_anti}]
+\label{thm:aff-order}
+Assume the signals are affiliated. For $x\le x'$ in $[0,w]$ and $y\in[0,w]$,
+\[
+r(x,y)\le r(x',y)\qquad\text{and}\qquad G(y\mid x')\le G(y\mid x).
+\]
+\end{theorem}
+
+\begin{theorem}[Second-price auction, \lean{setIntegral\_le\_secondPriceDev}, \lean{secondPriceDev\_le}, \lean{isEquilibrium\_secondPrice}]
+\label{thm:aff-second}
+Let $x\in[0,w]$.
+\begin{enumerate}
+\item For every measurable $S\subseteq[0,w]$,
+$\int_S\bigl(v(x,y)-\bar v(y)\bigr)g(y\mid x)\,\dd y\le\Pi^{\mathrm{II}}(x,x)$.
+\item For every $z\in[0,w]$, $\Pi^{\mathrm{II}}(x,z)\le\Pi^{\mathrm{II}}(x,x)$.
+\item If $v$ is strictly increasing in the own signal, $\bar v$ satisfies
+$\mathrm{Eq}(w,U^{\mathrm{II}},\bar v)$.
+\end{enumerate}
+Affiliation is not assumed.
+\end{theorem}
+
+\begin{theorem}[First-price auction, \lean{firstPriceDev\_le}, \lean{isEquilibrium\_firstPrice}]
+\label{thm:aff-first}
+Assume the signals are affiliated.
+\begin{enumerate}
+\item For all $x,z\in[0,w]$, $\Pi^{\mathrm{I}}(x,z)\le\Pi^{\mathrm{I}}(x,x)$.
+\item If $v$ is strictly increasing in the own signal, $b_1$ satisfies
+$\mathrm{Eq}(w,U^{\mathrm{I}},b_1)$.
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}[Revenue ranking, \lean{firstPricePayment\_le\_secondPricePayment},\\ \lean{firstPriceRevenue\_le\_secondPriceRevenue}]
+\label{thm:aff-ranking}
+Assume the signals are affiliated. Then $m^{\mathrm{I}}(x)\le m^{\mathrm{II}}(x)$ for every
+$x\in[0,w]$, and $R^{\mathrm{I}}\le R^{\mathrm{II}}$.
+\end{theorem}
+
+\begin{theorem}[Independent signals, \lean{firstPricePayment\_eq\_secondPricePayment},\\ \lean{firstPriceRevenue\_eq\_secondPriceRevenue}, \lean{firstPriceBid\_eq\_condExp}]
+\label{thm:aff-independent}
+Assume the signals are independent. Then $m^{\mathrm{I}}(x)=m^{\mathrm{II}}(x)$ for every
+$x\in[0,w]$, $R^{\mathrm{I}}=R^{\mathrm{II}}$, and for $x\in(0,w]$
+\[
+b_1(x)=\frac{\int_0^x v(y,y)\,g(y\mid x)\,\dd y}{G(x\mid x)} .
+\]
+\end{theorem}
+
+\begin{theorem}[Strict ranking, \lean{firstPricePayment\_lt\_secondPricePayment},\\ \lean{firstPriceRevenue\_lt\_secondPriceRevenue}]
+\label{thm:aff-strict}
+Assume the signals are strictly affiliated and $v$ is strictly increasing in the own signal.
+Then $m^{\mathrm{I}}(x)<m^{\mathrm{II}}(x)$ for every $x\in(0,w]$, and
+$R^{\mathrm{I}}<R^{\mathrm{II}}$.
+\end{theorem}
+
+Theorems~\ref{thm:aff-ranking} and~\ref{thm:aff-independent} do not assume that $v$ is
+strictly increasing in the own signal. Their formulas are equilibrium payments when the
+equilibrium theorems apply, that is, when $v$ is strictly increasing in the own signal.
+
+\subsection{The proofs}
+\label{sec:aff-proofs}
+
+\subsubsection{Calculus tools}
+
+Two facts from mathlib are used repeatedly. The first is the fundamental theorem of
+calculus in two forms: if $F$ is integrable on $[a,b]$ and continuous at $x\in(a,b)$, then
+$x\mapsto\int_a^xF$ has derivative $F(x)$ at $x$; and if $\Phi$ is continuous on $[a,b]$,
+has derivative $\phi(t)$ at every $t\in(a,b)$, and $\phi$ is integrable on $[a,b]$, then
+$\int_a^b\phi=\Phi(b)-\Phi(a)$. The second is the monotonicity criterion.
+
+\begin{lemma}[mathlib: \lean{monotoneOn\_of\_hasDerivWithinAt\_nonneg}, \lean{antitoneOn\_of\_hasDerivWithinAt\_nonpos}, \lean{strictMonoOn\_of\_hasDerivWithinAt\_pos}]
+\label{lem:aff-mvt}
+Let $F$ be continuous on $[a,b]$ with derivative $F'(t)$ at every $t\in(a,b)$. If
+$F'\ge0$ on $(a,b)$, then $F$ is nondecreasing on $[a,b]$; if $F'\le0$ on $(a,b)$, it is
+nonincreasing on $[a,b]$; if $F'>0$ on $(a,b)$, it is strictly increasing on $[a,b]$.
+\end{lemma}
+
+\begin{lemma}[Primitive on a rectangle, \lean{continuousOn\_parametric\_primitive}, \lean{continuousOn\_primitive\_diag}, \lean{continuousOn\_integral\_left}]
+\label{lem:aff-param}
+Let $F$ be continuous on $[a,b]\times[c,d]$, $a\le b$, $c\le d$. Then
+$(x,y)\mapsto\int_c^yF(x,t)\,\dd t$ is continuous on $[a,b]\times[c,d]$. Consequently, if
+$[a,b]=[c,d]$, the function $x\mapsto\int_a^xF(x,t)\,\dd t$ is continuous on $[a,b]$, and in
+general $x\mapsto\int_c^dF(x,t)\,\dd t$ is continuous on $[a,b]$.
+\end{lemma}
+
+\begin{proof}
+Let $\pi(x,y)=(\max(a,\min(b,x)),\max(c,\min(d,y)))$, a continuous map of $\R^2$ onto the
+rectangle that is the identity on it. Then $F\circ\pi$ is continuous on $\R^2$, and the
+parametric primitive of a function continuous on the plane is continuous (mathlib). For
+$(x,y)$ in the rectangle and $t\in[c,y]$ one has $\pi(x,t)=(x,t)$, so
+$\int_c^yF(\pi(x,t))\,\dd t=\int_c^yF(x,t)\,\dd t$ there. The two consequences compose with
+the continuous maps $x\mapsto(x,x)$ and $x\mapsto(x,d)$.
+\end{proof}
+
+\subsubsection{Elementary facts about a signal density}
+
+\begin{lemma}[\lean{pdf\_nonneg}, \lean{cum\_pos}, \lean{cum\_nonneg}, \lean{marginal\_pos}, \lean{strictMonoOn\_cum}, \lean{hasDerivAt\_cum}]
+\label{lem:aff-basic}
+Let $x\in[0,w]$. Then $h(x,y)\ge0$ for $y\in[0,w]$; $H(x,y)>0$ for $y\in(0,w]$, so
+$M(x)>0$; $H(x,y)\ge0$ for $y\in[0,w]$; $y\mapsto H(x,y)$ is strictly increasing on $[0,w]$;
+and $\frac{\partial}{\partial y}H(x,y)=h(x,y)$ at every $y\in(0,w)$.
+\end{lemma}
+
+\begin{proof}
+For $y\in(0,w]$, $h(x,y)>0$ by (D2). The point $0$ lies in the closure of $(0,w]$, and
+$h(x,\cdot)$ is continuous on $[0,w]$ by (D1), so $h(x,0)=\lim_{t\to0^+}h(x,t)\ge0$. For
+$0\le y<y'\le w$,
+\[
+H(x,y')-H(x,y)=\int_0^{y'}h(x,t)\,\dd t-\int_0^{y}h(x,t)\,\dd t=\int_y^{y'}h(x,t)\,\dd t>0,
+\]
+because the integrand is continuous and positive on $(y,y')$. With $y=0$ and $H(x,0)=0$ this
+gives $H(x,y')>0$; in particular $M(x)=H(x,w)>0$. The derivative is the fundamental theorem of
+calculus, $h(x,\cdot)$ being continuous at the interior point $y$.
+\end{proof}
+
+\begin{lemma}[\lean{continuousOn\_cum\_uncurry}, \lean{continuousOn\_cum\_diag}, \lean{continuousOn\_marginal}, \lean{continuousOn\_condPdf}, \lean{continuousOn\_revHazard}, \lean{continuousOn\_diagHazard}, \lean{continuousOn\_marginalPdf}]
+\label{lem:aff-cont}
+$H$ is continuous on $[0,w]^2$; $t\mapsto H(t,t)$ and $M$ are continuous on $[0,w]$; for
+$x\in[0,w]$, $g(\cdot\mid x)$ is continuous on $[0,w]$ and $r(x,\cdot)$ on $(0,w]$; $\sigma$ is
+continuous on $(0,w]$; $f$ is continuous on $[0,w]$.
+\end{lemma}
+
+\begin{proof}
+Lemma~\ref{lem:aff-param} with $F=h$ gives the first three claims. The others are quotients
+of continuous functions whose denominators are positive where claimed: $M(x)>0$, $H(x,y)>0$
+for $y>0$, $H(t,t)>0$ for $t>0$ (Lemma~\ref{lem:aff-basic}), and $\mu$, a constant.
+\end{proof}
+
+\begin{lemma}[\lean{condCdf\_hi}, \lean{integral\_condPdf}, \lean{integral\_condPdf\_hi}, \lean{revHazard\_eq\_div}, \lean{mass\_pos}, \lean{marginalPdf\_pos}, \lean{integral\_marginalPdf}]
+\label{lem:aff-cond}
+For $x\in[0,w]$: $G(w\mid x)=1$; $\int_0^yg(t\mid x)\,\dd t=G(y\mid x)$ for every $y$, so
+$\int_0^wg(t\mid x)\,\dd t=1$; $r(x,y)=g(y\mid x)/G(y\mid x)$. Moreover $\mu>0$, $f>0$ on
+$[0,w]$, and $\int_0^wf(x)\,\dd x=1$.
+\end{lemma}
+
+\begin{proof}
+$G(w\mid x)=M(x)/M(x)=1$ since $M(x)>0$. Next
+$\int_0^y\frac{h(x,t)}{M(x)}\,\dd t=\frac{1}{M(x)}\int_0^yh(x,t)\,\dd t=\frac{H(x,y)}{M(x)}$.
+Then
+\[
+\frac{g(y\mid x)}{G(y\mid x)}=\frac{h(x,y)/M(x)}{H(x,y)/M(x)}=\frac{h(x,y)}{H(x,y)}=r(x,y),
+\]
+which holds also when $H(x,y)=0$, both sides then being $0$ by the division convention. $M$ is
+continuous and positive on $[0,w]$ and $w>0$, so $\mu=\int_0^wM>0$ and $f=M/\mu>0$. Finally
+$\int_0^w\frac{M(x)}{\mu}\,\dd x=\frac{1}{\mu}\int_0^wM(x)\,\dd x=\frac{\mu}{\mu}=1$.
+\end{proof}
+
+\begin{lemma}[\lean{integral\_revHazard}]
+\label{lem:aff-intrev}
+For $x\in[0,w]$ and $0<y\le z\le w$,
+$\int_y^zr(x,t)\,\dd t=\log H(x,z)-\log H(x,y)$.
+\end{lemma}
+
+\begin{proof}
+On $[y,z]\subseteq(0,w]$ the function $t\mapsto\log H(x,t)$ is continuous, since $H(x,\cdot)$ is
+continuous and positive there. At $t\in(y,z)$ its derivative is, by the chain rule and
+Lemma~\ref{lem:aff-basic}, $\frac{1}{H(x,t)}\cdot h(x,t)=r(x,t)$. The function $r(x,\cdot)$ is
+continuous on $[y,z]$ (Lemma~\ref{lem:aff-cont}), hence integrable, and the fundamental
+theorem of calculus gives the claim.
+\end{proof}
+
+Since $H(x,y)\to0$ as $y\to0^+$, the right side tends to $+\infty$: the reverse hazard rate is
+not integrable at $0$.
+
+\begin{lemma}[\lean{logSupermodularOn\_uncurry\_iff\_tp2On}, \lean{isAffiliated\_iff}, \lean{IsAffiliated.tp2}]
+\label{lem:aff-tp2}
+For $I,J\subseteq\R$, a function $f$ of two variables is log-supermodular on $I\times J$ if
+and only if it is totally positive of order two on $I\times J$. In particular the signals are
+affiliated if and only if~\eqref{eq:aff-tp2} holds for $h$ on $[0,w]\times[0,w]$.
+\end{lemma}
+
+\begin{proof}
+Take $a=(x,y)$ and $b=(x',y')$ in $I\times J$. If they are comparable, say $a\le b$, then
+$a\vee b=b$ and $a\wedge b=a$, and $f(a)f(b)\le f(b)f(a)$ holds with equality. If they are
+crossed, say $x\le x'$ and $y'\le y$, then $a\vee b=(x',y)$ and $a\wedge b=(x,y')$, and the
+defining inequality reads $f(x,y)f(x',y')\le f(x',y)f(x,y')$, which is~\eqref{eq:aff-tp2} with
+the roles of $y$ and $y'$ exchanged. Conversely~\eqref{eq:aff-tp2} for $x\le x'$, $y\le y'$ is
+the defining inequality for the crossed pair $(x,y')$, $(x',y)$, whose join is $(x',y')$ and
+whose meet is $(x,y)$.
+\end{proof}
+
+\begin{lemma}[\lean{tp2On\_mul}, \lean{IsProduct.isAffiliated}]
+\label{lem:aff-product}
+Independent signals are affiliated.
+\end{lemma}
+
+\begin{proof}
+For $x\le x'$ and $y\le y'$ in $[0,w]$,
+$h(x,y')h(x',y)=\alpha(x)\beta(y')\alpha(x')\beta(y)=\alpha(x)\beta(y)\alpha(x')\beta(y')=h(x,y)h(x',y')$,
+so~\eqref{eq:aff-tp2} holds with equality; conclude by Lemma~\ref{lem:aff-tp2}.
+\end{proof}
+
+\begin{lemma}[\lean{StrictTP2On.tp2On}, \lean{isAffiliated\_of\_tp2On}, \lean{IsStrictlyAffiliated.isAffiliated}]
+\label{lem:aff-strict-implies}
+If $h$ is totally positive of order two on $[0,w]\times(0,w]$, the signals are affiliated.
+In particular strictly affiliated signals are affiliated.
+\end{lemma}
+
+\begin{proof}
+Strict total positivity implies total positivity: if $x=x'$ or $y=y'$ the two sides
+of~\eqref{eq:aff-tp2} are the same product, and otherwise the inequality is strict. Now let
+$x\le x'$ and $y\le y'$ in $[0,w]$; only $y=0$ is new. If $y'=0$ the two sides coincide. If
+$y'>0$, then for every $t\in(0,y']$ the hypothesis gives
+$h(x,y')\,h(x',t)\le h(x,t)\,h(x',y')$. Both sides are continuous in $t$ on $[0,w]$ by (D1), and
+$0$ lies in the closure of $(0,y']$, so letting $t\to0^+$ gives
+$h(x,y')\,h(x',0)\le h(x,0)\,h(x',y')$. Conclude by Lemma~\ref{lem:aff-tp2}.
+\end{proof}
+
+\subsubsection{What affiliation gives}
+
+Everything affiliation contributes comes from one inequality between integrals.
+
+\begin{lemma}[\lean{IsAffiliated.pdf\_mul\_cum\_le}]
+\label{lem:aff-workhorse}
+Assume the signals are affiliated. For $x\le x'$ in $[0,w]$ and $0\le y\le s\le w$,
+\[
+h(x,s)\,H(x',y)\le h(x',s)\,H(x,y).
+\]
+\end{lemma}
+
+\begin{proof}
+For $t\in[0,y]$ we have $t\le s$, and~\eqref{eq:aff-tp2} with the rival signals $t\le s$ reads
+$h(x,s)\,h(x',t)\le h(x,t)\,h(x',s)$. Both sides are continuous in $t$ on $[0,y]$; integrating
+over $t\in[0,y]$ and pulling out the constants,
+\[
+h(x,s)\,H(x',y)=\int_0^yh(x,s)\,h(x',t)\,\dd t\le\int_0^yh(x',s)\,h(x,t)\,\dd t=h(x',s)\,H(x,y).
+\qedhere
+\]
+\end{proof}
+
+\begin{lemma}[\lean{cum\_add\_integral}, \lean{IsAffiliated.integral\_pdf\_mul\_cum\_le}, \lean{IsAffiliated.marginal\_mul\_cum\_le}]
+\label{lem:aff-fosd-pre}
+For $x\in[0,w]$ and $y\in[0,w]$, $H(x,y)+\int_y^wh(x,s)\,\dd s=M(x)$. If the signals are
+affiliated and $x\le x'$ in $[0,w]$, then
+\[
+\Bigl(\int_y^wh(x,s)\,\dd s\Bigr)H(x',y)\le\Bigl(\int_y^wh(x',s)\,\dd s\Bigr)H(x,y)
+\quad\text{and}\quad M(x)\,H(x',y)\le M(x')\,H(x,y).
+\]
+\end{lemma}
+
+\begin{proof}
+The identity is additivity of the integral over $[0,y]$ and $[y,w]$. For the first
+inequality, integrate Lemma~\ref{lem:aff-workhorse} over $s\in[y,w]$, pulling the constants
+$H(x',y)$ and $H(x,y)$ out of the integrals. For the second, substitute
+$\int_y^wh(x,s)\,\dd s=M(x)-H(x,y)$ and the same for $x'$:
+\[
+\bigl(M(x)-H(x,y)\bigr)H(x',y)\le\bigl(M(x')-H(x',y)\bigr)H(x,y),
+\]
+that is, $M(x)H(x',y)-H(x,y)H(x',y)\le M(x')H(x,y)-H(x',y)H(x,y)$; adding
+$H(x,y)H(x',y)$ to both sides gives $M(x)H(x',y)\le M(x')H(x,y)$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:aff-order}]
+\emph{Reverse hazard rates.} If $y=0$, both sides are $0$ by the division convention. If
+$y\in(0,w]$, then $H(x,y)>0$ and $H(x',y)>0$ (Lemma~\ref{lem:aff-basic}), and
+\[
+r(x,y)\le r(x',y)\iff\frac{h(x,y)}{H(x,y)}\le\frac{h(x',y)}{H(x',y)}
+\iff h(x,y)\,H(x',y)\le h(x',y)\,H(x,y),
+\]
+which is Lemma~\ref{lem:aff-workhorse} with $s=y$.
+
+\emph{Stochastic dominance.} $M(x)>0$ and $M(x')>0$, and
+\[
+G(y\mid x')\le G(y\mid x)\iff\frac{H(x',y)}{M(x')}\le\frac{H(x,y)}{M(x)}
+\iff M(x)\,H(x',y)\le M(x')\,H(x,y),
+\]
+which is Lemma~\ref{lem:aff-fosd-pre}. No derivative is taken and no two integrals are
+exchanged.
+\end{proof}
+
+\subsubsection{The second-price auction}
+
+\begin{lemma}[\lean{setIntegral\_le\_intervalIntegral\_of\_sign}]
+\label{lem:aff-sign}
+Let $x\in[0,w]$ and let $F$ be continuous on $[0,w]$ with $F\ge0$ on $[0,x]$ and $F\le0$ on
+$[x,w]$. Then $\int_SF\le\int_0^xF$ for every measurable $S\subseteq[0,w]$.
+\end{lemma}
+
+\begin{proof}
+$F$ is integrable on $[0,w]$. Split $S$ into $S\cap[0,x]$ and $S\setminus[0,x]$:
+\[
+\int_SF=\int_{S\cap[0,x]}F+\int_{S\setminus[0,x]}F .
+\]
+A point of $S\setminus[0,x]$ lies in $[0,w]$ but not in $[0,x]$, so it lies in $(x,w]$, where
+$F\le0$; the second integral is $\le0$. Since $F\ge0$ on $[0,x]$ and
+$S\cap[0,x]\subseteq[0,x]$, the first is at most $\int_{[0,x]}F=\int_0^xF$ (the point $0$ has
+measure zero). Adding gives the claim.
+\end{proof}
+
+\begin{lemma}[\lean{continuousOn\_secondPriceIntegrand}, \lean{secondPriceIntegrand\_nonneg}, \lean{secondPriceIntegrand\_nonpos}]
+\label{lem:aff-spsign}
+Let $x\in[0,w]$ and $F(y)=\bigl(v(x,y)-v(y,y)\bigr)g(y\mid x)$. Then $F$ is continuous on
+$[0,w]$, $F\ge0$ on $[0,x]$ and $F\le0$ on $[x,w]$.
+\end{lemma}
+
+\begin{proof}
+Continuity follows from (V1), the continuity of $\bar v$ (compose $v$ with $y\mapsto(y,y)$)
+and Lemma~\ref{lem:aff-cont}. For $y\in[0,x]$, (V2) at the rival signal $y$ gives
+$v(y,y)\le v(x,y)$, and $g(y\mid x)=h(x,y)/M(x)\ge0$ by Lemma~\ref{lem:aff-basic}; so $F(y)\ge0$.
+For $y\in[x,w]$, (V2) gives $v(x,y)\le v(y,y)$, so $F(y)\le0$.
+\end{proof}
+
+\begin{lemma}[\lean{winSet\_subset}, \lean{measurableSet\_winSet}, \lean{winSet\_eq\_Ico}, \lean{winSet\_trichotomy}, \lean{setIntegral\_Ico\_eq\_intervalIntegral}]
+\label{lem:aff-winset}
+Let $b\colon\R\to\R$ and $\beta\in\R$. Always $W_b(\beta)\subseteq[0,w]$. If $b$ is
+continuous on $[0,w]$, then $W_b(\beta)$ is measurable. If $b$ is strictly increasing on
+$[0,w]$ and $z\in[0,w]$, then $W_b(b(z))=[0,z)$. If $b$ is continuous and strictly increasing
+on $[0,w]$ (and $w\ge0$), then every $\beta\in\R$ falls in one of three cases:
+$W_b(\beta)=\emptyset$; $W_b(\beta)=[0,w]$; or $\beta=b(z)$ for some $z\in[0,w]$ and
+$W_b(\beta)=[0,z)$. For $z\ge0$, $\int_{[0,z)}F=\int_0^zF$ for every $F$.
+\end{lemma}
+
+\begin{proof}
+By continuity, $\{y\in[0,w]:b(y)<\beta\}=U\cap[0,w]$ for an open set $U$, which is
+measurable. If $b$ is strictly increasing, then for $y\in[0,w]$ we have $b(y)<b(z)$ if and
+only if $y<z$, so $W_b(b(z))=\{y\in[0,w]:y<z\}=[0,z)$. For the trichotomy: if
+$\beta\le b(0)$, then $b(y)\ge b(0)\ge\beta$ for every $y\in[0,w]$ and the win set is empty;
+if $b(w)<\beta$, then $b(y)\le b(w)<\beta$ for every $y\in[0,w]$ and the win set is $[0,w]$;
+otherwise $b(0)<\beta\le b(w)$ and the intermediate value theorem gives $z\in[0,w]$ with
+$b(z)=\beta$. The last claim holds because $[0,z)$ and $(0,z]$ differ by a null set.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:aff-second}]
+(1) Lemma~\ref{lem:aff-sign} applies to the function $F$ of Lemma~\ref{lem:aff-spsign}, and
+$\int_0^xF=\Pi^{\mathrm{II}}(x,x)$.
+
+(2) For $z\in[0,w]$, $\Pi^{\mathrm{II}}(x,z)=\int_{(0,z]}F$, and $(0,z]$ is a measurable subset
+of $[0,w]$; apply (1).
+
+(3) Let $\beta\in\R$. The strategy $\bar v$ is continuous on $[0,w]$, so $W_{\bar v}(\beta)$ is
+a measurable subset of $[0,w]$ (Lemma~\ref{lem:aff-winset}) and by (1)
+\[
+U^{\mathrm{II}}_{\bar v}(x,\beta)=\int_{W_{\bar v}(\beta)}\bigl(v(x,y)-\bar v(y)\bigr)g(y\mid x)\,\dd y
+\le\Pi^{\mathrm{II}}(x,x)\qquad(\lean{secondPricePayoff\_le}).
+\]
+This step needs no strict monotonicity. If $v$ is strictly increasing in the own signal, then
+$\bar v$ is strictly increasing on $[0,w]$: for $y<y'$ in $[0,w]$,
+$v(y,y)<v(y',y)\le v(y',y')$, by strict monotonicity in the own signal at the rival signal
+$y$ and then (V3) for the own signal $y'$
+(\lean{SignalValue.IsStrictMono.strictMonoOn\_diag}). So $W_{\bar v}(\bar v(x))=[0,x)$ and
+$U^{\mathrm{II}}_{\bar v}(x,\bar v(x))=\int_0^xF=\Pi^{\mathrm{II}}(x,x)$
+(\lean{secondPricePayoff\_diag}). Hence
+$U^{\mathrm{II}}_{\bar v}(x,\beta)\le U^{\mathrm{II}}_{\bar v}(x,\bar v(x))$.
+\end{proof}
+
+Neither affiliation, nor (V3) except in identifying the win set of $\bar v(x)$, nor (V4) is
+used. Since (1) covers every measurable set of rival types won against, no tie rule does better
+either.
+
+\subsubsection{The integrating factor}
+
+In this subsection and the next, $w>0$ and $\sigma\colon\R\to\R$ is any function; the
+hypotheses used are
+\begin{enumerate}
+\item[(S1)] $\sigma$ is continuous on $(0,w]$;
+\item[(S2)] $\sigma(t)\ge0$ for $t\in(0,w]$;
+\item[(S3)] $L_\sigma(y\mid w)\to0$ as $y\to0^+$, that is, $\int_y^w\sigma\to+\infty$.
+\end{enumerate}
+Under (S3) the function $L_\sigma(\cdot\mid x)$ is a distribution function on $[0,x]$ with no
+atom at $0$, although its density $\sigma(y)L_\sigma(y\mid x)$ involves the non-integrable
+$\sigma$.
+
+\begin{lemma}[\lean{integratingFactor\_pos}, \lean{integratingFactor\_self}, \lean{intervalIntegrable\_of\_continuousOn\_Ioc}, \lean{hasDerivAt\_integratingFactor}, \lean{continuousOn\_integratingFactor}]
+\label{lem:aff-L}
+Always $L_\sigma(y\mid x)>0$ and $L_\sigma(x\mid x)=1$. Under (S1): $\sigma$ is integrable
+between any two points of $(0,w]$; at every $y\in(0,w)$ the function $L_\sigma(\cdot\mid w)$
+has derivative $\sigma(y)L_\sigma(y\mid w)$; and $L_\sigma(\cdot\mid w)$ is continuous on
+$(0,w]$.
+\end{lemma}
+
+\begin{proof}
+The exponential is positive, and $L_\sigma(x\mid x)=\exp(-\int_x^x\sigma)=\exp(0)=1$. A
+closed interval between two points of $(0,w]$ lies in $(0,w]$, where $\sigma$ is continuous,
+so $\sigma$ is integrable on it. For $y\in(0,w)$, $\sigma$ is continuous at $y$, and the
+fundamental theorem of calculus at the lower limit gives
+$\frac{\dd}{\dd y}\int_y^w\sigma(t)\,\dd t=-\sigma(y)$; by the chain rule
+\[
+\frac{\dd}{\dd y}\exp\Bigl(-\int_y^w\sigma(t)\,\dd t\Bigr)
+=\exp\Bigl(-\int_y^w\sigma(t)\,\dd t\Bigr)\cdot\bigl(-(-\sigma(y))\bigr)
+=\sigma(y)\,L_\sigma(y\mid w).
+\]
+For continuity at $y\in(0,w]$: $\sigma$ is continuous, hence integrable, on
+$[y/2,w]\subseteq(0,w]$, so $u\mapsto\int_u^w\sigma$ is continuous on $[y/2,w]$, which is a
+neighbourhood of $y$ in $(0,w]$.
+\end{proof}
+
+\begin{lemma}[\lean{integratingFactor\_eq\_div}]
+\label{lem:aff-Lquot}
+Under (S1), for $x,y\in(0,w]$, $L_\sigma(y\mid x)=L_\sigma(y\mid w)/L_\sigma(x\mid w)$.
+\end{lemma}
+
+\begin{proof}
+By Lemma~\ref{lem:aff-L} the integrals below exist, and additivity of oriented integrals
+gives $\int_y^w\sigma=\int_y^x\sigma+\int_x^w\sigma$. Hence
+\[
+L_\sigma(y\mid x)=\exp\Bigl(-\int_y^x\sigma\Bigr)
+=\exp\Bigl(-\int_y^w\sigma-\Bigl(-\int_x^w\sigma\Bigr)\Bigr)
+=\frac{\exp\bigl(-\int_y^w\sigma\bigr)}{\exp\bigl(-\int_x^w\sigma\bigr)}
+=\frac{L_\sigma(y\mid w)}{L_\sigma(x\mid w)} .\qedhere
+\]
+\end{proof}
+
+\begin{lemma}[\lean{integratingFactorExt\_zero}, \lean{continuousOn\_integratingFactorExt},\\ \lean{hasDerivAt\_integratingFactorExt}]
+\label{lem:aff-Lext}
+Under (S1) and (S3), $\bar L_\sigma$ is continuous on $[0,w]$, $\bar L_\sigma(0)=0$, and at
+every $y\in(0,w)$ it has derivative $\sigma(y)L_\sigma(y\mid w)$.
+\end{lemma}
+
+\begin{proof}
+$\bar L_\sigma(0)=0$ by definition. Within $[0,w]$, a point near $0$ is either $0$ or in
+$(0,w]$, where $\bar L_\sigma=L_\sigma(\cdot\mid w)\to0$ by (S3); so $\bar L_\sigma$ is
+continuous at $0$. At $y\in(0,w]$, $\bar L_\sigma$ agrees with $L_\sigma(\cdot\mid w)$ on the
+neighbourhood $(0,\infty)$ of $y$, and Lemma~\ref{lem:aff-L} gives continuity and, for
+$y<w$, the derivative.
+\end{proof}
+
+\begin{lemma}[\lean{integrableOn\_mul\_integratingFactor}, \lean{integral\_mul\_integratingFactor}, \lean{integral\_mul\_integratingFactor\_self}]
+\label{lem:aff-Lint}
+Under (S1)--(S3), $y\mapsto\sigma(y)L_\sigma(y\mid w)$ is integrable on $(0,w]$, and for
+$x\in(0,w]$
+\[
+\int_0^x\sigma(y)\,L_\sigma(y\mid w)\,\dd y=L_\sigma(x\mid w),\qquad
+\int_0^x\sigma(y)\,L_\sigma(y\mid x)\,\dd y=1 .
+\]
+\end{lemma}
+
+\begin{proof}
+By Lemma~\ref{lem:aff-Lext}, $\bar L_\sigma$ is continuous on $[0,w]$ with derivative
+$\sigma(y)L_\sigma(y\mid w)$ on $(0,w)$, which is $\ge0$ by (S2) and Lemma~\ref{lem:aff-L}. A
+function continuous on a closed interval whose derivative on the open interval is
+nonnegative has an integrable derivative (mathlib, \lean{intervalIntegral.integrableOn\_deriv\_of\_nonneg}).
+This is the integrability. The fundamental theorem of calculus for $\bar L_\sigma$ on $[0,x]$
+then gives
+\[
+\int_0^x\sigma(y)\,L_\sigma(y\mid w)\,\dd y=\bar L_\sigma(x)-\bar L_\sigma(0)=L_\sigma(x\mid w)-0 .
+\]
+For the second identity, Lemma~\ref{lem:aff-Lquot} gives
+$\sigma(y)L_\sigma(y\mid x)=\sigma(y)L_\sigma(y\mid w)/L_\sigma(x\mid w)$ for $y\in(0,x]$; the
+point $y=0$ has measure zero, so
+\[
+\int_0^x\sigma(y)\,L_\sigma(y\mid x)\,\dd y
+=\frac{1}{L_\sigma(x\mid w)}\int_0^x\sigma(y)\,L_\sigma(y\mid w)\,\dd y
+=\frac{L_\sigma(x\mid w)}{L_\sigma(x\mid w)}=1 .\qedhere
+\]
+\end{proof}
+
+\begin{remark}
+A sufficient condition for (S3) is $c/t\le\sigma(t)$ on $(0,w]$ for some $c>0$: then
+$\int_y^w\sigma\ge\int_y^wc/t\,\dd t=c(\log w-\log y)$, so
+$L_\sigma(y\mid w)\le\exp(c(\log y-\log w))=(y/w)^c\to0$
+(\lean{integratingFactor\_le}, \lean{tendsto\_integratingFactor\_of\_div\_le}). The theorems do
+not use it: affiliation gives (S3) directly (Lemma~\ref{lem:aff-noatom}).
+\end{remark}
+
+\subsubsection{The average against the integrating factor}
+
+Besides (S1)--(S3) assume
+\begin{enumerate}
+\item[($\Phi$)] $\varphi$ is continuous on $[0,w]$,
+\end{enumerate}
+and write $A=A_{\sigma,\varphi}$, $B=B_{\sigma,\varphi}$, $L(\cdot)=L_\sigma(\cdot\mid w)$.
+
+\begin{lemma}[\lean{factorAverage\_zero}, \lean{intervalIntegrable\_mul\_factor}, \lean{factorAverage\_eq\_div}]
+\label{lem:aff-Aquot}
+$A(0)=0$. For $x\in[0,w]$ the function $y\mapsto\varphi(y)\sigma(y)L(y)$ is integrable on
+$[0,x]$, and for $x\in(0,w]$, $A(x)=B(x)/L(x)$.
+\end{lemma}
+
+\begin{proof}
+$A(0)$ is an integral from $0$ to $0$. The function $\varphi$ is continuous, hence bounded, on
+$[0,x]$, and $\sigma L$ is integrable there (Lemma~\ref{lem:aff-Lint}); the product is
+integrable. For $y\in(0,x]$ Lemma~\ref{lem:aff-Lquot} gives
+$\varphi(y)\sigma(y)L_\sigma(y\mid x)=\varphi(y)\sigma(y)L(y)/L(x)$; the point $y=0$ has measure
+zero, so $A(x)=\frac{1}{L(x)}\int_0^x\varphi(y)\sigma(y)L(y)\,\dd y=B(x)/L(x)$.
+\end{proof}
+
+\begin{lemma}[\lean{hasDerivAt\_factorPrimitive}, \lean{hasDerivAt\_factorAverage}]
+\label{lem:aff-Aode}
+For $x\in(0,w)$, $B$ has derivative $\varphi(x)\sigma(x)L(x)$ at $x$, and $A$ has derivative
+$\bigl(\varphi(x)-A(x)\bigr)\sigma(x)$ at $x$.
+\end{lemma}
+
+\begin{proof}
+The integrand of $B$ is integrable on $[0,x]$ (Lemma~\ref{lem:aff-Aquot}) and continuous on
+$(0,w)$ by ($\Phi$), (S1) and Lemma~\ref{lem:aff-L}, so it is continuous at $x$; the
+fundamental theorem of calculus gives $B'(x)$. On the neighbourhood $(0,w)$ of $x$ we have
+$A=B/L$ (Lemma~\ref{lem:aff-Aquot}), with $L>0$ and $L'(x)=\sigma(x)L(x)$
+(Lemma~\ref{lem:aff-L}). By the quotient rule,
+\begin{align*}
+A'(x)&=\frac{B'(x)L(x)-B(x)L'(x)}{L(x)^2}
+=\frac{\varphi(x)\sigma(x)L(x)\cdot L(x)-B(x)\cdot\sigma(x)L(x)}{L(x)^2}\\
+&=\varphi(x)\sigma(x)-\frac{B(x)}{L(x)}\,\sigma(x)
+=\bigl(\varphi(x)-A(x)\bigr)\sigma(x).\qedhere
+\end{align*}
+\end{proof}
+
+The equation $b'=(\varphi-b)\sigma$ is singular at $0$, where $\sigma$ is not integrable; no
+derivative is taken at $0$ or at $w$.
+
+\begin{lemma}[\lean{factorAverage\_le}, \lean{le\_factorAverage}, \lean{factorAverage\_lt}]
+\label{lem:aff-Abounds}
+Let $\varphi$ be nondecreasing on $[0,w]$ and $x\in(0,w]$. Then
+$\varphi(0)\le A(x)\le\varphi(x)$. If $\varphi$ is strictly increasing on $[0,w]$ and
+$\sigma(t)>0$ for $t\in(0,w]$, then $A(x)<\varphi(x)$.
+\end{lemma}
+
+\begin{proof}
+By Lemma~\ref{lem:aff-Lint},
+\[
+\varphi(x)\,L(x)=\varphi(x)\int_0^x\sigma(y)L(y)\,\dd y=\int_0^x\varphi(x)\,\sigma(y)L(y)\,\dd y .
+\]
+For $y\in(0,x)$ we have $\varphi(y)\le\varphi(x)$ and $\sigma(y)L(y)\ge0$, so
+$\varphi(y)\sigma(y)L(y)\le\varphi(x)\sigma(y)L(y)$. Integrating, $B(x)\le\varphi(x)L(x)$, and
+dividing by $L(x)>0$ gives $A(x)=B(x)/L(x)\le\varphi(x)$ (Lemma~\ref{lem:aff-Aquot}). The same
+argument with $\varphi(0)\le\varphi(y)$ gives $\varphi(0)L(x)\le B(x)$, so $\varphi(0)\le A(x)$.
+In the strict case,
+\[
+\varphi(x)L(x)-B(x)=\int_0^x\bigl(\varphi(x)-\varphi(y)\bigr)\sigma(y)L(y)\,\dd y,
+\]
+whose integrand is integrable and positive on $(0,x)$, because $\varphi(y)<\varphi(x)$,
+$\sigma(y)>0$ and $L(y)>0$ there; since $x>0$ the integral is positive, and dividing by
+$L(x)$ gives $A(x)<\varphi(x)$.
+\end{proof}
+
+\begin{lemma}[\lean{continuousOn\_factorPrimitive}, \lean{continuousOn\_factorAverage\_Ioc}, \lean{continuousWithinAt\_factorAverage\_zero}, \lean{continuousOn\_factorAverage}, \lean{monotoneOn\_factorAverage}, \lean{strictMonoOn\_factorAverage}]
+\label{lem:aff-Amono}
+Let $\varphi$ be nondecreasing on $[0,w]$ with $\varphi(0)=0$. Then $A$ is continuous and
+nondecreasing on $[0,w]$. If $\varphi$ is strictly increasing on $[0,w]$ and $\sigma(t)>0$ for
+$t\in(0,w]$, then $A$ is strictly increasing on $[0,w]$.
+\end{lemma}
+
+\begin{proof}
+$B$ is the primitive of a function integrable on $[0,w]$ (Lemma~\ref{lem:aff-Aquot} at $x=w$),
+hence continuous on $[0,w]$; on $(0,w]$, $A=B/L$ with $L$ continuous and positive there
+(Lemma~\ref{lem:aff-L}), so $A$ is continuous at every point of $(0,w]$. At $0$: $A(0)=0$, and
+for $x\in(0,w]$ Lemma~\ref{lem:aff-Abounds} gives $0=\varphi(0)\le A(x)\le\varphi(x)$; as
+$x\to0$ within $[0,w]$, $\varphi(x)\to\varphi(0)=0$ by ($\Phi$), so $A(x)\to0=A(0)$ by
+squeezing. This is the only place where $\varphi(0)=0$ is used. By Lemma~\ref{lem:aff-Aode},
+on $(0,w)$ the derivative of $A$ is $(\varphi(x)-A(x))\sigma(x)$, a product of two
+nonnegative factors (Lemma~\ref{lem:aff-Abounds} and (S2)), and of two positive factors in the
+strict case. Lemma~\ref{lem:aff-mvt} concludes.
+\end{proof}
+
+\subsubsection{The diagonal reverse hazard rate under affiliation}
+
+\begin{lemma}[\lean{IsAffiliated.integratingFactor\_diagHazard\_le}, \lean{IsAffiliated.tendsto\_integratingFactor\_diagHazard}]
+\label{lem:aff-noatom}
+Assume the signals are affiliated. For $y\in(0,w]$, $L_\sigma(y\mid w)\le G(y\mid 0)$, and
+$L_\sigma(y\mid w)\to0$ as $y\to0^+$.
+\end{lemma}
+
+\begin{proof}
+For $t\in[y,w]$, Theorem~\ref{thm:aff-order} with the types $0\le t$ at the rival signal $t$
+gives $r(0,t)\le r(t,t)=\sigma(t)$. Both functions are continuous on $[y,w]\subseteq(0,w]$
+(Lemma~\ref{lem:aff-cont}), so $\int_y^wr(0,t)\,\dd t\le\int_y^w\sigma(t)\,\dd t$, and by
+Lemma~\ref{lem:aff-intrev} with $x=0$, $z=w$ the left side is $\log H(0,w)-\log H(0,y)$. Since
+$H(0,y)>0$, $M(0)=H(0,w)>0$ and the exponential is increasing,
+\[
+\begin{aligned}
+L_\sigma(y\mid w)&=\exp\Bigl(-\int_y^w\sigma\Bigr)
+\le\exp\bigl(-(\log H(0,w)-\log H(0,y))\bigr)\\
+&=\frac{\exp(\log H(0,y))}{\exp(\log H(0,w))}
+=\frac{H(0,y)}{M(0)}=G(y\mid0).
+\end{aligned}
+\]
+The function $G(\cdot\mid0)=H(0,\cdot)/M(0)$ is continuous on $[0,w]$ with $G(0\mid0)=0$, and
+$0<L_\sigma(y\mid w)\le G(y\mid0)$ on $(0,w]$; squeezing gives the limit.
+\end{proof}
+
+No lower bound on the density is used, which is why $h$ may vanish on the edge $y=0$.
+
+\begin{lemma}[\lean{IsAffiliated.diagHazard\_mul\_cum\_le}, \lean{IsAffiliated.pdf\_le\_diagHazard\_mul\_cum}]
+\label{lem:aff-compare}
+Assume the signals are affiliated, and let $x\in[0,w]$ and $z\in(0,w]$. If $z\le x$, then
+$\sigma(z)H(x,z)\le h(x,z)$; if $x\le z$, then $h(x,z)\le\sigma(z)H(x,z)$.
+\end{lemma}
+
+\begin{proof}
+If $z\le x$, Lemma~\ref{lem:aff-workhorse} with the types $z\le x$ and $y=s=z$ gives
+$h(z,z)H(x,z)\le h(x,z)H(z,z)$, and dividing by $H(z,z)>0$,
+$\sigma(z)H(x,z)=\frac{h(z,z)}{H(z,z)}H(x,z)\le h(x,z)$. If $x\le z$, the same lemma with the
+types $x\le z$ gives $h(x,z)H(z,z)\le h(z,z)H(x,z)$; divide by $H(z,z)$.
+\end{proof}
+
+\begin{lemma}[\lean{IsProduct.pdf\_mul\_cum\_eq}, \lean{IsProduct.diagHazard\_mul\_cum\_eq}]
+\label{lem:aff-compare-eq}
+Assume the signals are independent. For $x,x',y,s\in[0,w]$,
+$h(x,s)H(x',y)=h(x',s)H(x,y)$, and for $x\in[0,w]$, $z\in(0,w]$, $\sigma(z)H(x,z)=h(x,z)$.
+\end{lemma}
+
+\begin{proof}
+For $u\in[0,w]$ and $t\in[0,y]\subseteq[0,w]$, $h(u,t)=\alpha(u)\beta(t)$, so
+$H(u,y)=\int_0^y\alpha(u)\beta(t)\,\dd t=\alpha(u)\int_0^y\beta$ (a constant factor comes out of
+a Lean integral whether or not the integrand is integrable). Then
+\[
+h(x,s)H(x',y)=\alpha(x)\beta(s)\,\alpha(x')\int_0^y\beta
+=\alpha(x')\beta(s)\,\alpha(x)\int_0^y\beta=h(x',s)H(x,y).
+\]
+With the types $z,x$ and $y=s=z$: $h(z,z)H(x,z)=h(x,z)H(z,z)$; divide by $H(z,z)>0$.
+\end{proof}
+
+\begin{lemma}[\lean{IsStrictlyAffiliated.pdf\_mul\_cum\_lt}, \lean{IsStrictlyAffiliated.diagHazard\_mul\_cum\_lt}]
+\label{lem:aff-compare-lt}
+Assume the signals are strictly affiliated. For $x<x'$ in $[0,w]$ and $0<y\le s\le w$,
+$h(x,s)H(x',y)<h(x',s)H(x,y)$. For $x\in[0,w]$ and $0<z<x$, $\sigma(z)H(x,z)<h(x,z)$.
+\end{lemma}
+
+\begin{proof}
+Pulling out constants and subtracting,
+\[
+h(x',s)H(x,y)-h(x,s)H(x',y)=\int_0^y\bigl(h(x',s)h(x,t)-h(x,s)h(x',t)\bigr)\,\dd t .
+\]
+For $t\in(0,y)$ we have $0<t<y\le s\le w$, so strict total positivity at $x<x'$ and the rival
+signals $t<s$ in $(0,w]$ gives $h(x,s)h(x',t)<h(x,t)h(x',s)$: the integrand is positive on
+$(0,y)$, and it is continuous; since $y>0$ the integral is positive. For the second claim
+take the types $z<x$ and $y=s=z$: $h(z,z)H(x,z)<h(x,z)H(z,z)$; divide by $H(z,z)>0$.
+\end{proof}
+
+\subsubsection{The first-price strategy}
+
+\begin{proposition}[\lean{integral\_diagHazard\_mul\_integratingFactor}, \lean{hasDerivAt\_firstPriceBid}, \lean{firstPriceBid\_zero}, \lean{firstPriceBid\_nonneg}, \lean{firstPriceBid\_le}, \lean{continuousOn\_firstPriceBid}, \lean{monotoneOn\_firstPriceBid}, \lean{firstPriceBid\_lt}, \lean{strictMonoOn\_firstPriceBid}]
+\label{prop:aff-bid}
+Assume the signals are affiliated.
+\begin{enumerate}
+\item[(a)] $\int_0^x\sigma(y)L_\sigma(y\mid x)\,\dd y=1$ for $x\in(0,w]$.
+\item[(b)] For $x\in(0,w)$, $b_1$ has derivative $\bigl(v(x,x)-b_1(x)\bigr)\sigma(x)$ at $x$.
+\item[(c)] $b_1(0)=0$ (this needs no hypothesis); $0\le b_1(x)$ for $x\in[0,w]$; $b_1(x)\le v(x,x)$ for $x\in(0,w]$.
+\item[(d)] $b_1$ is continuous and nondecreasing on $[0,w]$.
+\item[(e)] If $v$ is strictly increasing in the own signal, then $b_1(x)<v(x,x)$ for
+$x\in(0,w]$ and $b_1$ is strictly increasing on $[0,w]$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+The diagonal rate $\sigma$ satisfies (S1) by Lemma~\ref{lem:aff-cont}, is positive on $(0,w]$
+because $\sigma(t)=h(t,t)/H(t,t)$ with $h(t,t)>0$ and $H(t,t)>0$ (\lean{diagHazard\_pos}),
+hence satisfies (S2), and satisfies (S3) by Lemma~\ref{lem:aff-noatom}. The function
+$\varphi=\bar v$ is continuous on $[0,w]$ by (V1), so ($\Phi$) holds; it is nondecreasing on
+$[0,w]$, because for $y\le y'$, $v(y,y)\le v(y',y)\le v(y',y')$ by (V2) and (V3)
+(\lean{SignalValue.monotoneOn\_diag}); $\bar v(0)=0$ by (V4); and it is strictly increasing if
+$v$ is strictly increasing in the own signal (proof of Theorem~\ref{thm:aff-second}). Now (a)
+is Lemma~\ref{lem:aff-Lint}, (b) is Lemma~\ref{lem:aff-Aode}, (c) is
+Lemmas~\ref{lem:aff-Aquot} and~\ref{lem:aff-Abounds} (with $\varphi(0)=\bar v(0)=0$), (d) is
+Lemma~\ref{lem:aff-Amono}, and (e) is Lemmas~\ref{lem:aff-Abounds} and~\ref{lem:aff-Amono}.
+\end{proof}
+
+So $b_1(x)$ is an average of $\bar v$ over $[0,x]$ against the distribution function
+$L_\sigma(\cdot\mid x)$, and the first-price bid shades the second-price bid. In this
+proposition affiliation is used only for (S3). The condition (V4) is used only for the
+continuity of $b_1$ at $0$ (on which (d) and (e) rest) and for $0\le b_1$; the bound
+$0\le b_1$ is used by no headline theorem.
+
+\subsubsection{Deviation values}
+
+For functions $a,k,b$ put
+$D_{a,k,b}(z)=\int_0^za(t)\,\dd t-b(z)\int_0^zk(t)\,\dd t$ (\lean{deviationValue}) and
+$K(z)=\int_0^zk(t)\,\dd t$.
+
+\begin{lemma}[\lean{deviationValue\_zero}, \lean{continuousOn\_deviationValue}, \lean{hasDerivAt\_deviationValue}, \lean{monotoneOn\_deviationValue}, \lean{antitoneOn\_deviationValue}, \lean{strictMonoOn\_deviationValue}]
+\label{lem:aff-dev}
+Let $w\ge0$, let $a,k,b$ be continuous on $[0,w]$, and let $b$ have derivative $b'(z)$ at
+every $z\in(0,w)$. Then $D_{a,k,b}(0)=0$, $D_{a,k,b}$ is continuous on $[0,w]$, and for
+$z\in(0,w)$
+\[
+D_{a,k,b}'(z)=a(z)-\bigl(b'(z)K(z)+b(z)k(z)\bigr).
+\]
+Let $x\in[0,w]$. If $b'(z)K(z)+b(z)k(z)\le a(z)$ for all $z\in(0,x)$, then $D_{a,k,b}$ is
+nondecreasing on $[0,x]$; with $<$ it is strictly increasing on $[0,x]$. If
+$a(z)\le b'(z)K(z)+b(z)k(z)$ for all $z\in(x,w)$, then $D_{a,k,b}$ is nonincreasing on $[x,w]$.
+\end{lemma}
+
+\begin{proof}
+$D_{a,k,b}(0)=0-b(0)\cdot0=0$. Primitives of functions continuous on $[0,w]$ are continuous
+there, and so is the product with $b$. At $z\in(0,w)$ the fundamental theorem of calculus
+gives the derivatives $a(z)$ of $\int_0^za$ and $k(z)$ of $K$, and the product rule gives
+$(bK)'(z)=b'(z)K(z)+b(z)k(z)$; subtract. The three monotonicity claims are
+Lemma~\ref{lem:aff-mvt} on $[0,x]$ or $[x,w]$, whose interiors lie in $(0,w)$.
+\end{proof}
+
+\subsubsection{The first-price auction}
+
+Fix $x\in[0,w]$ and write $\delta(z)=v(z,z)-b_1(z)$.
+
+\begin{lemma}[\lean{firstPriceDev\_eq\_div}]
+\label{lem:aff-fpdiv}
+For $z\in[0,w]$, $\Pi^{\mathrm{I}}(x,z)=D_{a,k,b_1}(z)/M(x)$ with $a(y)=v(x,y)h(x,y)$ and
+$k(y)=h(x,y)$.
+\end{lemma}
+
+\begin{proof}
+Both $a$ and $k$ are continuous, hence integrable, on $[0,z]\subseteq[0,w]$, so the integral
+may be split:
+\begin{align*}
+\Pi^{\mathrm{I}}(x,z)
+&=\int_0^z\frac{v(x,y)h(x,y)-b_1(z)h(x,y)}{M(x)}\,\dd y
+=\frac{1}{M(x)}\Bigl(\int_0^zv(x,y)h(x,y)\,\dd y-b_1(z)\int_0^zh(x,y)\,\dd y\Bigr)\\
+&=\frac{D_{a,k,b_1}(z)}{M(x)} .\qedhere
+\end{align*}
+\end{proof}
+
+\begin{lemma}[\lean{firstPrice\_slope\_le}, \lean{firstPrice\_le\_slope}]
+\label{lem:aff-fpslope}
+Assume the signals are affiliated. For $z\in(0,x)$,
+$\delta(z)\sigma(z)H(x,z)+b_1(z)h(x,z)\le v(x,z)h(x,z)$; for $z\in(x,w)$ the reverse inequality
+holds.
+\end{lemma}
+
+\begin{proof}
+In both cases $z\in(0,w]$, so $\delta(z)\ge0$ by Proposition~\ref{prop:aff-bid}(c), and
+$h(x,z)\ge0$. Let $z\in(0,x)$. Lemma~\ref{lem:aff-compare} ($z\le x$) gives
+$\sigma(z)H(x,z)\le h(x,z)$, and (V2) at the rival signal $z$ gives $v(z,z)\le v(x,z)$. Hence
+\begin{align*}
+\delta(z)\sigma(z)H(x,z)+b_1(z)h(x,z)
+&\le\delta(z)h(x,z)+b_1(z)h(x,z)
+=\bigl(v(z,z)-b_1(z)+b_1(z)\bigr)h(x,z)\\
+&=v(z,z)h(x,z)\le v(x,z)h(x,z).
+\end{align*}
+Let $z\in(x,w)$. Now (V2) gives $v(x,z)\le v(z,z)$ and Lemma~\ref{lem:aff-compare} ($x\le z$)
+gives $h(x,z)\le\sigma(z)H(x,z)$, so
+\[
+v(x,z)h(x,z)\le v(z,z)h(x,z)=\delta(z)h(x,z)+b_1(z)h(x,z)
+\le\delta(z)\sigma(z)H(x,z)+b_1(z)h(x,z).\qedhere
+\]
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:aff-first}(1)]
+Apply Lemma~\ref{lem:aff-dev} with $a(y)=v(x,y)h(x,y)$, $k(y)=h(x,y)$, $b=b_1$ and
+$b'(z)=\delta(z)\sigma(z)$: $a$ and $k$ are continuous on $[0,w]$ by (V1) and (D1), $b_1$ is
+continuous by Proposition~\ref{prop:aff-bid}(d) and has this derivative on $(0,w)$ by
+Proposition~\ref{prop:aff-bid}(b). Here $K(z)=H(x,z)$, so
+$b'(z)K(z)+b(z)k(z)=\delta(z)\sigma(z)H(x,z)+b_1(z)h(x,z)$, and the conditions of
+Lemma~\ref{lem:aff-dev} are those of Lemma~\ref{lem:aff-fpslope}. So $D_{a,k,b_1}$ is
+nondecreasing on $[0,x]$ and nonincreasing on $[x,w]$, and by Lemma~\ref{lem:aff-fpdiv}, with
+$M(x)>0$, so is $\Pi^{\mathrm{I}}(x,\cdot)$ (\lean{monotoneOn\_firstPriceDev},
+\lean{antitoneOn\_firstPriceDev}). If $z\le x$, then $\Pi^{\mathrm{I}}(x,z)\le\Pi^{\mathrm{I}}(x,x)$
+by the first monotonicity, and if $z\ge x$ by the second.
+\end{proof}
+
+Only weak monotonicity of $v$ is used here. Since $\Pi^{\mathrm{I}}(x,0)=0$
+(\lean{firstPriceDev\_zero}), the theorem gives $0\le\Pi^{\mathrm{I}}(x,x)$
+(\lean{firstPriceDev\_nonneg}).
+
+\begin{lemma}[\lean{firstPricePayoff\_le\_of\_winSet\_eq\_Icc}]
+\label{lem:aff-fphigh}
+If $b_1(w)\le\beta$ and $W_{b_1}(\beta)=[0,w]$, then
+$U^{\mathrm{I}}_{b_1}(x,\beta)\le\Pi^{\mathrm{I}}(x,w)$.
+\end{lemma}
+
+\begin{proof}
+For $y\in[0,w]$, $v(x,y)-\beta\le v(x,y)-b_1(w)$ and $g(y\mid x)\ge0$. Both integrands are
+continuous, hence integrable, on $[0,w]$, so
+\[
+U^{\mathrm{I}}_{b_1}(x,\beta)=\int_{[0,w]}\bigl(v(x,y)-\beta\bigr)g(y\mid x)\,\dd y
+\le\int_{[0,w]}\bigl(v(x,y)-b_1(w)\bigr)g(y\mid x)\,\dd y=\Pi^{\mathrm{I}}(x,w),
+\]
+the last equality because $[0,w]$ and $(0,w]$ differ by the null set $\{0\}$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:aff-first}(2)]
+Let $v$ be strictly increasing in the own signal. By Proposition~\ref{prop:aff-bid}(d),(e),
+$b_1$ is continuous and strictly increasing on $[0,w]$, so Lemma~\ref{lem:aff-winset} applies.
+First, $W_{b_1}(b_1(x))=[0,x)$, so
+$U^{\mathrm{I}}_{b_1}(x,b_1(x))=\Pi^{\mathrm{I}}(x,x)$ (\lean{firstPricePayoff\_firstPriceBid}).
+Let $\beta\in\R$ (\lean{firstPricePayoff\_le}). If $W_{b_1}(\beta)=\emptyset$, the payoff is an
+integral over the empty set, $0$, and $0\le\Pi^{\mathrm{I}}(x,x)$ by
+\lean{firstPriceDev\_nonneg}. If $W_{b_1}(\beta)=[0,w]$, then
+$w$ belongs to it, so $b_1(w)<\beta$, and Lemma~\ref{lem:aff-fphigh} with part (1) at $z=w$
+gives $U^{\mathrm{I}}_{b_1}(x,\beta)\le\Pi^{\mathrm{I}}(x,w)\le\Pi^{\mathrm{I}}(x,x)$. Otherwise
+$\beta=b_1(z)$ with $W_{b_1}(\beta)=[0,z)$, and
+$U^{\mathrm{I}}_{b_1}(x,\beta)=\Pi^{\mathrm{I}}(x,z)\le\Pi^{\mathrm{I}}(x,x)$ by part (1). In every
+case $U^{\mathrm{I}}_{b_1}(x,\beta)\le U^{\mathrm{I}}_{b_1}(x,b_1(x))$.
+\end{proof}
+
+\subsubsection{The revenue ranking}
+
+\begin{lemma}[\lean{secondPriceDev\_self}, \lean{firstPriceDev\_self}]
+\label{lem:aff-self}
+For $x\in[0,w]$,
+$\Pi^{\mathrm{II}}(x,x)=\int_0^xv(x,y)g(y\mid x)\,\dd y-m^{\mathrm{II}}(x)$ and
+$\Pi^{\mathrm{I}}(x,x)=\int_0^xv(x,y)g(y\mid x)\,\dd y-m^{\mathrm{I}}(x)$.
+\end{lemma}
+
+\begin{proof}
+All integrands are continuous on $[0,x]$, so the integrals split. The first identity is
+$\int_0^x(v(x,y)-v(y,y))g\,\dd y=\int_0^xv(x,y)g\,\dd y-\int_0^xv(y,y)g\,\dd y$. For the second,
+by Lemma~\ref{lem:aff-cond},
+\[
+\Pi^{\mathrm{I}}(x,x)=\int_0^xv(x,y)g(y\mid x)\,\dd y-b_1(x)\int_0^xg(y\mid x)\,\dd y
+=\int_0^xv(x,y)g(y\mid x)\,\dd y-b_1(x)G(x\mid x).\qedhere
+\]
+\end{proof}
+
+The payment gap is $P_x=D_{a,k,b_1}$ with $a(y)=v(y,y)h(x,y)$ and $k(y)=h(x,y)$; so
+$P_x(0)=0$ (\lean{paymentGap\_zero}).
+
+\begin{lemma}[\lean{secondPricePayment\_sub\_firstPricePayment}]
+\label{lem:aff-gap}
+For every real $x$, $m^{\mathrm{II}}(x)-m^{\mathrm{I}}(x)=P_x(x)/M(x)$.
+\end{lemma}
+
+\begin{proof}
+This is algebra, valid with the division convention:
+\begin{align*}
+m^{\mathrm{II}}(x)-m^{\mathrm{I}}(x)
+&=\int_0^x\frac{v(y,y)h(x,y)}{M(x)}\,\dd y-b_1(x)\frac{H(x,x)}{M(x)}\\
+&=\frac{\int_0^xv(y,y)h(x,y)\,\dd y-b_1(x)H(x,x)}{M(x)}=\frac{P_x(x)}{M(x)} .\qedhere
+\end{align*}
+\end{proof}
+
+\begin{lemma}[\lean{paymentGap\_slope\_le}]
+\label{lem:aff-gapslope}
+Assume the signals are affiliated, and let $x\in[0,w]$, $z\in(0,x)$. Then
+$\delta(z)\sigma(z)H(x,z)+b_1(z)h(x,z)\le v(z,z)h(x,z)$. Equivalently, the slope of $P_x$ at $z$
+given by Lemma~\ref{lem:aff-dev},
+\[
+\begin{aligned}
+v(z,z)h(x,z)-\delta(z)\sigma(z)H(x,z)-b_1(z)h(x,z)
+&=\delta(z)h(x,z)-\delta(z)\sigma(z)H(x,z)\\
+&=\delta(z)\bigl(h(x,z)-\sigma(z)H(x,z)\bigr),
+\end{aligned}
+\]
+is nonnegative.
+\end{lemma}
+
+\begin{proof}
+Since $0<z<x\le w$, $z\in(0,w]$, so $\delta(z)\ge0$ by Proposition~\ref{prop:aff-bid}(c), and
+$\sigma(z)H(x,z)\le h(x,z)$ by Lemma~\ref{lem:aff-compare} ($z\le x$). Multiplying the
+second inequality by $\delta(z)\ge0$,
+\begin{align*}
+\delta(z)\sigma(z)H(x,z)+b_1(z)h(x,z)
+&=\delta(z)\bigl(\sigma(z)H(x,z)\bigr)+b_1(z)h(x,z)\\
+&\le\delta(z)h(x,z)+b_1(z)h(x,z)\\
+&=\bigl(v(z,z)-b_1(z)+b_1(z)\bigr)h(x,z)=v(z,z)h(x,z).\qedhere
+\end{align*}
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:aff-ranking}]
+\emph{Type by type.} Lemma~\ref{lem:aff-dev} with the data of $P_x$, $b=b_1$,
+$b'(z)=\delta(z)\sigma(z)$ (continuity and derivative as in the proof of
+Theorem~\ref{thm:aff-first}(1)) and Lemma~\ref{lem:aff-gapslope} shows that $P_x$ is
+nondecreasing on $[0,x]$ (\lean{monotoneOn\_paymentGap}), so $P_x(x)\ge P_x(0)=0$
+(\lean{paymentGap\_nonneg}). By Lemma~\ref{lem:aff-gap} and $M(x)>0$,
+$m^{\mathrm{II}}(x)-m^{\mathrm{I}}(x)=P_x(x)/M(x)\ge0$.
+
+\emph{Ex ante.} Both payments are continuous on $[0,w]$ (\lean{continuousOn\_secondPricePayment},
+\lean{continuousOn\_firstPricePayment}): pulling $1/M(x)$ out of the integral,
+$m^{\mathrm{II}}(x)=\bigl(\int_0^xv(y,y)h(x,y)\,\dd y\bigr)/M(x)$, whose numerator is continuous
+by Lemma~\ref{lem:aff-param} applied to $F(x,y)=v(y,y)h(x,y)$, continuous on the square, and
+whose denominator is continuous and positive; and
+$m^{\mathrm{I}}(x)=b_1(x)\cdot H(x,x)/M(x)$ is continuous by Proposition~\ref{prop:aff-bid}(d)
+and Lemma~\ref{lem:aff-cont}. With $f>0$ (Lemma~\ref{lem:aff-cond}),
+$m^{\mathrm{I}}(x)f(x)\le m^{\mathrm{II}}(x)f(x)$ for $x\in[0,w]$; both sides are continuous,
+hence integrable, and integrating over $[0,w]$ gives $R^{\mathrm{I}}\le R^{\mathrm{II}}$.
+\end{proof}
+
+\subsubsection{Independent signals and strict affiliation}
+
+\begin{proof}[Proof of Theorem~\ref{thm:aff-independent}]
+Independent signals are affiliated (Lemma~\ref{lem:aff-product}), so all of the above
+applies. Let $x\in[0,w]$. For $z\in(0,w]$, Lemma~\ref{lem:aff-compare-eq} gives
+$\sigma(z)H(x,z)=h(x,z)$, hence (\lean{paymentGap\_slope\_eq})
+\[
+\delta(z)\sigma(z)H(x,z)+b_1(z)h(x,z)=\delta(z)h(x,z)+b_1(z)h(x,z)=v(z,z)h(x,z).
+\]
+Lemma~\ref{lem:aff-dev}, applied on the interval $[0,x]$ with the split point $0$, shows that
+$P_x$ is nonincreasing on $[0,x]$ (\lean{antitoneOn\_paymentGap}), so $P_x(x)\le P_x(0)=0$;
+with $P_x(x)\ge0$ from the proof of Theorem~\ref{thm:aff-ranking}, $P_x(x)=0$
+(\lean{paymentGap\_eq\_zero}). By Lemma~\ref{lem:aff-gap},
+$m^{\mathrm{II}}(x)-m^{\mathrm{I}}(x)=0/M(x)=0$. The revenues are integrals of functions that
+agree on $[0,w]$, so they are equal. For $x\in(0,w]$, $G(x\mid x)=H(x,x)/M(x)>0$ and
+$b_1(x)G(x\mid x)=m^{\mathrm{I}}(x)=m^{\mathrm{II}}(x)=\int_0^xv(y,y)g(y\mid x)\,\dd y$; divide
+by $G(x\mid x)$.
+\end{proof}
+
+This holds for every value with (V1)--(V4), also for values that depend on the rival signal.
+
+\begin{proof}[Proof of Theorem~\ref{thm:aff-strict}]
+Strictly affiliated signals are affiliated (Lemma~\ref{lem:aff-strict-implies}). Let
+$x\in[0,w]$ and $z\in(0,x)$. Then $z\in(0,w]$, so $\delta(z)>0$ by
+Proposition~\ref{prop:aff-bid}(e), and $\sigma(z)H(x,z)<h(x,z)$ by
+Lemma~\ref{lem:aff-compare-lt}; hence $\delta(z)\sigma(z)H(x,z)<\delta(z)h(x,z)$ and
+(\lean{paymentGap\_slope\_lt})
+\[
+\delta(z)\sigma(z)H(x,z)+b_1(z)h(x,z)<\delta(z)h(x,z)+b_1(z)h(x,z)=v(z,z)h(x,z).
+\]
+The strict case of Lemma~\ref{lem:aff-dev} shows that $P_x$ is strictly increasing on $[0,x]$
+(\lean{strictMonoOn\_paymentGap}); for $x\in(0,w]$, $P_x(x)>P_x(0)=0$ (\lean{paymentGap\_pos}),
+and Lemma~\ref{lem:aff-gap} gives $m^{\mathrm{II}}(x)-m^{\mathrm{I}}(x)=P_x(x)/M(x)>0$.
+
+\emph{Ex ante.} The functions $m^{\mathrm{I}}f$ and $m^{\mathrm{II}}f$ are continuous on
+$[0,w]$ (proof of Theorem~\ref{thm:aff-ranking}), and for $x\in(0,w]$,
+$m^{\mathrm{I}}(x)f(x)<m^{\mathrm{II}}(x)f(x)$ because $f(x)>0$. If two functions are continuous
+on $[0,w]$ with $w>0$, the first is at most the second on $(0,w]$, and strictly below it at
+one point of $[0,w]$ (here $x=w$), then the integral of the first is strictly smaller
+(mathlib,
+\lean{intervalIntegral.integral\_lt\_integral\_of\_continuousOn\_of\_le\_of\_exists\_lt}). So
+$R^{\mathrm{I}}<R^{\mathrm{II}}$.
+\end{proof}
+
+At $x=0$ both payments are $0$ (\lean{secondPricePayment\_zero}, \lean{firstPricePayment\_zero}),
+so the strict inequality cannot extend to $x=0$.
+
+\subsection{Worked examples}
+\label{sec:aff-examples}
+
+\begin{example}[A strictly affiliated density, \lean{Example.density}, \lean{Example.value}]
+\label{ex:aff-1xy}
+Let $w=1$, $h(x,y)=1+xy$ and $v(x,y)=x$ (private values). The function $h$ is a polynomial,
+hence continuous, and for $x\in[0,1]$, $y\in(0,1]$ we have $xy\ge0$, so $h(x,y)\ge1>0$: (D1)
+and (D2) hold. The value is continuous, $x\mapsto x$ is strictly increasing, $y\mapsto x$ is
+constant, and $v(0,0)=0$: (V1)--(V4) hold and $v$ is strictly increasing in the own signal
+(\lean{value\_isStrictMono}). The density is symmetric, $1+xy=1+yx$
+(\lean{density\_isSymmetric}), so with two bidders it describes a symmetric two-bidder
+auction. It is strictly affiliated (\lean{density\_isStrictlyAffiliated}): for $x<x'$ and
+$y<y'$,
+\begin{align*}
+(1+xy)(1+x'y')-(1+xy')(1+x'y)
+&=\bigl(1+xy+x'y'+xx'yy'\bigr)-\bigl(1+xy'+x'y+xx'yy'\bigr)\\
+&=xy+x'y'-xy'-x'y=x'(y'-y)-x(y'-y)\\
+&=(x'-x)(y'-y)>0 .
+\end{align*}
+Hence it is affiliated (\lean{density\_isAffiliated}), and all hypotheses of
+Theorems~\ref{thm:aff-second}--\ref{thm:aff-strict} except independence hold at once. The
+Lean development states, for this example, both equilibria and the strict ranking:
+$\mathrm{Eq}(1,U^{\mathrm{II}},\bar v)$ (\lean{Example.isEquilibrium\_secondPrice}),
+$\mathrm{Eq}(1,U^{\mathrm{I}},b_1)$ (\lean{Example.isEquilibrium\_firstPrice}),
+$m^{\mathrm{I}}(x)<m^{\mathrm{II}}(x)$ for $x\in(0,1]$
+(\lean{Example.firstPricePayment\_lt\_secondPricePayment}) and $R^{\mathrm{I}}<R^{\mathrm{II}}$
+(\lean{Example.firstPriceRevenue\_lt\_secondPriceRevenue}). It also proves three closed forms:
+\begin{align*}
+H(x,y)&=\int_0^y(1+xt)\,\dd t=\int_0^y1\,\dd t+x\int_0^yt\,\dd t=y+\frac{xy^2}{2}
+&&(\lean{cum\_eq}),\\
+M(x)&=H(x,1)=1+\frac{x}{2}&&(\lean{marginal\_eq}),\\
+m^{\mathrm{II}}(x)&=\int_0^xy\,\frac{1+xy}{1+x/2}\,\dd y
+=\frac{1}{1+x/2}\int_0^x\bigl(y+xy^2\bigr)\dd y\\
+&=\frac{x^2/2+x^4/3}{1+x/2}&&(\lean{secondPricePayment\_eq}),
+\end{align*}
+using $\int_0^xxy^2\,\dd y=x\cdot x^3/3=x^4/3$.
+
+\emph{The following numbers are hand computations and are not part of the Lean development.}
+The strict ranking in Lean comes from Theorem~\ref{thm:aff-strict}, not from them. For
+$0<t\le1$,
+\[
+\sigma(t)=\frac{h(t,t)}{H(t,t)}=\frac{1+t^2}{t+t^3/2}=\frac{2(1+t^2)}{t(2+t^2)}
+=\frac{(2+t^2)+t^2}{t(2+t^2)}=\frac1t+\frac{t}{2+t^2}.
+\]
+For $0<y\le x\le1$, since $\frac{\dd}{\dd t}\bigl(\log t+\tfrac12\log(2+t^2)\bigr)=\frac1t+\frac{t}{2+t^2}$,
+\[
+\int_y^x\sigma(t)\,\dd t=\log\frac xy+\frac12\log\frac{2+x^2}{2+y^2},\qquad
+L_\sigma(y\mid x)=\frac yx\Bigl(\frac{2+y^2}{2+x^2}\Bigr)^{1/2}=\frac{y\sqrt{2+y^2}}{x\sqrt{2+x^2}},
+\]
+and
+\[
+\sigma(y)L_\sigma(y\mid x)=\frac{2(1+y^2)}{y(2+y^2)}\cdot\frac{y\sqrt{2+y^2}}{x\sqrt{2+x^2}}
+=\frac{2(1+y^2)}{x\sqrt{2+x^2}\,\sqrt{2+y^2}} .
+\]
+So, by the definition of $b_1$ and the substitution $u=2+y^2$, $\dd u=2y\,\dd y$, $1+y^2=u-1$,
+\begin{align*}
+x\sqrt{2+x^2}\;b_1(x)
+&=\int_0^x\frac{2y(1+y^2)}{\sqrt{2+y^2}}\,\dd y
+=\int_2^{2+x^2}\frac{u-1}{\sqrt u}\,\dd u
+=\Bigl[\tfrac23u^{3/2}-2u^{1/2}\Bigr]_2^{2+x^2}\\
+&=\tfrac23(2+x^2)^{3/2}-2(2+x^2)^{1/2}-\tfrac23\cdot2\sqrt2+2\sqrt2\\
+&=\tfrac23(2+x^2)^{3/2}-2(2+x^2)^{1/2}+\tfrac23\sqrt2 .
+\end{align*}
+Dividing by $x\sqrt{2+x^2}$,
+\[
+b_1(x)=\frac{\tfrac23(2+x^2)-2}{x}+\frac{2\sqrt2}{3x\sqrt{2+x^2}}
+=\frac{2x^2-2}{3x}+\frac{2\sqrt2}{3x\sqrt{2+x^2}}
+=x-\frac{(2+x^2)^{3/2}-2\sqrt2}{3x\sqrt{2+x^2}},
+\]
+the last form because $x-\frac{2+x^2}{3x}=\frac{3x^2-2-x^2}{3x}=\frac{2x^2-2}{3x}$. At the top
+signal $x=1$, where $G(1\mid1)=M(1)/M(1)=1$,
+\[
+\begin{aligned}
+m^{\mathrm{I}}(1)&=b_1(1)=\frac{2-2}{3}+\frac{2\sqrt2}{3\sqrt3}=\frac{2\sqrt2\,\sqrt3}{3\cdot3}=\frac{2\sqrt6}{9}\approx0.5443,\\
+m^{\mathrm{II}}(1)&=\frac{1/2+1/3}{1+1/2}=\frac{5/6}{3/2}=\frac59\approx0.5556,
+\end{aligned}
+\]
+and indeed $\frac{2\sqrt6}{9}<\frac59$ because $(2\sqrt6)^2=24<25=5^2$.
+
+Ex ante (again by hand): $\mu=\int_0^1(1+x/2)\,\dd x=1+\frac14=\frac54$, so
+$f(x)=\frac45\bigl(1+\frac x2\bigr)$, and
+\[
+R^{\mathrm{II}}=\int_0^1\frac{x^2/2+x^4/3}{1+x/2}\cdot\frac45\Bigl(1+\frac x2\Bigr)\dd x
+=\frac45\int_0^1\Bigl(\frac{x^2}2+\frac{x^4}3\Bigr)\dd x
+=\frac45\Bigl(\frac16+\frac1{15}\Bigr)=\frac45\cdot\frac7{30}=\frac{14}{75}\approx0.1867 .
+\]
+For the first-price auction, $G(x\mid x)=\frac{x+x^3/2}{1+x/2}$, so
+$m^{\mathrm{I}}(x)f(x)=\frac45\,b_1(x)\,\frac{x(2+x^2)}{2}$, and from the display for
+$x\sqrt{2+x^2}\,b_1(x)$,
+\[
+b_1(x)\,\frac{x(2+x^2)}{2}
+=\frac{\sqrt{2+x^2}}{2}\Bigl(\tfrac23(2+x^2)^{3/2}-2(2+x^2)^{1/2}+\tfrac23\sqrt2\Bigr)
+=\tfrac13(2+x^2)^2-(2+x^2)+\tfrac{\sqrt2}{3}\sqrt{2+x^2},
+\]
+and $\tfrac13(4+4x^2+x^4)-2-x^2=\frac{x^4}3+\frac{x^2}3-\frac23$. With
+$\int_0^1\bigl(\frac{x^4}3+\frac{x^2}3-\frac23\bigr)\dd x=\frac1{15}+\frac19-\frac23=-\frac{22}{45}$
+and, since $\frac{\dd}{\dd x}\bigl(\frac x2\sqrt{2+x^2}+\log(x+\sqrt{2+x^2})\bigr)=\sqrt{2+x^2}$,
+$\int_0^1\sqrt{2+x^2}\,\dd x=\frac{\sqrt3}2+\log\frac{1+\sqrt3}{\sqrt2}$,
+\[
+\begin{aligned}
+R^{\mathrm{I}}&=\frac45\Bigl(-\frac{22}{45}+\frac{\sqrt2}3\Bigl(\frac{\sqrt3}2+\log\frac{1+\sqrt3}{\sqrt2}\Bigr)\Bigr)
+=\frac45\Bigl(-\frac{22}{45}+\frac{\sqrt6}6+\frac{\sqrt2}3\log\frac{1+\sqrt3}{\sqrt2}\Bigr)\\
+&\approx\frac45\,(-0.48889+0.40825+0.31041)=\frac45\cdot0.22977\approx0.1838,
+\end{aligned}
+\]
+below $R^{\mathrm{II}}\approx0.1867$.
+\end{example}
+
+\begin{example}[Independent uniform signals, \lean{Example.uniformDensity}, \lean{Example.uniformValue}]
+\label{ex:aff-uniform}
+Let $w=1$, $h\equiv1$ and $v(x,y)=x$. The density is a product with $\alpha=\beta=1$
+(\lean{uniformDensity\_isProduct}), and every type pays the same in expectation in both
+auctions (\lean{uniform\_firstPricePayment\_eq\_secondPricePayment}, for $x\in[0,1]$). By hand,
+not part of the Lean development: $H(x,y)=y$, $M(x)=1$, $\sigma(t)=1/t$,
+$L_\sigma(y\mid x)=\exp(-(\log x-\log y))=y/x$, $\sigma(y)L_\sigma(y\mid x)=\frac1y\cdot\frac yx=\frac1x$,
+\[
+b_1(x)=\int_0^xy\cdot\frac1x\,\dd y=\frac{x^2}{2x}=\frac x2,\qquad
+m^{\mathrm{I}}(x)=\frac x2\cdot G(x\mid x)=\frac x2\cdot x=\frac{x^2}2,\qquad
+m^{\mathrm{II}}(x)=\int_0^xy\,\dd y=\frac{x^2}2 .
+\]
+\end{example}
+
+\begin{example}[Three bidders, \lean{Example.threeBidderDensity}, \lean{Example.threeBidderValue}]
+\label{ex:aff-three}
+Let $w=1$, $h(x,y)=2y$ and $v(x,y)=x$; by Remark~\ref{rem:aff-edge} this is the reduced form of
+three bidders with independent uniform signals (a hand computation). The density vanishes at
+$y=0$ and is positive for $y\in(0,1]$, so it is a signal density; it is a product with
+$\alpha=2$, $\beta(y)=y$ (\lean{threeBidderDensity\_isProduct}), hence affiliated. The first-price
+strategy satisfies $\mathrm{Eq}(1,U^{\mathrm{I}},b_1)$
+(\lean{threeBidder\_isEquilibrium\_firstPrice}) and the payments are equal for $x\in[0,1]$
+(\lean{threeBidder\_firstPricePayment\_eq\_secondPricePayment}). By hand, not part of the Lean
+development: $H(x,y)=\int_0^y2t\,\dd t=y^2$, $M(x)=1$, $\sigma(t)=2t/t^2=2/t$,
+$L_\sigma(y\mid x)=\exp(-2(\log x-\log y))=y^2/x^2$,
+$\sigma(y)L_\sigma(y\mid x)=\frac2y\cdot\frac{y^2}{x^2}=\frac{2y}{x^2}$, and
+\[
+b_1(x)=\int_0^xy\cdot\frac{2y}{x^2}\,\dd y=\frac2{x^2}\cdot\frac{x^3}3=\frac{2x}3,\qquad
+m^{\mathrm{I}}(x)=\frac{2x}3\cdot x^2=\frac{2x^3}3,\qquad
+m^{\mathrm{II}}(x)=\int_0^xy\cdot2y\,\dd y=\frac{2x^3}3 .
+\]
+\end{example}
+
+\subsection{Differences from the literature}
+\label{sec:aff-differences}
+
+The theorem numbers of Milgrom and Weber are those of the published paper (1982).
+\begin{itemize}
+\item \emph{Reduced form.} Milgrom and Weber state their Theorems 6 (second-price auction), 14
+(first-price auction) and 15 (ranking) for $n$ bidders whose joint density is symmetric in the
+rivals' signals. The Lean development proves the best-reply condition of one bidder in the two
+variables $(X,Y)$. For two bidders with a symmetric density this is the game itself; the
+two-bidder game is not stated as a separate theorem. For three or more bidders, the passage
+from the joint distribution of all signals to $h$ and $v$ (the highest rival signal as an order
+statistic, the affiliation of $X$ and $Y$, the monotonicity of $v$) is not formalized. The
+hypotheses on $h$ allow the densities this passage produces, which vanish at $y=0$, and the
+three-bidder example is given in reduced form only.
+\item \emph{Values.} $v$ is any function with (V1)--(V4). That it is a conditional expectation
+in an underlying model is not formalized, and its monotonicity, which Milgrom and Weber derive
+from affiliation, is assumed.
+\item \emph{Uniqueness} of the equilibria is not claimed.
+\item \emph{Equilibrium} is required at every signal, including $x=0$ and $x=w$, and against
+every real bid; ties lose. In the second-price auction the bound holds for every measurable set
+of rival types won against (Theorem~\ref{thm:aff-second}(1)), so it covers every tie rule.
+\item \emph{Revenue.} Milgrom and Weber compare expected selling prices. The Lean development
+compares the expected payments of one bidder, type by type and ex ante; in a symmetric model
+with $n$ bidders the expected selling price is $n$ times the ex ante payment of one bidder. The
+payments are defined by formulas, tied to the equilibrium payoffs by Lemma~\ref{lem:aff-self}.
+\item \emph{Regularity.} Signals lie in a bounded interval $[0,w]$, the density is continuous
+on the closed square and positive for $y>0$, and $v$ is continuous. Milgrom and Weber allow
+more general supports and treat a first-price strategy that may be discontinuous; that case is
+excluded. In the other direction, no differentiability of $v$ or of $h$ is assumed, and no
+lower bound on $h$: that $L_\sigma(y\mid x)\to0$ as $y\to0$ is derived from affiliation
+(Lemma~\ref{lem:aff-noatom}).
+\item \emph{Where affiliation is used.} The second-price theorem does not use it. The
+first-price strategy uses it only for $L_\sigma(y\mid x)\to0$ as $y\to0$; the first-price
+equilibrium and the rankings use it also for the comparison of rates
+(Lemma~\ref{lem:aff-compare}).
+\item \emph{Where strict monotonicity of $v$ in the own signal is used.} To identify win sets
+(both equilibria against all real bids) and in the strict ranking. Type deviations
+(Theorems~\ref{thm:aff-second}(1),(2) and~\ref{thm:aff-first}(1)) and the weak rankings need
+only weak monotonicity.
+\item \emph{Where $v(0,0)=0$ is used.} Only for the continuity of $b_1$ at $0$
+(Lemma~\ref{lem:aff-Amono}), on which the monotonicity of $b_1$ and everything after it rests,
+and for $0\le b_1$, which no headline theorem uses. The second-price theorem does not use it.
+\item \emph{Symmetry} of the density is assumed by no theorem; every theorem is about one
+bidder.
+\item \emph{Additions.} Milgrom and Weber state no strict ranking; Theorem~\ref{thm:aff-strict},
+under strict affiliation, is added. The second-price result without affiliation and against
+every measurable win set, and optimality at every signal including $x=0$, go beyond the
+statements of their Theorems 6 and 14.
+\end{itemize}

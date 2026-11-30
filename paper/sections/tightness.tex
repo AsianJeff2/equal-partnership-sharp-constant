@@ -1,0 +1,200 @@
+\section{The constant one half cannot be improved}
+\label{sec:tight}
+
+\begin{theorem}[Tightness]
+\label{thm:tight}
+For every $\varepsilon>0$ there are value distributions $S,B\in\Dcal$ with
+$[\ell_S,h_S]=[\ell_B,h_B]=[0,1]$, $\FB>0$ and
+\[
+  \SB\le\Bigl(\frac12+\varepsilon\Bigr)\FB .
+\]
+For the same pair, every BIC, IIR and weakly budget balanced mechanism $M$ has
+$G(p_M)\le(\tfrac12+\varepsilon)\FB$.
+\end{theorem}
+
+\begin{corollary}
+\label{cor:half}
+Let $c\in\R$. If $c\,\FB\le\SB$ for all $S,B\in\Dcal$, then $c\le\tfrac12$. Likewise, if for all
+$S,B\in\Dcal$ some BIC, IIR and weakly budget balanced mechanism $M$ has $c\,\FB\le G(p_M)$,
+then $c\le\tfrac12$.
+\end{corollary}
+
+\begin{proof}
+Suppose $c>\tfrac12$ and apply Theorem~\ref{thm:tight} with $\varepsilon=(c-\tfrac12)/2$:
+$c\,\FB\le\SB\le(\tfrac12+\varepsilon)\FB$ with $\FB>0$ gives $c\le\tfrac12+\varepsilon=
+(c+\tfrac12)/2<c$. The second statement follows from the first, because weakly budget
+balanced feasible gains are at most $\SB$ (Lemma~\ref{lem:bench}).
+\end{proof}
+
+As we read it, the extremal family of \citet{LQRW26} has atoms (Section~\ref{sec:pd-refuted})
+and lies outside $\Dcal$. The pair used here is a smoothed variant of such a family that lies in
+$\Dcal$, and its second best is bounded from above by weak
+duality at a single multiplier rather than computed: no mechanism of the pair is constructed.
+
+\subsection{The first best as an integral of distribution functions}
+\label{sec:tight-layer}
+
+\begin{lemma}
+\label{lem:layer}
+For all $S,B\in\Dcal$,
+\[
+  \FB=\int_{\ell_S}^{h_B}F_S(t)\bigl(1-F_B(t)\bigr)\dd t,
+\]
+with the convention $\int_u^w=-\int_w^u$ when $w<u$. Hence $\FB>0$ if and only if $\ell_S<h_B$,
+and $\FB\ge\int_c^eF_S(t)(1-F_B(t))\dd t$ whenever $\ell_S\le c\le e\le h_B$.
+\end{lemma}
+
+\begin{proof}
+Write $\pos{b-s}=\int\ind\{s<t\le b\}\dd t$. By Fubini's theorem and independence,
+$\FB=\int\mu_S((-\infty,t))\,\mu_B([t,\infty))\dd t=\int F_S(t)(1-F_B(t))\dd t$, because the laws
+have no atoms. The integrand is nonnegative, vanishes for $t\le\ell_S$ and for $t\ge h_B$, and is
+positive on $(\ell_S,h_B)$, where $F_S>0$ and $F_B<1$.
+\end{proof}
+
+\subsection{The family}
+\label{sec:tight-family}
+
+Fix parameters $0<a<1$, $\eta>0$ and $0<d<\tfrac12$, and let
+\[
+  \Phi(s)=\Bigl(\frac{\eta}{\eta+1-s}\Bigr)^{a}\qquad(s\le1).
+\]
+Then $\Phi$ is positive and increasing on $[0,1]$, $\Phi(1)=1$, $\Phi(1-t)=(\eta/(\eta+t))^a$, and
+$\Phi'(s)=a\,\Phi(s)/(\eta+1-s)$. Read as a distribution function on $[0,1]$, $\Phi$ has an atom
+of mass $\Phi(0)$ at $0$ and, on $(0,1]$, a constant virtual cost at the weight $a$:
+\[
+  s+a\,\frac{\Phi(s)}{\Phi'(s)}=s+(\eta+1-s)=1+\eta .
+\]
+To stay within $\Dcal$ the atom is spread over $[0,d]$ with a triangular density. Let
+\[
+  \Psi(s)=\Phi(s)-\Phi(0)\Bigl(\frac{\pos{d-s}}{d}\Bigr)^{2},\qquad
+  \psi(s)=\frac{a\,\Phi(s)}{\eta+1-s}+\Phi(0)\,\frac{2\pos{d-s}}{d^{2}} .
+\]
+Since $u\mapsto(u^+)^2$ is differentiable with derivative $2u^+$, $\Psi'=\psi$ on $[0,1]$; $\psi$ is
+continuous and positive on $[0,1]$; $\Psi(0)=0$; and $\Psi=\Phi$ on $[d,1]$, so
+$\int_0^1\psi=\Psi(1)=1$.
+
+\begin{definition}[The tight pair]
+\label{def:tight-pair}
+The seller $S$ has interval $[0,1]$ and density $\psi$. The buyer $B$ is the reflection of $S$:
+interval $[0,1]$ and density $v\mapsto\psi(1-v)$, so that $b$ is distributed as $1-s'$ with
+$s'\sim S$. Both belong to $\Dcal$.
+\end{definition}
+
+For a reflection, $F_B(v)=1-F_S(1-v)$ and the hazard terms exchange roles, so
+$v^\alpha_B(v)=1-c^\alpha_S(1-v)$ for $v\in[0,1]$ and every $\alpha$.
+
+\begin{lemma}[Virtual types of the tight pair]
+\label{lem:tight-virtual}
+\leavevmode
+\begin{enumerate}[label=(\alph*)]
+  \item For $s\in[d,1]$: $F_S(s)=\Phi(s)$ and $c^a_S(s)=1+\eta$.
+  \item For $v\in[0,1-d]$: $1-F_B(v)=\Phi(1-v)$ and $v^a_B(v)=-\eta$.
+  \item On $[0,1]^2$, $g_a\le1$, and $g_a(s,b)\le0$ whenever $s\ge d$ or $b\le1-d$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(a) $F_S(s)=\int_0^s\psi=\Psi(s)=\Phi(s)$, and on $[d,1]$ the density is $\psi(s)=a\Phi(s)/(\eta+1-s)$,
+so $F_S(s)/f_S(s)=(\eta+1-s)/a$ and $c^a_S(s)=s+(\eta+1-s)=1+\eta$. (b) By reflection,
+$1-F_B(v)=F_S(1-v)=\Phi(1-v)$ and $v^a_B(v)=1-c^a_S(1-v)=-\eta$, since $1-v\in[d,1]$.
+(c) As $a\ge0$, $v^a_B(b)\le b\le1$ and $c^a_S(s)\ge s\ge0$, so $g_a\le1$. If $s\ge d$, then
+$g_a(s,b)\le b-(1+\eta)\le-\eta$; if $b\le1-d$, then $g_a(s,b)=-\eta-c^a_S(s)\le-\eta$.
+\end{proof}
+
+At the weight $a$ the seller's virtual cost on $[d,1]$ exceeds every value of the buyer, and the
+buyer's virtual value on $[0,1-d]$ lies below every cost of the seller: the virtual gain can be
+positive only on the corner $\{s<d,\ b>1-d\}$, which has small probability.
+
+\subsection{The two bounds}
+\label{sec:tight-bounds}
+
+\begin{lemma}[Second best from above]
+\label{lem:tight-sb}
+For the tight pair, $\SB\le\Phi(d)^2/(1-a)$.
+\end{lemma}
+
+\begin{proof}
+By Lemma~\ref{lem:tight-virtual}(c), $\max(g_a,0)\le\ind\{s\le d,\ b>1-d\}$ on $[0,1]^2$, which
+has probability one. Weak duality (Theorem~\ref{thm:weak-duality}) at $\alpha=a$ and
+Lemma~\ref{lem:tight-virtual}(a),(b) give
+\[
+  (1-a)\,\SB\le\pi\bigl(s\le d,\ b>1-d\bigr)=F_S(d)\bigl(1-F_B(1-d)\bigr)=\Phi(d)^2 . \qedhere
+\]
+\end{proof}
+
+\begin{lemma}[First best from below]
+\label{lem:tight-fb}
+For the tight pair, with $\vartheta=\eta d/(d+\eta)$,
+\[
+  \FB\ \ge\ \int_d^{1-d}\Phi(t)\,\Phi(1-t)\dd t\ \ge\
+  2\,\vartheta^{2a}\,\frac{(1/2)^{1-a}-d^{1-a}}{1-a} .
+\]
+\end{lemma}
+
+\begin{proof}
+The first inequality is Lemma~\ref{lem:layer} on $[d,1-d]\subseteq[0,1]$, with
+$F_S(t)=\Phi(t)$ and $1-F_B(t)=\Phi(1-t)$ there (Lemma~\ref{lem:tight-virtual}). The integrand
+$\gamma(t)=\Phi(t)\Phi(1-t)$ satisfies $\gamma(1-t)=\gamma(t)$, so the integral is
+$2\int_d^{1/2}\gamma$. For $t\in[d,\tfrac12]$ two elementary inequalities hold:
+$\vartheta(\eta+t)\le\eta t$ (equivalent to $d\eta\le t\eta$) and $\vartheta(\eta+1-t)\le\eta$
+(equivalent to $d\eta\le\eta+dt$). Multiplying them,
+\[
+  \frac{\vartheta^2}{t}\le\frac{\eta^2}{(\eta+1-t)(\eta+t)},\qquad\text{hence}\qquad
+  \gamma(t)=\Bigl(\frac{\eta^2}{(\eta+1-t)(\eta+t)}\Bigr)^{a}\ge\vartheta^{2a}\,t^{-a}.
+\]
+Integrating, $\int_d^{1/2}\vartheta^{2a}t^{-a}\dd t=\vartheta^{2a}\bigl((1/2)^{1-a}-d^{1-a}\bigr)/(1-a)$.
+\end{proof}
+
+No Beta or Gamma function appears: the only integral evaluated in closed form is that of
+$t^{-a}$. The constant $\vartheta^{2a}$ is chosen so that it cancels against the bound on
+$\Phi(d)^2$ when $\eta=d^2$.
+
+\begin{lemma}[The ratio]
+\label{lem:tight-ratio}
+Let $\eta=d^2$. Then $\Phi(d)^2\le\bigl(\frac{1+d}{1-d}\bigr)^2\vartheta^{2a}$, and
+\[
+  \SB\le \beta_a(d)\,\FB,\qquad \beta_a(d)=\frac{\bigl((1+d)/(1-d)\bigr)^2}
+  {2\bigl((1/2)^{1-a}-d^{1-a}\bigr)} .
+\]
+\end{lemma}
+
+\begin{proof}
+With $\eta=d^2$, $\vartheta=d^2/(1+d)$ and $\Phi(d)=\bigl(d^2/(d^2+1-d)\bigr)^a$. Since
+$d^2/(d^2+1-d)\le d^2/(1-d)=\vartheta\,(1+d)/(1-d)$, $(1+d)/(1-d)\ge1$ and $2a\le2$,
+\[
+  \Phi(d)^2\le\vartheta^{2a}\Bigl(\frac{1+d}{1-d}\Bigr)^{2a}\le\vartheta^{2a}
+  \Bigl(\frac{1+d}{1-d}\Bigr)^{2}.
+\]
+By Lemmas~\ref{lem:tight-sb} and~\ref{lem:tight-fb}, with
+$\Delta=(1/2)^{1-a}-d^{1-a}>0$,
+\[
+  \SB\le\frac{\vartheta^{2a}}{1-a}\Bigl(\frac{1+d}{1-d}\Bigr)^{2}
+  =\beta_a(d)\cdot\frac{2\vartheta^{2a}\Delta}{1-a}\le \beta_a(d)\,\FB . \qedhere
+\]
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:tight}]
+At $d=0$ the ratio is $\beta_a(0)=1/\bigl(2\cdot2^{-(1-a)}\bigr)=2^{1-a}/2$, which tends to $\tfrac12$
+as $a\to1$, and $d\mapsto \beta_a(d)$ is continuous at $0$ because $1-a>0$. Given $\varepsilon>0$,
+choose $a\in(0,1)$ with $2^{1-a}/2<\tfrac12+\varepsilon$, then $d\in(0,\tfrac12)$ with
+$\beta_a(d)\le\tfrac12+\varepsilon$, and take the tight pair with $\eta=d^2$. Then $\FB>0$ by
+Lemma~\ref{lem:layer} ($\ell_S=0<1=h_B$), and $\SB\le(\tfrac12+\varepsilon)\FB$ by
+Lemma~\ref{lem:tight-ratio}. The statement for weakly budget balanced mechanisms follows from
+Lemma~\ref{lem:bench}.
+\end{proof}
+
+\begin{remark}
+\label{rem:tight}
+(1) The convergence is slow. For $a=\tfrac12$ and $d=10^{-4}$, $\beta_a(d)\approx0.7175$, while
+$\beta_{1/2}(0)=\sqrt2/2\approx0.7071$; for $a=\tfrac9{10}$ and $d=10^{-10}$, $\beta_a(d)$ still lies
+between $0.6001$ and $0.6003$, because $d^{1-a}$ tends to $0$ slowly when $1-a$ is small. These
+numbers are computed by hand from the formula for $\beta_a$ and are not part of the formal
+development.
+
+(2) The sellers of the tight pairs are not regular. On $[d,1]$,
+$c^1_S(s)=s+(\eta+1-s)/a$, which is strictly decreasing since $a<1$; by symmetry the buyers'
+virtual values $v^1_B$ are strictly decreasing on $[0,1-d]$. Theorem~\ref{thm:tight} therefore
+shows that no constant above $\tfrac12$ is valid on all of $\Dcal\times\Dcal$; it does not show
+that $\tfrac12$ is the best constant for regular sellers, the class covered by
+Theorem~\ref{thm:lower}.
+\end{remark}

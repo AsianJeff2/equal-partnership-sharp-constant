@@ -1,0 +1,1408 @@
+\section{Efficient mechanisms: the Krishna--Perry / Williams theorems}
+\label{sec:kp}
+
+This section explains the Lean proof of Propositions 5.5 and 5.6 of Krishna's
+\emph{Auction Theory} (2nd ed., Section 5.3), which go back to Krishna and Perry (1998) and
+Williams (1999). The Lean files are \lean{Auctions/MeasureTheory/\{PiUpdate,
+Argmax\}.lean}, \lean{Auctions/Analysis/SubgradientSandwich.lean} and
+\lean{Auctions/Mechanism/\{Environment, Value, Welfare, InterimWelfare, Basic,
+PayoffEquivalence, VCG, AGV, Balanced, KrishnaPerry, Finite, SingleObject\}.lean}. Lean
+names are given relative to the namespace \lean{Auctions}; names in the namespace
+\lean{Auctions.Environment} are written without that prefix, and names in
+\lean{Auctions.Mechanism} with the prefix \lean{Mechanism.}. The four lemmas of
+\texttt{PiUpdate.lean} written with the prefix \lean{MeasureTheory.} lie in mathlib's
+namespace \lean{MeasureTheory}, outside \lean{Auctions}.
+
+The proof takes no derivative and assumes no density, and none of its conclusions about
+utilities or payments holds only ``for almost every type''. The envelope formula of the
+textbooks is replaced by an elementary lemma, the
+\emph{subgradient sandwich} (Lemma~\ref{lem:kp-sandwich}), and this is why the theorems hold
+for arbitrary type distributions on intervals and at every type.
+
+\subsection{Setting and definitions}
+\label{sec:kp-setting}
+
+Three conventions of Lean matter below. (i) The integral of a function that is not
+integrable is defined to be $0$; every lemma that integrates therefore carries an
+integrability hypothesis or proves integrability, and we say where. (ii) The supremum of a set
+of reals that is empty or unbounded above is defined to be $0$. (iii) Division by $0$ gives
+$0$.
+
+\begin{definition}[Environment, \lean{Environment}]
+\label{def:kp-env}
+An environment consists of
+\begin{itemize}
+\item a finite set $I$ of agents (a type with a \lean{Fintype} instance; it may be empty), with
+  $n = |I|$;
+\item for each agent $i$ two reals $\underline{t}_i$ (\lean{lo}) and $\overline{t}_i$
+  (\lean{hi}) and a probability measure $\mu_i$ on $\R$ with
+  $\mu_i([\underline{t}_i, \overline{t}_i]) = 1$. We write
+  $T_i = [\underline{t}_i, \overline{t}_i]$ (\lean{typeSet}). No density, no full support and
+  no absence of atoms is assumed;
+\item a measurable space $A$ of alternatives, not assumed finite or countable;
+\item for each agent measurable functions $q_i, c_i \colon A \to \R$ that are bounded:
+  there are $B^q_i, B^c_i$ with $\lvert q_i(x)\rvert \le B^q_i$ and
+  $\lvert c_i(x)\rvert \le B^c_i$ for all $x \in A$.
+\end{itemize}
+Agent $i$ of type $t \in \R$ values alternative $x$ at
+\[
+  v_i(x, t) = q_i(x)\, t + c_i(x) \qquad \text{(\lean{value})}.
+\]
+Values are net of the status quo: not participating is worth $0$.
+\end{definition}
+
+Type profiles are functions $\theta \colon I \to \R$, that is, points of $\R^I$ with the
+product Borel structure. The \emph{type box} is $T = \prod_{i \in I} T_i$ (\lean{typeBox}), and
+the \emph{prior} is the product measure $\pi = \bigotimes_{i \in I} \mu_i$ on $\R^I$
+(\lean{prior}); this is how independence of types is expressed. For a profile $\theta$, an
+agent $i$ and a real $s$ we write $\theta[i \mapsto s]$ for the profile that agrees with
+$\theta$ except that its $i$-th coordinate is $s$ (Lean's \lean{Function.update}). Two
+rules are used constantly:
+\[
+  \theta[i\mapsto s][i \mapsto t] = \theta[i \mapsto t], \qquad
+  \theta[i \mapsto \theta_i] = \theta .
+\]
+
+\begin{definition}[Interim expectation, \lean{interim}]
+\label{def:kp-interim}
+For a function $f \colon \R^I \to \R$, an agent $i$ and a real $s$,
+\[
+  (\mathcal{I}_i f)(s) = \int_{\R^I} f(\theta[i \mapsto s]) \, \pi(\dd\theta).
+\]
+It is defined at every $s$, not only almost everywhere, and by convention (i) it is $0$ when
+$\theta \mapsto f(\theta[i\mapsto s])$ is not integrable. Because the coordinates are
+independent, it plays the role of the conditional expectation of $f$ given $\theta_i = s$.
+\end{definition}
+
+\begin{definition}[Welfare, \lean{welfare}, \lean{othersWelfare}, \lean{maxWelfare}]
+\label{def:kp-welfare}
+For $x \in A$ and $\theta \in \R^I$,
+\[
+  W(x, \theta) = \sum_{i \in I} v_i(x, \theta_i), \qquad
+  W_{-i}(x, \theta) = \sum_{j \in I,\, j \ne i} v_j(x, \theta_j), \qquad
+  W^*(\theta) = \sup_{x \in A} W(x, \theta).
+\]
+The expected maximal welfare is $\overline{W} = \int W^* \dd\pi$
+(\lean{expectedMaxWelfare}). If $A$ is empty, $W^* \equiv 0$ by convention (ii); for nonempty
+$A$ the supremum is finite (Lemma~\ref{lem:kp-welfare-basic}).
+\end{definition}
+
+\begin{definition}[Allocation rules, \lean{IsEfficient}, \lean{interimSlope}]
+An allocation rule is a map $k \colon \R^I \to A$. It is \emph{efficient} if
+$W(x, \theta) \le W(k(\theta), \theta)$ for every $\theta \in T$ and every $x \in A$.
+Efficiency is required on the type box only. The \emph{interim slope} of agent $i$ under $k$
+is $Q^k_i(s) = \mathcal{I}_i(q_i \circ k)(s)$.
+\end{definition}
+
+\begin{definition}[Mechanism, \lean{Mechanism}]
+\label{def:kp-mech}
+A mechanism $M$ for the environment consists of an allocation rule $k = k^M$
+(\lean{alloc}) and payments $p_i \colon \R^I \to \R$ (\lean{payment}; agent $i$ pays
+$p_i(\theta)$ at the reported profile $\theta$) such that $k$ is measurable, each $p_i$ is
+measurable and $\pi$-integrable, and for every $s \in T_i$ the function
+$\theta \mapsto p_i(\theta[i \mapsto s])$ is $\pi$-integrable. Payments that are measurable and
+bounded on $T$ satisfy all of this (\lean{Mechanism.ofBounded}). Given $M$:
+\begin{align*}
+  u_i(t, \theta) &= v_i(k(\theta), t) - p_i(\theta)
+    && \text{ex post utility of type } t \text{ at the report } \theta
+    \ \text{(\lean{Mechanism.utility})},\\
+  V_i(t, s) &= (\mathcal{I}_i\, u_i(t, \cdot))(s)
+    && \text{interim utility of type } t \text{ reporting } s
+    \ \text{(\lean{Mechanism.interimUtility})},\\
+  U_i(t) &= V_i(t, t)
+    && \text{truthful interim utility}\ \text{(\lean{Mechanism.truthfulUtility})},\\
+  P_i &= \textstyle\int p_i \dd\pi
+    && \text{expected payment}\ \text{(\lean{Mechanism.expectedPayment})}.
+\end{align*}
+The mechanism is
+\begin{itemize}
+\item \emph{efficient} (\lean{Mechanism.IsEfficient}) if $k$ is efficient;
+\item \emph{Bayesian incentive compatible}, BIC (\lean{Mechanism.IsBIC}), if
+  $V_i(t, s) \le U_i(t)$ for every $i$ and all $t, s \in T_i$;
+\item \emph{interim individually rational}, IR (\lean{Mechanism.IsIR}), if $0 \le U_i(t)$ for
+  every $i$ and every $t \in T_i$;
+\item \emph{dominant-strategy incentive compatible}, DSIC (\lean{Mechanism.IsDSIC}), if
+  $u_i(\theta_i, \theta[i \mapsto s]) \le u_i(\theta_i, \theta)$ for every $i$, every
+  $\theta \in T$ and every $s \in T_i$;
+\item \emph{(ex post) budget balanced} (\lean{Mechanism.IsBudgetBalanced}) if
+  $\sum_{i} p_i(\theta) = 0$ for every $\theta \in T$.
+\end{itemize}
+BIC and IR are required at \emph{every} type of the interval $T_i$, also at types outside the
+support of $\mu_i$.
+\end{definition}
+
+\begin{definition}[Interim welfare and the VCG surplus]
+\label{def:kp-surplus}
+The interim welfare of agent $i$ is $w_i(s) = (\mathcal{I}_i W^*)(s)$
+(\lean{interimWelfare}). Its least value on the interval is
+$\underline{w}_i = \inf\{ w_i(s) : s \in T_i \}$ (\lean{minInterimWelfare}), and a
+\emph{worst-off type} $s^\circ_i \in T_i$ is a point where it is attained
+(\lean{worstOffType}, chosen by Hilbert's choice operator among the minimizers, which exist by
+Lemma~\ref{lem:kp-iw-lip}). The \emph{VCG surplus} is
+\[
+  S = \sum_{i \in I} \underline{w}_i - (n - 1)\, \overline{W} \qquad \text{(\lean{vcgSurplus})}.
+\]
+\end{definition}
+
+\begin{definition}[Ties do not affect agent $i$, \lean{HasUniqueEfficientValue}]
+\label{def:kp-ties}
+Ties do not affect agent $i$ if for $\pi$-almost every $\theta$: whenever $x, y \in A$ satisfy
+$W(x, \theta) = W^*(\theta)$ and $W(y, \theta) = W^*(\theta)$, then
+$v_i(x, \theta_i) = v_i(y, \theta_i)$.
+\end{definition}
+
+\begin{definition}[VCG, generalized VCG and expected-externality mechanisms]
+\label{def:kp-mechs}
+Let $k$ be a measurable allocation rule.
+\begin{enumerate}
+\item For a \emph{basis} $\theta^0 \in \R^I$, the VCG mechanism (\lean{vcgMechanism}) uses $k$
+  and the payments
+  \[
+    p^{\mathrm{V}}_i(\theta) = W^*(\theta[i \mapsto \theta^0_i]) - W_{-i}(k(\theta), \theta)
+    \qquad \text{(\lean{vcgPayment})}.
+  \]
+\item The \emph{generalized VCG mechanism} (\lean{generalizedVCG}) is the VCG mechanism with
+  basis $\theta^0 = s^\circ$, the profile of worst-off types.
+\item The \emph{expected externality} of agent $i$ is
+  $e_i(s) = (\mathcal{I}_i\, \theta \mapsto W_{-i}(k(\theta), \theta))(s)$
+  (\lean{expectedExternality}). The AGV mechanism (Arrow; d'Aspremont and G\'erard-Varet;
+  \lean{agvMechanism}) uses $k$ and the payments
+  \[
+    p^{\mathrm{A}}_i(\theta) = \frac{1}{n-1} \sum_{j \ne i} e_j(\theta_j) - e_i(\theta_i)
+    \qquad \text{(\lean{agvPayment})},
+  \]
+  and we put
+  $a_i = \frac{1}{n-1} \sum_{j \ne i} \int W_{-j}(k(\theta), \theta)\, \pi(\dd\theta)$
+  (\lean{agvConstant}).
+\item The \emph{balanced mechanism} (\lean{balancedMechanism}) is the AGV mechanism with every
+  payment of agent $i$ raised by the constant
+  \[
+    d_i = \underline{w}_i - a_i - \frac{S}{n} \qquad \text{(\lean{agvShift})},
+  \]
+  that is, $p^{\mathrm{B}}_i = p^{\mathrm{A}}_i + d_i$ (the construction
+  \lean{Mechanism.addPayment}).
+\end{enumerate}
+\end{definition}
+
+Lemmas~\ref{lem:kp-vcg-reg} and~\ref{lem:kp-agv-reg} show that these payments are measurable
+and bounded on $T$, so that they do define mechanisms.
+
+\subsection{The headline theorems}
+\label{sec:kp-headline}
+
+In each theorem $I$ is finite, $A$ is a measurable space and the environment is as in
+Definition~\ref{def:kp-env}; ``at least two agents'' is Lean's \lean{Nontrivial} instance on
+$I$.
+
+\begin{theorem}[Proposition 5.5; \lean{generalizedVCG\_maximizes\_expectedPayment}]
+\label{thm:kp-55}
+Let $k$ be a measurable efficient allocation rule and let $G$ be its generalized VCG
+mechanism. Then $G$ is efficient, BIC and IR, and for every efficient, BIC, IR mechanism $M$:
+\begin{enumerate}
+\item $\sum_i P^M_i \le \sum_i P^G_i$;
+\item for every agent $i$ with
+  $\int v_i(k^M(\theta), \theta_i)\, \pi(\dd\theta) \le \int v_i(k(\theta), \theta_i)\,
+  \pi(\dd\theta)$, one has $P^M_i \le P^G_i$.
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}[Proposition 5.5 without ties;
+\lean{generalizedVCG\_maximizes\_expectedPayment\_of\_hasUniqueEfficientValue}]
+\label{thm:kp-55-ties}
+Let $k$ be a measurable efficient allocation rule and suppose ties do not affect any agent
+(Definition~\ref{def:kp-ties}). Then the generalized VCG mechanism $G$ of $k$ is efficient,
+BIC and IR, and $P^M_i \le P^G_i$ for every efficient, BIC, IR mechanism $M$ and every agent
+$i$.
+\end{theorem}
+
+\begin{theorem}[Single object; \lean{singleObject\_generalizedVCG\_maximizes\_expectedPayment}]
+\label{thm:kp-single}
+Let $I$ carry the discrete $\sigma$-algebra, let each $\mu_i$ be a probability measure with
+$\mu_i(T_i) = 1$ and no atoms, and let the alternatives be $A = I$ with
+$q_i(x) = 1$ if $x = i$, $q_i(x) = 0$ otherwise, and $c_i \equiv 0$
+(\lean{singleObject}). For every measurable efficient rule $k$ the conclusion of
+Theorem~\ref{thm:kp-55-ties} holds.
+\end{theorem}
+
+\begin{theorem}[Proposition 5.6; \lean{exists\_isEfficient\_isBIC\_isIR\_isBudgetBalanced\_iff}]
+\label{thm:kp-56}
+Let there be at least two agents and let $k$ be a measurable efficient allocation rule with
+generalized VCG mechanism $G$. There exists an efficient, BIC, IR, budget balanced mechanism if
+and only if $0 \le \sum_i P^G_i$.
+\end{theorem}
+
+\begin{theorem}[Proposition 5.6 for the environment;
+\lean{exists\_isEfficient\_isBIC\_isIR\_isBudgetBalanced\_iff\_vcgSurplus}]
+\label{thm:kp-56-env}
+Let there be at least two agents. There exists an efficient, BIC, IR, budget balanced
+mechanism if and only if there exists a measurable efficient allocation rule and $0 \le S$.
+\end{theorem}
+
+\begin{theorem}[Finitely many alternatives; \texttt{Finite.lean}]
+\label{thm:kp-finite}
+Let $A$ be finite and nonempty.
+\begin{enumerate}
+\item (\lean{exists\_mechanism\_maximizing\_expectedPayment}) There is an efficient, BIC, IR
+  mechanism $V$ with $\sum_i P^V_i = S$ such that for every efficient, BIC, IR mechanism $M$,
+  $\sum_i P^M_i \le \sum_i P^V_i$, and $P^M_i \le P^V_i$ for every $i$ with
+  $\int v_i(k^M(\theta),\theta_i)\,\pi(\dd\theta) \le
+  \int v_i(k^V(\theta),\theta_i)\,\pi(\dd\theta)$.
+\item (\lean{exists\_mechanism\_maximizing\_expectedPayment\_of\_hasUniqueEfficientValue}) If
+  ties do not affect any agent, there is an efficient, BIC, IR mechanism $V$ with
+  $P^M_i \le P^V_i$ for every efficient, BIC, IR mechanism $M$ and every agent $i$.
+\item (\lean{exists\_isEfficient\_isBIC\_isIR\_isBudgetBalanced\_iff\_of\_finite}) With at
+  least two agents, an efficient, BIC, IR, budget balanced mechanism exists if and only if
+  $0 \le S$.
+\end{enumerate}
+\end{theorem}
+
+\subsection{The proof}
+\label{sec:kp-proof}
+
+The proof follows the dependency graph of \texttt{blueprint/krishna-perry.md}: measure theory
+(Step 1), facts about welfare (Step 2), interim welfare (Step 3), the two subgradient
+inequalities and the sandwich (Steps 4 and 5), payoff equivalence and its consequences
+(Step 6), the VCG mechanism (Step 7), the AGV and balanced mechanisms (Step 8), and the
+assembly of the headline theorems (Step 9).
+
+\subsubsection*{Step 1. Resampling one coordinate}
+
+\begin{lemma}[\lean{MeasureTheory.measurePreserving\_update\_prod\_pi}]
+\label{lem:kp-mp}
+Let $(\alpha_j)_{j \in I}$ be measurable spaces with probability measures $\mu_j$ and
+$\pi = \bigotimes_j \mu_j$. For each $i$ the map
+$\Phi_i \colon \alpha_i \times \prod_j \alpha_j \to \prod_j \alpha_j$,
+$\Phi_i(s, \theta) = \theta[i \mapsto s]$, is measurable and pushes $\mu_i \otimes \pi$
+forward to $\pi$.
+\end{lemma}
+
+\begin{proof}
+Measurability is \lean{MeasureTheory.measurable\_update\_prod}. A product of finitely many
+probability measures is determined by its values on boxes $\prod_j E_j$ with $E_j$ measurable
+(\lean{Measure.pi\_eq}). The preimage of such a box is
+\[
+  \Phi_i^{-1}\Bigl(\prod_j E_j\Bigr) = E_i \times \prod_j E'_j, \qquad
+  E'_j = \begin{cases} E_j, & j \ne i,\\ \alpha_i, & j = i, \end{cases}
+\]
+because $\theta[i\mapsto s]_i = s$ and $\theta[i \mapsto s]_j = \theta_j$ for $j \ne i$.
+Hence
+\begin{align*}
+  (\mu_i \otimes \pi)\Bigl(\Phi_i^{-1}\Bigl(\prod_j E_j\Bigr)\Bigr)
+  &= \mu_i(E_i) \prod_{j} \mu_j(E'_j)
+  = \mu_i(E_i)\, \mu_i(\alpha_i) \prod_{j \ne i} \mu_j(E_j)\\
+  &= \mu_i(E_i) \cdot 1 \cdot \prod_{j \ne i} \mu_j(E_j)
+  = \pi\Bigl(\prod_j E_j\Bigr). \qedhere
+\end{align*}
+\end{proof}
+
+\begin{lemma}[Integrable sections and tower property; \lean{integrable\_comp\_update\_prod},
+\lean{integrable\_interim}, \lean{integral\_interim}, \lean{ae\_integrable\_comp\_update},
+\lean{measurable\_interim}]
+\label{lem:kp-tower}
+Let $f$ be $\pi$-integrable. Then $(s, \theta) \mapsto f(\theta[i\mapsto s])$ is
+$\mu_i \otimes \pi$-integrable; for $\mu_i$-almost every $s$ the section
+$\theta \mapsto f(\theta[i\mapsto s])$ is $\pi$-integrable; $\mathcal{I}_i f$ is
+$\mu_i$-integrable; and
+\[
+  \int (\mathcal{I}_i f)(s)\, \mu_i(\dd s) = \int f \dd\pi .
+\]
+If $f$ is measurable, so is $\mathcal{I}_i f$.
+\end{lemma}
+
+\begin{proof}
+The first claim is the integrability of $f \circ \Phi_i$ for a measure preserving $\Phi_i$
+(Lemma~\ref{lem:kp-mp}); the second and third follow from Fubini's theorem applied to
+$f \circ \Phi_i$. For the identity,
+\[
+  \begin{aligned}
+  \int (\mathcal{I}_i f)(s)\, \mu_i(\dd s)
+  &= \int\!\!\int f(\theta[i\mapsto s])\, \pi(\dd\theta)\, \mu_i(\dd s)
+  = \int f \circ \Phi_i \dd(\mu_i \otimes \pi)\\
+  &= \int f \dd\bigl((\Phi_i)_* (\mu_i \otimes \pi)\bigr)
+  = \int f \dd\pi ,
+  \end{aligned}
+\]
+by Fubini, the change of variables formula and Lemma~\ref{lem:kp-mp}. Measurability of
+$s \mapsto \int f(\theta[i\mapsto s])\,\pi(\dd\theta)$ is the measurability of a parametric
+integral of the jointly measurable $f\circ\Phi_i$. The integrability hypothesis cannot be
+dropped: without it the right side is $0$ by convention (i) while the left side need not be.
+\end{proof}
+
+The algebra of interim expectations is immediate from the definition: $\mathcal{I}_i$ is
+additive and monotone on functions whose sections at $s$ are integrable
+(\lean{interim\_add}, \lean{interim\_sub}, \lean{interim\_mono}), commutes with multiplication
+by constants (\lean{interim\_const\_mul}, \lean{interim\_mul\_const}), and satisfies
+$\mathcal{I}_i(\theta \mapsto h(\theta_i))(s) = h(s)$ and $\mathcal{I}_i(c)(s) = c$ for a
+constant $c$ (\lean{interim\_eval}, \lean{interim\_const}), since $\pi$ is a probability
+measure.
+
+\begin{lemma}[Atomless coordinates differ; \lean{MeasureTheory.ae\_pi\_apply\_ne},
+\lean{MeasureTheory.ae\_injective\_pi}]
+\label{lem:kp-atomless}
+Let $\mu_j$ be probability measures on $\R$ and $i \ne j$. If $\mu_i$ has no atoms then
+$\theta_i \ne \theta_j$ for $\pi$-almost every $\theta$. If no $\mu_j$ has atoms, then
+$\pi$-almost every $\theta$ is injective.
+\end{lemma}
+
+\begin{proof}
+The set $D = \{\theta : \theta_i = \theta_j\}$ is measurable. Since $j \ne i$, the $j$-th
+coordinate of $\theta[i \mapsto s]$ is $\theta_j$, so $\Phi_i^{-1}(D) = \{(s, \theta) :
+s = \theta_j\}$. By Lemma~\ref{lem:kp-mp} and Tonelli's theorem (integrating the slices in $s$
+first),
+\[
+  \pi(D) = (\mu_i \otimes \pi)\bigl(\{(s,\theta) : s = \theta_j\}\bigr)
+  = \int \mu_i(\{\theta_j\})\, \pi(\dd\theta) = \int 0 \, \pi(\dd\theta) = 0 .
+\]
+For the second claim, take the finite union of the null sets over all ordered pairs
+$i \ne j$; off that union, $\theta_i = \theta_j$ forces $i = j$.
+\end{proof}
+
+\begin{lemma}[Measurable argmax; \lean{exists\_measurable\_argmax\_finset},
+\lean{exists\_measurable\_argmax}]
+\label{lem:kp-argmax}
+Let $(f_b)_{b \in \beta}$ be measurable real functions on a measurable space $\alpha$, and let
+$\sigma \subseteq \beta$ be finite and nonempty. There is a measurable $\kappa \colon \alpha
+\to \beta$ with $\kappa(a) \in \sigma$ and $f_b(a) \le f_{\kappa(a)}(a)$ for all $a$ and all
+$b \in \sigma$, and $a \mapsto f_{\kappa(a)}(a)$ is measurable. If $\beta$ is finite and
+nonempty, there is a measurable $\kappa$ with $f_b(a) \le f_{\kappa(a)}(a)$ for all $a, b$.
+\end{lemma}
+
+\begin{proof}
+Induction on $\sigma$. For $\sigma = \{b\}$ take $\kappa \equiv b$. For
+$\sigma' = \{b\} \cup \sigma$ with $b \notin \sigma$ and $\kappa$ given for $\sigma$, set
+\[
+  \kappa'(a) = \begin{cases} b, & f_{\kappa(a)}(a) < f_b(a),\\ \kappa(a), & \text{otherwise.}
+  \end{cases}
+\]
+The set $\{a : f_{\kappa(a)}(a) < f_b(a)\}$ is measurable because both sides are measurable
+(the left one by the induction hypothesis), so $\kappa'$ is measurable, and so is
+$a \mapsto f_{\kappa'(a)}(a)$, which equals $f_b(a)$ on that set and $f_{\kappa(a)}(a)$ off it.
+Maximality: on the set, $f_c(a) \le f_{\kappa(a)}(a) < f_b(a)$ for $c \in \sigma$; off it,
+$f_b(a) \le f_{\kappa(a)}(a)$. The second statement is the first with $\sigma = \beta$.
+\end{proof}
+
+\subsubsection*{Step 2. Welfare}
+
+\begin{lemma}[The type box; \lean{typeSet\_nonempty}, \lean{prior\_typeBox},
+\lean{ae\_mem\_typeBox}, \lean{update\_mem\_typeBox}, \lean{ae\_update\_mem\_typeBox}]
+\label{lem:kp-box}
+Each $T_i$ is nonempty (so $\underline{t}_i \le \overline{t}_i$); $\pi(T) = 1$; if
+$\theta \in T$ and $s \in T_i$ then $\theta[i\mapsto s] \in T$; hence for $s \in T_i$,
+$\theta[i\mapsto s] \in T$ for $\pi$-almost every $\theta$.
+\end{lemma}
+
+\begin{proof}
+If $T_i = \emptyset$ then $1 = \mu_i(T_i) = \mu_i(\emptyset) = 0$. Next
+$\pi(T) = \prod_i \mu_i(T_i) = \prod_i 1 = 1$. The coordinates of $\theta[i \mapsto s]$ are
+$s \in T_i$ and $\theta_j \in T_j$ for $j \ne i$. The last claim combines the two previous
+ones.
+\end{proof}
+
+\begin{lemma}[Bounded implies integrable; \lean{integrable\_of\_abs\_le\_on\_typeBox},
+\lean{integrable\_comp\_update\_of\_abs\_le\_on\_typeBox}, \lean{integral\_eval\_prior}]
+\label{lem:kp-bdd}
+If $f$ is measurable and $\lvert f\rvert \le B$ on $T$, then $f$ is $\pi$-integrable, and so is
+$\theta \mapsto f(\theta[i\mapsto s])$ for every $s \in T_i$. For measurable
+$h \colon \R \to \R$, $\int h(\theta_i)\, \pi(\dd\theta) = \int h \dd\mu_i$.
+\end{lemma}
+
+\begin{proof}
+By Lemma~\ref{lem:kp-box} the bound holds $\pi$-almost everywhere, also for the frozen
+function; a measurable function bounded almost everywhere is integrable for a probability
+measure. The last identity holds because the $i$-th coordinate has law $\mu_i$ under $\pi$.
+\end{proof}
+
+\begin{lemma}[Welfare is affine in each coordinate; \lean{value\_sub\_value},
+\lean{welfare\_update}, \lean{value\_add\_othersWelfare},
+\lean{value\_add\_othersWelfare\_eq\_welfare\_update}, \lean{othersWelfare\_update},
+\lean{sum\_othersWelfare}]
+\label{lem:kp-affine}
+For $x \in A$, $\theta \in \R^I$, an agent $i$ and reals $s, t$:
+\begin{align}
+  v_i(x, t) - v_i(x, s) &= q_i(x)(t - s), \label{eq:kp-vsub}\\
+  W(x, \theta[i\mapsto t]) &= W(x, \theta[i \mapsto s]) + q_i(x)(t - s),
+    \label{eq:kp-wupd}\\
+  v_i(x, \theta_i) + W_{-i}(x, \theta) &= W(x, \theta), \qquad
+  v_i(x, t) + W_{-i}(x, \theta) = W(x, \theta[i \mapsto t]), \label{eq:kp-split}\\
+  W_{-i}(x, \theta[i \mapsto s]) &= W_{-i}(x, \theta), \qquad
+  \sum_{i} W_{-i}(x, \theta) = (n-1)\, W(x, \theta). \label{eq:kp-sumothers}
+\end{align}
+\end{lemma}
+
+\begin{proof}
+\eqref{eq:kp-vsub}: $(q_i(x)t + c_i(x)) - (q_i(x)s + c_i(x)) = q_i(x)(t-s)$.
+\eqref{eq:kp-wupd}: the terms $j \ne i$ of the two welfare sums coincide, and the $i$-th terms
+differ by \eqref{eq:kp-vsub}. \eqref{eq:kp-split}: split off the term $j = i$ of
+$\sum_j v_j(x, \theta_j)$; for the second form apply the first to $\theta[i\mapsto t]$ and use
+$W_{-i}(x, \theta[i\mapsto t]) = W_{-i}(x, \theta)$, which holds because $W_{-i}$ only reads the
+coordinates $j \ne i$. Finally, with $W = W(x,\theta)$,
+\[
+  \sum_i W_{-i}(x,\theta) = \sum_i \bigl(W - v_i(x, \theta_i)\bigr)
+  = nW - \sum_i v_i(x,\theta_i) = nW - W = (n-1)W. \qedhere
+\]
+\end{proof}
+
+\begin{lemma}[Bounds and measurability; \lean{exists\_abs\_value\_le},
+\lean{exists\_abs\_welfare\_le}, \lean{exists\_abs\_othersWelfare\_le},
+\lean{measurable\_value\_comp}, \lean{measurable\_welfare\_comp},
+\lean{measurable\_othersWelfare\_comp}, \lean{integrable\_q\_comp\_update},
+\lean{integrable\_value\_comp}]
+\label{lem:kp-bounds}
+There are constants bounding $\lvert v_i(x, t)\rvert$ for $t \in T_i$, and
+$\lvert W(x,\theta)\rvert$, $\lvert W_{-i}(x,\theta)\rvert$ for $\theta \in T$, uniformly in
+$x \in A$. For a measurable rule $k$ the maps $\theta \mapsto v_i(k(\theta), \theta_i)$,
+$W(k(\theta), \theta)$, $W_{-i}(k(\theta),\theta)$ are measurable, hence $\pi$-integrable by
+Lemma~\ref{lem:kp-bdd}, and $\theta \mapsto q_i(k(\theta[j\mapsto s]))$ is $\pi$-integrable for
+all $j$ and all real $s$.
+\end{lemma}
+
+\begin{proof}
+For $t \in T_i$, $\lvert v_i(x,t)\rvert \le B^q_i \max(\lvert\underline t_i\rvert,
+\lvert\overline t_i\rvert) + B^c_i$; sum over agents for $W$ and $W_{-i}$. Measurability:
+compositions and finite sums of measurable maps. The last map is measurable and bounded by
+$B^q_i$ everywhere.
+\end{proof}
+
+\begin{lemma}[Maximal welfare; \lean{bddAbove\_range\_welfare}, \lean{welfare\_le\_maxWelfare},
+\lean{maxWelfare\_le}, \lean{IsEfficient.welfare\_eq\_maxWelfare}]
+\label{lem:kp-welfare-basic}
+For every $\theta \in \R^I$ the set $\{W(x,\theta) : x \in A\}$ is bounded above by
+$\sum_i (B^q_i \lvert\theta_i\rvert + B^c_i)$, so $W(x, \theta) \le W^*(\theta)$ for every $x$;
+if $A \ne \emptyset$ and $W(x,\theta) \le b$ for all $x$ then $W^*(\theta) \le b$. If $k$ is
+efficient and $\theta \in T$ then $W(k(\theta), \theta) = W^*(\theta)$.
+\end{lemma}
+
+\begin{proof}
+$v_i(x, \theta_i) \le \lvert q_i(x)\rvert\, \lvert\theta_i\rvert + \lvert c_i(x)\rvert \le
+B^q_i \lvert\theta_i\rvert + B^c_i$; sum over $i$. The next two claims are the defining
+properties of a supremum of a nonempty set bounded above. For efficient $k$ and $\theta\in T$,
+$A$ is nonempty (it contains $k(\theta)$), every $W(x,\theta) \le W(k(\theta),\theta)$ gives
+$W^*(\theta) \le W(k(\theta), \theta)$, and the reverse inequality is the first claim.
+\end{proof}
+
+\begin{lemma}[Maximal welfare is Lipschitz; \lean{exists\_welfare\_le\_welfare\_add},
+\lean{exists\_lipschitzWith\_maxWelfare}, \lean{continuous\_maxWelfare},
+\lean{measurable\_maxWelfare}, \lean{exists\_abs\_maxWelfare\_update\_sub\_le}]
+\label{lem:kp-lip}
+With $K = \sum_i \max(B^q_i, 0)$ and the sup distance
+$d(\theta, \theta') = \max_i \lvert\theta_i - \theta'_i\rvert$ on $\R^I$,
+\[
+  W(x,\theta) \le W(x, \theta') + K\, d(\theta,\theta') \quad (x \in A), \qquad
+  \lvert W^*(\theta) - W^*(\theta')\rvert \le K\, d(\theta, \theta').
+\]
+Hence $W^*$ is continuous and measurable, and
+$\lvert W^*(\theta[i\mapsto t]) - W^*(\theta[i\mapsto s])\rvert \le K \lvert t - s\rvert$.
+\end{lemma}
+
+\begin{proof}
+First,
+\[
+  W(x,\theta) - W(x,\theta') = \sum_i q_i(x)(\theta_i - \theta'_i)
+  \le \sum_i \lvert q_i(x)\rvert\, \lvert\theta_i - \theta'_i\rvert
+  \le \sum_i \max(B^q_i,0)\, d(\theta,\theta') = K\, d(\theta, \theta').
+\]
+If $A$ is empty, $W^* \equiv 0$ is Lipschitz. Otherwise, for every $x$,
+$W(x,\theta) \le W(x,\theta') + K d(\theta,\theta') \le W^*(\theta') + K d(\theta,\theta')$,
+so $W^*(\theta) \le W^*(\theta') + K d(\theta,\theta')$ by Lemma~\ref{lem:kp-welfare-basic};
+exchange $\theta$ and $\theta'$. This holds although $W^*$ is a supremum over a possibly
+uncountable set: measurability comes from continuity, not from a countable supremum. The last
+claim uses $d(\theta[i\mapsto t], \theta[i\mapsto s]) = \lvert t - s\rvert$.
+\end{proof}
+
+\begin{lemma}[Integrability of maximal welfare; \lean{exists\_abs\_maxWelfare\_le},
+\lean{integrable\_maxWelfare}, \lean{integrable\_maxWelfare\_update}]
+\label{lem:kp-int-max}
+$W^*$ is bounded on $T$ and $\pi$-integrable, and for every real $s$ (in $T_i$ or not) the
+function $\theta \mapsto W^*(\theta[i\mapsto s])$ is $\pi$-integrable.
+\end{lemma}
+
+\begin{proof}
+If $A = \emptyset$, $W^* = 0$. Otherwise let $B$ bound $\lvert W(x,\theta)\rvert$ on $T$
+(Lemma~\ref{lem:kp-bounds}); for $\theta \in T$ and any $x_0 \in A$,
+$-B \le W(x_0,\theta) \le W^*(\theta) \le B$. Integrability follows from
+Lemma~\ref{lem:kp-bdd} and Lemma~\ref{lem:kp-lip}. For the frozen function: for
+$\pi$-almost every $\theta$, $\theta[i\mapsto \underline{t}_i] \in T$
+(Lemma~\ref{lem:kp-box}), so by Lemma~\ref{lem:kp-lip}
+\[
+  \lvert W^*(\theta[i\mapsto s])\rvert
+  \le \lvert W^*(\theta[i\mapsto \underline{t}_i])\rvert
+    + \lvert W^*(\theta[i\mapsto s]) - W^*(\theta[i\mapsto \underline{t}_i])\rvert
+  \le B + K \lvert s - \underline{t}_i\rvert ,
+\]
+a constant bound for a measurable function.
+\end{proof}
+
+\begin{lemma}[Pointwise subgradient inequality; \lean{welfare\_add\_le\_maxWelfare\_update}]
+\label{lem:kp-pointwise}
+For every $x \in A$, $\theta \in \R^I$, agent $i$ and reals $s,t$,
+\[
+  W(x, \theta[i\mapsto s]) + q_i(x)(t-s) \le W^*(\theta[i\mapsto t]).
+\]
+\end{lemma}
+
+\begin{proof}
+By \eqref{eq:kp-wupd} the left side is $W(x, \theta[i \mapsto t])$, which is at most
+$W^*(\theta[i\mapsto t])$ by Lemma~\ref{lem:kp-welfare-basic}.
+\end{proof}
+
+\begin{lemma}[Expected welfare of an efficient rule; \lean{integral\_welfare\_of\_isEfficient},
+\lean{sum\_integral\_value\_of\_isEfficient}, \lean{integral\_othersWelfare\_of\_isEfficient}]
+\label{lem:kp-expwelfare}
+If $k$ is efficient, $\int W(k(\theta),\theta)\,\pi(\dd\theta) = \overline{W}$. If moreover $k$
+is measurable,
+\[
+  \sum_i \int v_i(k(\theta), \theta_i)\, \pi(\dd\theta) = \overline{W}, \qquad
+  \int W_{-i}(k(\theta),\theta)\, \pi(\dd\theta)
+  = \overline{W} - \int v_i(k(\theta), \theta_i)\, \pi(\dd\theta).
+\]
+\end{lemma}
+
+\begin{proof}
+$W(k(\theta),\theta) = W^*(\theta)$ on $T$, which has probability one
+(Lemmas~\ref{lem:kp-box} and~\ref{lem:kp-welfare-basic}), so the two integrals agree. The
+integral of the finite sum $W(k(\theta),\theta) = \sum_i v_i(k(\theta),\theta_i)$ is the sum
+of the integrals, each term being integrable (Lemma~\ref{lem:kp-bounds}). The last identity
+integrates $W_{-i}(k(\theta),\theta) = W(k(\theta),\theta) - v_i(k(\theta),\theta_i)$
+(from \eqref{eq:kp-split}).
+\end{proof}
+
+\subsubsection*{Step 3. Interim welfare}
+
+\begin{lemma}[\lean{exists\_lipschitzWith\_interimWelfare}, \lean{continuous\_interimWelfare},
+\lean{exists\_isMinOn\_interimWelfare}, \lean{worstOffType\_mem},
+\lean{isMinOn\_worstOffType}, \lean{interimWelfare\_eq\_minInterimWelfare},
+\lean{interimWelfare\_worstOffType}, \lean{minInterimWelfare\_le},
+\lean{le\_minInterimWelfare}, \lean{integral\_interimWelfare}]
+\label{lem:kp-iw-lip}
+$\lvert w_i(t) - w_i(s)\rvert \le K \lvert t-s\rvert$ for all reals $s,t$, so $w_i$ is
+continuous. $w_i$ attains its minimum on $T_i$; the worst-off type satisfies $s^\circ_i \in
+T_i$ and $w_i(s^\circ_i) = \underline{w}_i$; any minimizer $s \in T_i$ of $w_i$ on $T_i$ has
+$w_i(s) = \underline{w}_i$; $\underline{w}_i \le w_i(t)$ for $t \in T_i$; and if
+$b \le w_i(t)$ for all $t \in T_i$ then $b \le \underline{w}_i$. Finally
+$\int w_i \dd\mu_i = \overline{W}$.
+\end{lemma}
+
+\begin{proof}
+Both frozen functions are integrable (Lemma~\ref{lem:kp-int-max}), so
+\[
+  \lvert w_i(t) - w_i(s)\rvert
+  = \Bigl\lvert \int \bigl(W^*(\theta[i\mapsto t]) - W^*(\theta[i\mapsto s])\bigr)\,
+    \pi(\dd\theta)\Bigr\rvert
+  \le \int K \lvert t - s\rvert \, \pi(\dd\theta) = K\lvert t-s\rvert
+\]
+by Lemma~\ref{lem:kp-lip}. A continuous function on the nonempty compact interval $T_i$ attains
+its minimum. The statements about $\underline{w}_i$ are properties of the infimum of the
+nonempty set $w_i(T_i)$, which is bounded below by its minimum. The last identity is
+Lemma~\ref{lem:kp-tower} applied to the integrable $W^*$.
+\end{proof}
+
+\begin{lemma}[Efficiency gives a subgradient inequality;
+\lean{IsEfficient.interimWelfare\_eq},
+\lean{IsEfficient.interimWelfare\_add\_interimSlope\_mul\_le},
+\lean{IsEfficient.interimWelfare\_eq\_minInterimWelfare}]
+\label{lem:kp-eff-sub}
+Let $k$ be efficient and $s \in T_i$. Then
+$w_i(s) = \mathcal{I}_i\bigl(\theta \mapsto W(k(\theta),\theta)\bigr)(s)$. If moreover $k$ is
+measurable, then for every real $t$
+\begin{equation}
+  w_i(s) + Q^k_i(s)\,(t - s) \le w_i(t). \label{eq:kp-eff-sub}
+\end{equation}
+Consequently, if $Q^k_i(s)(t-s) \ge 0$ for every $t \in T_i$ (for instance if
+$Q^k_i(s) = 0$), then $w_i(s) = \underline{w}_i$.
+\end{lemma}
+
+\begin{proof}
+For $\pi$-almost every $\theta$, $\theta[i\mapsto s] \in T$ (Lemma~\ref{lem:kp-box}), so
+$W(k(\theta[i\mapsto s]), \theta[i\mapsto s]) = W^*(\theta[i\mapsto s])$ by
+Lemma~\ref{lem:kp-welfare-basic}; integrating gives the first identity. For such $\theta$,
+Lemma~\ref{lem:kp-pointwise} with $x = k(\theta[i\mapsto s])$ gives
+\[
+  W^*(\theta[i\mapsto s]) + q_i(k(\theta[i\mapsto s]))\,(t-s) \le W^*(\theta[i\mapsto t]).
+\]
+All three functions of $\theta$ are integrable (Lemmas~\ref{lem:kp-int-max}
+and~\ref{lem:kp-bounds}). Integrating with respect to $\pi$,
+\[
+  \int W^*(\theta[i\mapsto s])\,\pi(\dd\theta)
+  + (t-s)\int q_i(k(\theta[i\mapsto s]))\,\pi(\dd\theta)
+  \le \int W^*(\theta[i\mapsto t])\,\pi(\dd\theta),
+\]
+which is \eqref{eq:kp-eff-sub}. For the criterion, \eqref{eq:kp-eff-sub} gives
+$w_i(s) \le w_i(s) + Q^k_i(s)(t-s) \le w_i(t)$ for $t \in T_i$, so $s$ minimizes $w_i$ on
+$T_i$, and Lemma~\ref{lem:kp-iw-lip} applies.
+\end{proof}
+
+\subsubsection*{Step 4. Incentive compatibility gives the same inequality}
+
+\begin{lemma}[\lean{Mechanism.integrable\_utility\_update},
+\lean{Mechanism.integrable\_utility\_self}, \lean{Mechanism.interimUtility\_eq\_add},
+\lean{Mechanism.IsBIC.truthfulUtility\_add\_le}]
+\label{lem:kp-bic-sub}
+Let $M$ be a mechanism with allocation rule $k$. For every real $t$ and every $s \in T_i$ the
+function $\theta \mapsto u_i(t, \theta[i\mapsto s])$ is $\pi$-integrable, and so is
+$\theta \mapsto u_i(\theta_i, \theta)$. For $s \in T_i$ and reals $t, t'$,
+\begin{equation}
+  V_i(t, s) = V_i(t', s) + Q^k_i(s)\,(t - t'). \label{eq:kp-affine-util}
+\end{equation}
+If $M$ is BIC, then for all $s, t \in T_i$
+\begin{equation}
+  U_i(s) + Q^k_i(s)\,(t - s) \le U_i(t). \label{eq:kp-bic-sub}
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+The value part $\theta \mapsto v_i(k(\theta), t)$ is measurable and bounded by
+$B^q_i\lvert t\rvert + B^c_i$, so its frozen version is integrable (Lemma~\ref{lem:kp-bdd}),
+and the frozen payment is integrable by Definition~\ref{def:kp-mech}; similarly for
+$u_i(\theta_i,\theta)$ with Lemma~\ref{lem:kp-bounds}. By \eqref{eq:kp-vsub},
+$u_i(t, \theta) = u_i(t', \theta) + q_i(k(\theta))(t - t')$ for every $\theta$. Both summands
+have integrable sections at $s$, so additivity of $\mathcal{I}_i$ gives
+\[
+  V_i(t,s) = \mathcal{I}_i u_i(t', \cdot)(s) + (t-t')\,\mathcal{I}_i(q_i\circ k)(s)
+  = V_i(t', s) + Q^k_i(s)(t - t').
+\]
+For \eqref{eq:kp-bic-sub}, BIC at true type $t$ and report $s$ gives $V_i(t, s) \le U_i(t)$,
+and \eqref{eq:kp-affine-util} with $t' = s$ gives
+$V_i(t,s) = V_i(s,s) + Q^k_i(s)(t-s) = U_i(s) + Q^k_i(s)(t-s)$.
+\end{proof}
+
+\subsubsection*{Step 5. The subgradient sandwich}
+
+This step is pure real analysis. Let $J \subseteq \R$ be order-connected (with any two points
+it contains the interval between them) and let $U, w, Q \colon \R \to \R$ be arbitrary
+functions; no continuity or measurability is assumed. Say that $Q$ is a \emph{subgradient
+selection} for $U$ on $J$ if
+\begin{equation}
+  U(s) + Q(s)\,(t-s) \le U(t) \qquad \text{for all } s, t \in J. \label{eq:kp-subsel}
+\end{equation}
+
+\begin{lemma}[\lean{sub\_mem\_Icc\_of\_subgradient}, \lean{monotoneOn\_of\_subgradient}]
+\label{lem:kp-sub-basic}
+If $Q$ is a subgradient selection for $U$ on $J$, then for $s, t \in J$
+\[
+  Q(s)\,(t-s) \le U(t) - U(s) \le Q(t)\,(t - s),
+\]
+and $Q$ is nondecreasing on $J$.
+\end{lemma}
+
+\begin{proof}
+The lower bound is \eqref{eq:kp-subsel} at $(s,t)$. \eqref{eq:kp-subsel} at $(t,s)$ reads
+$U(t) + Q(t)(s-t) \le U(s)$, that is $U(t) - U(s) \le -Q(t)(s-t) = Q(t)(t-s)$. For
+$s < t$ in $J$ the two bounds give $Q(s)(t-s) \le Q(t)(t-s)$; divide by $t - s > 0$.
+\end{proof}
+
+\begin{lemma}[\lean{abs\_sub\_sub\_le\_of\_subgradient},
+\lean{abs\_sub\_sub\_le\_div\_of\_subgradient}]
+\label{lem:kp-sub-steps}
+Let $Q$ be a subgradient selection on $J$ for both $U$ and $w$, and put $D = U - w$. For
+$s, t \in J$,
+\begin{equation}
+  \lvert D(t) - D(s)\rvert \le (Q(t) - Q(s))\,(t-s), \label{eq:kp-onestep}
+\end{equation}
+and if $s \le t$ and $N \ge 1$ is an integer,
+\begin{equation}
+  \lvert D(t) - D(s)\rvert \le \frac{(Q(t) - Q(s))\,(t-s)}{N}. \label{eq:kp-nstep}
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+By Lemma~\ref{lem:kp-sub-basic} both $U(t) - U(s)$ and $w(t) - w(s)$ lie in the interval
+$[Q(s)(t-s),\, Q(t)(t-s)]$, whose length is $(Q(t)-Q(s))(t-s)$; the difference of two points
+of an interval is at most its length in absolute value, and
+$D(t) - D(s) = (U(t) - U(s)) - (w(t) - w(s))$. This is \eqref{eq:kp-onestep}.
+
+For \eqref{eq:kp-nstep} let $h = (t-s)/N \ge 0$ and $x_m = s + m h$ for $m = 0, \dots, N$. Then
+$x_0 = s$, $x_N = s + N\cdot\frac{t-s}{N} = t$, and $s \le x_m \le t$ because
+$0 \le m h \le N h = t - s$, so $x_m \in J$ by order-connectedness; moreover
+$x_{m+1} - x_m = h$. Telescoping, then applying \eqref{eq:kp-onestep} to each pair
+$(x_m, x_{m+1})$, and telescoping again:
+\begin{align*}
+  \lvert D(t) - D(s)\rvert
+  &= \Bigl\lvert \sum_{m=0}^{N-1} \bigl(D(x_{m+1}) - D(x_m)\bigr)\Bigr\rvert
+   \le \sum_{m=0}^{N-1} \bigl\lvert D(x_{m+1}) - D(x_m)\bigr\rvert \\
+  &\le \sum_{m=0}^{N-1} \bigl(Q(x_{m+1}) - Q(x_m)\bigr)\, h
+   = \bigl(Q(x_N) - Q(x_0)\bigr)\, h
+   = \frac{(Q(t) - Q(s))(t-s)}{N}. \qedhere
+\end{align*}
+\end{proof}
+
+\begin{lemma}[Subgradient sandwich; \lean{sub\_eq\_sub\_of\_subgradient},
+\lean{exists\_eq\_add\_of\_subgradient}]
+\label{lem:kp-sandwich}
+If $Q$ is a subgradient selection on an order-connected $J$ for both $U$ and $w$, then
+$U(t) - w(t) = U(s) - w(s)$ for all $s,t \in J$, and there is a constant $C$ with
+$U(t) = w(t) + C$ for all $t \in J$.
+\end{lemma}
+
+\begin{proof}
+By symmetry let $s \le t$. With $c = (Q(t)-Q(s))(t-s)$, \eqref{eq:kp-nstep} gives
+$\lvert D(t) - D(s)\rvert \le c/N$ for every $N \ge 1$. As $c/N \to 0$ when $N \to \infty$,
+$\lvert D(t) - D(s)\rvert \le 0$, so $D(t) = D(s)$. For the second claim take $C = 0$ if $J$
+is empty, and otherwise pick $s_0 \in J$ and put $C = U(s_0) - w(s_0)$; then
+$U(t) - w(t) = U(s_0) - w(s_0) = C$ for $t \in J$.
+\end{proof}
+
+\begin{remark}
+In the textbook argument $U$ and $w$ are both written as $U(t) = U(\underline{t}_i) +
+\int_{\underline{t}_i}^t Q$, which needs differentiability almost everywhere and absolute
+continuity. Lemma~\ref{lem:kp-sandwich} uses only \eqref{eq:kp-subsel} and holds at every
+point of $J$. A sanity check in the Lean file (an unnamed \lean{example}): $U(t) = t^2 + 1$ and
+$w(t) = t^2$ share $Q(s) = 2s$, since
+\[
+  (s^2+1) + 2s(t-s) = 1 + 2st - s^2 = t^2 + 1 - (t^2 - 2st + s^2) = t^2 + 1 - (t-s)^2
+  \le t^2 + 1 ,
+\]
+which is the inequality the Lean example checks; the inequality for $w$ is the same
+computation without the $+1$.
+\end{remark}
+
+\subsubsection*{Step 6. Payoff equivalence and its consequences}
+
+\begin{proposition}[Payoff equivalence;
+\lean{Mechanism.exists\_truthfulUtility\_eq\_interimWelfare\_add}]
+\label{prop:kp-pe}
+Let $M$ be efficient and BIC. For each agent $i$ there is a constant $C_i$ with
+$U_i(t) = w_i(t) + C_i$ for every $t \in T_i$.
+\end{proposition}
+
+\begin{proof}
+Apply Lemma~\ref{lem:kp-sandwich} with $J = T_i$ (an interval, hence order-connected),
+$U = U_i$, $w = w_i$ and $Q = Q^{k}_i$ for the allocation rule $k$ of $M$, which is measurable
+and efficient. The hypothesis for $U_i$ is \eqref{eq:kp-bic-sub}
+(Lemma~\ref{lem:kp-bic-sub}), the hypothesis for $w_i$ is \eqref{eq:kp-eff-sub}
+(Lemma~\ref{lem:kp-eff-sub}).
+\end{proof}
+
+The same argument applied to two BIC mechanisms whose allocation rules have the same interim
+slope $Q_i$ on $T_i$ gives \emph{revenue equivalence}: their truthful utilities for agent $i$
+differ by a constant on $T_i$ (\lean{Mechanism.IsBIC.exists\_truthfulUtility\_eq\_add}).
+
+\begin{lemma}[Expected payment from the constant; \lean{Mechanism.integral\_truthfulUtility},
+\lean{Mechanism.expectedPayment\_eq\_of\_truthfulUtility\_eq}]
+\label{lem:kp-pay-const}
+For every mechanism $M$ with rule $k$,
+$\int U_i \dd\mu_i = \int v_i(k(\theta),\theta_i)\,\pi(\dd\theta) - P_i$. If
+$U_i(t) = w_i(t) + C$ for all $t \in T_i$, then
+\[
+  P_i = \int v_i(k(\theta),\theta_i)\,\pi(\dd\theta) - \overline{W} - C .
+\]
+\end{lemma}
+
+\begin{proof}
+Since $\theta[i\mapsto t]_i = t$, $U_i(t) = \mathcal{I}_i(\theta \mapsto
+u_i(\theta_i,\theta))(t)$ (\lean{Mechanism.truthfulUtility\_eq\_interim}). The function
+$\theta \mapsto u_i(\theta_i, \theta)$ is integrable (Lemma~\ref{lem:kp-bic-sub}), so by
+Lemma~\ref{lem:kp-tower}
+\[
+  \int U_i \dd\mu_i = \int u_i(\theta_i,\theta)\,\pi(\dd\theta)
+  = \int v_i(k(\theta),\theta_i)\,\pi(\dd\theta) - \int p_i \dd\pi .
+\]
+Under the hypothesis, $U_i = w_i + C$ holds $\mu_i$-almost everywhere (as $\mu_i(T_i) = 1$),
+and $w_i$ is $\mu_i$-integrable (Lemma~\ref{lem:kp-tower}), so by Lemma~\ref{lem:kp-iw-lip}
+\[
+  \int U_i \dd\mu_i = \int w_i \dd\mu_i + C = \overline{W} + C .
+\]
+Equating the two expressions for $\int U_i \dd\mu_i$ and solving for $P_i$ gives the claim.
+\end{proof}
+
+\begin{lemma}[IR bounds the constant; \lean{Mechanism.IsIR.neg\_minInterimWelfare\_le},
+\lean{Mechanism.isIR\_of\_truthfulUtility\_eq}]
+\label{lem:kp-ir-const}
+If $M$ is IR and $U_i(t) = w_i(t) + C$ on $T_i$, then $C \ge -\underline{w}_i$. Conversely, if
+$U_i(t) = w_i(t) + C_i$ on $T_i$ and $C_i \ge -\underline{w}_i$ for every $i$, then $M$ is IR.
+\end{lemma}
+
+\begin{proof}
+For $t \in T_i$, $0 \le U_i(t) = w_i(t) + C$, so $-C \le w_i(t)$; by
+Lemma~\ref{lem:kp-iw-lip}, $-C \le \underline{w}_i$. Conversely
+$U_i(t) = w_i(t) + C_i \ge \underline{w}_i + C_i \ge 0$.
+\end{proof}
+
+\begin{lemma}[Payment bounds; \lean{Mechanism.expectedPayment\_le},
+\lean{Mechanism.sum\_expectedPayment\_le\_vcgSurplus}]
+\label{lem:kp-pay-bound}
+If $M$ is efficient, BIC and IR with rule $k$, then for every agent $i$
+\begin{equation}
+  P_i \le \int v_i(k(\theta),\theta_i)\,\pi(\dd\theta) - \overline{W} + \underline{w}_i,
+  \label{eq:kp-pay-bound}
+\end{equation}
+and $\sum_i P_i \le S$.
+\end{lemma}
+
+\begin{proof}
+Take $C_i$ from Proposition~\ref{prop:kp-pe}. By Lemmas~\ref{lem:kp-pay-const}
+and~\ref{lem:kp-ir-const},
+$P_i = \int v_i(k(\theta),\theta_i)\,\pi(\dd\theta) - \overline{W} - C_i \le \int
+v_i(k(\theta),\theta_i)\,\pi(\dd\theta) - \overline{W} + \underline{w}_i$. Summing over $i$ and
+using Lemma~\ref{lem:kp-expwelfare},
+\[
+  \sum_i P_i
+  \le \sum_i \int v_i(k(\theta),\theta_i)\,\pi(\dd\theta) - n\overline{W}
+      + \sum_i \underline{w}_i
+  = \overline{W} - n\overline{W} + \sum_i \underline{w}_i
+  = \sum_i \underline{w}_i - (n-1)\overline{W} = S. \qedhere
+\]
+\end{proof}
+
+\begin{proposition}[Necessity; \lean{Mechanism.IsBudgetBalanced.sum\_expectedPayment},
+\lean{Mechanism.vcgSurplus\_nonneg}]
+\label{prop:kp-nec}
+If $M$ is budget balanced then $\sum_i P_i = 0$. Hence if some mechanism is efficient, BIC, IR
+and budget balanced, then $0 \le S$. No lower bound on the number of agents is needed.
+\end{proposition}
+
+\begin{proof}
+Each $p_i$ is integrable, so
+$\sum_i P_i = \int \sum_i p_i \dd\pi$, and the integrand vanishes on $T$, which has
+probability one; so $\sum_i P_i = 0$. Then $0 = \sum_i P_i \le S$ by
+Lemma~\ref{lem:kp-pay-bound}.
+\end{proof}
+
+\subsubsection*{Step 7. The VCG mechanism with a basis}
+
+Fix a measurable rule $k$ and a basis $\theta^0 \in \R^I$.
+
+\begin{lemma}[\lean{measurable\_vcgPayment}, \lean{exists\_abs\_vcgPayment\_le}]
+\label{lem:kp-vcg-reg}
+$p^{\mathrm{V}}_i$ is measurable and bounded on $T$.
+\end{lemma}
+
+\begin{proof}
+Measurability: $W^*$ is measurable (Lemma~\ref{lem:kp-lip}), so is
+$\theta \mapsto \theta[i\mapsto\theta^0_i]$, and $W_{-i}(k(\theta),\theta)$ is measurable by
+Lemma~\ref{lem:kp-bounds}. For the bound let $B_1$ bound $\lvert W^*\rvert$ on $T$
+(Lemma~\ref{lem:kp-int-max}), $B_2$ bound $\lvert W_{-i}\rvert$ on $T$
+(Lemma~\ref{lem:kp-bounds}) and $K$ be as in Lemma~\ref{lem:kp-lip}. For $\theta \in T$, using
+$\theta[i\mapsto\theta_i] = \theta$ and $\theta_i \in T_i$,
+\begin{align*}
+  \lvert p^{\mathrm{V}}_i(\theta)\rvert
+  &\le \lvert W^*(\theta[i\mapsto\theta^0_i]) - W^*(\theta[i\mapsto\theta_i])\rvert
+     + \lvert W^*(\theta)\rvert + \lvert W_{-i}(k(\theta),\theta)\rvert\\
+  &\le K\lvert\theta^0_i - \theta_i\rvert + B_1 + B_2
+   \le K\bigl(\lvert\theta^0_i - \underline{t}_i\rvert + (\overline{t}_i - \underline{t}_i)\bigr)
+     + B_1 + B_2 . \qedhere
+\end{align*}
+\end{proof}
+
+So the VCG mechanism is a mechanism in the sense of Definition~\ref{def:kp-mech}
+(through \lean{Mechanism.ofBounded}).
+
+\begin{lemma}[\lean{utility\_vcgMechanism}]
+\label{lem:kp-vcg-util}
+In the VCG mechanism, for every $t$ and $\theta$,
+$u_i(t,\theta) = W(k(\theta), \theta[i\mapsto t]) - W^*(\theta[i\mapsto\theta^0_i])$.
+\end{lemma}
+
+\begin{proof}
+$u_i(t,\theta) = v_i(k(\theta),t) - W^*(\theta[i\mapsto\theta^0_i]) + W_{-i}(k(\theta),\theta)$,
+and $v_i(k(\theta),t) + W_{-i}(k(\theta),\theta) = W(k(\theta),\theta[i\mapsto t])$ by
+\eqref{eq:kp-split}.
+\end{proof}
+
+\begin{lemma}[\lean{vcgMechanism\_isEfficient}, \lean{vcgMechanism\_isDSIC},
+\lean{Mechanism.IsDSIC.isBIC}, \lean{vcgMechanism\_isBIC}]
+\label{lem:kp-vcg-ic}
+If $k$ is efficient, the VCG mechanism is efficient and DSIC, for every basis. Every DSIC
+mechanism is BIC; hence the VCG mechanism is BIC.
+\end{lemma}
+
+\begin{proof}
+Efficiency is that of $k$. Let $\theta \in T$ and $s \in T_i$. By Lemma~\ref{lem:kp-vcg-util}
+and the update rules,
+\begin{align*}
+  u_i(\theta_i, \theta[i\mapsto s])
+  &= W\bigl(k(\theta[i\mapsto s]), \theta[i\mapsto s][i\mapsto\theta_i]\bigr)
+     - W^*\bigl(\theta[i\mapsto s][i\mapsto\theta^0_i]\bigr)\\
+  &= W(k(\theta[i\mapsto s]), \theta) - W^*(\theta[i\mapsto\theta^0_i])\\
+  &\le W(k(\theta), \theta) - W^*(\theta[i\mapsto\theta^0_i])
+   = u_i(\theta_i, \theta),
+\end{align*}
+where the inequality is efficiency of $k$ at $\theta \in T$. For DSIC implies BIC, let
+$t, s \in T_i$. For $\pi$-almost every $\theta$, $\theta[i\mapsto t] \in T$
+(Lemma~\ref{lem:kp-box}); DSIC at the profile $\theta[i\mapsto t]$ (whose $i$-th coordinate is
+$t$) and report $s$ gives
+$u_i(t, \theta[i\mapsto s]) \le u_i(t, \theta[i\mapsto t])$, using
+$\theta[i\mapsto t][i\mapsto s] = \theta[i\mapsto s]$. Both sides are integrable
+(Lemma~\ref{lem:kp-bic-sub}); integrating gives $V_i(t,s) \le V_i(t,t) = U_i(t)$.
+\end{proof}
+
+\begin{lemma}[\lean{truthfulUtility\_vcgMechanism}, \lean{vcgMechanism\_isIR}]
+\label{lem:kp-vcg-ir}
+If $k$ is efficient, then in the VCG mechanism $U_i(t) = w_i(t) - w_i(\theta^0_i)$ for every
+$t \in T_i$. Hence the mechanism is IR if every $\theta^0_i$ minimizes $w_i$ on $T_i$.
+\end{lemma}
+
+\begin{proof}
+By Lemma~\ref{lem:kp-vcg-util}, the integrand of
+$U_i(t) = \mathcal{I}_i(\theta\mapsto u_i(\theta_i,\theta))(t)$ at $\theta[i\mapsto t]$ is
+$W(k(\theta[i\mapsto t]), \theta[i\mapsto t]) - W^*(\theta[i\mapsto\theta^0_i])$. Both terms
+are integrable (Lemmas~\ref{lem:kp-bounds} and~\ref{lem:kp-int-max}), so
+\[
+  U_i(t) = \mathcal{I}_i\bigl(\theta\mapsto W(k(\theta),\theta)\bigr)(t)
+     - \int W^*(\theta[i\mapsto\theta^0_i])\,\pi(\dd\theta)
+  = w_i(t) - w_i(\theta^0_i),
+\]
+by Lemma~\ref{lem:kp-eff-sub} (first identity, $t \in T_i$) and the definition of $w_i$. If
+$w_i(\theta^0_i) \le w_i(t)$ for all $t \in T_i$, then $U_i(t) \ge 0$ there.
+\end{proof}
+
+\begin{lemma}[\lean{expectedPayment\_vcgMechanism}, \lean{sum\_expectedPayment\_vcgMechanism}]
+\label{lem:kp-vcg-pay}
+If $k$ is efficient, the expected VCG payments are
+\[
+  P^{\mathrm{V}}_i = w_i(\theta^0_i) - \overline{W} + \int v_i(k(\theta),\theta_i)\,\pi(\dd\theta),
+  \qquad
+  \sum_i P^{\mathrm{V}}_i = \sum_i w_i(\theta^0_i) - (n-1)\overline{W}.
+\]
+\end{lemma}
+
+\begin{proof}
+Both terms of $p^{\mathrm{V}}_i$ are integrable (Lemmas~\ref{lem:kp-int-max}
+and~\ref{lem:kp-bounds}). By definition of $w_i$ and Lemma~\ref{lem:kp-expwelfare},
+\[
+  P^{\mathrm{V}}_i = \int W^*(\theta[i\mapsto\theta^0_i])\,\pi(\dd\theta)
+    - \int W_{-i}(k(\theta),\theta)\,\pi(\dd\theta)
+  = w_i(\theta^0_i) - \Bigl(\overline{W} - \int v_i(k(\theta),\theta_i)\,\pi(\dd\theta)\Bigr).
+\]
+Summing and using Lemma~\ref{lem:kp-expwelfare} again,
+$\sum_i P^{\mathrm{V}}_i = \sum_i w_i(\theta^0_i) - n\overline{W} + \overline{W}
+= \sum_i w_i(\theta^0_i) - (n-1)\overline{W}$.
+\end{proof}
+
+\subsubsection*{Step 8. The expected-externality mechanism and the balanced mechanism}
+
+Fix a measurable rule $k$.
+
+\begin{lemma}[Counting identity; \lean{sum\_sum\_erase\_div\_card\_sub\_one}]
+\label{lem:kp-count}
+If $n \ge 2$ and $f \colon I \to \R$, then
+$\sum_i \frac{1}{n-1}\sum_{j \ne i} f_j = \sum_j f_j$.
+\end{lemma}
+
+\begin{proof}
+With $F = \sum_j f_j$ and $n - 1 \ne 0$,
+\[
+  \sum_i \frac{1}{n-1}\sum_{j\ne i} f_j = \frac{1}{n-1}\sum_i (F - f_i)
+  = \frac{nF - F}{n-1} = \frac{(n-1)F}{n-1} = F. \qedhere
+\]
+\end{proof}
+
+\begin{lemma}[\lean{measurable\_expectedExternality}, \lean{exists\_abs\_expectedExternality\_le},
+\lean{measurable\_agvPayment}, \lean{exists\_abs\_agvPayment\_le}]
+\label{lem:kp-agv-reg}
+Each $e_i$ is measurable and bounded on $T_i$, and each $p^{\mathrm{A}}_i$ is measurable and
+bounded on $T$.
+\end{lemma}
+
+\begin{proof}
+$e_i$ is the interim expectation of a measurable function (Lemmas~\ref{lem:kp-tower}
+and~\ref{lem:kp-bounds}). If $B$ bounds $\lvert W_{-i}\rvert$ on $T$ and $s \in T_i$, the
+integrand of $e_i(s)$ is bounded by $B$ almost everywhere (Lemma~\ref{lem:kp-box}), so
+$\lvert e_i(s)\rvert \le B \cdot \pi(\R^I) = B$. With such bounds $B_j$ for $e_j$ and
+$\theta \in T$,
+$\lvert p^{\mathrm{A}}_i(\theta)\rvert \le \bigl(\sum_j \lvert B_j\rvert\bigr)/\lvert n-1\rvert
++ B_i$.
+\end{proof}
+
+\begin{lemma}[Budget balance; \lean{sum\_agvPayment}, \lean{agvMechanism\_isBudgetBalanced}]
+\label{lem:kp-agv-bb}
+If $n \ge 2$ then $\sum_i p^{\mathrm{A}}_i(\theta) = 0$ for every $\theta \in \R^I$; in
+particular the AGV mechanism is budget balanced.
+\end{lemma}
+
+\begin{proof}
+$\sum_i p^{\mathrm{A}}_i(\theta) = \sum_i \frac{1}{n-1}\sum_{j\ne i} e_j(\theta_j) -
+\sum_i e_i(\theta_i) = 0$ by Lemma~\ref{lem:kp-count} with $f_j = e_j(\theta_j)$.
+\end{proof}
+
+\begin{lemma}[\lean{integral\_expectedExternality\_eval}, \lean{interim\_agvPayment}]
+\label{lem:kp-agv-interim}
+$\int e_j(\theta_j)\,\pi(\dd\theta) = \int W_{-j}(k(\theta),\theta)\,\pi(\dd\theta)$ for every
+$j$, and for every real $s$, $(\mathcal{I}_i p^{\mathrm{A}}_i)(s) = a_i - e_i(s)$.
+\end{lemma}
+
+\begin{proof}
+By Lemma~\ref{lem:kp-bdd} (law of the $j$-th coordinate) and the tower property
+(Lemma~\ref{lem:kp-tower}, $W_{-j}(k(\theta),\theta)$ being integrable),
+\[
+  \int e_j(\theta_j)\,\pi(\dd\theta) = \int e_j \dd\mu_j
+  = \int W_{-j}(k(\theta),\theta)\,\pi(\dd\theta).
+\]
+For $j \ne i$, $\theta[i\mapsto s]_j = \theta_j$, and $\theta[i\mapsto s]_i = s$, so
+$p^{\mathrm{A}}_i(\theta[i\mapsto s]) = \frac{1}{n-1}\sum_{j\ne i} e_j(\theta_j) - e_i(s)$.
+Each $\theta\mapsto e_j(\theta_j)$ is integrable (measurable and bounded on $T$), so
+\[
+  (\mathcal{I}_i p^{\mathrm{A}}_i)(s)
+  = \frac{1}{n-1}\sum_{j\ne i}\int e_j(\theta_j)\,\pi(\dd\theta) - e_i(s)
+  = \frac{1}{n-1}\sum_{j\ne i}\int W_{-j}(k(\theta),\theta)\,\pi(\dd\theta) - e_i(s)
+  = a_i - e_i(s). \qedhere
+\]
+\end{proof}
+
+\begin{lemma}[\lean{interimUtility\_agvMechanism}, \lean{truthfulUtility\_agvMechanism},\\
+\lean{agvMechanism\_isBIC}]
+\label{lem:kp-agv-ic}
+In the AGV mechanism, for $s \in T_i$ and every real $t$,
+\begin{equation}
+  V_i(t,s) = \mathcal{I}_i\bigl(\theta\mapsto W(k(\theta), \theta[i\mapsto t])\bigr)(s) - a_i.
+  \label{eq:kp-agv-util}
+\end{equation}
+If $k$ is efficient, then $U_i(t) = w_i(t) - a_i$ for $t \in T_i$, and the AGV mechanism is
+BIC.
+\end{lemma}
+
+\begin{proof}
+The integrand of $V_i(t,s)$ at $\theta$ is
+$v_i(k(\theta[i\mapsto s]),t) - p^{\mathrm{A}}_i(\theta[i\mapsto s])$; both parts have
+integrable sections at $s \in T_i$. By Lemma~\ref{lem:kp-agv-interim} and the definition of
+$e_i(s)$,
+\begin{align*}
+  V_i(t,s) &= \int v_i(k(\theta[i\mapsto s]),t)\,\pi(\dd\theta) - a_i + e_i(s)\\
+  &= \int \Bigl(v_i(k(\theta[i\mapsto s]),t)
+       + W_{-i}\bigl(k(\theta[i\mapsto s]), \theta[i\mapsto s]\bigr)\Bigr)\,\pi(\dd\theta) - a_i\\
+  &= \int W\bigl(k(\theta[i\mapsto s]), \theta[i\mapsto s][i\mapsto t]\bigr)\,\pi(\dd\theta)
+     - a_i ,
+\end{align*}
+by \eqref{eq:kp-split}; this is \eqref{eq:kp-agv-util}. At $s = t \in T_i$,
+$\theta[i\mapsto t][i\mapsto t] = \theta[i\mapsto t]$, so the interim expectation is that of
+$\theta\mapsto W(k(\theta),\theta)$ at $t$, which equals $w_i(t)$ by
+Lemma~\ref{lem:kp-eff-sub}; hence $U_i(t) = w_i(t) - a_i$. For BIC let $t, s \in T_i$. Since
+$\theta[i\mapsto s][i\mapsto t] = \theta[i\mapsto t]$, the integrand in
+\eqref{eq:kp-agv-util} is $W(k(\theta[i\mapsto s]),\theta[i\mapsto t]) \le
+W^*(\theta[i\mapsto t])$ (Lemma~\ref{lem:kp-welfare-basic}). The left function is measurable
+and bounded on the almost sure event $\theta[i\mapsto t]\in T$, the right one integrable
+(Lemma~\ref{lem:kp-int-max}), so
+\[
+  V_i(t,s) + a_i \le \int W^*(\theta[i\mapsto t])\,\pi(\dd\theta) = w_i(t) = U_i(t) + a_i.
+  \qedhere
+\]
+\end{proof}
+
+\begin{lemma}[\lean{sum\_agvConstant}, \lean{sum\_agvShift}]
+\label{lem:kp-agv-const}
+If $n \ge 2$ and $k$ is efficient, then $\sum_i a_i = (n-1)\overline{W}$ and
+$\sum_i d_i = 0$.
+\end{lemma}
+
+\begin{proof}
+By Lemma~\ref{lem:kp-count} with $f_j = \int W_{-j}(k(\theta),\theta)\,\pi(\dd\theta)$ and
+Lemma~\ref{lem:kp-expwelfare},
+\[
+  \sum_i a_i = \sum_j \int W_{-j}(k(\theta),\theta)\,\pi(\dd\theta)
+  = \sum_j \Bigl(\overline{W} - \int v_j(k(\theta),\theta_j)\,\pi(\dd\theta)\Bigr)
+  = n\overline{W} - \overline{W} = (n-1)\overline{W}.
+\]
+Then, as $n \ne 0$,
+\[
+  \sum_i d_i = \sum_i \underline{w}_i - \sum_i a_i - n\cdot\frac{S}{n}
+  = \sum_i \underline{w}_i - (n-1)\overline{W} - S = S - S = 0. \qedhere
+\]
+\end{proof}
+
+\begin{lemma}[Lump-sum adjustments; \lean{Mechanism.interimUtility\_addPayment},
+\lean{Mechanism.truthfulUtility\_addPayment}, \lean{Mechanism.IsBIC.addPayment},
+\lean{Mechanism.IsBudgetBalanced.addPayment}, \lean{Mechanism.isEfficient\_addPayment}]
+\label{lem:kp-shift}
+Raising each $p_i$ by a constant $d_i$ keeps the allocation rule (hence efficiency), changes
+$V_i(t,s)$ into $V_i(t,s) - d_i$ for $s \in T_i$ (hence $U_i(t)$ into $U_i(t) - d_i$ for
+$t \in T_i$), preserves BIC, and preserves budget balance when $\sum_i d_i = 0$.
+\end{lemma}
+
+\begin{proof}
+The new integrand is $u_i(t,\theta[i\mapsto s]) - d_i$, and $\int d_i \dd\pi = d_i$. BIC
+compares $V_i(t,s) - d_i$ with $U_i(t) - d_i$. Budget balance:
+$\sum_i (p_i(\theta) + d_i) = 0 + 0$.
+\end{proof}
+
+\begin{proposition}[\lean{truthfulUtility\_balancedMechanism},
+\lean{balancedMechanism\_isEfficient}, \lean{balancedMechanism\_isBIC},
+\lean{balancedMechanism\_isIR}, \lean{balancedMechanism\_isBudgetBalanced}]
+\label{prop:kp-balanced}
+Let $k$ be measurable and efficient. In the balanced mechanism, for $t \in T_i$,
+\[
+  U_i(t) = w_i(t) - \underline{w}_i + \frac{S}{n}.
+\]
+The balanced mechanism is efficient and BIC; it is IR if $0 \le S$; and it is budget balanced
+if $n \ge 2$.
+\end{proposition}
+
+\begin{proof}
+By Lemmas~\ref{lem:kp-shift} and~\ref{lem:kp-agv-ic},
+\[
+  U_i(t) = w_i(t) - a_i - d_i = w_i(t) - a_i - \Bigl(\underline{w}_i - a_i - \frac{S}{n}\Bigr)
+  = w_i(t) - \underline{w}_i + \frac{S}{n}.
+\]
+Efficiency and BIC come from Lemmas~\ref{lem:kp-agv-ic} and~\ref{lem:kp-shift}. If $S \ge 0$
+then $S/n \ge 0$ (with $S/0 = 0$ by convention (iii)) and $w_i(t) \ge \underline{w}_i$
+(Lemma~\ref{lem:kp-iw-lip}), so $U_i(t) \ge 0$. Budget balance: Lemmas~\ref{lem:kp-agv-bb},
+\ref{lem:kp-agv-const} and~\ref{lem:kp-shift}.
+\end{proof}
+
+\subsubsection*{Step 9. Proofs of the headline theorems}
+
+\begin{lemma}[The generalized VCG mechanism; \lean{generalizedVCG\_isEfficient},\\
+\lean{generalizedVCG\_isDSIC}, \lean{generalizedVCG\_isBIC}, \lean{generalizedVCG\_isIR},
+\lean{expectedPayment\_generalizedVCG}, \lean{sum\_expectedPayment\_generalizedVCG}]
+\label{lem:kp-gvcg}
+Let $k$ be measurable and efficient and $G$ its generalized VCG mechanism. Then $G$ is
+efficient, DSIC, BIC and IR,
+\[
+  P^G_i = \underline{w}_i - \overline{W} + \int v_i(k(\theta),\theta_i)\,\pi(\dd\theta),
+  \qquad \sum_i P^G_i = S .
+\]
+In particular $\sum_i P^G_i$ does not depend on the efficient rule $k$.
+\end{lemma}
+
+\begin{proof}
+Lemma~\ref{lem:kp-vcg-ic} gives efficiency, DSIC and BIC. The basis $s^\circ$ minimizes each
+$w_i$ on $T_i$ (Lemma~\ref{lem:kp-iw-lip}), so Lemma~\ref{lem:kp-vcg-ir} gives IR. The payment
+formulas are Lemma~\ref{lem:kp-vcg-pay} with $w_i(s^\circ_i) = \underline{w}_i$; the total is
+$\sum_i \underline{w}_i - (n-1)\overline{W} = S$.
+\end{proof}
+
+\begin{lemma}[Agent-by-agent comparisons;
+\lean{expectedPayment\_le\_generalizedVCG\_of\_integral\_le},
+\lean{expectedPayment\_le\_generalizedVCG\_of\_ae\_eq},
+\lean{Mechanism.expectedPayment\_le\_generalizedVCG}]
+\label{lem:kp-agent}
+Let $k$ be measurable and efficient with generalized VCG mechanism $G$, and let $M$ be
+efficient, BIC and IR with rule $k^M$. If
+$\int v_i(k^M(\theta),\theta_i)\,\pi(\dd\theta) \le \int v_i(k(\theta),\theta_i)\,\pi(\dd\theta)$
+then $P^M_i \le P^G_i$. This holds in particular when
+$v_i(k^M(\theta),\theta_i) = v_i(k(\theta),\theta_i)$ for $\pi$-almost every $\theta$, and when
+$k = k^M$.
+\end{lemma}
+
+\begin{proof}
+By \eqref{eq:kp-pay-bound} for $M$, the hypothesis and Lemma~\ref{lem:kp-gvcg},
+\[
+  P^M_i \le \int v_i(k^M(\theta),\theta_i)\,\pi(\dd\theta) - \overline{W} + \underline{w}_i
+  \le \int v_i(k(\theta),\theta_i)\,\pi(\dd\theta) - \overline{W} + \underline{w}_i = P^G_i.
+\]
+Almost sure equality of the integrands gives equality of the integrals.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:kp-55}]
+The properties of $G$ are Lemma~\ref{lem:kp-gvcg}. For an efficient, BIC, IR mechanism $M$,
+$\sum_i P^M_i \le S = \sum_i P^G_i$ by Lemmas~\ref{lem:kp-pay-bound} and~\ref{lem:kp-gvcg};
+the agent-by-agent claim is Lemma~\ref{lem:kp-agent}.
+\end{proof}
+
+\begin{lemma}[\lean{hasUniqueEfficientValue\_of\_ae\_unique},
+\lean{HasUniqueEfficientValue.ae\_value\_eq}]
+\label{lem:kp-ties}
+If for $\pi$-almost every $\theta$ at most one alternative attains $W^*(\theta)$, then ties do
+not affect any agent. If ties do not affect agent $i$ and $k, k'$ are efficient (measurable or
+not), then $v_i(k(\theta),\theta_i) = v_i(k'(\theta),\theta_i)$ for $\pi$-almost every
+$\theta$.
+\end{lemma}
+
+\begin{proof}
+The first claim holds because $x = y$ implies $v_i(x,\theta_i) = v_i(y,\theta_i)$. For the
+second, almost every $\theta$ lies in $T$ and has the property of
+Definition~\ref{def:kp-ties}; for such $\theta$, $W(k(\theta),\theta) = W^*(\theta) =
+W(k'(\theta),\theta)$ by Lemma~\ref{lem:kp-welfare-basic}, so the two values agree.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:kp-55-ties}]
+Given an efficient, BIC, IR mechanism $M$ and an agent $i$, Lemma~\ref{lem:kp-ties} applied to
+$k^M$ and $k$ gives almost sure equality of agent $i$'s values, and Lemma~\ref{lem:kp-agent}
+gives $P^M_i \le P^G_i$ (\lean{expectedPayment\_le\_generalizedVCG\_of\_hasUniqueEfficientValue}).
+The properties of $G$ are Lemma~\ref{lem:kp-gvcg}.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:kp-single}]
+In the single-object environment $v_i(x,t) = t$ if $x = i$ and $0$ otherwise
+(\lean{singleObject\_value}), so $W(x,\theta) = \sum_j v_j(x,\theta_j) = \theta_x$
+(\lean{singleObject\_welfare}), and a rule is efficient if and only if it gives the object to
+an agent with the highest type at every $\theta \in T$
+(\lean{isEfficient\_singleObject\_iff}). The prior is $\bigotimes_i \mu_i$ with atomless
+factors, so by Lemma~\ref{lem:kp-atomless} almost every $\theta$ is injective. If $x, y$ both
+attain $W^*(\theta)$ at such a $\theta$, then $\theta_x = W^*(\theta) = \theta_y$, so $x = y$.
+By Lemma~\ref{lem:kp-ties} ties do not affect any agent
+(\lean{hasUniqueEfficientValue\_singleObject}), and Theorem~\ref{thm:kp-55-ties} applies.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:kp-56}]
+By Lemma~\ref{lem:kp-gvcg}, $\sum_i P^G_i = S$. If an efficient, BIC, IR, budget balanced
+mechanism exists, $0 \le S$ by Proposition~\ref{prop:kp-nec}. Conversely, if $0 \le S$, the
+balanced mechanism of $k$ is efficient, BIC, IR and budget balanced by
+Proposition~\ref{prop:kp-balanced}, as $n \ge 2$
+(\lean{exists\_isEfficient\_isBIC\_isIR\_isBudgetBalanced}).
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:kp-56-env}]
+If $M$ is efficient, BIC, IR and budget balanced, its allocation rule is measurable and
+efficient, and $0 \le S$ by Proposition~\ref{prop:kp-nec}. Conversely, given a measurable
+efficient rule and $0 \le S$, use the balanced mechanism as in the previous proof.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:kp-finite}]
+For finite nonempty $A$, apply Lemma~\ref{lem:kp-argmax} to the measurable functions
+$f_x(\theta) = W(x,\theta)$, $x \in A$: it gives a measurable $k$ with
+$W(x,\theta) \le W(k(\theta),\theta)$ for all $\theta$ and $x$, so $k$ is efficient
+(\lean{exists\_measurable\_isEfficient}). No assumption on the $\sigma$-algebra of $A$ is
+needed, since constant maps and case distinctions on measurable sets are measurable. Part 1:
+take $V = G$, the generalized VCG mechanism of this $k$, and use Theorem~\ref{thm:kp-55} and
+Lemma~\ref{lem:kp-gvcg}. Part 2: Theorem~\ref{thm:kp-55-ties} for the same $k$. Part 3:
+Theorem~\ref{thm:kp-56-env}, whose first condition now always holds.
+\end{proof}
+
+\subsection{Worked examples}
+\label{sec:kp-examples}
+
+\begin{example}[Bilateral trade with uniform types; \texttt{Auctions/Examples/BilateralTrade.lean}]
+\label{ex:kp-bt}
+Agent $0$ is a seller and agent $1$ a buyer; $T_0 = T_1 = [0,1]$ and $\mu_0 = \mu_1$ is
+Lebesgue measure restricted to $[0,1]$; $A = \{\text{trade}, \text{no trade}\}$ with
+$q_0(\text{trade}) = -1$, $q_1(\text{trade}) = 1$, $q_i(\text{no trade}) = 0$ and $c \equiv 0$
+(\lean{bilateralTrade}). The Lean file checks, in unnamed \lean{example} declarations, that
+$v_0(\text{trade}, t) = -t$, $v_1(\text{trade},t) = t$, $v_i(\text{no trade}, t) = 0$,
+$W(\text{trade},\theta) = \theta_1 - \theta_0$, and that the rule $k$ that trades exactly when
+$\theta_0 \le \theta_1$ is efficient. So the environment satisfies the hypotheses of
+Theorem~\ref{thm:kp-finite}.
+
+\emph{The rest of this example is not part of the Lean development}; it evaluates the
+quantities of the theorems by hand. Since $A$ has two elements,
+$W^*(\theta) = \max(\theta_1 - \theta_0, 0)$. For $s \in [0,1]$ the profile
+$\theta[0\mapsto s]$ has coordinates $(s, \theta_1)$, and $\theta_1$ has law $\mu_1$ under
+$\pi$ (Lemma~\ref{lem:kp-bdd}), so
+\[
+  w_0(s) = \int_0^1 \max(b - s, 0)\,\dd b = \int_s^1 (b - s)\,\dd b
+  = \Bigl[\tfrac{(b-s)^2}{2}\Bigr]_{b=s}^{b=1} = \frac{(1-s)^2}{2},
+\]
+\[
+  w_1(b) = \int_0^1 \max(b - a, 0)\,\dd a = \int_0^b (b-a)\,\dd a
+  = \Bigl[-\tfrac{(b-a)^2}{2}\Bigr]_{a=0}^{a=b} = 0 - \Bigl(-\frac{b^2}{2}\Bigr)
+  = \frac{b^2}{2}.
+\]
+On $[0,1]$, $(1-s)^2/2 \ge 0$ with equality only at $s = 1$, and $b^2/2 \ge 0$ with equality
+only at $b = 0$; so $\underline{w}_0 = \underline{w}_1 = 0$ and the worst-off types are
+$s^\circ = (1, 0)$: the highest seller and the lowest buyer. By the last identity of
+Lemma~\ref{lem:kp-iw-lip},
+\[
+  \overline{W} = \int_0^1 w_1(b)\,\dd b = \int_0^1 \frac{b^2}{2}\,\dd b
+  = \Bigl[\frac{b^3}{6}\Bigr]_0^1 = \frac{1}{6},
+  \qquad
+  S = \underline{w}_0 + \underline{w}_1 - (2-1)\,\overline{W} = 0 + 0 - \frac{1}{6}
+  = -\frac{1}{6}.
+\]
+Since $S < 0$, part 3 of Theorem~\ref{thm:kp-finite} says that no efficient, BIC, IR, budget
+balanced mechanism exists: this is the Myerson--Satterthwaite impossibility for uniform types.
+
+The rule $k$ is measurable: the two alternatives (Lean's \lean{Bool}) carry the discrete
+$\sigma$-algebra, and the set $\{\theta : \theta_0 \le \theta_1\}$ on which $k$ trades is
+closed, hence Borel.
+So its generalized VCG mechanism $G$ is defined. It pays the seller the buyer's report and
+charges the buyer the seller's report when they trade. Indeed, for $\theta \in T$, writing $\tau = 1$ if
+$\theta_0 \le \theta_1$ and $\tau = 0$ otherwise,
+\begin{align*}
+  p^G_0(\theta) &= W^*(\theta[0\mapsto 1]) - W_{-0}(k(\theta),\theta)
+    = \max(\theta_1 - 1, 0) - \tau\theta_1 = 0 - \tau\theta_1 = -\tau\theta_1,\\
+  p^G_1(\theta) &= W^*(\theta[1\mapsto 0]) - W_{-1}(k(\theta),\theta)
+    = \max(0 - \theta_0, 0) - (-\tau\theta_0) = 0 + \tau\theta_0 = \tau\theta_0 .
+\end{align*}
+Integrating over the triangle $\{0 \le a \le b \le 1\}$ (seller type $a$, buyer type $b$):
+\[
+  \begin{aligned}
+  P^G_0 &= -\int_0^1\!\!\int_0^b b\,\dd a\,\dd b = -\int_0^1 b \cdot b\,\dd b
+  = -\Bigl[\frac{b^3}{3}\Bigr]_0^1 = -\frac{1}{3},
+  \\
+  P^G_1 &= \int_0^1\!\!\int_a^1 a\,\dd b\,\dd a = \int_0^1 a(1-a)\,\dd a
+  = \Bigl[\frac{a^2}{2} - \frac{a^3}{3}\Bigr]_0^1 = \frac{1}{2} - \frac{1}{3} = \frac{1}{6}.
+  \end{aligned}
+\]
+The formula of Lemma~\ref{lem:kp-gvcg} gives the same numbers: with
+$\int v_0(k(\theta),\theta_0)\,\pi(\dd\theta) = -\int_0^1 a(1-a)\,\dd a = -\frac{1}{6}$ and
+$\int v_1(k(\theta),\theta_1)\,\pi(\dd\theta) = \int_0^1 b \cdot b\,\dd b = \frac{1}{3}$,
+\[
+  P^G_0 = 0 - \frac{1}{6} - \frac{1}{6} = -\frac{1}{3}, \qquad
+  P^G_1 = 0 - \frac{1}{6} + \frac{1}{3} = \frac{1}{6}, \qquad
+  P^G_0 + P^G_1 = -\frac{1}{3} + \frac{1}{6} = -\frac{1}{6} = S .
+\]
+\end{example}
+
+\begin{example}[Ties of positive probability under atomless laws]
+\label{ex:kp-ties}
+\emph{This example is not part of the Lean development}; examples of this kind are mentioned,
+without numbers, in the module docstring of \texttt{KrishnaPerry.lean} and in
+\texttt{FINDINGS.md}. It shows why
+Theorem~\ref{thm:kp-55} compares agents only under an expected-value condition. Take two
+agents $1, 2$ with $T_1 = T_2 = [0,1]$ and $\mu_1 = \mu_2$ uniform on $[0,1]$ (atomless), and
+two alternatives $a, b$ with $q_i \equiv 1$ and
+\[
+  c_1(a) = 0,\quad c_2(a) = 1,\qquad c_1(b) = 1,\quad c_2(b) = 0 .
+\]
+Then $W(a,\theta) = \theta_1 + (\theta_2 + 1) = \theta_1 + \theta_2 + 1 = (\theta_1 + 1) +
+\theta_2 = W(b,\theta)$ at every $\theta$, so $W^*(\theta) = \theta_1 + \theta_2 + 1$ and both
+constant rules $k_a \equiv a$ and $k_b \equiv b$ are measurable and efficient. With
+$\int_0^1 t\,\dd t = \frac{1}{2}$, and since $W^*(\theta[1\mapsto s]) = s + \theta_2 + 1$ and
+$W^*(\theta[2\mapsto s]) = \theta_1 + s + 1$,
+\[
+  \begin{aligned}
+  \overline{W} &= \int (\theta_1 + \theta_2 + 1)\,\pi(\dd\theta) = \tfrac12 + \tfrac12 + 1 = 2,
+  \\
+  w_1(s) &= \int (s + \theta_2 + 1)\,\pi(\dd\theta) = s + \tfrac12 + 1 = s + \tfrac32,
+  \qquad w_2(s) = s + \tfrac32,
+  \end{aligned}
+\]
+so $\underline{w}_1 = \underline{w}_2 = \frac32$ (at $s = 0$) and
+$S = \frac32 + \frac32 - (2-1)\cdot 2 = 1$. By the formula of Lemma~\ref{lem:kp-gvcg}, the
+generalized VCG mechanisms $G_a$ and $G_b$ of $k_a$ and $k_b$ have
+\begin{align*}
+  P^{G_a}_1 &= \tfrac32 - 2 + \int \theta_1\,\pi(\dd\theta) = \tfrac32 - 2 + \tfrac12 = 0,\\
+  P^{G_a}_2 &= \tfrac32 - 2 + \int (\theta_2 + 1)\,\pi(\dd\theta) = \tfrac32 - 2 + \tfrac32
+    = 1,\\
+  P^{G_b}_1 &= \tfrac32 - 2 + \int (\theta_1 + 1)\,\pi(\dd\theta) = \tfrac32 - 2 + \tfrac32
+    = 1,\\
+  P^{G_b}_2 &= \tfrac32 - 2 + \int \theta_2\,\pi(\dd\theta) = \tfrac32 - 2 + \tfrac12 = 0 .
+\end{align*}
+Both totals equal $S = 1$, as Theorem~\ref{thm:kp-55} requires, but $G_b$ is an efficient,
+BIC, IR mechanism that collects $1$ more from agent $1$ than $G_a$. So the agent-by-agent
+claim fails for $G_a$ without a further condition. Theorem~\ref{thm:kp-55} is consistent with
+this: agent $1$'s expected value is $\frac32$ under $k_b$ and $\frac12$ under $k_a$, so its
+hypothesis fails; and ties affect agent $1$ at every $\theta$, since $a$ and $b$ both attain
+$W^*(\theta)$ while $v_1(a,\theta_1) = \theta_1 \ne \theta_1 + 1 = v_1(b,\theta_1)$, so
+Theorem~\ref{thm:kp-55-ties} does not apply either.
+\end{example}
+
+\subsection{Differences from the literature}
+\label{sec:kp-differences}
+
+\begin{enumerate}
+\item \emph{No densities.} Krishna and Perry assume a density with full support; here each
+  $\mu_i$ is an arbitrary probability measure on $T_i$, with atoms and gaps allowed. The
+  envelope formula is replaced by Lemma~\ref{lem:kp-sandwich}, which holds at every type.
+\item \emph{Alternatives.} Krishna and Perry and Krishna's book take finitely many
+  alternatives; here $A$ is any measurable space with bounded measurable $q_i, c_i$.
+  Theorems~\ref{thm:kp-55}--\ref{thm:kp-56} then assume a measurable efficient rule, which
+  exists automatically when $A$ is finite and nonempty (Theorem~\ref{thm:kp-finite}).
+\item \emph{One-dimensional types, affine values.} This is the setting of Williams and of
+  Krishna's book; Krishna and Perry allow types in a compact convex subset of $\R^K$.
+\item \emph{Outside option.} Not participating is worth $0$ to every type, as in Krishna's
+  book. Krishna and Perry allow a type-dependent break-even payoff; one that is affine in the
+  type can be subtracted from the values.
+\item \emph{Every type of the interval.} BIC and IR are required at every $t \in T_i$, also
+  outside the support of $\mu_i$, and $\underline{w}_i$ is the minimum over the whole interval.
+  Under full support this is the sources' condition; with gaps the existence condition
+  $0 \le S$ is stronger than one that quantifies over the support only.
+\item \emph{Ties.} Krishna states Proposition 5.5 agent by agent. The Lean statement proves
+  the bound on totals for all efficient, BIC, IR mechanisms, the agent-by-agent bound under the
+  expected-value condition of Theorem~\ref{thm:kp-55}, and the agent-by-agent bound for all
+  such mechanisms when ties do not affect any agent (Theorem~\ref{thm:kp-55-ties}), which
+  covers a single object with atomless laws (Theorem~\ref{thm:kp-single}).
+  Example~\ref{ex:kp-ties} shows that some condition is needed; that example is not
+  formalized.
+\item \emph{Regularity of mechanisms.} Allocation rules are measurable; payments are
+  measurable, integrable, and integrable with the own report frozen at any type of $T_i$.
+  Efficiency and budget balance are required on the type box $T$ only.
+\item \emph{Number of agents.} Necessity (Proposition~\ref{prop:kp-nec}) and everything in
+  Steps 1 to 7 hold for any finite number of agents, including none. Sufficiency, and so
+  Theorems~\ref{thm:kp-56}, \ref{thm:kp-56-env} and part 3 of Theorem~\ref{thm:kp-finite},
+  assume at least two agents, because the AGV payments divide by $n-1$. That the equivalence
+  also holds for zero or one agent is recorded in \texttt{FINDINGS.md} as a candidate that is
+  not formalized.
+\item \emph{Form of Proposition 5.6.} Theorem~\ref{thm:kp-56} refers to a fixed measurable
+  efficient rule $k$; by Lemma~\ref{lem:kp-gvcg} the total $\sum_i P^G_i = S$ is the same for
+  every such $k$, and Theorem~\ref{thm:kp-56-env} states the result in terms of the environment
+  alone.
+\end{enumerate}

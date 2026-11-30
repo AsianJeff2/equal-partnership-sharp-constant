@@ -1,0 +1,1113 @@
+\section{Public goods in large economies: the Mailath--Postlewaite free-rider theorem}
+\label{sec:pg}
+
+A public good serves every agent at once, its cost must be paid out of the agents'
+payments, each agent privately knows the value of the good to him, and no agent can be made
+to expect less than his outside option. The free-rider theorem of Mailath and Postlewaite, as
+it is usually stated (see the caveat in Section~\ref{sec:pg-differences}), says
+that when the cost is a fixed amount per agent, above the lowest possible value, the
+probability that the good is provided tends to zero as the number of agents grows, whatever
+incentive compatible, individually rational mechanism pays for it. The Lean development
+proves a quantitative form: an explicit bound on the provision probability for every number
+of agents, of order $1/n$, from which the limit follows. The proof uses the envelope formula
+at every type, one fact about the mean of the virtual value, and one pointwise inequality.
+
+Lean names are given relative to the namespace \lean{Auctions}, except names beginning with
+\lean{MeasureTheory.}, \lean{ProbabilityTheory.}, \lean{intervalIntegral.} or
+\lean{Function.} and the mathlib names \lean{Fin}, \lean{unitInterval} and
+\lean{discrim\_le\_zero}, which are in the root namespace (the general lemmas of
+Section~\ref{sec:pg-second} are among them). Throughout, two conventions
+of Lean and mathlib matter and are recalled where they are used: the integral of a function
+that is not integrable is defined to be $0$, and division by $0$ returns $0$.
+
+\subsection{Setting and definitions}
+\label{sec:pg-setting}
+
+\begin{definition}[Value distributions, \lean{ValueDistribution}]
+\label{def:pg-vd}
+A \emph{value distribution} $F$ consists of reals $\underline{\theta}<\overline{\theta}$ and
+a function $f\colon\R\to\R$ that is continuous on $[\underline{\theta},\overline{\theta}]$,
+positive at every point of $[\underline{\theta},\overline{\theta}]$, and satisfies
+$\int_{\underline{\theta}}^{\overline{\theta}} f(u)\,\dd u=1$ (the values of $f$ outside the
+interval are irrelevant). Its \emph{law} $\mu_F$ (\lean{ValueDistribution.law}) is the measure
+with density $f$ with respect to Lebesgue measure restricted to
+$[\underline{\theta},\overline{\theta}]$; it is a probability measure concentrated on the
+interval. The distribution function is $F(u)=\mu_F((-\infty,u])$
+(\lean{ValueDistribution.cdf}) and the mean is $m_F=\int u\,\dd\mu_F(u)$
+(\lean{ValueDistribution.mean}).
+\end{definition}
+
+Every integral against the law is an interval integral, for every function $g\colon\R\to\R$,
+with no integrability hypothesis (\lean{ValueDistribution.integral\_law}):
+\begin{equation}\label{eq:pg-law}
+\int g\,\dd\mu_F=\int_{\underline{\theta}}^{\overline{\theta}} g(u)\,f(u)\,\dd u .
+\end{equation}
+The law has no atoms, so $\mu_F((-\infty,s))=F(s)$ and
+$\mu_F([s,\infty))=1-F(s)$ for every real $s$ (\lean{ValueDistribution.law\_real\_Iio},
+\lean{ValueDistribution.law\_real\_Ici}).
+
+\begin{definition}[Hazard term and virtual value]
+\label{def:pg-psi}
+Let $\kappa(v)=\min\{\max\{v,\underline{\theta}\},\overline{\theta}\}$ be the projection of
+$v\in\R$ onto $[\underline{\theta},\overline{\theta}]$. The \emph{upper hazard term} is
+\[
+h_F(v)=\frac{1-F(\kappa(v))}{f(\kappa(v))}\qquad(v\in\R)
+\]
+(\lean{ValueDistribution.upperHazard}); on the interval it is $(1-F(v))/f(v)$
+(\lean{ValueDistribution.upperHazard\_of\_mem}). For $\alpha\in\R$ the \emph{virtual value}
+is $\psi^{\alpha}_F(v)=v-\alpha\,h_F(v)$ (\lean{ValueDistribution.virtualValue}); we write
+$\psi_F=\psi^{1}_F$, so that $\psi_F(v)=v-(1-F(v))/f(v)$ on the interval. Only the argument of
+the hazard term is clamped, not the leading $v$.
+\end{definition}
+
+Since $F$ is continuous on the interval and $f$ is continuous and positive there, $h_F$ is
+continuous on $\R$ (\lean{ValueDistribution.continuous\_upperHazard}), hence measurable. No
+monotonicity of $\psi_F$ (``regularity'') is assumed anywhere in this section.
+
+\paragraph{Agents and the prior.} The set of agents is a finite type $\iota$ (with decidable
+equality); the statements about $n$ agents use $\iota=\{0,\dots,n-1\}$ (\lean{Fin n}). A family
+$(F_i)_{i\in\iota}$ of value distributions is given; write $\underline{\theta}_i$,
+$\overline{\theta}_i$, $f_i$, $\mu_i$, $h_i$, $\psi_i$, $m_i$ for the data of $F_i$. The
+identically distributed case is the constant family $F_i=F$. The \emph{prior} on profiles
+$\theta\in\R^{\iota}$ is the product measure $\mu=\bigotimes_{i}\mu_i$
+(\lean{PublicGood.prior\_eq}): values are independent. The \emph{type box} is
+$\Theta=\prod_i[\underline{\theta}_i,\overline{\theta}_i]$ (\lean{PublicGood.mem\_typeBox\_iff});
+it has prior probability one. Expectations $\E[\,\cdot\,]$ without subscript are under $\mu$.
+For a profile $\theta$, an agent $i$ and $s\in\R$, $(s,\theta_{-i})$ denotes the profile
+$\theta$ with the $i$-th coordinate replaced by $s$ (Lean's \lean{Function.update}).
+
+\begin{definition}[The public-good environment, \lean{PublicGood.env}]
+\label{def:pg-env}
+An alternative is a provision probability $x\in[0,1]$ (\lean{unitInterval}), worth $x\,t$ to
+an agent of value $t$ (\lean{PublicGood.value\_eq}). In the library's general environment this
+is the slope $q_i(x)=x$ and the intercept $c_i(x)=0$ for every agent (\lean{PublicGood.env\_q},
+\lean{PublicGood.env\_c}); the type interval of agent $i$ is
+$[\underline{\theta}_i,\overline{\theta}_i]$ and the type law is $\mu_i$. A \emph{provision
+rule} is a function $\rho\colon\R^{\iota}\to[0,1]$; randomized provision is allowed.
+\end{definition}
+
+\begin{definition}[Interim expectation and interim provision probability]
+\label{def:pg-interim}
+For $g\colon\R^{\iota}\to\R$, an agent $i$ and $s\in\R$, the \emph{interim expectation} is
+$\int g(s,\theta_{-i})\,\dd\mu(\theta)$ (\lean{interim}), defined at every $s$. The
+\emph{interim provision probability} of agent $i$ at the report $s$ is
+\[
+Q_i(s)=\int \rho(s,\theta_{-i})\,\dd\mu(\theta)
+\]
+(\lean{Environment.interimSlope}, \lean{PublicGood.interimSlope\_eq}). With no measurability
+assumption, $0\le Q_i(s)\le 1$ and $0\le\E[\rho]\le 1$ (\lean{PublicGood.interimSlope\_nonneg},
+\lean{PublicGood.interimSlope\_le\_one}, \lean{PublicGood.provisionProb\_nonneg},
+\lean{PublicGood.provisionProb\_le\_one}): the integrand takes values in $[0,1]$ and $\mu$ is a
+probability measure.
+\end{definition}
+
+\begin{definition}[Mechanisms, \lean{Mechanism}]
+\label{def:pg-mech}
+A (direct) mechanism $M$ for the environment consists of a provision rule $\rho=M.\mathrm{alloc}$
+and payments $p_i\colon\R^{\iota}\to\R$ ($p_i(\theta)$ is what agent $i$ pays at the reported
+profile $\theta$) such that $\rho$ and every $p_i$ are measurable, every $p_i$ is
+$\mu$-integrable, and for every $s\in[\underline{\theta}_i,\overline{\theta}_i]$ the function
+$\theta\mapsto p_i(s,\theta_{-i})$ is $\mu$-integrable. Payments need not be bounded and may be
+collected whether or not the good is provided. The utility of agent $i$ of value $t$ at the
+reported profile $\theta$ is $\rho(\theta)\,t-p_i(\theta)$ (\lean{PublicGood.utility\_eq}).
+The interim utility of type $t$ reporting $s$ is
+\[
+U_i(t,s)=\int\bigl(\rho(s,\theta_{-i})\,t-p_i(s,\theta_{-i})\bigr)\dd\mu(\theta)
+\]
+(\lean{Mechanism.interimUtility}), the truthful utility is $U_i(t)=U_i(t,t)$
+(\lean{Mechanism.truthfulUtility}), and the expected payment is
+$\bar p_i=\int p_i\,\dd\mu$ (\lean{Mechanism.expectedPayment}).
+\begin{itemize}
+\item $M$ is \emph{incentive compatible} (\lean{Mechanism.IsBIC}) if
+  $U_i(t,s)\le U_i(t)$ for every $i$ and all $t,s\in[\underline{\theta}_i,\overline{\theta}_i]$.
+\item $M$ is \emph{individually rational} (\lean{Mechanism.IsIR}) if $0\le U_i(t)$ for every
+  $i$ and every $t\in[\underline{\theta}_i,\overline{\theta}_i]$ (outside option $0$).
+\end{itemize}
+\end{definition}
+
+\begin{definition}[Provision probability, virtual surplus, budget, centred sum]
+\label{def:pg-main}
+For a provision rule $\rho$:
+\begin{itemize}
+\item the \emph{provision probability} is $P(\rho)=\E[\rho]=\int\rho\,\dd\mu$
+  (\lean{PublicGood.provisionProb});
+\item the \emph{virtual surplus} is
+  $\mathrm{VS}(\rho)=\int\rho(\theta)\sum_i\psi_i(\theta_i)\,\dd\mu(\theta)$
+  (\lean{PublicGood.virtualSurplus});
+\item the \emph{centred virtual sum} is $Z(\theta)=\sum_i\bigl(\psi_i(\theta_i)-\underline{\theta}_i\bigr)$
+  (\lean{PublicGood.centredVirtualSum});
+\item the \emph{threshold rule} for a cost $C$ is $\rho^{*}_C(\theta)=1$ if
+  $C\le\sum_i\theta_i$ and $0$ otherwise (\lean{PublicGood.thresholdRule}).
+\end{itemize}
+A mechanism $M$ with rule $\rho$ \emph{covers the cost} $C$ (\lean{PublicGood.CoversCost}) if
+\[
+C\,P(\rho)\le\sum_i\bar p_i ,
+\]
+that is, expected payments cover the expected cost, the cost being incurred with probability
+$\rho(\theta)$ at the profile $\theta$. The cost is not part of the environment; it enters
+only through this constraint. The library's notion of a balanced budget (payments summing to
+zero) is a different notion and is not used.
+\end{definition}
+
+Covering a cost implies covering every smaller cost (\lean{PublicGood.CoversCost.mono}:
+$C'\le C$ and $P(\rho)\ge0$ give $C'P(\rho)\le C\,P(\rho)$). Covering the realized expected cost
+at every profile of the box implies covering it ex ante
+(\lean{PublicGood.coversCost\_of\_forall\_le}): if $C\rho(\theta)\le\sum_ip_i(\theta)$ for every
+$\theta\in\Theta$, then, since $\Theta$ has probability one and both sides are integrable,
+\[
+C\,P(\rho)=\int C\rho\,\dd\mu\le\int\sum_ip_i\,\dd\mu=\sum_i\bar p_i .
+\]
+So every statement below applies to mechanisms that balance the budget ex post.
+
+\paragraph{Integrability on the box.} A measurable function that is bounded on $\Theta$ is
+$\mu$-integrable (\lean{Environment.integrable\_of\_abs\_le\_on\_typeBox}: $\mu$ is finite and
+$\Theta$ has full measure). Hence a measurable provision rule is integrable
+(\lean{PublicGood.integrable\_coe}), and so is $\rho\cdot g$ for every measurable $g$ with
+$|g|\le B$ on $\Theta$, because $|\rho g|\le|g|\le B$ there
+(\lean{PublicGood.integrable\_coe\_mul}); in particular $\theta\mapsto\rho(\theta)\,k(\theta_i)$
+is integrable whenever $k$ is measurable and bounded on $[\underline{\theta}_i,\overline{\theta}_i]$
+(\lean{PublicGood.integrable\_coe\_mul\_apply}).
+
+\subsection{The headline theorems}
+\label{sec:pg-statements}
+
+In Theorems~\ref{thm:pg-revenue}--\ref{thm:pg-limit-het}, $M$ is a mechanism for the
+public-good environment of a finite family $(F_i)_{i\in\iota}$, with provision rule $\rho$ and
+payments $p_i$, and $\sigma_i^2=\Var_{\mu_i}(\psi_i)$ is the variance of agent $i$'s virtual
+value under its own law.
+
+\begin{theorem}[Payments are at most the virtual surplus,
+\lean{PublicGood.sum\_expectedPayment\_le\_virtualSurplus}]
+\label{thm:pg-revenue}
+If $M$ is incentive compatible and individually rational, then
+\[
+\sum_i\bar p_i\le\mathrm{VS}(\rho).
+\]
+\end{theorem}
+
+\begin{theorem}[The free-rider bound, \lean{PublicGood.provisionProb\_le}]
+\label{thm:pg-bound}
+Let $C\in\R$. If $M$ is incentive compatible, individually rational, covers the cost $C$, and
+$\sum_i\underline{\theta}_i<C$, then
+\[
+P(\rho)\le\frac{\sum_i\sigma_i^2}{\bigl(C-\sum_i\underline{\theta}_i\bigr)^2}.
+\]
+\end{theorem}
+
+\begin{theorem}[Per-capita cost, \lean{PublicGood.provisionProb\_le\_perCapita}]
+\label{thm:pg-percapita}
+Let $n\in\mathbb{N}$, let $F$ be a value distribution with lowest value $\underline{\theta}$,
+let $c\in\R$, and let $M$ be a mechanism for $n$ agents whose values all have the distribution
+$F$. If $M$ is incentive compatible and individually rational, $0<n$,
+$\underline{\theta}<c$, and $M$ covers the cost $n\,c$, then
+\[
+P(\rho)\le\frac{\Var_{\mu_F}(\psi_F)}{n\,(c-\underline{\theta})^2}.
+\]
+\end{theorem}
+
+\begin{theorem}[The free-rider theorem, \lean{PublicGood.tendsto\_provisionProb\_zero}]
+\label{thm:pg-limit}
+Let $F$ be a value distribution with lowest value $\underline{\theta}$ and let
+$\underline{\theta}<c$. For each $n\in\mathbb{N}$ let $M_n$ be a mechanism for $n$ agents whose
+values all have the distribution $F$, with provision rule $\rho_n$. If every $M_n$ is incentive
+compatible, individually rational and covers the cost $n\,c$, then $P(\rho_n)\to0$ as
+$n\to\infty$.
+\end{theorem}
+
+\begin{theorem}[Different distributions,
+\lean{PublicGood.tendsto\_provisionProb\_zero\_of\_variance\_le}]
+\label{thm:pg-limit-het}
+For each $n\in\mathbb{N}$ let $(F_{n,i})_{i<n}$ be value distributions, with lowest values
+$\underline{\theta}_{n,i}$ and virtual values $\psi_{n,i}$, let $C_n\in\R$, and let $M_n$ be a
+mechanism for the environment of $(F_{n,i})_{i<n}$, with provision rule $\rho_n$. Let
+$V,\delta\in\R$ with $0<\delta$. Suppose that every $M_n$ is incentive compatible, individually
+rational and covers the cost $C_n$; that $\Var_{\mu_{n,i}}(\psi_{n,i})\le V$ for all $n$ and
+$i$; and that $n\,\delta\le C_n-\sum_{i<n}\underline{\theta}_{n,i}$ for all sufficiently large
+$n$. Then $P(\rho_n)\to0$.
+\end{theorem}
+
+\begin{theorem}[Efficient benchmark, \lean{PublicGood.tendsto\_provisionProb\_thresholdRule}]
+\label{thm:pg-efficient}
+Let $F$ be a value distribution with mean $m_F$ and let $c<m_F$. For $n$ agents whose values
+all have the distribution $F$, the threshold rule for the cost $n\,c$ satisfies
+$P(\rho^{*}_{nc})\to1$ as $n\to\infty$.
+\end{theorem}
+
+\begin{theorem}[Uniform values, \lean{PublicGood.Uniform.provisionProb\_le}]
+\label{thm:pg-uniform}
+Let $U$ be the uniform distribution on $[0,1]$, $n\in\mathbb{N}$, $c\in\R$, and let $M$ be a
+mechanism for $n$ agents whose values all have the distribution $U$. If $M$ is incentive
+compatible and individually rational, $0<n$, $0<c$, and $M$ covers the cost $n\,c$, then
+$P(\rho)\le 1/(3\,n\,c^2)$.
+\end{theorem}
+
+Theorems~\ref{thm:pg-revenue}--\ref{thm:pg-limit-het} and~\ref{thm:pg-uniform} are
+headline theorems listed in \texttt{AxiomAudit.lean} (the further public-good headline theorems
+there, on the printed statements and on Rob's model, are described in
+Section~\ref{sec:pg-differences}); Theorem~\ref{thm:pg-efficient} is the
+benchmark against which Theorem~\ref{thm:pg-limit} is read; only its uniform instance
+(\lean{PublicGood.Uniform.tendsto\_provisionProb\_thresholdRule}, Example~\ref{ex:pg-hundred})
+depends on it.
+
+\subsection{Moments of the virtual value}
+\label{sec:pg-moments}
+
+Fix a value distribution $F$ with data $\underline{\theta},\overline{\theta},f,\mu_F,h_F,\psi_F,m_F$.
+
+\begin{lemma}[Bounds and moments]
+\label{lem:pg-bounds}
+\begin{enumerate}
+\item There is $B$ with $|h_F(v)|\le B$ for every $v\in\R$
+  (\lean{ValueDistribution.exists\_abs\_upperHazard\_le}).
+\item For every $\alpha$ there is $B'$ with $|\psi^{\alpha}_F(v)|\le B'$ for every
+  $v\in[\underline{\theta},\overline{\theta}]$ (\lean{ValueDistribution.exists\_abs\_virtualValue\_le}),
+  and $\psi^{\alpha}_F$ is measurable (\lean{ValueDistribution.measurable\_virtualValue}).
+\item The identity $v\mapsto v$ and $\psi^{\alpha}_F$ are in $L^p(\mu_F)$ for every $p$, and
+  $h_F$ is $\mu_F$-integrable (\lean{ValueDistribution.memLp\_id\_law},
+  \lean{ValueDistribution.memLp\_virtualValue}, \lean{ValueDistribution.integrable\_upperHazard}).
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(1) $h_F$ is continuous, so its image of the compact interval is bounded, say by $B$; and
+every value $h_F(v)$ equals $h_F(\kappa(v))$ with $\kappa(v)$ in the interval. (2) For $v$ in
+the interval, $|\psi^{\alpha}_F(v)|\le|v|+|\alpha|\,|h_F(v)|\le
+\max\{|\underline{\theta}|,|\overline{\theta}|\}+|\alpha|B=:B'$. Measurability holds because
+$\psi^\alpha_F$ is the difference of the identity and a multiple of a continuous function.
+(3) $\mu_F$ is a probability measure concentrated on the interval, on which the identity and
+$\psi^{\alpha}_F$ are bounded; a measurable function bounded almost everywhere is in every
+$L^p$ of a finite measure. The same argument applies to $h_F$, bounded on all of $\R$.
+\end{proof}
+
+\begin{lemma}[The expected hazard term, \lean{ValueDistribution.integral\_upperHazard}]
+\label{lem:pg-hazard}
+$\int h_F\,\dd\mu_F=m_F-\underline{\theta}$.
+\end{lemma}
+
+\begin{proof}
+Two facts are used. First, for every $k\colon\R\to\R$, with no hypothesis
+(\lean{ValueDistribution.integral\_mul\_one\_sub\_cdf}),
+\begin{equation}\label{eq:pg-survival}
+\int_{\underline{\theta}}^{\overline{\theta}}k(s)\,(1-F(s))\,\dd s=\int k(s)\,h_F(s)\,\dd\mu_F(s):
+\end{equation}
+by \eqref{eq:pg-law} the right side is
+$\int_{\underline{\theta}}^{\overline{\theta}}k(s)\,h_F(s)\,f(s)\,\dd s$, and for $s$ in the
+interval $h_F(s)f(s)=\frac{1-F(s)}{f(s)}f(s)=1-F(s)$ because $f(s)>0$; two interval integrals of
+functions that agree on the interval are equal (also when neither is integrable, both being
+$0$). Second, the mean through the distribution function
+(\lean{ValueDistribution.mean\_eq\_sub\_integral\_cdf}):
+$m_F=\overline{\theta}-\int_{\underline{\theta}}^{\overline{\theta}}F(u)\,\dd u$.
+Apply \eqref{eq:pg-survival} with $k\equiv1$; $F$ is continuous on the interval, hence
+interval integrable, so the integral splits:
+\[
+\int h_F\,\dd\mu_F=\int_{\underline{\theta}}^{\overline{\theta}}(1-F(s))\,\dd s
+=(\overline{\theta}-\underline{\theta})-\int_{\underline{\theta}}^{\overline{\theta}}F(s)\,\dd s
+=(\overline{\theta}-\underline{\theta})-(\overline{\theta}-m_F)=m_F-\underline{\theta}.
+\qedhere
+\]
+\end{proof}
+
+\begin{lemma}[The expected virtual value is the lowest value]
+\label{lem:pg-mean}
+For every $\alpha\in\R$,
+$\int\psi^{\alpha}_F\,\dd\mu_F=m_F-\alpha\,(m_F-\underline{\theta})$
+(\lean{ValueDistribution.integral\_virtualValue}). In particular
+$\int\psi_F\,\dd\mu_F=\underline{\theta}$ (\lean{ValueDistribution.integral\_virtualValue\_one}),
+$\int(\psi_F-\underline{\theta})\,\dd\mu_F=0$
+(\lean{ValueDistribution.integral\_virtualValue\_one\_sub\_lo}),
+$\psi_F-\underline{\theta}\in L^2(\mu_F)$
+(\lean{ValueDistribution.memLp\_virtualValue\_one\_sub\_lo}), and
+\[
+\Var_{\mu_F}(\psi_F)=\int(\psi_F(v)-\underline{\theta})^2\,\dd\mu_F(v)
+\qquad(\lean{ValueDistribution.variance\_virtualValue\_one}).
+\]
+\end{lemma}
+
+\begin{proof}
+The identity and $h_F$ are integrable (Lemma~\ref{lem:pg-bounds}), so by linearity and
+Lemma~\ref{lem:pg-hazard}
+\[
+\int\psi^{\alpha}_F\,\dd\mu_F=\int v\,\dd\mu_F(v)-\alpha\int h_F\,\dd\mu_F
+=m_F-\alpha\,(m_F-\underline{\theta}).
+\]
+At $\alpha=1$ this is $m_F-(m_F-\underline{\theta})=\underline{\theta}$. Since $\mu_F$ is a
+probability measure, $\int(\psi_F-\underline{\theta})\,\dd\mu_F=\underline{\theta}-\underline{\theta}\cdot1=0$.
+The difference of an $L^2$ function and a constant is in $L^2$. Finally, for a measurable
+function the variance is $\int(\psi_F-\int\psi_F\,\dd\mu_F)^2\,\dd\mu_F$
+(mathlib's \lean{ProbabilityTheory.variance\_eq\_integral}; mathlib defines the variance as
+the real part of an extended variance, which coincides with this integral here), and the mean
+is $\underline{\theta}$.
+\end{proof}
+
+No integration by parts and no regularity are used: the identity $\E[\psi_F]=\underline{\theta}$
+holds for every value distribution.
+
+\subsection{Payments are at most the virtual surplus}
+\label{sec:pg-revenue}
+
+This subsection proves Theorem~\ref{thm:pg-revenue}. Fix a family $(F_i)_{i\in\iota}$ and an
+agent $i$. Two results of the general part of the library are used; they are proved for an
+arbitrary environment (slopes $q_i$, intercepts $c_i$) and are specialized here to $q_i(x)=x$,
+$c_i=0$.
+
+\begin{lemma}[Tower property, \lean{integral\_interim}]
+\label{lem:pg-tower}
+If $g\colon\R^{\iota}\to\R$ is $\mu$-integrable, then
+$\int\Bigl(\int g(s,\theta_{-i})\,\dd\mu(\theta)\Bigr)\dd\mu_i(s)=\int g\,\dd\mu$.
+\end{lemma}
+
+\begin{proof}[Idea]
+The map $(s,\theta)\mapsto(s,\theta_{-i})$ carries $\mu_i\otimes\mu$ to $\mu$, because the
+coordinates are independent under $\mu$; then apply Fubini's theorem, which is where the
+integrability of $g$ is used. (Without that hypothesis the right side would be the junk value
+$0$ by the convention recalled above, and the Lean statement makes no claim.)
+\end{proof}
+
+\begin{lemma}[Envelope formula at every type]
+\label{lem:pg-envelope}
+Let $M$ be a mechanism with rule $\rho$.
+\begin{enumerate}
+\item For all $t,t'\in\R$ and $s\in[\underline{\theta}_i,\overline{\theta}_i]$,
+  $U_i(t,s)=U_i(t',s)+Q_i(s)\,(t-t')$ (\lean{Mechanism.interimUtility\_eq\_add}).
+\item If $M$ is incentive compatible, then for all $s,t\in[\underline{\theta}_i,\overline{\theta}_i]$,
+  $U_i(s)+Q_i(s)\,(t-s)\le U_i(t)$ (\lean{Mechanism.IsBIC.truthfulUtility\_add\_le}), and
+  for all $c,t\in[\underline{\theta}_i,\overline{\theta}_i]$,
+  $U_i(t)=U_i(c)+\int_{c}^{t}Q_i(u)\,\dd u$
+  (\lean{Mechanism.IsBIC.truthfulUtility\_eq\_add\_integral}); in particular
+  $U_i(t)=U_i(\underline{\theta}_i)+\int_{\underline{\theta}_i}^{t}Q_i(u)\,\dd u$.
+\item If $M$ is incentive compatible, then
+  (\lean{Mechanism.IsBIC.integral\_truthfulUtility\_eq\_lo})
+  \[
+  \int U_i\,\dd\mu_i=U_i(\underline{\theta}_i)+\int_{\underline{\theta}_i}^{\overline{\theta}_i}Q_i(s)\,\mu_i([s,\infty))\,\dd s .
+  \]
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}[Idea]
+These are the envelope results of the bilateral-trade part of this document. (1) The two
+integrands differ by $\rho(s,\theta_{-i})\,(t-t')$, and all integrands are integrable for
+$s$ in the interval. (2) By incentive compatibility and (1) with $t'=s$,
+$U_i(t)\ge U_i(t,s)=U_i(s)+Q_i(s)(t-s)$. Adding this inequality for $(s,t)$ and for $(t,s)$
+gives $(Q_i(t)-Q_i(s))(t-s)\ge0$, so $Q_i$ is monotone on the interval, and then the primitive
+$w(t)=\int_{c}^{t}Q_i$ satisfies the same inequality. For $s\le t$, cut
+$[s,t]$ into $N$ equal pieces; on each piece both $U_i$ and $w$ increase by an amount between
+$Q_i(\text{left end})$ and $Q_i(\text{right end})$ times the length, so the differences of
+$U_i-w$ telescope to $|(U_i-w)(t)-(U_i-w)(s)|\le(Q_i(t)-Q_i(s))(t-s)/N$ for every $N\ge1$
+(\lean{sub\_eq\_sub\_of\_subgradient}); hence $U_i-w$ is constant, and $w(c)=0$ gives the formula
+(\lean{eq\_add\_integral\_of\_subgradient}). (3) Integrate (2), with $c=\underline{\theta}_i$, against $\mu_i$, which is
+concentrated on the interval, and exchange the order of integration, $Q_i$ being measurable
+and bounded by $1$ (\lean{MeasureTheory.integral\_primitive\_left}):
+$\int\bigl(\int_{\underline{\theta}_i}^{t}Q_i(s)\,\dd s\bigr)\dd\mu_i(t)
+=\int_{\underline{\theta}_i}^{\overline{\theta}_i}Q_i(s)\,\mu_i(\{t\ge s\})\,\dd s$.
+\end{proof}
+
+Nothing in Lemma~\ref{lem:pg-envelope} holds only almost everywhere and no derivative is
+taken.
+
+\begin{lemma}[Conditioning on the own type]
+\label{lem:pg-owntype}
+Let $\rho$ be a provision rule and $k\colon\R\to\R$.
+\begin{enumerate}
+\item For every $s\in\R$, $\int\rho(s,\theta_{-i})\,k\bigl((s,\theta_{-i})_i\bigr)\,\dd\mu(\theta)=Q_i(s)\,k(s)$,
+  with no measurability assumption (\lean{Environment.interim\_q\_mul\_apply}).
+\item If $\rho$ is measurable and $k$ is $\mu_i$-integrable, then $\theta\mapsto\rho(\theta)\,k(\theta_i)$
+  is $\mu$-integrable (\lean{Environment.integrable\_q\_mul\_apply}) and
+  \[
+  \E\bigl[\rho(\theta)\,k(\theta_i)\bigr]=\int Q_i(s)\,k(s)\,\dd\mu_i(s)
+  \qquad(\lean{Environment.integral\_q\_mul\_apply}).
+  \]
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(1) The $i$-th coordinate of $(s,\theta_{-i})$ is $s$, so the integrand is
+$\rho(s,\theta_{-i})\,k(s)$ and the constant $k(s)$ leaves the integral:
+$\int\rho(s,\theta_{-i})\,k(s)\,\dd\mu(\theta)=k(s)\,Q_i(s)$.
+(2) The image of $\mu$ under $\theta\mapsto\theta_i$ is $\mu_i$, so $\theta\mapsto k(\theta_i)$
+is $\mu$-integrable; multiplying by the measurable function $\rho$, bounded by $1$, keeps it
+integrable. Apply Lemma~\ref{lem:pg-tower} to $g(\theta)=\rho(\theta)k(\theta_i)$ and rewrite
+the inner integral with (1):
+\[
+\E[\rho(\theta)k(\theta_i)]=\int\Bigl(\int g(s,\theta_{-i})\,\dd\mu(\theta)\Bigr)\dd\mu_i(s)
+=\int Q_i(s)\,k(s)\,\dd\mu_i(s).\qedhere
+\]
+\end{proof}
+
+\begin{lemma}[Expected information rent, \lean{PublicGood.integral\_interimSlope\_mul\_survival}]
+\label{lem:pg-rent}
+If $\rho$ is measurable, then
+$\int_{\underline{\theta}_i}^{\overline{\theta}_i}Q_i(s)\,(1-F_i(s))\,\dd s=\E\bigl[\rho(\theta)\,h_i(\theta_i)\bigr]$.
+\end{lemma}
+
+\begin{proof}
+By \eqref{eq:pg-survival} with $k=Q_i$, and then Lemma~\ref{lem:pg-owntype}(2) with $k=h_i$,
+which is $\mu_i$-integrable (Lemma~\ref{lem:pg-bounds}), read from right to left:
+\[
+\int_{\underline{\theta}_i}^{\overline{\theta}_i}Q_i(s)(1-F_i(s))\,\dd s
+=\int Q_i(s)\,h_i(s)\,\dd\mu_i(s)=\E[\rho(\theta)h_i(\theta_i)].\qedhere
+\]
+\end{proof}
+
+\begin{lemma}[Splitting the virtual value]
+\label{lem:pg-split}
+If $\rho$ is measurable, then
+$\E[\rho(\theta)\psi_i(\theta_i)]=\E[\rho(\theta)\,\theta_i]-\E[\rho(\theta)h_i(\theta_i)]$
+(\lean{PublicGood.integral\_coe\_mul\_virtualValue}) and
+$\sum_i\E[\rho(\theta)\psi_i(\theta_i)]=\mathrm{VS}(\rho)$
+(\lean{PublicGood.sum\_integral\_coe\_mul\_virtualValue}).
+\end{lemma}
+
+\begin{proof}
+Pointwise $\rho(\theta)\psi_i(\theta_i)=\rho(\theta)\theta_i-\rho(\theta)h_i(\theta_i)$. Both
+terms are integrable by \lean{PublicGood.integrable\_coe\_mul\_apply}: on the interval
+$|v|\le\max\{|\underline{\theta}_i|,|\overline{\theta}_i|\}$ and $|h_i(v)|\le B$
+(Lemma~\ref{lem:pg-bounds}); so the integral of the difference is the difference of the
+integrals. For the sum, $\rho(\theta)\sum_i\psi_i(\theta_i)=\sum_i\rho(\theta)\psi_i(\theta_i)$,
+each term is integrable because $\psi_i$ is measurable and bounded on the interval
+(Lemma~\ref{lem:pg-bounds}), and the integral of a finite sum is the sum of the integrals.
+\end{proof}
+
+\begin{lemma}[Expected utilities]
+\label{lem:pg-utility}
+For every mechanism $M$ with rule $\rho$,
+$\int U_i\,\dd\mu_i=\E[\rho(\theta)\,\theta_i]-\bar p_i$
+(\lean{PublicGood.integral\_truthfulUtility\_eq}). If $M$ is incentive compatible, then
+$\int U_i\,\dd\mu_i=U_i(\underline{\theta}_i)+\E[\rho(\theta)h_i(\theta_i)]$
+(\lean{PublicGood.integral\_truthfulUtility\_eq\_lo}).
+\end{lemma}
+
+\begin{proof}
+Let $g(\theta)=\rho(\theta)\theta_i-p_i(\theta)$, the utility at $\theta$ of agent $i$ with
+the value $\theta_i$. Since the $i$-th coordinate of $(t,\theta_{-i})$ is $t$,
+$U_i(t)=\int g(t,\theta_{-i})\,\dd\mu(\theta)$ for every $t$. The function $g$ is integrable
+($\rho(\theta)\theta_i$ is measurable and bounded on the box, $p_i$ is integrable), so
+Lemma~\ref{lem:pg-tower} gives (\lean{Mechanism.integral\_truthfulUtility})
+\[
+\int U_i\,\dd\mu_i=\int g\,\dd\mu=\E[\rho(\theta)\theta_i]-\bar p_i .
+\]
+Under incentive compatibility, Lemma~\ref{lem:pg-envelope}(3), the identity
+$\mu_i([s,\infty))=1-F_i(s)$, and Lemma~\ref{lem:pg-rent} (the rule $\rho$ of a mechanism is
+measurable) give
+\[
+\int U_i\,\dd\mu_i=U_i(\underline{\theta}_i)+\int_{\underline{\theta}_i}^{\overline{\theta}_i}Q_i(s)(1-F_i(s))\,\dd s
+=U_i(\underline{\theta}_i)+\E[\rho(\theta)h_i(\theta_i)].\qedhere
+\]
+\end{proof}
+
+\begin{proposition}[Revenue identity]
+\label{prop:pg-identity}
+If $M$ is incentive compatible, then for every agent
+$\bar p_i=\E[\rho(\theta)\psi_i(\theta_i)]-U_i(\underline{\theta}_i)$
+(\lean{PublicGood.expectedPayment\_eq}), and
+\[
+\sum_i\bar p_i+\sum_iU_i(\underline{\theta}_i)=\mathrm{VS}(\rho)
+\qquad(\lean{PublicGood.sum\_expectedPayment\_add}).
+\]
+\end{proposition}
+
+\begin{proof}
+The two expressions of Lemma~\ref{lem:pg-utility} are equal:
+$\E[\rho\theta_i]-\bar p_i=U_i(\underline{\theta}_i)+\E[\rho h_i(\theta_i)]$. Solving for
+$\bar p_i$ and using Lemma~\ref{lem:pg-split},
+\[
+\bar p_i=\E[\rho\theta_i]-\E[\rho h_i(\theta_i)]-U_i(\underline{\theta}_i)
+=\E[\rho\psi_i(\theta_i)]-U_i(\underline{\theta}_i).
+\]
+Summing over $i$ and using the second part of Lemma~\ref{lem:pg-split},
+$\sum_i\bigl(\bar p_i+U_i(\underline{\theta}_i)\bigr)=\sum_i\E[\rho\psi_i(\theta_i)]=\mathrm{VS}(\rho)$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:pg-revenue}]
+Lean first proves the statement under the weaker hypothesis that
+$0\le U_i(\underline{\theta}_i)$ for every $i$
+(\lean{PublicGood.sum\_expectedPayment\_le\_virtualSurplus\_of\_nonneg}): by
+Proposition~\ref{prop:pg-identity},
+$\sum_i\bar p_i=\mathrm{VS}(\rho)-\sum_iU_i(\underline{\theta}_i)\le\mathrm{VS}(\rho)$.
+Individual rationality gives $0\le U_i(\underline{\theta}_i)$ because
+$\underline{\theta}_i$ lies in the interval. If $U_i(\underline{\theta}_i)=0$ for every $i$,
+the same computation gives equality (\lean{PublicGood.sum\_expectedPayment\_eq\_virtualSurplus}).
+\end{proof}
+
+\subsection{Second moments}
+\label{sec:pg-second}
+
+The results of this subsection hold for an arbitrary measure space; they are stated in that
+generality in Lean.
+
+\begin{lemma}[A weight against a square-integrable variable,
+\lean{MeasureTheory.integral\_le\_integral\_sq\_div\_sq}]
+\label{lem:pg-weight}
+Let $\nu$ be a measure on $\Omega$ and $\rho,Z\colon\Omega\to\R$ with $0\le\rho\le1$ everywhere,
+and $\rho$, $Z^2$, $\rho Z$ $\nu$-integrable. If $D>0$ and $D\int\rho\,\dd\nu\le\int\rho Z\,\dd\nu$,
+then $\int\rho\,\dd\nu\le\bigl(\int Z^2\,\dd\nu\bigr)/D^2$.
+\end{lemma}
+
+\begin{proof}
+Fix $x\in\R$. At every $\omega$, $\rho^2\le\rho$ because $\rho-\rho^2=\rho(1-\rho)\ge0$, hence
+$x^2\rho^2\le x^2\rho$, and
+\[
+0\le(x\rho-Z)^2=x^2\rho^2-2x\rho Z+Z^2\le x^2\rho-2x\rho Z+Z^2,
+\quad\text{that is,}\quad 2x\,\rho Z\le x^2\rho+Z^2 .
+\]
+Integrating (all three functions are integrable) gives
+\begin{equation}\label{eq:pg-quad}
+2x\int\rho Z\,\dd\nu\le x^2\int\rho\,\dd\nu+\int Z^2\,\dd\nu .
+\end{equation}
+Write $R=\int\rho\,\dd\nu$, $S=\int\rho Z\,\dd\nu$, $T=\int Z^2\,\dd\nu$. Take $x=D$ in
+\eqref{eq:pg-quad} and multiply the hypothesis $DR\le S$ by $2D>0$:
+\[
+2D^2R\le 2DS\le D^2R+T,\qquad\text{so}\qquad D^2R\le T,\qquad\text{so}\qquad R\le T/D^2,
+\]
+the last step because $D^2>0$.
+\end{proof}
+
+\begin{lemma}[Cauchy--Schwarz for a weight,
+\lean{MeasureTheory.sq\_integral\_mul\_le\_integral\_mul\_integral\_sq}]
+\label{lem:pg-cs}
+Under the integrability and range assumptions of Lemma~\ref{lem:pg-weight},
+$\bigl(\int\rho Z\,\dd\nu\bigr)^2\le\int\rho\,\dd\nu\cdot\int Z^2\,\dd\nu$.
+\end{lemma}
+
+\begin{proof}
+By \eqref{eq:pg-quad}, $R\,x^2+(-2S)\,x+T\ge0$ for every real $x$. A quadratic polynomial
+that is nonnegative everywhere has nonpositive discriminant (mathlib's \lean{discrim\_le\_zero},
+which also covers $R=0$): $(-2S)^2-4RT\le0$, that is, $4S^2\le4RT$, so $S^2\le RT$.
+\end{proof}
+
+\begin{lemma}[Sums of functions of independent coordinates]
+\label{lem:pg-pi}
+Let $\mu=\bigotimes_i\mu_i$ be a finite product of probability measures and $X_i\colon\Omega_i\to\R$.
+\begin{enumerate}
+\item If $X_i$ is $\mu_i$-integrable, $\theta\mapsto X_i(\theta_i)$ is $\mu$-integrable
+  (\lean{MeasureTheory.integrable\_comp\_eval\_pi}).
+\item If every $X_i$ is integrable, $\int\sum_iX_i(\theta_i)\,\dd\mu=\sum_i\int X_i\,\dd\mu_i$
+  (\lean{MeasureTheory.integral\_sum\_comp\_eval\_pi}).
+\item If every $X_i$ is in $L^2(\mu_i)$, the sum $\theta\mapsto\sum_iX_i(\theta_i)$ is in $L^2(\mu)$
+  (\lean{MeasureTheory.memLp\_sum\_comp\_eval\_pi}) and
+  $\Var_\mu\bigl(\sum_iX_i(\theta_i)\bigr)=\sum_i\Var_{\mu_i}(X_i)$
+  (\lean{ProbabilityTheory.variance\_sum\_comp\_eval\_pi}).
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(1) The image of $\mu$ under $\theta\mapsto\theta_i$ is $\mu_i$. (2) Linearity and (1), with
+$\int X_i(\theta_i)\,\dd\mu(\theta)=\int X_i\,\dd\mu_i$. (3) Each term is in $L^2(\mu)$ as in
+(1), and a finite sum of $L^2$ functions is in $L^2$. The coordinates are independent under the
+product measure, so the variance of the sum is the sum of the variances; this is mathlib's
+\lean{ProbabilityTheory.variance\_sum\_pi}, restated for functions of the coordinates.
+\end{proof}
+
+\begin{lemma}[Second moment of a sum of independent centred variables,
+\lean{MeasureTheory.integral\_sq\_sum\_comp\_eval\_pi}]
+\label{lem:pg-second}
+In the setting of Lemma~\ref{lem:pg-pi}, if every $X_i$ is in $L^2(\mu_i)$ and
+$\int X_i\,\dd\mu_i=0$, then
+$\int\bigl(\sum_iX_i(\theta_i)\bigr)^2\dd\mu(\theta)=\sum_i\int X_i^2\,\dd\mu_i$.
+\end{lemma}
+
+\begin{proof}
+By Lemma~\ref{lem:pg-pi}(2) the sum has mean $\sum_i0=0$. A variable with mean zero has
+variance equal to its second moment (mathlib's \lean{ProbabilityTheory.variance\_of\_integral\_eq\_zero}).
+Applying this to the sum and to each $X_i$ in Lemma~\ref{lem:pg-pi}(3):
+\[
+\int\Bigl(\sum_iX_i(\theta_i)\Bigr)^2\dd\mu=\Var_\mu\Bigl(\sum_iX_i(\theta_i)\Bigr)
+=\sum_i\Var_{\mu_i}(X_i)=\sum_i\int X_i^2\,\dd\mu_i .\qedhere
+\]
+\end{proof}
+
+\begin{lemma}[Chebyshev below the mean, \lean{ProbabilityTheory.measureReal\_lt\_le\_variance\_div\_sq}]
+\label{lem:pg-cheb}
+Let $\nu$ be a finite measure, $X\in L^2(\nu)$ and $a<\int X\,\dd\nu$. Then
+$\nu\{X<a\}\le\Var_\nu(X)/\bigl(\int X\,\dd\nu-a\bigr)^2$.
+\end{lemma}
+
+\begin{proof}
+Let $k=\int X\,\dd\nu-a>0$. If $X(\omega)<a$ then $\int X\,\dd\nu-X(\omega)>k$, so
+$|X(\omega)-\int X\,\dd\nu|\ge k$. Hence $\{X<a\}\subseteq\{|X-\int X\,\dd\nu|\ge k\}$, and
+mathlib's Chebyshev inequality (\lean{ProbabilityTheory.meas\_ge\_le\_variance\_div\_sq})
+bounds the measure of the larger set by $\Var_\nu(X)/k^2$.
+\end{proof}
+
+Only the efficient benchmark (Section~\ref{sec:pg-efficient}) uses Lemma~\ref{lem:pg-cheb}, and
+no headline theorem uses Lemma~\ref{lem:pg-cs}.
+
+\subsection{The centred sum}
+\label{sec:pg-centred}
+
+\begin{lemma}[Properties of $Z$]
+\label{lem:pg-centred}
+Let $(F_i)_{i\in\iota}$ be a finite family and $\sigma_i^2=\Var_{\mu_i}(\psi_i)$.
+\begin{enumerate}
+\item $\sum_i\psi_i(\theta_i)=\sum_i\underline{\theta}_i+Z(\theta)$ for every $\theta$
+  (\lean{PublicGood.sum\_virtualValue\_eq}), and $Z$ is measurable
+  (\lean{PublicGood.measurable\_centredVirtualSum}).
+\item There is $B$ with $|Z(\theta)|\le B$ for $\theta\in\Theta$
+  (\lean{PublicGood.exists\_abs\_centredVirtualSum\_le}); $Z^2$ is $\mu$-integrable, and so is
+  $\rho Z$ for every measurable $\rho$ (\lean{PublicGood.integrable\_sq\_centredVirtualSum},
+  \lean{PublicGood.integrable\_coe\_mul\_centredVirtualSum}).
+\item $\E[Z^2]=\sum_i\sigma_i^2$ (\lean{PublicGood.integral\_sq\_centredVirtualSum}).
+\item For measurable $\rho$, $\mathrm{VS}(\rho)=\bigl(\sum_i\underline{\theta}_i\bigr)P(\rho)+\E[\rho Z]$
+  (\lean{PublicGood.virtualSurplus\_eq\_add}).
+\item For measurable $\rho$, $\E[\rho Z]^2\le P(\rho)\sum_i\sigma_i^2$
+  (\lean{PublicGood.sq\_integral\_coe\_mul\_centredVirtualSum\_le}).
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(1) $Z(\theta)=\sum_i\psi_i(\theta_i)-\sum_i\underline{\theta}_i$; each term is measurable
+(Lemma~\ref{lem:pg-bounds}). (2) With $|\psi_i|\le B_i$ on the interval
+(Lemma~\ref{lem:pg-bounds}), for $\theta\in\Theta$
+\[
+|Z(\theta)|\le\sum_i|\psi_i(\theta_i)-\underline{\theta}_i|\le\sum_i\bigl(|\psi_i(\theta_i)|+|\underline{\theta}_i|\bigr)\le\sum_i\bigl(B_i+|\underline{\theta}_i|\bigr)=:B .
+\]
+Then $|Z^2|\le B^2$ on $\Theta$, and $\rho Z$ is integrable by \lean{PublicGood.integrable\_coe\_mul}.
+(3) Apply Lemma~\ref{lem:pg-second} to $X_i=\psi_i-\underline{\theta}_i$, which is in
+$L^2(\mu_i)$ with mean $0$ (Lemma~\ref{lem:pg-mean}); then $\int(\psi_i-\underline{\theta}_i)^2\,\dd\mu_i=\sigma_i^2$
+by Lemma~\ref{lem:pg-mean}. (4) By (1),
+$\rho(\theta)\sum_i\psi_i(\theta_i)=\rho(\theta)\sum_i\underline{\theta}_i+\rho(\theta)Z(\theta)$;
+both terms are integrable ($\rho$ and $\rho Z$ are), so
+\[
+\mathrm{VS}(\rho)=\int\rho\,\dd\mu\cdot\sum_i\underline{\theta}_i+\int\rho Z\,\dd\mu
+=\Bigl(\sum_i\underline{\theta}_i\Bigr)P(\rho)+\E[\rho Z].
+\]
+(5) Lemma~\ref{lem:pg-cs} with $\nu=\mu$, the weight $\rho$ and $Z$, then (3).
+\end{proof}
+
+\subsection{The bound}
+\label{sec:pg-bound}
+
+\begin{lemma}[\lean{PublicGood.sub\_mul\_provisionProb\_le}]
+\label{lem:pg-gap}
+If $\rho$ is measurable and $C\,P(\rho)\le\mathrm{VS}(\rho)$, then
+$\bigl(C-\sum_i\underline{\theta}_i\bigr)P(\rho)\le\E[\rho Z]$.
+\end{lemma}
+
+\begin{proof}
+By Lemma~\ref{lem:pg-centred}(4),
+$\bigl(C-\sum_i\underline{\theta}_i\bigr)P(\rho)=C\,P(\rho)-\bigl(\sum_i\underline{\theta}_i\bigr)P(\rho)
+\le\mathrm{VS}(\rho)-\bigl(\sum_i\underline{\theta}_i\bigr)P(\rho)=\E[\rho Z]$.
+\end{proof}
+
+\begin{proposition}[The bound for a provision rule,
+\lean{PublicGood.provisionProb\_le\_of\_le\_virtualSurplus}]
+\label{prop:pg-rule}
+If $\rho$ is measurable, $\sum_i\underline{\theta}_i<C$ and $C\,P(\rho)\le\mathrm{VS}(\rho)$, then
+$P(\rho)\le\sum_i\sigma_i^2/\bigl(C-\sum_i\underline{\theta}_i\bigr)^2$.
+\end{proposition}
+
+\begin{proof}
+Apply Lemma~\ref{lem:pg-weight} with $\nu=\mu$, the weight $\rho$ (values in $[0,1]$,
+integrable), $Z$ ($Z^2$ and $\rho Z$ integrable by Lemma~\ref{lem:pg-centred}(2)),
+$D=C-\sum_i\underline{\theta}_i>0$, and the hypothesis $D\,P(\rho)\le\E[\rho Z]$ of
+Lemma~\ref{lem:pg-gap}. This gives $P(\rho)\le\E[Z^2]/D^2$, and $\E[Z^2]=\sum_i\sigma_i^2$
+by Lemma~\ref{lem:pg-centred}(3).
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:pg-bound}]
+Lean first proves the bound assuming, instead of individual rationality, only
+$0\le U_i(\underline{\theta}_i)$ for every $i$ (\lean{PublicGood.provisionProb\_le\_of\_nonneg}):
+covering the cost and the first step of the proof of Theorem~\ref{thm:pg-revenue} give
+\[
+C\,P(\rho)\le\sum_i\bar p_i\le\mathrm{VS}(\rho),
+\]
+and the rule of a mechanism is measurable, so Proposition~\ref{prop:pg-rule} applies.
+Individual rationality at $\underline{\theta}_i$ supplies $0\le U_i(\underline{\theta}_i)$.
+\end{proof}
+
+\begin{proposition}[Bound in the number of agents, \lean{PublicGood.provisionProb\_le\_of\_variance\_le}]
+\label{prop:pg-varle}
+Let $\iota$ be nonempty with $N$ elements, and let $V,\delta,C\in\R$. If $M$ is incentive
+compatible, individually rational and covers the cost $C$, $\sigma_i^2\le V$ for every $i$,
+$0<\delta$, and $N\delta\le C-\sum_i\underline{\theta}_i$, then $P(\rho)\le V/(N\delta^2)$.
+\end{proposition}
+
+\begin{proof}
+Write $D=C-\sum_i\underline{\theta}_i$ and $S=\sum_i\sigma_i^2$. Then $N>0$, so
+$D\ge N\delta>0$, and Theorem~\ref{thm:pg-bound} applies. Variances are nonnegative and at
+most $V$, so $0\le S\le NV$; and $0<(N\delta)^2\le D^2$. Hence
+\[
+P(\rho)\le\frac{S}{D^2}\le\frac{S}{(N\delta)^2}\le\frac{NV}{(N\delta)^2}=\frac{NV}{N^2\delta^2}=\frac{V}{N\delta^2},
+\]
+where the second inequality uses $S\ge0$ and the third uses $S\le NV$.
+\end{proof}
+
+\begin{proposition}[Identically distributed values, \lean{PublicGood.provisionProb\_le\_iid}]
+\label{prop:pg-iid}
+For $n$ agents whose values all have the distribution $F$, with lowest value
+$\underline{\theta}$, and $C\in\R$: if $M$ is incentive compatible, individually rational,
+covers the cost $C$, and $n\underline{\theta}<C$, then
+$P(\rho)\le n\Var_{\mu_F}(\psi_F)/(C-n\underline{\theta})^2$. No assumption is made on $n$.
+\end{proposition}
+
+\begin{proof}
+Theorem~\ref{thm:pg-bound} for the constant family: the two sums are sums of a constant over
+$n$ indices, $\sum_{i<n}\underline{\theta}=n\underline{\theta}$ and
+$\sum_{i<n}\Var_{\mu_F}(\psi_F)=n\Var_{\mu_F}(\psi_F)$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:pg-percapita}]
+Write $W=\Var_{\mu_F}(\psi_F)$. From $0<n$ and $\underline{\theta}<c$, $n\underline{\theta}<nc$,
+so Proposition~\ref{prop:pg-iid} with $C=nc$ gives
+\[
+P(\rho)\le\frac{nW}{(nc-n\underline{\theta})^2}=\frac{nW}{\bigl(n(c-\underline{\theta})\bigr)^2}
+=\frac{nW}{n^2(c-\underline{\theta})^2}=\frac{W}{n(c-\underline{\theta})^2},
+\]
+the cancellation being valid because $n\ne0$ and $c-\underline{\theta}\ne0$.
+\end{proof}
+
+\begin{remark}[Why $0<n$ is assumed]
+The following is derived here and is not a Lean theorem. With $n=0$ there are no agents,
+incentive compatibility and individual rationality hold vacuously, and the cost $n c=0$ is
+covered by every mechanism because $0\cdot P(\rho)=0\le0$. Providing the good for sure gives
+$P(\rho)=1$, while the right side of Theorem~\ref{thm:pg-percapita} is $W/0=0$ by Lean's
+convention. So the statement would be false without $0<n$; Proposition~\ref{prop:pg-iid} needs
+no such hypothesis, and the limit theorems use the bound only for large $n$.
+\end{remark}
+
+\begin{remark}[The rate]
+The bound is of order $1/n$. The following comparison is derived here and is not part of the
+Lean development: the estimate $\E[\rho Z]\le\E|Z|\le\sqrt{\E[Z^2]}=\sqrt{nW}$ in the setting of
+Theorem~\ref{thm:pg-percapita}, combined with $n(c-\underline{\theta})P(\rho)\le\E[\rho Z]$
+(Lemma~\ref{lem:pg-gap}), would give only
+$P(\rho)\le\sqrt{nW}/\bigl(n(c-\underline{\theta})\bigr)=\sqrt{W}/\bigl(\sqrt{n}\,(c-\underline{\theta})\bigr)$.
+The gain comes from $\rho^2\le\rho$ in Lemma~\ref{lem:pg-weight}. The rate comes from this
+argument and is not attributed to the sources.
+\end{remark}
+
+\subsection{The limit theorems}
+\label{sec:pg-limit}
+
+\begin{proposition}[Eventual form, \lean{PublicGood.tendsto\_provisionProb\_zero\_of\_variance\_le\_of\_eventually}]
+\label{prop:pg-eventually}
+In the setting of Theorem~\ref{thm:pg-limit-het}, with $0<\delta$, suppose that for all
+sufficiently large $n$: $M_n$ is incentive compatible, individually rational and covers $C_n$;
+$\Var_{\mu_{n,i}}(\psi_{n,i})\le V$ for every $i<n$; and
+$n\delta\le C_n-\sum_{i<n}\underline{\theta}_{n,i}$. Then $P(\rho_n)\to0$.
+\end{proposition}
+
+\begin{proof}
+For every $n$, $0\le P(\rho_n)$. For every sufficiently large $n$ with $n>0$, the agent set
+$\{0,\dots,n-1\}$ is nonempty with $n$ elements, so Proposition~\ref{prop:pg-varle} gives
+\[
+P(\rho_n)\le\frac{V}{n\delta^2}=\frac{V/\delta^2}{n}.
+\]
+The right side is a constant divided by $n$ and tends to $0$; squeezing between $0$ and it
+gives $P(\rho_n)\to0$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:pg-limit-het}]
+Hypotheses that hold for every $n$ hold for all large $n$; apply
+Proposition~\ref{prop:pg-eventually}.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:pg-limit}]
+Lean proves the eventual form first (\lean{PublicGood.tendsto\_provisionProb\_zero\_of\_eventually}):
+Proposition~\ref{prop:pg-eventually} with $F_{n,i}=F$, $C_n=nc$, $V=\Var_{\mu_F}(\psi_F)$ and
+$\delta=c-\underline{\theta}>0$. The variance hypothesis holds with equality, and the gap holds
+with equality at every $n$:
+\[
+n\delta=n(c-\underline{\theta})=nc-n\underline{\theta}=C_n-\sum_{i<n}\underline{\theta}.
+\]
+Hypotheses at every $n$ give the eventual ones.
+\end{proof}
+
+Nothing is assumed about the mean value: Theorem~\ref{thm:pg-limit} covers costs
+$\underline{\theta}<c<m_F$, for which efficient provision becomes almost certain
+(Theorem~\ref{thm:pg-efficient}).
+
+\subsection{The efficient benchmark}
+\label{sec:pg-efficient}
+
+\begin{lemma}[The threshold rule]
+\label{lem:pg-threshold}
+For every $C$: $\rho^{*}_C$ is measurable (\lean{PublicGood.measurable\_thresholdRule}); for
+every $\theta$ and every $x\in[0,1]$,
+$x\bigl(\sum_i\theta_i-C\bigr)\le\rho^{*}_C(\theta)\bigl(\sum_i\theta_i-C\bigr)$
+(\lean{PublicGood.mul\_sub\_le\_thresholdRule\_mul\_sub}); and
+$P(\rho^{*}_C)=\mu\{\theta:C\le\sum_i\theta_i\}$ (\lean{PublicGood.provisionProb\_thresholdRule}).
+\end{lemma}
+
+\begin{proof}
+Let $s=\sum_i\theta_i-C$. If $s\ge0$, then $\rho^{*}_C(\theta)=1$ and $xs\le1\cdot s$ because
+$x\le1$. If $s<0$, then $\rho^{*}_C(\theta)=0$ and $xs\le0$ because $x\ge0$. The rule is the
+indicator of the measurable set $\{C\le\sum_i\theta_i\}$, whose integral is its measure.
+\end{proof}
+
+\begin{lemma}[Chebyshev for the sum of the values]
+\label{lem:pg-sum}
+Let $F$ have mean $m=m_F$ and let $W_0=\Var_{\mu_F}(v\mapsto v)$; let $\mu^n$ be the law of $n$
+independent values with distribution $F$. Then $\int\sum_i\theta_i\,\dd\mu^n=n\,m$ and
+$\Var_{\mu^n}(\sum_i\theta_i)=nW_0$ (\lean{PublicGood.integral\_sum\_iid},
+\lean{PublicGood.variance\_sum\_iid}). If $0<n$ and $c<m$, then
+\[
+\mu^n\Bigl\{\sum_i\theta_i<nc\Bigr\}\le\frac{W_0}{n(m-c)^2},
+\qquad
+1-\frac{W_0}{n(m-c)^2}\le\mu^n\Bigl\{nc\le\sum_i\theta_i\Bigr\}
+\]
+(\lean{PublicGood.measureReal\_sum\_lt\_le}, \lean{PublicGood.one\_sub\_le\_measureReal\_sum\_ge}),
+and $\mu^n\{nc\le\sum_i\theta_i\}\to1$ (\lean{PublicGood.tendsto\_measureReal\_sum\_ge}).
+\end{lemma}
+
+\begin{proof}
+The mean and variance are Lemma~\ref{lem:pg-pi}(2),(3) with $X_i(v)=v$, which is in $L^2(\mu_F)$
+(Lemma~\ref{lem:pg-bounds}), summed over $n$ equal terms. Since $n>0$ and $c<m$, $nc<nm$, and
+Lemma~\ref{lem:pg-cheb} with $a=nc$ gives
+\[
+\mu^n\Bigl\{\sum_i\theta_i<nc\Bigr\}\le\frac{nW_0}{(nm-nc)^2}=\frac{nW_0}{n^2(m-c)^2}=\frac{W_0}{n(m-c)^2}.
+\]
+The set $\{nc\le\sum_i\theta_i\}$ is the complement of $\{\sum_i\theta_i<nc\}$, so its
+probability is one minus that of the latter, which gives the second inequality. For $n>0$ the
+probability lies between $1-(W_0/(m-c)^2)/n$, which tends to $1-0=1$, and $1$; squeezing gives
+the limit.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:pg-efficient}]
+By Lemma~\ref{lem:pg-threshold}, $P(\rho^{*}_{nc})=\mu^n\{nc\le\sum_i\theta_i\}$, which tends to
+$1$ by Lemma~\ref{lem:pg-sum}.
+\end{proof}
+
+The two limits, $P(\rho_n)\to0$ for every admissible mechanism and $P(\rho^{*}_{nc})\to1$, are
+proved separately. Their comparison, the resulting loss of expected surplus, and the
+consequence that for large $n$ no admissible mechanism uses the threshold rule are not stated
+as Lean theorems.
+
+\subsection{Constant mechanisms: the hypotheses are needed and satisfiable}
+\label{sec:pg-constant}
+
+\begin{lemma}[Constant mechanisms]
+\label{lem:pg-constant}
+For $x\in[0,1]$ and $d\in\R^{\iota}$, the mechanism $M_{x,d}$ (\lean{PublicGood.constantMechanism})
+provides the good with probability $x$ and charges agent $i$ the amount $d_i$, whatever the
+reports. Then $U_i(t,s)=xt-d_i$ for all $t,s$ (\lean{PublicGood.interimUtility\_constantMechanism});
+$M_{x,d}$ is incentive compatible (\lean{PublicGood.isBIC\_constantMechanism}); it is
+individually rational if $d_i\le x\underline{\theta}_i$ for every $i$
+(\lean{PublicGood.isIR\_constantMechanism}); $\bar p_i=d_i$ and $P=x$
+(\lean{PublicGood.expectedPayment\_constantMechanism}, \lean{PublicGood.provisionProb\_constantMechanism});
+and it covers $C$ if and only if $Cx\le\sum_id_i$ (\lean{PublicGood.coversCost\_constantMechanism\_iff}).
+\end{lemma}
+
+\begin{proof}
+The integrand of $U_i(t,s)$ is the constant $xt-d_i$ and $\mu$ is a probability measure.
+Hence $U_i(t,s)=U_i(t)$ and incentive compatibility holds with equality. For
+$t\ge\underline{\theta}_i$, $U_i(t)=xt-d_i\ge x\underline{\theta}_i-d_i\ge0$ since $x\ge0$. The
+integrals of the constants $d_i$ and $x$ are $d_i$ and $x$, so the budget condition reads
+$Cx\le\sum_id_i$.
+\end{proof}
+
+\begin{proposition}[Satisfiability, \lean{PublicGood.exists\_isBIC\_isIR\_coversCost}]
+\label{prop:pg-null}
+For every family $(F_i)_{i\in\iota}$ and every $C\in\R$ there is a mechanism that is incentive
+compatible, individually rational and covers $C$.
+\end{proposition}
+
+\begin{proof}
+The witness is the mechanism that never provides the good and charges nothing
+(\lean{PublicGood.nullMechanism}), that is $M_{x,d}$ of Lemma~\ref{lem:pg-constant} with $x=0$
+and $d=0$. It is incentive compatible (\lean{PublicGood.isBIC\_nullMechanism}); it is
+individually rational because $d_i=0=0\cdot\underline{\theta}_i$
+(\lean{PublicGood.isIR\_nullMechanism}); and it covers $C$ because
+$C\cdot0=0\le0=\sum_i0$ (\lean{PublicGood.coversCost\_nullMechanism}). Its provision
+probability is $P=0$ (\lean{PublicGood.provisionProb\_nullMechanism}), which is not part of
+the statement.
+\end{proof}
+
+\begin{proposition}[The cost must exceed the sum of the lowest values,
+\lean{PublicGood.exists\_isBIC\_isIR\_coversCost\_provisionProb\_eq\_one}]
+\label{prop:pg-necessary}
+If $C\le\sum_i\underline{\theta}_i$, then some incentive compatible, individually rational
+mechanism covers $C$ and has $P=1$.
+\end{proposition}
+
+\begin{proof}
+Take $x=1$ and $d_i=\underline{\theta}_i$ in Lemma~\ref{lem:pg-constant}:
+$d_i=1\cdot\underline{\theta}_i$ gives individual rationality, $C\cdot1\le\sum_i\underline{\theta}_i$
+gives the budget, and $P=1$.
+\end{proof}
+
+So the hypothesis $\sum_i\underline{\theta}_i<C$ of Theorem~\ref{thm:pg-bound} cannot be
+dropped; in the per-capita form the cost per agent must exceed the lowest value. As a
+consistency check of Proposition~\ref{prop:pg-identity} (derived here, not a separate Lean
+statement): for $M_{x,d}$, Lemma~\ref{lem:pg-mean} gives
+$\E[x\,\psi_i(\theta_i)]=x\underline{\theta}_i$ and $U_i(\underline{\theta}_i)=x\underline{\theta}_i-d_i$,
+so the identity reads $d_i=x\underline{\theta}_i-(x\underline{\theta}_i-d_i)$.
+
+\subsection{Worked example: uniform values}
+\label{sec:pg-uniform}
+
+Let $U$ be the uniform distribution on $[0,1]$ (\lean{BilateralTrade.Uniform.U}, an instance of
+\lean{ValueDistribution.uniform}): $\underline{\theta}=0$, $\overline{\theta}=1$, density
+$f(u)=(1-0)^{-1}=1$, and $F(u)=(u-0)/(1-0)=u$ for $u\in[0,1]$
+(\lean{ValueDistribution.cdf\_uniform}). By \eqref{eq:pg-law} with $f=1$,
+$\int g\,\dd\mu_U=\int_0^1g(u)\,\dd u$ for every $g$ (\lean{ValueDistribution.integral\_uniform\_law}).
+
+\begin{example}[Virtual value, mean, variance]
+\label{ex:pg-uniform-moments}
+For $v\in[0,1]$, $h_U(v)=(1-v)/1=1-v$ (\lean{BilateralTrade.Uniform.upperHazard\_eq}), hence
+$\psi^{\alpha}_U(v)=v-\alpha(1-v)=(1+\alpha)v-\alpha$ (\lean{BilateralTrade.Uniform.virtualValue\_eq}) and
+\[
+\psi_U(v)=2v-1\qquad(\lean{PublicGood.Uniform.virtualValue\_one\_eq}).
+\]
+Its mean is $\underline{\theta}=0$ by Lemma~\ref{lem:pg-mean} (an \lean{example} in the file);
+directly, $\int_0^1(2u-1)\,\dd u=\bigl[u^2-u\bigr]_0^1=0-0=0$. The mean value is
+$m_U=\int_0^1u\,\dd u=\bigl[u^2/2\bigr]_0^1=1/2$ (\lean{PublicGood.Uniform.mean\_eq}). The second
+moment of the virtual value is computed by the substitution $x=2u-1$, $\dd x=2\,\dd u$, which
+maps $[0,1]$ onto $[-1,1]$ (\lean{intervalIntegral.integral\_comp\_mul\_sub}):
+\[
+\int_0^1(2u-1)^2\,\dd u=\frac12\int_{-1}^{1}x^2\,\dd x=\frac12\Bigl[\frac{x^3}{3}\Bigr]_{-1}^{1}
+=\frac12\Bigl(\frac13-\Bigl(-\frac13\Bigr)\Bigr)=\frac12\cdot\frac23=\frac13
+\]
+(\lean{PublicGood.Uniform.integral\_sq\_two\_mul\_sub\_one}). By Lemma~\ref{lem:pg-mean}, and
+because $\psi_U(u)^2=(2u-1)^2$ on $[0,1]$,
+\begin{multline*}
+\Var_{\mu_U}(\psi_U)=\int(\psi_U-0)^2\,\dd\mu_U=\int_0^1(2u-1)^2\,\dd u=\frac13
+\\(\lean{PublicGood.Uniform.variance\_virtualValue\_one}).
+\end{multline*}
+\end{example}
+
+\begin{proof}[Proof of Theorem~\ref{thm:pg-uniform}]
+Theorem~\ref{thm:pg-percapita} with $\underline{\theta}=0<c$ and $\Var_{\mu_U}(\psi_U)=1/3$:
+\[
+P(\rho)\le\frac{1/3}{n(c-0)^2}=\frac{1/3}{nc^2}=\frac{1}{3nc^2}.\qedhere
+\]
+\end{proof}
+
+\begin{example}[One hundred agents]
+\label{ex:pg-hundred}
+With $n=100$ agents and a cost of $c=1/4$ per agent (total cost $100\cdot\tfrac14=25$), every
+incentive compatible, individually rational mechanism that covers the cost has
+\[
+P(\rho)\le\frac{1}{3\cdot100\cdot(1/4)^2}=\frac{1}{300/16}=\frac{16}{300}=\frac{4}{75}
+\]
+(an \lean{example} in \texttt{Examples/UniformPublicGood.lean}); as a decimal,
+$4/75=0.0533\ldots$ (derived here). Since $c<1/2=m_U$, the threshold rule provides the good with
+probability tending to one (\lean{PublicGood.Uniform.tendsto\_provisionProb\_thresholdRule}),
+and every admissible sequence of mechanisms provides it with probability tending to zero for
+every $c>0$ (\lean{PublicGood.Uniform.tendsto\_provisionProb\_zero}).
+
+The following numbers are derived here and are not part of the Lean development. The variance of
+a uniform value is $W_0=\int_0^1u^2\,\dd u-m_U^2=\bigl[u^3/3\bigr]_0^1-\tfrac14=\tfrac13-\tfrac14=\tfrac1{12}$.
+Lemma~\ref{lem:pg-sum} (a Lean theorem for every $F$) then gives, at $n=100$ and $c=1/4$,
+\[
+\mu^{100}\Bigl\{25\le\sum_i\theta_i\Bigr\}\ge1-\frac{1/12}{100\,(1/2-1/4)^2}=1-\frac{1/12}{100/16}
+=1-\frac{16}{1200}=1-\frac{1}{75}=\frac{74}{75}=0.9866\ldots,
+\]
+so efficient provision has probability above $98\%$ while every admissible mechanism provides
+the good with probability at most $4/75$.
+\end{example}
+
+\begin{example}[Satisfiability]
+For every $n$ and $c$, the null mechanism is incentive compatible, individually rational and
+covers $nc$ for uniform values, and its provision probabilities tend to $0$ (two
+\lean{example}s in the file, from Proposition~\ref{prop:pg-null}).
+\end{example}
+
+\begin{example}[One agent and a posted price; not part of the Lean development]
+Let $n=1$, $U$ uniform, and a posted price $p\in(0,1)$: provide the good, and charge $p$,
+exactly when the report is at least $p$. A type $t\in[0,1]$ that reports $s$ gets $t-p$ if
+$s\ge p$ and $0$ if $s<p$; reporting truthfully gives $\max\{t-p,0\}$, which is at least
+either of these and at least $0$, so the mechanism is incentive compatible and individually
+rational. The provision probability is $\mu_U([p,1])=1-p$ and the expected payment is
+$p(1-p)$. The type $0$ gets $\max\{0-p,0\}=0$, and the virtual surplus is
+$\int_p^1(2v-1)\,\dd v=\bigl[v^2-v\bigr]_p^1=0-(p^2-p)=p(1-p)$, so the identity of
+Proposition~\ref{prop:pg-identity} reads $p(1-p)+0=p(1-p)$. Covering a cost $c\in(0,1]$ means
+$c(1-p)\le p(1-p)$, that is $c\le p$ after dividing by $1-p>0$, so $P=1-p\le1-c$. This is consistent with
+Theorem~\ref{thm:pg-uniform}: $1-c\le1/(3c^2)$ on $(0,1]$ because $g(c)=3c^2(1-c)$ has
+$g'(c)=6c-9c^2=3c(2-3c)$, which is positive on $(0,2/3)$ and negative on $(2/3,1]$, so $g$
+increases up to $2/3$ and decreases after it, and its maximum on $(0,1]$ is
+$g(2/3)=3\cdot\tfrac49\cdot\tfrac13=\tfrac49\le1$; dividing $g(c)\le1$ by $3c^2>0$ gives
+$1-c\le1/(3c^2)$.
+\end{example}
+
+\subsection{Differences from the literature}
+\label{sec:pg-differences}
+
+The comparison is with Theorem~2 of Mailath and Postlewaite (1990, p.~357), their Corollary
+(p.~358), and Rob (1989). Their Theorem~2 assumes (i) an increasing virtual value, (ii) densities
+bounded below by a positive constant, (iii) bounded values and (iv) a cost that exceeds the sum of
+the lowest values by a fixed amount per agent, and, for its second part, (v) a cost below the sum
+of the mean values by a fixed amount per agent; the distributions may differ across agents and
+change with $n$, and the budget constraint is ex ante.
+\begin{itemize}
+\item \emph{A bound at every $n$.} Lean proves an explicit bound of order $1/n$ for every number
+  of agents (Theorems~\ref{thm:pg-bound} and~\ref{thm:pg-percapita}) and derives the limit from
+  it. Their Theorem~2 states a limit with no rate; their Appendix~1 gives a bound of order
+  $n^{-1/4}$. The order $1/n$ comes from the argument of Lemma~\ref{lem:pg-weight}; it is not
+  claimed to be sharp.
+\item \emph{The budget} is ex ante and an inequality (\lean{PublicGood.CoversCost}), as in their
+  Theorem~2. Ex post coverage implies it (\lean{PublicGood.coversCost\_of\_forall\_le}), so the
+  theorems apply to mechanisms that balance the budget ex post. The cost is borne by the designer
+  and enters only through this constraint; payments depend on the reports only.
+\item \emph{Individual rationality} is used only at the lowest type of each agent
+  (\lean{PublicGood.provisionProb\_le\_of\_nonneg},
+  \lean{PublicGood.sum\_expectedPayment\_le\_virtualSurplus\_of\_nonneg}); the headline statements
+  assume it at every type. Under incentive compatibility the two are equivalent, a reduction
+  that Mailath and Postlewaite state themselves (p.~355).
+\item \emph{Fewer conditions.} No statement assumes that the virtual value is monotone (their
+  condition~(i)) or that values are bounded by a common constant (their condition~(iii)). In the
+  theorems of this section their condition~(ii) is replaced by a bound on the variance of the
+  virtual value, which it implies: if $f\ge k$ on the interval for a constant $k>0$ (their
+  $\kappa$), then the interval has length at most $1/k$, $\lvert\psi_F-\underline{\theta}\rvert\le
+  1/k$ on it, and $\Var_{\mu_F}(\psi_F)\le 1/k^2$
+  (\lean{ValueDistribution.variance\_virtualValue\_one\_le\_of\_le\_pdf}). Their Appendix~1 also
+  dispenses with monotonicity.
+\item \emph{Theorem~2 as printed.} Both parts are proved for continuous densities, from their
+  conditions (ii) and (iv), respectively (ii) and (v), each required for every $n\ge1$. The
+  first part is stated for the supremum $r(n)$ of the provision probability over incentive
+  compatible, individually rational mechanisms that cover the cost
+  (\lean{PublicGood.maxProvisionProb}); the class of mechanisms contains theirs, so the limit
+  implies theirs. For one economy with $n\ge1$ agents, $f_i\ge k$ and a cost at least
+  $\sum_i\underline{\theta}_i+n\varepsilon$, the bound is $r\le 1/(k^2\varepsilon^2 n)$
+  (\lean{PublicGood.maxProvisionProb\_le\_of\_le\_pdf}), and $r(n)\to0$
+  (\lean{PublicGood.tendsto\_maxProvisionProb\_zero\_of\_lt\_pdf}). The second part, that the
+  sum of the values exceeds the cost with probability tending to one, holds for different
+  distributions (\lean{PublicGood.tendsto\_measureReal\_sum\_gt\_of\_lt\_pdf}), and more
+  generally whenever the variances of the values are bounded and the sum of the means exceeds
+  the cost by a fixed amount per agent
+  (\lean{PublicGood.tendsto\_provisionProb\_thresholdRule\_of\_variance\_le}), by Chebyshev's
+  inequality for a sum of independent variables.
+\item \emph{The Corollary.} Its first part holds under condition~(ii) alone: if $r^*(n,s(n))$,
+  the supremum when a subsidy $s(n)$ per agent lowers the cost to $C(n)-n\,s(n)$, does not tend
+  to zero, then for every $\delta>0$ the subsidy exceeds
+  $n^{-1}\bigl(C(n)-\sum_i\underline{\theta}_i\bigr)-\delta$ for infinitely many $n$
+  (\lean{PublicGood.frequently\_lt\_subsidy\_of\_not\_tendsto}); this is their
+  $\limsup$ inequality, stated without a $\limsup$.
+\item \emph{Not covered.} Their densities need not be continuous, while the densities here are
+  continuous on the interval. The second part of their Corollary (the efficient rule implemented
+  with a subsidy close to the gap) is not proved.
+\item \emph{Different distributions.} The bound holds for every finite family of distributions;
+  the limit holds for triangular arrays of distributions and a general sequence of costs,
+  provided the variances of the virtual values are bounded and the cost exceeds the sum of the
+  lowest values by a fixed amount per agent for large $n$ (Theorem~\ref{thm:pg-limit-het});
+  eventual versions of the mechanism hypotheses are also proved.
+\item \emph{$0<n$} is assumed in the per-capita bound, without which it is false in Lean.
+\item \emph{The setting.} Incentive compatibility and individual rationality hold at every type of
+  the interval; densities are continuous and positive on compact intervals (which may contain
+  negative numbers); randomized provision rules are allowed; provision rules and payments are
+  measurable and payments integrable (also with the own report frozen), not necessarily
+  bounded. Only direct mechanisms are considered; the revelation principle is not formalized
+  for public goods.
+\item \emph{The efficient benchmark} and the free-rider limit are proved separately; their
+  comparison is not one theorem.
+\item \emph{Rob's setting}, the settlement of pollution claims, is an environment
+  (\lean{Settlement.env}) that the change of sign $\theta_i=-x_i$ turns into a public good: the
+  values are minus the damages, the payments minus the compensations, and the cost is minus the
+  firm's profit $R$ (\lean{Settlement.toPublicGood},
+  \lean{Settlement.coversCost\_toPublicGood\_iff}). For $n\ge1$ residents with identically
+  distributed damages on $[\underline{x},\overline{x}]$ and a profit $r<\overline{x}$ per
+  resident, every incentive compatible, individually rational mechanism with nonnegative
+  expected profit operates the plant with probability at most
+  $\tau^2/\bigl(n(\overline{x}-r)^2\bigr)$, where $\tau^2$ is the variance of the virtual cost
+  $x+G(x)/g(x)$ (\lean{Settlement.buildProb\_le\_perCapita},
+  \lean{Settlement.tendsto\_buildProb\_zero}). When $r$ also exceeds the mean damage $m$, his
+  Theorem~2 holds for his rule $p^*$ (\lean{Settlement.tendsto\_cond\_virtualRule\_zero}) and for
+  every such mechanism (\lean{Settlement.tendsto\_setIntegral\_alloc\_div\_zero}), and his
+  Theorem~3 holds for every such mechanism, with the bound
+  $(\overline{x}-\underline{x})\,\tau^2/\bigl(n(\overline{x}-r)^2(r-m)\bigr)$ on the absolute
+  value of the welfare ratio
+  (\lean{Settlement.abs\_gains\_div\_potentialGains\_le\_perCapita},
+  \lean{Settlement.tendsto\_gains\_div\_potentialGains\_zero}); his assumptions A.1, A.3 and A.4
+  are not used. Rob imposes no budget constraint on the firm, so nonnegative expected profit is a
+  hypothesis of the statements about every mechanism; the statements about $p^*$ do not show
+  that $p^*$ is incentive compatible or optimal (his Theorem~1). His Theorems~2 and~3 for
+  $r\le m$, and his Theorem~4, are not covered.
+\end{itemize}

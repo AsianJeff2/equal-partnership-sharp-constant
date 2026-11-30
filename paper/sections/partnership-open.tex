@@ -1,0 +1,121 @@
+\section{The value of the ratio: a conjecture and open problems}
+\label{sec:pd-open}
+
+The results of Sections~\ref{sec:pd-lower} and~\ref{sec:pd-upper} give
+$L(r)\le\rho(r)\le B(\min(r,1-r))$; at equal shares, $0.828427\le\rho(\frac12)\le0.968580$.
+
+\begin{conjecture}
+\label{conj:pd-K1}
+$\rho(r)=B(\min(r,1-r))$ for every $r\in[0,1]$. In particular
+$\rho(\frac12)=B(\frac12)=0.9685796697\ldots$ and $\rho(0.8)=B(0.2)=0.9235559822\ldots$ (decimal
+expansions truncated), and the family $I(x,k)$ is extremal at every share.
+\end{conjecture}
+
+The evidence is numerical. (1) The conjecture holds at the endpoints: $B(0)=\frac12=\rho(1)$
+(Corollary~\ref{cor:pd-endpoints}, using (H)). (2) It is consistent with
+Theorem~\ref{thm:pd-shape}: $B(\min(r,1-r))$ is symmetric by construction, and $B$ is
+numerically increasing on $[0,\frac12]$. (3) Global searches by differential evolution, with
+the linear program for $\SB_r$ inside, over all $2\times2$, $3\times3$ and $4\times4$ instances at
+$r=\frac12$ find $0.98953$, $0.98307$ and $0.97969$; all minimizers are one-directional (one
+partner is a net buyer at every type) and approximately self-dual under the reflection, the
+values decrease with the support size and stay above $B(\frac12)$. At $r=0.8$ the global
+$3\times3$ search gives $0.95877$ (8 of 10 seeds), with the partner of the smaller share as the
+buyer, above $B(0.2)=0.92356$. Random-restart gradient search on $5\times5$ supports gives
+$0.98163$; continuation (splitting atoms and re-optimizing) reaches $0.97507$ with $12\times11$
+atoms at $r=\frac12$, and $0.94883$ and $0.97334$ at $r=0.8$ and $r=0.65$. A joint local
+minimization over distributions with up to $32$ atoms per partner and over the dual variables of
+the linear program (which allows interior worst-off types), from $16$ starting points for each
+support size, found no instance below $B(\frac12)$ at $r=\frac12$; the lowest ratio, $0.97046$
+with $32$ atoms per partner, is consistent with discretizations of $I(x,k)$ approaching
+$B(\frac12)$ from above. No instance below $B$ was found at any share. (4) Local optimality: freeing all parameters of a 30-point
+discretization of $I(x,k)$ and minimizing the dual bound moves the ratio only from $0.97086$ (the
+best 30-point member of the family) to $0.97052$; in a five-parameter continuous family with
+offsets, $\Pr(v_1>\tau)=((x_1+c_1)/(\tau+c_1))^k$ and similarly for partner~2, the optimum has
+zero offsets and equal supports for every $q$ tested. (5) Among 6000 random instances with 2 to
+4 atoms per partner at $r=\frac12$ the lowest ratio is $0.9915$; only 64 of them are
+two-directional (some partner is a net buyer at some types and a net seller at others) with ratio
+below $1$, the worst being $0.9921$, and local descent from the 8 worst of these ends every time
+at a one-directional instance (ratios $0.984$ to $0.990$). (6) On the family itself the linear
+program confirms that the dual bound is tight, as Theorem~\ref{thm:pd-family}(b) proves.
+
+\emph{Caveats.} (i) The searches are local or small. For bilateral trade ($r=1$) the same tools reach
+only $0.77$, far from the true value $\frac12$, because the extremal instances there are extremely
+skewed. At interior shares the extremal instance is well conditioned ($\FB$ about $0.4$, atoms
+about $0.85$), so the searches are more informative, but instances with interior worst-off types
+and many atoms have been explored less thoroughly. (ii) The evidence is weakest for $q$ below
+$0.1$, where the extremal parameters become extreme ($x\to0$, $k\to1$). Strict monotonicity of
+$\rho$ on $[0,\frac12]$ is also open.
+
+\emph{Limits of the interpolation method.} Minimizing the bound of
+Theorem~\ref{thm:pd-interp} itself (best common-quantile share, best posted price, and (H)) over small
+instances at $r=\frac12$ gives $0.8661$ ($2\times2$), $0.8404$ ($3\times3$) and $0.8514$
+($4\times4$, search not converged): the bound can be as low as about $0.84$ on instances whose
+true ratio is $1$ (numerical). So the proof of Theorem~\ref{thm:pd-uniform} loses little relative
+to what the method can give ($0.828$ against at most about $0.840$), and no refinement of the
+prices or of the choice of $r^\ast\in E^\ast$ can bring it near $0.9686$. The worst instances for
+the method have nearly ordered supports with a small overlap carrying most of the mass: the
+common-quantile share is far from $\frac12$ and no single price trades both tails. Going further
+requires mechanisms other than posted prices at the endpoints. A proof that $\rho=B$ would need,
+for every instance, a dual-feasible point of the general problem with endogenous worst-off
+types, an analogue for interior shares of the duality arguments used for bilateral trade.
+
+\emph{Other mechanisms at equal shares.} At $r=\frac12$ a natural candidate is the buy-sell
+(shoot-out) mechanism, one of the simple dissolution mechanisms studied by \citet{McAfee92}: one partner, the proposer, names a price $p$ for the whole asset, and the
+other, the chooser, either buys the proposer's half for $p/2$ or sells his own half for $p/2$.
+With finite supports and the proposer choosing a best price from a suitable finite menu, this
+is a mechanism in $\Mr{1/2}(I)$, and the proposer of value $v_i$ faces a monopoly problem: he
+maximizes $(p-v_i)(1-2F_j(p))$, where $j$ is the chooser. For instances with finite supports,
+either partner as proposer guarantees (Proposition~\ref{prop:app-shootout} in
+Appendix~\ref{app:further})
+\[
+  \SB_{1/2}\ \ge\ c_0\,\FB_{1/2},\qquad
+  c_0=\min_{0<c\le1}\frac{1+c-c\ln(1/c)}{1+c+c\ln(1/c)}=0.5643765\ldots,
+\]
+the minimum being attained at $c\approx0.27846$. Alone, this is far below $2\sqrt2-2$. The
+shoot-out fails, however, on different instances from the interpolation bound: it loses a
+monopoly deadweight triangle, which is large only when the chooser's distribution between the
+proposer's value and the chooser's median is close to an equal-revenue curve, whereas the
+interpolation bound loses the gains between values on the same side of the price. In
+adversarial searches at $r=\frac12$ over instances with two to six atoms per partner, the better
+of the two shoot-outs and of a refinement of Theorem~\ref{thm:pd-interp} (which also spends the
+budget surplus that the pivot mechanism of Proposition~\ref{prop:pd-quantile} leaves at shares
+with $\FB_r<\kappa_1+\kappa_2$ on a two-price mechanism at the endpoint;
+Theorem~\ref{thm:app-surplus}) never fell below
+$0.942$ of the first best; at every minimizing instance the true ratio was $1$. The minima
+decrease slowly with the number of atoms, and the searches are not exhaustive, so we state the
+constant conservatively.
+
+\begin{conjecture}
+\label{conj:pd-shootout}
+For every instance, the better of the two shoot-outs and of the refined interpolation bound
+captures at least $0.9\,\FB_{1/2}$ at $r=\frac12$; in particular $\rho(\frac12)\ge0.9$.
+This is supported by numerical evidence only.
+\end{conjecture}
+
+\emph{The rate at the endpoints.} $B(q)-\frac12$ decays slowly: it is approximately $0.2160$ at
+$q=10^{-3}$, $0.1356$ at $10^{-5}$, $0.0521$ at $10^{-12}$ and $0.0005$ at $10^{-300}$. A heuristic
+expansion of the closed form for small $x$ and $1-k$, which we have not made rigorous, suggests
+$B(q)-\frac12=\Theta\bigl((\ln\ln(1/q))^2/(\ln(1/q))^2\bigr)$ with constant $4\pi^2/3\approx13.2$.
+Numerically the normalized quantity $(B(q)-\frac12)(\ln(1/q))^2/(\ln\ln(1/q))^2$ rises from
+$2.76$ at $q=10^{-3}$ to $5.61$ at $q=10^{-300}$, which supports the order but does not confirm the
+constant. The lower bound proved here gives only $\rho(1-q)-\frac12\ge q/(2(1-q))$, linear in
+$q$, and for $q\le\frac19$ even the strict inequality $\rho(1-q)>\frac12$ uses (H)
+(Corollary~\ref{cor:pd-uniform}). The true rate of $\rho(r)-\frac12$ at the endpoints is open.
+
+\emph{Further open problems.}
+(a) \emph{Equal shares.} Is $\rho(\frac12)$ equal to $0.9685796697\ldots$, the minimum of the
+explicit function $\mathcal R(\frac12,x,k)$ over admissible parameters? We did not recognize a closed form for this number: an
+integer-relation search against $\pi$, $e$, $\log2$, $\sqrt2$, $\sqrt3$, $\sqrt5$ and products
+of small primes returned only spurious matches of high complexity.
+(b) \emph{Uniqueness.} Is $I(x,k)$, up to the symmetries of Theorem~\ref{thm:pd-shape}(b), the
+only extremal family, as the one-directional, self-dual shape of all numerical minimizers
+suggests?
+(c) \emph{More than two partners.} The definitions extend to $n\ge3$ partners with shares
+$r_1,\dots,r_n$; the corresponding worst-case ratio has not been studied here.
+(d) \emph{Small supports.} Is $0.989528$ the exact worst $2\times2$ ratio at $r=\frac12$
+(Remark~\ref{rem:pd-2x2-numerical})? For bilateral trade the exact $2\times2$ value is, as we
+read \citet{LQW26a}, $\frac89$.
+(e) The condition $\FB_r\le\kappa_1+\kappa_2$ of Proposition~\ref{prop:pd-quantile} is
+sufficient for the first best, and necessary for interval supports
+(Proposition~\ref{prop:pd-necessity}). Is it also necessary for supports that are not
+intervals?

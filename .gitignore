@@ -1,0 +1,7 @@
+/.lake
+/lake-packages
+/build
+*.olean
+.DS_Store
+/blueprint/print
+/blueprint/web

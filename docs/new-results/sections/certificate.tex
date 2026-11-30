@@ -1,0 +1,1397 @@
+\section{The certificate and the lower bound for regular sellers}
+\label{sec:cert}
+
+This section explains the Lean proof of two theorems. The first,
+\lean{BT.Discrete.hasCertificate}, is a statement about finite sums: in a discrete model of
+bilateral trade, every seller whose discrete virtual cost is nondecreasing admits a discrete
+trade rule, monotone in both types, for which the contribution of every buyer type to a
+certain Lagrangian is nonnegative. This is the \emph{certificate property}. The second,
+\lean{BT.half\_firstBest\_le\_secondBest\_of\_monotoneOn}, combines it with the reduction
+theorem \lean{BT.half\_firstBest\_le\_secondBest\_of\_hasCertificate} and gives the bound
+\[
+  \tfrac12\,\mathrm{FB}(S,B)\le \mathrm{SB}(S,B)
+\]
+of Liu, Qin, Ren and Wang, \emph{Second-Best Bilateral Trade is $1/2$ Efficient}
+(arXiv:2606.03849), \emph{for every seller $S$ whose virtual cost is nondecreasing and every
+buyer $B$, both with continuous positive densities on compact intervals}. This section does
+not treat sellers whose virtual cost is not monotone; Section~\ref{sec:gen} proves the bound for
+every pair of the library's class (Theorem~\ref{thm:gen-lower}). Distributions without
+densities are not covered.
+
+The Lean files are the ten files \lean{ThresholdRow.lean}, \lean{VirtualSeq.lean},
+\lean{Masses.lean}, \lean{Merge.lean}, \lean{Splice.lean}, \lean{DecayProd.lean},
+\lean{Comparison.lean}, \lean{Crossing.lean}, \lean{CoreInequality.lean} and
+\lean{Certificate.lean} of the folder \lean{Auctions/HalfEfficiency/Certificate/}, and
+\lean{Auctions/HalfEfficiency/LowerBoundRegular.lean}; the subsections below follow the files
+in this order. Lean names are relative to the namespace
+\lean{Auctions.BilateralTrade.Discrete}, except that names beginning with \lean{BT.} are
+relative to \lean{Auctions} with \lean{BT.} standing for \lean{BilateralTrade.}, the
+structure \lean{ValueDistribution} with its fields and the names beginning with \lean{VD.}
+(standing for \lean{ValueDistribution.}), which are relative to \lean{Auctions}, and the five
+lemmas of \lean{Crossing.lean}, which are stated in the namespace \lean{Auctions}.
+
+The paper obtains a certificate from a greedy algorithm and its analysis. The Lean proof takes
+a different route, which this section follows: a rule whose rows serve the sellers from the
+bottom is described by one real sequence, the masses served; an explicit linear recursion
+gives this sequence while the lowest seller type can supply it alone; and where it cannot, the
+two lowest seller types are merged, the shorter problem is solved by induction on the number
+of types, and its solution is spliced in. The proof uses finite sums over the reals and one
+induction; it takes no limit and solves no optimization problem. The paper's analysis of its
+algorithm is not formalized.
+
+\subsection{Setting and definitions}
+\label{sec:cert-setting}
+
+\subsubsection{The continuous model}
+
+\begin{definition}[Value distribution, \lean{ValueDistribution}]
+\label{def:cert-vd}
+A \emph{value distribution} $D$ consists of reals $a_D<b_D$ (\lean{lo}, \lean{hi}) and a
+function $f_D:\R\to\R$ (\lean{pdf}) that is continuous on $[a_D,b_D]$, positive at every
+point of $[a_D,b_D]$, and has $\int_{a_D}^{b_D}f_D(u)\,\dd u=1$. Its law $\mu_D$ is Lebesgue
+measure restricted to $[a_D,b_D]$ with density $f_D$, and $F_D(u)=\mu_D((-\infty,u])$ is its
+distribution function. The \emph{virtual cost} with multiplier $\alpha$
+(\lean{VD.virtualCost}) is, at a point
+$v\in[a_D,b_D]$,
+\[
+  c^\alpha_D(v)=v+\alpha\,\frac{F_D(v)}{f_D(v)} ;
+\]
+outside $[a_D,b_D]$ the quotient is evaluated at the nearest endpoint, which plays no role
+below.
+\end{definition}
+
+The seller's cost $\theta_0$ has law $\mu_S$ and the buyer's value $\theta_1$ has law $\mu_B$,
+independently; $\pi=\mu_S\otimes\mu_B$ is the prior. The first best (\lean{BT.firstBest}) is
+\[
+  \mathrm{FB}(S,B)=\int\max(\theta_1-\theta_0,0)\,\dd\pi(\theta),
+\]
+and the second best $\mathrm{SB}(S,B)$ (\lean{BT.secondBest}) is the supremum of the expected
+gains from trade $\int(\theta_1-\theta_0)\,p(\theta)\,\dd\pi(\theta)$ over the allocation rules
+$p$ of the mechanisms that are Bayesian incentive compatible, interim individually rational and
+ex post budget balanced.
+Two conventions of Lean are relevant here, and both are harmless. The integral of a function
+that is not integrable is $0$ in Lean; the integrand of $\mathrm{FB}$ is integrable
+(\lean{BT.integrable\_max\_sub}). The supremum \lean{sSup} of a set of reals that is empty or
+unbounded above is $0$ in Lean; the set in $\mathrm{SB}$ contains $0$, the gains of the
+mechanism that never trades (\lean{BT.zero\_mem\_feasibleGains}), and is bounded above
+(\lean{BT.bddAbove\_feasibleGains}), so $\mathrm{SB}$ is its true supremum.
+
+\subsubsection{The discrete model}
+
+Seller and buyer types are indexed by $\mathbb N$; in this section a seller is a sequence of masses
+$f=(f_0,f_1,\dots)$ with $f:\mathbb N\to\R$, and a discrete trade rule is a function
+$x:\mathbb N\times\mathbb N\to\R$, with $x(s,b)$ the probability of trade between seller $s$
+and buyer $b$. No normalization of the masses is assumed. Section~\ref{sec:red} writes the
+objects of this subsection as $\mathrm{cum}_f(s)$, $f(s)$ and $H_{\alpha,\beta}(b;x)$
+(Definition~\ref{def:red-discrete}), and the virtual cost $c^\alpha_D(v)$ as $C_D(\alpha,v)$;
+the definitions are the same (Remark~\ref{rem:intro-notation}).
+
+\begin{definition}[Cumulative mass and row function, \lean{cum}, \lean{H}]
+\label{def:cert-H}
+The seller's mass strictly below $s$ is $C_f(s)=\sum_{t<s}f_t$ (\lean{cum}); so
+$C_f(0)=0$, $C_f(1)=f_0$ (\lean{cum\_one}) and $C_f(s+1)=C_f(s)+f_s$ (\lean{cum\_succ}). For
+reals $\alpha,\beta$, a buyer index $b$ and a rule $x$, the \emph{row function} is
+\[
+  H^{\alpha,\beta}_f(b;x)=\sum_{s<b}f_s\Bigl[(b-s)\bigl((1+\alpha)x(s,b)-\beta\bigr)
+  -\alpha\sum_{s<s'<b}x(s',b)-\alpha\sum_{s<b'<b}x(s,b')\Bigr].
+\]
+\end{definition}
+
+$H^{\alpha,\beta}_f(b;x)$ is the contribution of buyer $b$, per unit of buyer mass, to the
+discrete gains plus $\alpha$ times the discrete virtual surplus minus $\beta$ times the
+discrete first best, for every rule with $x(s,b)=0$ when $b\le s$
+(\lean{dGains\_add\_mul\_dSurplus\_sub}, in \lean{Discrete/Identity.lean}). The certificate is
+asked at $\beta=\tfrac12$. Exchanging the order of summation in the two inner sums,
+\begin{align*}
+  \sum_{s<b}f_s\sum_{s<s'<b}x(s',b)&=\sum_{s'<b}x(s',b)\sum_{s<s'}f_s
+  =\sum_{s'<b}x(s',b)\,C_f(s'),\\
+  \sum_{s<b}f_s\sum_{s<b'<b}x(s,b')&=\sum_{b'<b}\sum_{s<b'}f_s\,x(s,b'),
+\end{align*}
+gives the form used below (\lean{H\_eq}):
+\begin{equation}
+\label{eq:cert-Heq}
+\begin{aligned}
+  H^{\alpha,\beta}_f(b;x)={}&(1+\alpha)\sum_{s<b}x(s,b)\,f_s\,(b-s)
+  -\beta\sum_{s<b}f_s\,(b-s)\\
+  &-\alpha\sum_{s<b}x(s,b)\,C_f(s)-\alpha\sum_{b'<b}\sum_{s<b'}f_s\,x(s,b').
+\end{aligned}
+\end{equation}
+
+\begin{definition}[Weak regularity, \lean{IsWeaklyRegular}]
+\label{def:cert-wr}
+The masses $f$ are \emph{weakly regular at $\alpha$} if for every $s\in\mathbb N$
+\[
+  \bigl((1+\alpha)s\,f_s+\alpha\,C_f(s)\bigr)f_{s+1}
+  \le\bigl((1+\alpha)(s+1)\,f_{s+1}+\alpha\,C_f(s+1)\bigr)f_s .
+\]
+\end{definition}
+
+Where both masses are positive this says that the discrete virtual cost
+$(1+\alpha)s+\alpha\,C_f(s)/f_s$ is nondecreasing from $s$ to $s+1$. The condition is
+cross-multiplied, so no division occurs, and a quotient with $f_s=0<C_f(s)$ is in effect read
+as $+\infty$; Lean's convention $y/0=0$ is \emph{not} used here. For $\alpha>0$ and
+$f\ge0$ the condition therefore forbids a zero mass followed by a positive one above the
+lowest positive mass, while trailing zeros are allowed. At $\alpha=0$ every nonnegative $f$ is
+weakly regular (\lean{isWeaklyRegular\_zero}): the left side is $s f_s f_{s+1}$ and the right
+side is $(s+1)f_{s+1}f_s$.
+
+\begin{definition}[The certificate property, \lean{HasCertificate}]
+\label{def:cert-prop}
+\lean{HasCertificate} is the proposition: for every real $\alpha\ge0$ and every
+$f:\mathbb N\to\R$ with $f_s\ge0$ for all $s$, $f_0>0$, finite support
+$\{s:f_s\ne0\}$, and $f$ weakly regular at $\alpha$, there is
+$x:\mathbb N\times\mathbb N\to\R$ such that
+\begin{enumerate}
+  \item $x(s,b)\in[0,1]$ for all $s,b$;
+  \item $b\mapsto x(s,b)$ is nondecreasing for every $s$;
+  \item $s\mapsto x(s,b)$ is nonincreasing for every $b$;
+  \item $x(s,b)=0$ whenever $b\le s$;
+  \item $H^{\alpha,1/2}_f(b;x)\ge0$ for every $b\in\mathbb N$, also above the support of $f$.
+\end{enumerate}
+\end{definition}
+
+\subsection{The two headline theorems}
+\label{sec:cert-headline}
+
+\begin{theorem}[The certificate property, \lean{BT.Discrete.hasCertificate}]
+\label{thm:cert-cert}
+\lean{HasCertificate} holds.
+\end{theorem}
+
+The proof is assembled in Section~\ref{sec:cert-induction}. The lower bound uses the
+reduction theorem, whose proof (strong duality in the continuous model, and one
+discretization for each multiplier) is the subject of Section~\ref{sec:red} and is not
+repeated here.
+
+\begin{theorem}[Reduction, \lean{BT.half\_firstBest\_le\_secondBest\_of\_hasCertificate}]
+\label{thm:cert-reduction}
+Let $S$ and $B$ be value distributions. If \lean{HasCertificate} holds and $c^1_S$ is
+nondecreasing on $[a_S,b_S]$, then $\tfrac12\mathrm{FB}(S,B)\le\mathrm{SB}(S,B)$.
+\end{theorem}
+
+\begin{theorem}[The lower bound for regular sellers,
+\lean{BT.half\_firstBest\_le\_secondBest\_of\_monotoneOn}]
+\label{thm:cert-lower}
+Let $S$ and $B$ be value distributions, and suppose that the seller's virtual cost
+$v\mapsto c^1_S(v)=v+F_S(v)/f_S(v)$ is nondecreasing on $[a_S,b_S]$ (\lean{MonotoneOn}).
+Then
+\[
+  \tfrac12\,\mathrm{FB}(S,B)\le\mathrm{SB}(S,B).
+\]
+\end{theorem}
+
+\begin{proof}
+Apply Theorem~\ref{thm:cert-reduction}; its first hypothesis is Theorem~\ref{thm:cert-cert}.
+\end{proof}
+
+Nothing is assumed about the buyer beyond Definition~\ref{def:cert-vd}. Inside the reduction
+the seller's hypothesis is used once: for a grid of $n\ge1$ cells adapted to $[a_S,b_S]$, the
+cell masses \lean{BT.sellerMass} of $S$ are weakly regular at every $\alpha\ge0$
+(\lean{BT.isWeaklyRegular\_sellerMass}), which is what Definition~\ref{def:cert-prop} asks.
+The name of Theorem~\ref{thm:cert-lower} records the hypothesis on the seller; the bound for
+every pair of the library's class, with no hypothesis on the seller, is
+Theorem~\ref{thm:gen-lower}.
+
+\subsection{Threshold rows and the row identity}
+\label{sec:cert-rows}
+
+Throughout the rest of the section $\alpha$ is a real number, $f:\mathbb N\to\R$, and
+$C=C_f$. Hypotheses such as $\alpha\ge0$ or $f\ge0$ are stated in each lemma.
+
+\begin{definition}[\lean{costMass}, \lean{cumArea}, \lean{thresholdRow}, \lean{rowCost}]
+\label{def:cert-row}
+\begin{align*}
+  K_f(s)&=(1+\alpha)\,s\,f_s+\alpha\,C(s)
+  &&\text{(virtual cost times mass)},\\
+  A_f(b)&=\sum_{t<b}C(t+1)
+  &&\text{(the first-best term)},\\
+  \tau_f(m,s)&=\max\Bigl(0,\ \min\Bigl(1,\ \frac{m-C(s)}{f_s}\Bigr)\Bigr)
+  &&\text{(threshold row of mass } m),\\
+  R_f(b,m)&=\sum_{s<b}\tau_f(m,s)\,K_f(s)
+  &&\text{(virtual cost of the row)}.
+\end{align*}
+\end{definition}
+
+$\tau_f(m,s)$ is the probability with which seller $s$ trades when the mass $m$ is served
+from the lowest type upwards. Where $f_s=0$ the quotient is $0$ by Lean's convention $y/0=0$,
+so $\tau_f(m,s)=0$ (\lean{thresholdRow\_of\_eq\_zero}). We have $K_f(0)=0$
+(\lean{costMass\_zero}), $K_f(s)\ge0$ if $\alpha\ge0$ and $f\ge0$ (\lean{costMass\_nonneg}),
+and weak regularity reads $K_f(s)f_{s+1}\le K_f(s+1)f_s$ for all $s$
+(\lean{isWeaklyRegular\_iff}, true by definition). If $f\ge0$, then $C$ is nondecreasing
+(\lean{cum\_mono}) and $C(s)\ge f_0$ for $s\ge1$ (\lean{le\_cum\_of\_pos}).
+
+\begin{lemma}[\lean{sum\_mul\_sub\_eq\_cumArea}]
+\label{lem:cert-area}
+For every $f$ and $b$, $\sum_{s<b}f_s\,(b-s)=A_f(b)$.
+\end{lemma}
+
+\begin{proof}
+Induction on $b$; both sides are $0$ at $b=0$. Since
+$A_f(b+1)=A_f(b)+C(b+1)$ (\lean{cumArea\_succ}),
+\[
+  \sum_{s<b+1}f_s\,(b+1-s)=\sum_{s<b}f_s\,(b-s)+\sum_{s<b+1}f_s
+  =A_f(b)+C(b+1)=A_f(b+1).
+  \qedhere
+\]
+\end{proof}
+
+\begin{lemma}[Shape of a threshold row]
+\label{lem:cert-shape}
+Let $f\ge0$.
+\begin{enumerate}
+  \item $\tau_f(m,s)\in[0,1]$ (\lean{thresholdRow\_mem\_Icc}; this holds for every $f$), and
+  $m\mapsto\tau_f(m,s)$ is nondecreasing (\lean{thresholdRow\_mono}).
+  \item If $m\le C(s)$ then $\tau_f(m,s)=0$ (\lean{thresholdRow\_eq\_zero}); if $f_s>0$ and
+  $C(s+1)\le m$ then $\tau_f(m,s)=1$ (\lean{thresholdRow\_eq\_one}).
+  \item If the support has no hole, that is $f_{s+1}>0\Rightarrow f_s>0$ for all $s$, then
+  $s\mapsto\tau_f(m,s)$ is nonincreasing (\lean{thresholdRow\_antitone}).
+  \item $f_s\,\tau_f(m,s)=\max\bigl(0,\min(f_s,\,m-C(s))\bigr)$
+  (\lean{mul\_thresholdRow}).
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(1) The clamp lies in $[0,1]$; the quotient $(m-C(s))/f_s$ is nondecreasing in $m$ because
+$f_s\ge0$. (2) If $m\le C(s)$ the quotient is $\le0$. If $f_s>0$ and
+$C(s)+f_s=C(s+1)\le m$, then $(m-C(s))/f_s\ge1$. (3) We show
+$\tau_f(m,s+1)\le\tau_f(m,s)$. If $f_{s+1}=0$ the left side is $0$. If $m\le C(s+1)$ it is
+$0$ by (2). Otherwise $f_{s+1}>0$, so $f_s>0$, and $m>C(s+1)$, so $\tau_f(m,s)=1$ by (2), while
+$\tau_f(m,s+1)\le1$ by (1).
+(4) If $f_s=0$ both sides are $0$. If $f_s>0$, multiplying the clamp by $f_s$ gives
+$\max(0,\min(f_s,m-C(s)))$.
+\end{proof}
+
+\begin{lemma}[A threshold row serves its mass, \lean{sum\_mul\_thresholdRow}]
+\label{lem:cert-serve}
+If $f\ge0$ and $m\ge0$, then for every $k$
+\[
+  \sum_{s<k}f_s\,\tau_f(m,s)=\min\bigl(m,\,C(k)\bigr).
+\]
+\end{lemma}
+
+\begin{proof}
+Induction on $k$. At $k=0$ both sides are $0$, since $m\ge0=C(0)$. For the step, by the
+induction hypothesis and Lemma~\ref{lem:cert-shape}(4),
+\[
+  \sum_{s<k+1}f_s\,\tau_f(m,s)=\min\bigl(m,C(k)\bigr)+\max\bigl(0,\min(f_k,\,m-C(k))\bigr),
+\]
+and $C(k+1)=C(k)+f_k$. There are three cases.
+If $m\le C(k)$, then $m-C(k)\le0\le f_k$ and the sum is $m+0=m=\min(m,C(k+1))$.
+If $C(k)\le m\le C(k)+f_k$, the sum is $C(k)+(m-C(k))=m=\min(m,C(k+1))$.
+If $C(k)+f_k\le m$, the sum is $C(k)+f_k=C(k+1)=\min(m,C(k+1))$.
+\end{proof}
+
+For example, with unit masses $f_s=1$ for all $s$ and $m=\tfrac32$: $\tau(\tfrac32,0)=
+\max(0,\min(1,\tfrac32))=1$, $\tau(\tfrac32,1)=\max(0,\min(1,\tfrac32-1))=\tfrac12$ and
+$\tau(\tfrac32,2)=\max(0,\min(1,\tfrac32-2))=0$; these three values are checked by an
+unnamed \lean{example} in \lean{ThresholdRow.lean}.
+
+\begin{lemma}[The row identity, \lean{H\_thresholdRow}]
+\label{lem:cert-rowid}
+Let $f\ge0$, and let $m:\mathbb N\to\R$ satisfy $0\le m_b\le C(b)$ for every $b$. Let
+$x(s,b)=\tau_f(m_b,s)$. Then for all reals $\alpha,\beta$ and every $b$,
+\[
+  H^{\alpha,\beta}_f(b;x)=(1+\alpha)\,b\,m_b-R_f(b,m_b)-\alpha\sum_{j<b}m_j-\beta\,A_f(b).
+\]
+No regularity of $f$ and no monotonicity of $m$ is needed.
+\end{lemma}
+
+\begin{proof}
+Start from \eqref{eq:cert-Heq} and write $\tau_s=\tau_f(m_b,s)$. By
+Lemma~\ref{lem:cert-serve} and $m_{b'}\le C(b')$, the last double sum is
+\[
+  \sum_{b'<b}\sum_{s<b'}f_s\,\tau_f(m_{b'},s)=\sum_{b'<b}\min\bigl(m_{b'},C(b')\bigr)
+  =\sum_{b'<b}m_{b'},
+\]
+and in the same way $\sum_{s<b}f_s\tau_s=\min(m_b,C(b))=m_b$. The first and third terms of
+\eqref{eq:cert-Heq} combine, term by term, into
+\begin{align*}
+  (1+\alpha)\sum_{s<b}\tau_s f_s(b-s)-\alpha\sum_{s<b}\tau_s C(s)
+  &=(1+\alpha)\,b\sum_{s<b}f_s\tau_s-\sum_{s<b}\tau_s\bigl((1+\alpha)s f_s+\alpha C(s)\bigr)\\
+  &=(1+\alpha)\,b\,m_b-R_f(b,m_b).
+\end{align*}
+The second term of \eqref{eq:cert-Heq} is $-\beta A_f(b)$ by Lemma~\ref{lem:cert-area}.
+\end{proof}
+
+So a rule made of threshold rows is described by the single sequence $m$ of served masses.
+
+\begin{lemma}[\lean{rowCost\_nonneg}, \lean{rowCost\_eq\_zero}]
+\label{lem:cert-rowcost}
+Let $f\ge0$. If $\alpha\ge0$ then $R_f(b,m)\ge0$. For every $\alpha$, if $m\le f_0$ then
+$R_f(b,m)=0$ for every $b$.
+\end{lemma}
+
+\begin{proof}
+The first claim holds term by term, since $\tau_f\ge0$ and $K_f\ge0$. For the second, the term
+$s=0$ vanishes because $K_f(0)=0$, and for $s\ge1$ we have $m\le f_0\le C(s)$, so
+$\tau_f(m,s)=0$ by Lemma~\ref{lem:cert-shape}(2).
+\end{proof}
+
+The lowest seller type has virtual cost zero; a row that this type can serve alone costs
+nothing.
+
+\subsection{The virtual sequence}
+\label{sec:cert-virtual}
+
+\begin{definition}[\lean{virtualSeq}, \lean{atomSeq}, \lean{spliceGap}]
+\label{def:cert-virtual}
+For a real $z$ and a sequence $c:\mathbb N\to\R$, the \emph{virtual sequence}
+$V_z(c;\cdot)$ is defined by $V_z(c;0)=0$ and
+\[
+  V_z(c;b+1)=\Bigl(1-\frac{z}{b+1}\Bigr)V_z(c;b)+\frac{z\,c(b+1)}{2(b+1)} .
+\]
+The virtual sequence of the seller is $\ell^f_b=V_{(1+\alpha)^{-1}}(C_f;b)$ (\lean{atomSeq};
+$\alpha$ is kept implicit in the notation). The \emph{splice gap} at $k$ is
+\[
+  G_z(c;k)=k\,V_z\bigl(c(\cdot+1);k\bigr)-(k+1)\,V_z(c;k+1)+z\,c(1),
+\]
+where $c(\cdot+1)$ is the sequence $j\mapsto c(j+1)$.
+\end{definition}
+
+The splice gap will decide, in Section~\ref{sec:cert-splice}, whether a solution for the
+seller with her two lowest types merged can be continued. Directly from the definitions:
+$V_z(c;1)=z\,c(1)/2$ (\lean{virtualSeq\_one}), so $\ell^f_1=(1+\alpha)^{-1}f_0/2$
+(\lean{atomSeq\_one}); $V_z(c;\cdot)$ reads only the values $c(j+1)$, $j\ge0$
+(\lean{virtualSeq\_congr}); and it is linear in $c$: for a real $r$,
+$V_z(c-r e;b)=V_z(c;b)-r\,V_z(e;b)$ and $V_z(rc;b)=r\,V_z(c;b)$
+(\lean{virtualSeq\_sub\_mul}, \lean{virtualSeq\_const\_mul}), by induction on $b$. Since the
+splice gap is built from $V_z$ and $c(1)$, it also reads only the values $c(j+1)$
+(\lean{spliceGap\_congr}) and satisfies $G_z(c-re;k)=G_z(c;k)-r\,G_z(e;k)$
+(\lean{spliceGap\_sub\_mul}). For $\alpha\ge0$ the weight
+$z=(1+\alpha)^{-1}$ lies in $(0,1]$ (\lean{inv\_one\_add\_mem\_Ioc}).
+
+\begin{lemma}[\lean{virtualSeq\_le\_half}, \lean{virtualSeq\_mono}, \lean{virtualSeq\_nonneg}]
+\label{lem:cert-vmono}
+Let $c(0)\ge0$ and $c$ nondecreasing. If $z\le1$ then $V_z(c;b)\le c(b)/2$ for all $b$. If
+moreover $z\ge0$, then $V_z(c;\cdot)$ is nondecreasing and nonnegative. For a seller with
+$\alpha\ge0$ and $f\ge0$: $0\le\ell^f_b\le C_f(b)/2$ and $\ell^f$ is nondecreasing
+(\lean{atomSeq\_le\_half}, \lean{atomSeq\_mono}, \lean{atomSeq\_nonneg}).
+\end{lemma}
+
+\begin{proof}
+Put $w=z/(b+1)$. The recursion reads
+$V_z(c;b+1)=(1-w)V_z(c;b)+w\,c(b+1)/2$, so
+\begin{align*}
+  \tfrac12c(b+1)-V_z(c;b+1)&=(1-w)\bigl(\tfrac12c(b+1)-V_z(c;b)\bigr),\\
+  V_z(c;b+1)-V_z(c;b)&=w\bigl(\tfrac12c(b+1)-V_z(c;b)\bigr).
+\end{align*}
+For the bound, induct on $b$: $V_z(c;0)=0\le c(0)/2$, and if $V_z(c;b)\le c(b)/2\le
+c(b+1)/2$, the first line is a product of $1-w\ge0$ (as $z\le1\le b+1$) and a nonnegative
+number. Given the bound, the second line is $\ge0$ when $w\ge0$. Nonnegativity follows from
+monotonicity and $V_z(c;0)=0$. For the seller take $c=C_f$, which has $C_f(0)=0$ and is
+nondecreasing.
+\end{proof}
+
+Each step is thus an average of the previous term and $c(b+1)/2$, with weight $z/(b+1)$ on the
+new term.
+
+\begin{lemma}[The identity of the virtual sequence, \lean{atomSeq\_identity}]
+\label{lem:cert-atomid}
+If $\alpha\ge0$, then for every $f$ and $b$
+\[
+  (1+\alpha)\,b\,\ell^f_b=\alpha\sum_{j<b}\ell^f_j+\tfrac12A_f(b).
+\]
+\end{lemma}
+
+\begin{proof}
+Induction on $b$; both sides vanish at $b=0$. Write $\ell=\ell^f$ and $z=(1+\alpha)^{-1}$, so
+$(1+\alpha)z=1$. Then
+\begin{align*}
+  (1+\alpha)(b+1)\,\ell_{b+1}
+  &=(1+\alpha)(b+1)\Bigl(1-\frac{z}{b+1}\Bigr)\ell_b+(1+\alpha)(b+1)\frac{z\,C(b+1)}{2(b+1)}\\
+  &=\bigl((1+\alpha)(b+1)-1\bigr)\ell_b+\tfrac12C(b+1)\\
+  &=(1+\alpha)\,b\,\ell_b+\alpha\,\ell_b+\tfrac12C(b+1)\\
+  &=\alpha\sum_{j<b}\ell_j+\tfrac12A_f(b)+\alpha\,\ell_b+\tfrac12C(b+1)
+  \qquad\text{(induction hypothesis)}\\
+  &=\alpha\sum_{j<b+1}\ell_j+\tfrac12A_f(b+1)
+  \qquad\text{(as }A_f(b+1)=A_f(b)+C(b+1)).
+  \qedhere
+\end{align*}
+\end{proof}
+
+With unit masses and $\alpha=1$ (so $z=\tfrac12$ and $C(b)=b$):
+$\ell_1=\tfrac12\cdot\tfrac12\cdot1=\tfrac14$ and
+$\ell_2=(1-\tfrac14)\cdot\tfrac14+\tfrac{(1/2)\cdot2}{2\cdot2}=\tfrac3{16}+\tfrac14=\tfrac7{16}$;
+both values are checked by an unnamed \lean{example} in \lean{VirtualSeq.lean}.
+
+\subsection{Mass solutions}
+\label{sec:cert-masses}
+
+\begin{definition}[\lean{rowSlack}, \lean{IsMassSolution}]
+\label{def:cert-ms}
+For a sequence $m:\mathbb N\to\R$ the \emph{row slack} at $b$ is
+\[
+  \Delta_f(m;b)=(1+\alpha)\,b\,m_b-R_f(b,m_b)-\alpha\sum_{j<b}m_j-\tfrac12A_f(b).
+\]
+A \emph{mass solution} for $f$ at $\alpha$ is a sequence $m$ that is nondecreasing, with
+$0\le m_b\le C_f(b)$ and $\Delta_f(m;b)\ge0$ for every $b$.
+\end{definition}
+
+$\Delta_f(m;0)=0$ (\lean{rowSlack\_zero}); $\Delta_f(m;b)$ depends on $m_0,\dots,m_b$ only
+(\lean{rowSlack\_congr}); a mass solution has $m_0=0$, as $0\le m_0\le C_f(0)=0$
+(\lean{IsMassSolution.apply\_zero}). By Lemma~\ref{lem:cert-rowid} at $\beta=\tfrac12$, if
+$f\ge0$ and $0\le m_b\le C_f(b)$ for all $b$, the row function of the threshold rule of $m$ is
+the row slack (\lean{H\_thresholdRow\_half}):
+\[
+  H^{\alpha,1/2}_f\bigl(b;\ (s,b)\mapsto\tau_f(m_b,s)\bigr)=\Delta_f(m;b).
+\]
+
+\begin{lemma}[Mass solutions give certificates, \lean{exists\_rule\_of\_isMassSolution}]
+\label{lem:cert-ms-rule}
+Let $f\ge0$ have no hole in its support ($f_{s+1}>0\Rightarrow f_s>0$), and let $m$ be a mass
+solution for $f$ at $\alpha$. Then $x(s,b)=\tau_f(m_b,s)$ has the five properties of
+Definition~\ref{def:cert-prop}.
+\end{lemma}
+
+\begin{proof}
+(1) Lemma~\ref{lem:cert-shape}(1). (2) If $b\le b'$ then $m_b\le m_{b'}$, and $\tau_f$ is
+nondecreasing in the mass. (3) Lemma~\ref{lem:cert-shape}(3). (4) If $b\le s$ then
+$m_b\le C(b)\le C(s)$, so $\tau_f(m_b,s)=0$ by Lemma~\ref{lem:cert-shape}(2). (5) The row
+function is $\Delta_f(m;b)\ge0$.
+\end{proof}
+
+\begin{lemma}[The case $\alpha=0$, \lean{exists\_rule\_zero}]
+\label{lem:cert-zero}
+If $f\ge0$, the rule $x(s,b)=1$ for $s<b$ and $0$ otherwise has the five properties of
+Definition~\ref{def:cert-prop} at $\alpha=0$. No regularity is used, and the support may have
+holes.
+\end{lemma}
+
+\begin{proof}
+(1) The values are $0$ and $1$. (2) If $b\le b'$ and $x(s,b)=1$, then $s<b\le b'$, so
+$x(s,b')=1$. (3) If $s\le s'$ and $x(s',b)=1$, then $s\le s'<b$, so $x(s,b)=1$. (4) If
+$b\le s$ then $s<b$ fails, so $x(s,b)=0$. For (5) (\lean{H\_zero\_half\_indicator\_nonneg}): at
+$\alpha=0$ the two inner sums of Definition~\ref{def:cert-H} are multiplied by $0$, and
+$x(s,b)=1$ for $s<b$, so
+\[
+  H^{0,1/2}_f(b;x)=\sum_{s<b}f_s\,(b-s)\bigl(1-\tfrac12\bigr)\ge0 .
+  \qedhere
+\]
+\end{proof}
+
+\begin{lemma}[No holes, \lean{pos\_of\_pos\_succ}]
+\label{lem:cert-noholes}
+Let $\alpha>0$, $f\ge0$, $f_0>0$, and $f$ weakly regular at $\alpha$. Then
+$f_{s+1}>0\Rightarrow f_s>0$ for every $s$.
+\end{lemma}
+
+\begin{proof}
+Suppose $f_{s+1}>0$ and $f_s=0$. Then $s\ge1$, since $f_0>0$, so $C(s)\ge f_0>0$. Weak
+regularity at $s$ reads
+$\bigl((1+\alpha)s\cdot0+\alpha C(s)\bigr)f_{s+1}\le(\cdots)\cdot0$, that is
+$\alpha\,C(s)\,f_{s+1}\le0$; but $\alpha\,C(s)\,f_{s+1}>0$.
+\end{proof}
+
+\begin{lemma}[Every solution dominates the virtual sequence, \lean{atomSeq\_le}]
+\label{lem:cert-dominate}
+Let $\alpha\ge0$, $f\ge0$, and let $\mu$ satisfy $\mu_0\ge0$ and $\Delta_f(\mu;j)\ge0$ for every
+$j$. Then $\ell^f_j\le\mu_j$ for every $j$. Neither monotonicity of $\mu$ nor
+$\mu_j\le C(j)$ is needed.
+\end{lemma}
+
+\begin{proof}
+Strong induction on $j$. At $j=0$, $\ell^f_0=0\le\mu_0$. Let $j\ge1$. From
+$\Delta_f(\mu;j)\ge0$ and $R_f(j,\mu_j)\ge0$ (Lemma~\ref{lem:cert-rowcost}), then the induction
+hypothesis multiplied by $\alpha\ge0$, then Lemma~\ref{lem:cert-atomid}:
+\[
+  (1+\alpha)\,j\,\mu_j\ \ge\ \alpha\sum_{i<j}\mu_i+\tfrac12A_f(j)
+  \ \ge\ \alpha\sum_{i<j}\ell^f_i+\tfrac12A_f(j)
+  \ =\ (1+\alpha)\,j\,\ell^f_j .
+\]
+Divide by $(1+\alpha)j>0$.
+\end{proof}
+
+\begin{lemma}[The lowest seller alone, \lean{rowSlack\_atomSeq},
+\lean{isMassSolution\_atomSeq}]
+\label{lem:cert-alone}
+Let $\alpha\ge0$ and $f\ge0$. If $\ell^f_b\le f_0$, then $\Delta_f(\ell^f;b)=0$. If
+$\ell^f_b\le f_0$ for every $b$, then $\ell^f$ is a mass solution for $f$, with every row
+slack equal to zero.
+\end{lemma}
+
+\begin{proof}
+If $\ell^f_b\le f_0$, then $R_f(b,\ell^f_b)=0$ by Lemma~\ref{lem:cert-rowcost}, and
+Lemma~\ref{lem:cert-atomid} gives
+\[
+  \Delta_f(\ell^f;b)=(1+\alpha)\,b\,\ell^f_b-0-\alpha\sum_{j<b}\ell^f_j-\tfrac12A_f(b)=0 .
+\]
+For the second claim, $\ell^f$ is nondecreasing and nonnegative, and
+$\ell^f_b\le C(b)/2\le C(b)$ (Lemma~\ref{lem:cert-vmono} and $C(b)\ge0$).
+\end{proof}
+
+In particular, if $C(b)\le2f_0$ for every $b$ (total mass at most twice the lowest mass),
+then $\ell^f_b\le C(b)/2\le f_0$ and $\ell^f$ is a mass solution, with no regularity at all
+(an unnamed \lean{example} in \lean{Masses.lean}).
+
+\subsection{Merging the two lowest types}
+\label{sec:cert-merge}
+
+\begin{definition}[\lean{mergeLow}]
+\label{def:cert-merge}
+The \emph{merged seller} $\hat f$ has $\hat f_0=f_0+f_1$ and $\hat f_s=f_{s+1}$ for
+$s\ge1$: $\hat f=(f_0+f_1,\,f_2,\,f_3,\dots)$.
+\end{definition}
+
+For example, merging $(1,2,3,\dots)$ gives $(1+2,3,4,\dots)=(3,3,4,\dots)$ (an unnamed
+\lean{example} in \lean{Merge.lean} checks the first two entries, $3$ and $3$).
+
+\begin{lemma}[Dictionary]
+\label{lem:cert-dict}
+For all $f$, $s$, $b$ and $m$:
+\begin{enumerate}
+  \item if $f\ge0$ then $\hat f\ge0$ (\lean{mergeLow\_nonneg}), and if moreover $f_0>0$ then
+  $\hat f_0>0$ (\lean{mergeLow\_zero\_pos}); if $f_s=0$ for all $s>N+1$, then $\hat f_s=0$ for
+  all $s>N$ (\lean{mergeLow\_eq\_zero});
+  \item $C_{\hat f}(s+1)=C_f(s+2)$ (\lean{cum\_mergeLow\_succ});
+  \item $A_f(b+1)=f_0+A_{\hat f}(b)$ (\lean{cumArea\_succ\_mergeLow});
+  \item $K_{\hat f}(s+1)=K_f(s+2)-(1+\alpha)f_{s+2}$ (\lean{costMass\_mergeLow\_succ});
+  \item $\tau_{\hat f}(m,s+1)=\tau_f(m,s+2)$ (\lean{thresholdRow\_mergeLow\_succ});
+  \item $\ell^{\hat f}_b=V_z\bigl(C_f(\cdot+1);b\bigr)$ with $z=(1+\alpha)^{-1}$
+  (\lean{atomSeq\_mergeLow}).
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(1) $\hat f_0=f_0+f_1$, and for $s=s'+1>N$ we have $\hat f_s=f_{s'+2}$ with $s'+2>N+1$.
+(2) Induction on $s$: $C_{\hat f}(1)=f_0+f_1=C_f(2)$, and
+$C_{\hat f}(s+2)=C_{\hat f}(s+1)+\hat f_{s+1}=C_f(s+2)+f_{s+2}=C_f(s+3)$.
+(3) Split off the term $t=0$ and use (2):
+\[
+  A_f(b+1)=\sum_{t<b+1}C_f(t+1)=C_f(1)+\sum_{t<b}C_f(t+2)=f_0+\sum_{t<b}C_{\hat f}(t+1)
+  =f_0+A_{\hat f}(b).
+\]
+(4) By (2),
+\[
+  K_{\hat f}(s+1)=(1+\alpha)(s+1)f_{s+2}+\alpha C_f(s+2)
+  =\bigl((1+\alpha)(s+2)f_{s+2}+\alpha C_f(s+2)\bigr)-(1+\alpha)f_{s+2}.
+\]
+(5) Both clamps have numerator $m-C_{\hat f}(s+1)=m-C_f(s+2)$ and denominator
+$\hat f_{s+1}=f_{s+2}$. (6) By (2) the sequences $C_{\hat f}$ and $C_f(\cdot+1)$ agree at
+every index $j+1$, and $V_z$ reads only these values.
+\end{proof}
+
+\begin{lemma}[Merging preserves weak regularity, \lean{IsWeaklyRegular.mergeLow}]
+\label{lem:cert-merge-wr}
+If $\alpha\ge0$, $f\ge0$ and $f$ is weakly regular at $\alpha$, so is $\hat f$.
+\end{lemma}
+
+\begin{proof}
+At $s=0$: $K_{\hat f}(0)\hat f_1=0\le K_{\hat f}(1)\hat f_0$, a product of nonnegative
+numbers. At $s+1$, by Lemma~\ref{lem:cert-dict}(4), the condition for $\hat f$ reads
+\[
+  \bigl(K_f(s+2)-(1+\alpha)f_{s+2}\bigr)f_{s+3}\le\bigl(K_f(s+3)-(1+\alpha)f_{s+3}\bigr)f_{s+2},
+\]
+which is the condition for $f$ at $s+2$ with $(1+\alpha)f_{s+2}f_{s+3}$ subtracted from both
+sides.
+\end{proof}
+
+\begin{lemma}[The cost of a row in terms of the merged seller, \lean{rowCost\_eq\_mergeLow},
+\lean{rowCost\_le\_mergeLow}]
+\label{lem:cert-rowcost-merge}
+Let $f\ge0$, $f_0>0$ and $f_0\le m\le C_f(b+2)$. Then for every real $\alpha$
+\[
+  R_f(b+2,m)=R_{\hat f}(b+1,m)+(1+\alpha)(m-f_0)+\alpha f_0\,\tau_f(m,1),
+\]
+and if $\alpha\ge0$, then $R_f(b+2,m)\le(1+\alpha)m-f_0+R_{\hat f}(b+1,m)$.
+\end{lemma}
+
+\begin{proof}
+Write $\tau_s=\tau_f(m,s)$. Since $f_0>0$ and $C_f(1)=f_0\le m$, $\tau_0=1$
+(Lemma~\ref{lem:cert-shape}(2)). Lemma~\ref{lem:cert-serve} with $k=b+2$ and
+$m\le C_f(b+2)$ gives
+\begin{equation}
+\label{eq:cert-serve-merge}
+  m=\sum_{s<b+2}f_s\tau_s=f_0+f_1\tau_1+\sum_{t<b}f_{t+2}\tau_{t+2}.
+\end{equation}
+Splitting off the terms $s=0$ (where $K_f(0)=0$) and $s=1$, and using
+Lemma~\ref{lem:cert-dict}(4),(5) for the merged seller,
+\begin{align*}
+  R_f(b+2,m)&=\tau_1K_f(1)+\sum_{t<b}\tau_{t+2}K_f(t+2),\qquad
+  K_f(1)=(1+\alpha)f_1+\alpha f_0,\\
+  R_{\hat f}(b+1,m)&=\sum_{t<b}\tau_{t+2}\bigl(K_f(t+2)-(1+\alpha)f_{t+2}\bigr).
+\end{align*}
+Subtracting and then using \eqref{eq:cert-serve-merge},
+\begin{align*}
+  R_f(b+2,m)-R_{\hat f}(b+1,m)
+  &=\tau_1\bigl((1+\alpha)f_1+\alpha f_0\bigr)+(1+\alpha)\sum_{t<b}f_{t+2}\tau_{t+2}\\
+  &=\tau_1\bigl((1+\alpha)f_1+\alpha f_0\bigr)+(1+\alpha)(m-f_0-f_1\tau_1)\\
+  &=(1+\alpha)(m-f_0)+\alpha f_0\tau_1 .
+\end{align*}
+For the inequality, $\tau_1\le1$ and $\alpha f_0\ge0$ give
+$(1+\alpha)(m-f_0)+\alpha f_0\tau_1\le(1+\alpha)(m-f_0)+\alpha f_0=(1+\alpha)m-f_0$.
+\end{proof}
+
+\begin{lemma}[The splice gap as a difference of sums, \lean{spliceGap\_identity}]
+\label{lem:cert-gapid}
+Let $\alpha\ge0$ and $z=(1+\alpha)^{-1}$. For every $f$ and $k$,
+\[
+  \alpha\sum_{j<k}\ell^{\hat f}_j-\alpha\sum_{j<k+1}\ell^f_j+\tfrac12f_0
+  =(1+\alpha)\,G_z(C_f;k).
+\]
+\end{lemma}
+
+\begin{proof}
+Lemma~\ref{lem:cert-atomid} for $\hat f$ at $k$, with Lemma~\ref{lem:cert-dict}(6), and for
+$f$ at $k+1$, with Lemma~\ref{lem:cert-dict}(3), give
+\begin{align*}
+  (1+\alpha)\,k\,V_z\bigl(C_f(\cdot+1);k\bigr)&=\alpha\sum_{j<k}\ell^{\hat f}_j
+  +\tfrac12A_{\hat f}(k),\\
+  (1+\alpha)(k+1)\,V_z(C_f;k+1)&=\alpha\sum_{j<k+1}\ell^f_j+\tfrac12\bigl(f_0+A_{\hat f}(k)\bigr).
+\end{align*}
+By Definition~\ref{def:cert-virtual}, $C_f(1)=f_0$ and $(1+\alpha)z=1$,
+\begin{align*}
+  (1+\alpha)G_z(C_f;k)
+  &=(1+\alpha)\,k\,V_z\bigl(C_f(\cdot+1);k\bigr)-(1+\alpha)(k+1)\,V_z(C_f;k+1)+f_0\\
+  &=\alpha\sum_{j<k}\ell^{\hat f}_j+\tfrac12A_{\hat f}(k)
+  -\alpha\sum_{j<k+1}\ell^f_j-\tfrac12f_0-\tfrac12A_{\hat f}(k)+f_0,
+\end{align*}
+which is the left side of the claim.
+\end{proof}
+
+\subsection{Splicing}
+\label{sec:cert-splice}
+
+\begin{definition}[\lean{spliceSeq}]
+\label{def:cert-splice}
+For a sequence $\mu$ and $k\in\mathbb N$, the \emph{spliced sequence} is
+\[
+  \tilde m_b=\begin{cases}\ell^f_b,&b\le k,\\ \mu_{b-1},&b>k.\end{cases}
+\]
+So $\tilde m_b=\ell^f_b$ for $b\le k$ (\lean{spliceSeq\_of\_le}) and $\tilde m_{b+1}=\mu_b$ for
+$b\ge k$ (\lean{spliceSeq\_succ}).
+\end{definition}
+
+The shift by one row matches the shift of the seller's types in $\hat f$. In this subsection
+$z=(1+\alpha)^{-1}$ and $\ell=\ell^f$. The standing situation is: $\alpha\ge0$, $f\ge0$,
+$f_0>0$, $k\ge1$, $\ell_b\le f_0$ for every $b\le k$, $f_0<\ell_{k+1}$, and $\mu$ a mass
+solution for $\hat f$ at $\alpha$. Each lemma lists what it uses.
+
+\begin{lemma}[Size at the junction, \lean{lt\_of\_spliceGap\_nonneg}]
+\label{lem:cert-junction}
+Let $\alpha\ge0$, $f\ge0$, $f_0>0$, $k\ge1$, $f_0<\ell_{k+1}$, $G_z(C_f;k)\ge0$, and let
+$\mu$ be a mass solution for $\hat f$. Then $f_0<\mu_k$.
+\end{lemma}
+
+\begin{proof}
+By Lemma~\ref{lem:cert-dominate} for $\hat f$ and Lemma~\ref{lem:cert-dict}(6),
+$V_z(C_f(\cdot+1);k)=\ell^{\hat f}_k\le\mu_k$. Suppose $\mu_k\le f_0$. Then, using
+$k\ge0$, $\ell_{k+1}>f_0$, $z\le1$ and $f_0>0$,
+\[
+  0\le G_z(C_f;k)=k\,\ell^{\hat f}_k-(k+1)\,\ell_{k+1}+z f_0
+  <k f_0-(k+1)f_0+zf_0=(z-1)f_0\le0,
+\]
+a contradiction.
+\end{proof}
+
+\begin{lemma}[\lean{sum\_range\_succ\_spliceSeq}, \lean{spliceSeq\_nonneg},
+\lean{spliceSeq\_le\_cum}, \lean{spliceSeq\_mono}]
+\label{lem:cert-splice-basic}
+The spliced sequence $\tilde m$ of Definition~\ref{def:cert-splice} has these properties.
+\begin{enumerate}
+  \item For every $\alpha$, $f$, $\mu$ and $b\ge k$:
+  $\sum_{j<b+1}\tilde m_j=\sum_{j<k+1}\ell_j+\sum_{k\le i<b}\mu_i$.
+  \item If $\alpha\ge0$, $f\ge0$ and $\mu\ge0$, then $\tilde m\ge0$.
+  \item If $\alpha\ge0$, $f\ge0$, $k\ge1$ and $\mu_b\le C_{\hat f}(b)$ for all $b$, then
+  $\tilde m_b\le C_f(b)$ for all $b$.
+  \item If $\alpha\ge0$, $f\ge0$, $\ell_b\le f_0$ for $b\le k$, $f_0<\mu_k$ and $\mu$ is
+  nondecreasing, then $\tilde m$ is nondecreasing.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(1) Induction on $b$ from $k$: at $b=k$ all terms are terms of $\ell$ and the second sum is
+empty; the step adds $\tilde m_{b+1}=\mu_b$ to both sides. (2) Lemma~\ref{lem:cert-vmono}
+and $\mu\ge0$. (3) For $b\le k$, $\ell_b\le C_f(b)/2\le C_f(b)$. For $b>k\ge1$ write $b=c+2$;
+then $\tilde m_b=\mu_{c+1}\le C_{\hat f}(c+1)=C_f(c+2)$ by Lemma~\ref{lem:cert-dict}(2).
+(4) Let $b\le b'$. If $b'\le k$, use that $\ell$ is nondecreasing. If $k<b$, then
+$\mu_{b-1}\le\mu_{b'-1}$. If $b\le k<b'$, then $\ell_b\le f_0<\mu_k\le\mu_{b'-1}$.
+\end{proof}
+
+\begin{lemma}[Row slack up to the junction, \lean{rowSlack\_spliceSeq\_of\_le}]
+\label{lem:cert-splice-le}
+If $\alpha\ge0$, $f\ge0$, $\ell_b\le f_0$ for every $b\le k$, and $b\le k$, then
+$\Delta_f(\tilde m;b)=0$.
+\end{lemma}
+
+\begin{proof}
+$\Delta_f(\tilde m;b)$ depends on $\tilde m_0,\dots,\tilde m_b$, which equal
+$\ell_0,\dots,\ell_b$; and $\Delta_f(\ell;b)=0$ by Lemma~\ref{lem:cert-alone}.
+\end{proof}
+
+\begin{lemma}[Row slack above the junction, \lean{rowSlack\_spliceSeq\_succ\_ge},
+\lean{rowSlack\_spliceSeq\_succ}]
+\label{lem:cert-splice-succ}
+Let $\alpha\ge0$, $f\ge0$, $f_0>0$, $k\ge1$, $f_0<\mu_k$, $\mu$ a mass solution for $\hat f$,
+and $b\ge k$. Then
+\begin{align}
+  \Delta_f(\tilde m;b+1)&\ge\Delta_{\hat f}(\mu;b)
+  +\Bigl(\alpha\sum_{i<k}\mu_i-\alpha\sum_{j<k+1}\ell_j+\tfrac12f_0\Bigr)
+  \label{eq:cert-succ-ge}\\
+  &\ge\Delta_{\hat f}(\mu;b)+(1+\alpha)\,G_z(C_f;k).
+  \label{eq:cert-succ}
+\end{align}
+\end{lemma}
+
+\begin{proof}
+Since $b\ge k\ge1$, $\tilde m_{b+1}=\mu_b$, and four facts are used. (i) $f_0<\mu_k\le\mu_b$,
+and $\mu_b\le C_{\hat f}(b)=C_f(b+1)$ by Lemma~\ref{lem:cert-dict}(2) (as $b\ge1$); so
+Lemma~\ref{lem:cert-rowcost-merge}, with $b-1$ in place of $b$ (so that $b+2$ and $b+1$ there
+become $b+1$ and $b$), applies to $m=\mu_b$ and gives
+$R_f(b+1,\mu_b)\le(1+\alpha)\mu_b-f_0+R_{\hat f}(b,\mu_b)$. (ii)
+$A_f(b+1)=f_0+A_{\hat f}(b)$. (iii) Lemma~\ref{lem:cert-splice-basic}(1). (iv)
+$\sum_{i<k}\mu_i+\sum_{k\le i<b}\mu_i=\sum_{i<b}\mu_i$. Then
+\begin{align*}
+  \Delta_f(\tilde m;b+1)
+  &=(1+\alpha)(b+1)\mu_b-R_f(b+1,\mu_b)-\alpha\sum_{j<b+1}\tilde m_j-\tfrac12A_f(b+1)\\
+  &\ge(1+\alpha)(b+1)\mu_b-(1+\alpha)\mu_b+f_0-R_{\hat f}(b,\mu_b)\\
+  &\qquad-\alpha\sum_{j<k+1}\ell_j-\alpha\sum_{k\le i<b}\mu_i-\tfrac12f_0
+  -\tfrac12A_{\hat f}(b)\\
+  &=\Bigl[(1+\alpha)\,b\,\mu_b-R_{\hat f}(b,\mu_b)-\alpha\sum_{i<b}\mu_i
+  -\tfrac12A_{\hat f}(b)\Bigr]\\
+  &\qquad+\alpha\sum_{i<k}\mu_i-\alpha\sum_{j<k+1}\ell_j+\tfrac12f_0,
+\end{align*}
+and the bracket is $\Delta_{\hat f}(\mu;b)$. This is \eqref{eq:cert-succ-ge}. For
+\eqref{eq:cert-succ}, $\mu_i\ge\ell^{\hat f}_i$ for every $i$ by
+Lemma~\ref{lem:cert-dominate}, so $\alpha\sum_{i<k}\mu_i\ge\alpha\sum_{i<k}\ell^{\hat f}_i$,
+and Lemma~\ref{lem:cert-gapid} identifies the resulting constant as $(1+\alpha)G_z(C_f;k)$.
+\end{proof}
+
+\begin{proposition}[Splicing, \lean{isMassSolution\_spliceSeq}]
+\label{prop:cert-splice}
+Let $\alpha\ge0$, $f\ge0$, $f_0>0$, $k\ge1$, $\ell_b\le f_0$ for every $b\le k$,
+$f_0<\ell_{k+1}$, $G_z(C_f;k)\ge0$, and let $\mu$ be a mass solution for $\hat f$ at
+$\alpha$. Then the spliced sequence $\tilde m$ is a mass solution for $f$ at $\alpha$.
+\end{proposition}
+
+\begin{proof}
+Lemma~\ref{lem:cert-junction} gives $f_0<\mu_k$. Monotonicity, nonnegativity and
+$\tilde m_b\le C_f(b)$ are Lemma~\ref{lem:cert-splice-basic}(2)--(4). For the row slacks: if
+$b\le k$, $\Delta_f(\tilde m;b)=0$ (Lemma~\ref{lem:cert-splice-le}); if $b>k$, write $b=c+1$
+with $c\ge k$, and \eqref{eq:cert-succ} gives
+$\Delta_f(\tilde m;c+1)\ge\Delta_{\hat f}(\mu;c)+(1+\alpha)G_z(C_f;k)\ge0+0$.
+\end{proof}
+
+No regularity is used in this subsection. What remains is to show that the splice gap is
+nonnegative at the first row where $\ell$ exceeds $f_0$.
+
+\subsection{Closed forms: the decaying product}
+\label{sec:cert-decay}
+
+\begin{definition}[\lean{decayProd}, \lean{invWeight}]
+\label{def:cert-decay}
+For a real $x$ and $j\in\mathbb N$, $P_x(j)=\prod_{i<j}\bigl(1-\frac{x}{i+1}\bigr)$; and
+$\omega_z(u)=\bigl((u+1)P_z(u+1)\bigr)^{-1}$.
+\end{definition}
+
+So $P_x(0)=1$, $P_x(j+1)=P_x(j)\bigl(1-\frac{x}{j+1}\bigr)$ (\lean{decayProd\_succ}), hence
+\begin{equation}
+\label{eq:cert-decay-rec}
+  (j+1)\,P_x(j+1)=(j+1-x)\,P_x(j)\qquad(\lean{succ\_mul\_decayProd\_succ}).
+\end{equation}
+If $x<1$ every factor $1-x/(i+1)$ is positive, so $P_x(j)>0$ (\lean{decayProd\_pos}); if
+$0\le x<1$ every factor lies in $(0,1]$, so $P_x$ is nonincreasing
+(\lean{decayProd\_succ\_le}, \lean{decayProd\_antitone}). For example
+$P_{1/2}(1)=\tfrac12$ and $P_{1/2}(2)=\tfrac12\cdot\tfrac34=\tfrac38$ (an unnamed
+\lean{example} in \lean{DecayProd.lean}). Further, $\omega_z(0)=(1-z)^{-1}$
+(\lean{invWeight\_zero}), $\omega_z(u)>0$ for $z<1$ (\lean{invWeight\_pos}), and for $z<1$
+(\lean{invWeight\_succ})
+\begin{equation}
+\label{eq:cert-omega-rec}
+  \begin{aligned}
+  (u+2-z)\,\omega_z(u+1)&=\frac{u+2-z}{(u+2)P_z(u+2)}=\frac{u+2-z}{(u+2-z)P_z(u+1)}\\
+  &=\frac1{P_z(u+1)}=\frac{u+1}{(u+1)P_z(u+1)}=(u+1)\,\omega_z(u),
+  \end{aligned}
+\end{equation}
+by \eqref{eq:cert-decay-rec} at $x=z$ and $j=u+1$; here $u+2-z>0$ and $P_z(u+1)>0$.
+
+\begin{lemma}[Closed form of the virtual sequence, \lean{virtualSeq\_eq\_sum}]
+\label{lem:cert-vsum}
+If $z<1$, then for every $c$ and $b$
+\[
+  V_z(c;b)=\frac{z\,P_z(b)}{2}\sum_{u<b}c(u+1)\,\omega_z(u).
+\]
+\end{lemma}
+
+\begin{proof}
+Induction on $b$; at $b=0$ both sides are $0$. Since $P_z(b+1)=P_z(b)(1-\frac{z}{b+1})$ and
+$P_z(b+1)\,\omega_z(b)=\frac1{b+1}$,
+\begin{align*}
+  V_z(c;b+1)&=\Bigl(1-\frac{z}{b+1}\Bigr)\frac{zP_z(b)}{2}\sum_{u<b}c(u+1)\omega_z(u)
+  +\frac{z\,c(b+1)}{2}\cdot\frac1{b+1}\\
+  &=\frac{zP_z(b+1)}{2}\sum_{u<b}c(u+1)\omega_z(u)+\frac{zP_z(b+1)}{2}\,c(b+1)\,\omega_z(b)\\
+  &=\frac{zP_z(b+1)}{2}\sum_{u<b+1}c(u+1)\omega_z(u).
+  \qedhere
+\end{align*}
+\end{proof}
+
+\begin{lemma}[Closed form of the splice gap, \lean{spliceGap\_eq\_sum}]
+\label{lem:cert-gsum}
+If $z<1$, then for every $c$ and $k$
+\[
+  G_z(c;k)=\frac{z\,P_z(k)(1-z)}{2}\sum_{u<k}c(u+2)\,\omega_z(u+1)\,\frac{k-1-u}{u+1}
+  +c(1)\Bigl(z-\frac{z\,P_z(k)(k+1-z)}{2(1-z)}\Bigr).
+\]
+\end{lemma}
+
+\begin{proof}
+By Lemma~\ref{lem:cert-vsum}, applied to $c(\cdot+1)$ at $k$ and to $c$ at $k+1$ (splitting
+off $u=0$, where $\omega_z(0)=(1-z)^{-1}$), and by \eqref{eq:cert-decay-rec},
+\begin{align*}
+  k\,V_z\bigl(c(\cdot+1);k\bigr)&=\frac{kzP_z(k)}{2}\sum_{u<k}c(u+2)\,\omega_z(u),\\
+  (k+1)\,V_z(c;k+1)&=\frac{z(k+1)P_z(k+1)}{2}\Bigl[\frac{c(1)}{1-z}
+  +\sum_{u<k}c(u+2)\,\omega_z(u+1)\Bigr]\\
+  &=\frac{z(k+1-z)P_z(k)}{2}\Bigl[\frac{c(1)}{1-z}+\sum_{u<k}c(u+2)\,\omega_z(u+1)\Bigr].
+\end{align*}
+Hence
+\[
+  G_z(c;k)=\frac{zP_z(k)}{2}\sum_{u<k}c(u+2)\bigl[k\,\omega_z(u)-(k+1-z)\,\omega_z(u+1)\bigr]
+  +c(1)\Bigl(z-\frac{zP_z(k)(k+1-z)}{2(1-z)}\Bigr).
+\]
+By \eqref{eq:cert-omega-rec}, $\omega_z(u)=\frac{u+2-z}{u+1}\,\omega_z(u+1)$, so the bracket is
+\begin{align*}
+  \frac{\omega_z(u+1)}{u+1}\bigl[k(u+2-z)-(k+1-z)(u+1)\bigr]
+  &=\frac{\omega_z(u+1)}{u+1}\bigl[k-kz-u-1+zu+z\bigr]\\
+  &=\frac{\omega_z(u+1)}{u+1}\,(1-z)(k-1-u).
+  \qedhere
+\end{align*}
+\end{proof}
+
+Both closed forms are combinations of the values of $c$: the virtual sequence at $k+1$ weights
+$c(u+2)$ with $\omega_z(u+1)$, and the splice gap at $k$ weights it with $\omega_z(u+1)$ times
+the factor $(k-1-u)/(u+1)$, which is nonnegative for $u<k$ and decreases in $u$. The splice gap
+tilts the weights toward the low indices.
+
+\subsection{The comparison seller}
+\label{sec:cert-comparison}
+
+In this subsection $0<z<1$, $a=1-z$, and $Q=P_{1-z}$.
+
+\begin{definition}[\lean{conv}, \lean{partialSum}, \lean{cmpCum}]
+\label{def:cert-cmp}
+\[
+  \Gamma_z(n)=\sum_{u\le n}\omega_z(u)\,Q(n-u),\qquad
+  T_z(n)=\sum_{j\le n}\frac{P_z(j)}{j+z},\qquad
+  E_{a,k}(j)=\frac{P_a(k+1-j)}{P_a(k)},
+\]
+where $k+1-j$ is subtraction in $\mathbb N$ (it is $0$ for $j>k+1$).
+\end{definition}
+
+$T_z(0)=1/z$ (\lean{partialSum\_zero}), $T_z(n+1)=T_z(n)+P_z(n+1)/(n+1+z)$
+(\lean{partialSum\_succ}), and $T_z(n)\ge0$ (\lean{partialSum\_nonneg}). The sequence $E_{a,k}$
+is the \emph{comparison sequence}: $E_{a,k}(1)=1$ (\lean{cmpCum\_one}), $E_{a,k}(j)>0$
+(\lean{cmpCum\_pos}), and for $j\le k$ (\lean{cmpCum\_succ})
+\begin{equation}
+\label{eq:cert-cmp-ratio}
+  E_{a,k}(j+1)\,(k+1-j-a)=E_{a,k}(j)\,(k+1-j),
+\end{equation}
+which is \eqref{eq:cert-decay-rec} at $x=a$ and index $k-j$, divided by $P_a(k)$. Its meaning,
+derived here and not part of the Lean development: if $E=E_{a,k}$ were the cumulative mass of
+a seller with masses $e_j=E(j+1)-E(j)$, then for $1\le j\le k$ \eqref{eq:cert-cmp-ratio} gives
+$e_j/E(j)=\frac{k+1-j}{k+1-j-a}-1=\frac{a}{k+1-j-a}$, and since $\alpha/(1+\alpha)=1-z=a$
+her discrete virtual cost in units of $1+\alpha$ would be
+\[
+  \frac{(1+\alpha)j+\alpha E(j)/e_j}{1+\alpha}=j+a\,\frac{E(j)}{e_j}=j+(k+1-j-a)=k+z,
+\]
+the same at every such $j$: a seller with constant virtual cost.
+
+\begin{lemma}[\lean{cmpCum\_shift}]
+\label{lem:cert-shift}
+If $a<1$, then $E_{a,k+1}(j+1)=\frac{k+1}{k+1-a}\,E_{a,k}(j)$ for all $k,j$.
+\end{lemma}
+
+\begin{proof}
+$k+2-(j+1)=k+1-j$, and $P_a(k+1)=\frac{k+1-a}{k+1}P_a(k)$ by \eqref{eq:cert-decay-rec}, so
+$E_{a,k+1}(j+1)=\frac{P_a(k+1-j)}{P_a(k+1)}=\frac{k+1}{k+1-a}\cdot\frac{P_a(k+1-j)}{P_a(k)}$.
+\end{proof}
+
+So the comparison sequence for $k+1$, with its two lowest types merged, is a multiple of the
+comparison sequence for $k$.
+
+\begin{lemma}[The convolution, \lean{conv\_succ}, \lean{decayProd\_mul\_conv}]
+\label{lem:cert-conv}
+For $z<1$ and every $n$, $(n+2-z)\,\Gamma_z(n+1)=(n+1+z)\,\Gamma_z(n)+Q(n+1)$. For $0<z<1$
+and every $n$, $P_z(n+1)\,\Gamma_z(n)=Q(n+1)\,T_z(n)$.
+\end{lemma}
+
+\begin{proof}
+For the recursion split the factor as $n+2-z=(u+1-z)+(n+1-u)$:
+\[
+  (n+2-z)\Gamma_z(n+1)=\sum_{u\le n+1}(u+1-z)\,\omega_z(u)\,Q(n+1-u)
+  +\sum_{u\le n+1}(n+1-u)\,\omega_z(u)\,Q(n+1-u).
+\]
+In the first sum the term $u=0$ is $(1-z)\,\omega_z(0)\,Q(n+1)=Q(n+1)$, and for $u=v+1$,
+$v\le n$, \eqref{eq:cert-omega-rec} gives $(v+2-z)\omega_z(v+1)=(v+1)\omega_z(v)$; so the
+first sum is $\sum_{v\le n}(v+1)\omega_z(v)Q(n-v)+Q(n+1)$. In the second sum the term
+$u=n+1$ vanishes, and for $u\le n$, \eqref{eq:cert-decay-rec} at $x=1-z$ and $j=n-u$ gives
+$(n+1-u)\,Q(n+1-u)=(n-u+z)\,Q(n-u)$. Adding,
+\[
+  (n+2-z)\Gamma_z(n+1)=\sum_{u\le n}\bigl((u+1)+(n-u+z)\bigr)\omega_z(u)Q(n-u)+Q(n+1)
+  =(n+1+z)\Gamma_z(n)+Q(n+1).
+\]
+The identity is proved by induction on $n$. At $n=0$:
+$P_z(1)\Gamma_z(0)=(1-z)\,\omega_z(0)\,Q(0)=1$ and $Q(1)T_z(0)=(1-(1-z))\cdot\frac1z=1$. For
+the step multiply both sides of the claim at $n+1$ by $n+2>0$ and use
+\eqref{eq:cert-decay-rec}, the recursion, the induction hypothesis and
+$T_z(n+1)=T_z(n)+P_z(n+1)/(n+1+z)$:
+\begin{align*}
+  (n+2)P_z(n+2)\Gamma_z(n+1)&=P_z(n+1)(n+2-z)\Gamma_z(n+1)\\
+  &=P_z(n+1)\bigl[(n+1+z)\Gamma_z(n)+Q(n+1)\bigr]\\
+  &=(n+1+z)\,Q(n+1)\,T_z(n)+P_z(n+1)\,Q(n+1),\\
+  (n+2)\,Q(n+2)\,T_z(n+1)&=(n+1+z)\,Q(n+1)\,T_z(n+1)\\
+  &=(n+1+z)\,Q(n+1)\,T_z(n)+Q(n+1)\,P_z(n+1).
+  \qedhere
+\end{align*}
+\end{proof}
+
+\begin{lemma}[The bound on the partial sums, \lean{mul\_partialSum\_le}]
+\label{lem:cert-partial}
+For $0<z<1$ and every $n$, $z\,T_z(n)\le2-P_z(n)$.
+\end{lemma}
+
+\begin{proof}
+Induction on $n$. At $n=0$, $zT_z(0)=1=2-P_z(0)$. By \eqref{eq:cert-decay-rec},
+$(n+1)\bigl(P_z(n)-P_z(n+1)\bigr)=zP_z(n)$; with $P_z(n+1)\le P_z(n)$ and $z>0$,
+\[
+  (n+1+z)\bigl(P_z(n)-P_z(n+1)\bigr)=zP_z(n)+z\bigl(P_z(n)-P_z(n+1)\bigr)\ge zP_z(n)
+  \ge zP_z(n+1).
+\]
+So $zP_z(n+1)/(n+1+z)\le P_z(n)-P_z(n+1)$, and the sum telescopes:
+\[
+  zT_z(n+1)=zT_z(n)+\frac{zP_z(n+1)}{n+1+z}\le2-P_z(n)+P_z(n)-P_z(n+1)=2-P_z(n+1).
+  \qedhere
+\]
+\end{proof}
+
+\begin{lemma}[The comparison sequence, \lean{virtualSeq\_cmpCum},
+\lean{virtualSeq\_cmpCum\_lt\_one}]
+\label{lem:cert-cmp-v}
+For $0<z<1$ and every $k$,
+\[
+  V_z\bigl(E_{1-z,k};k+1\bigr)=\frac z2\cdot\frac{k+z}{k+1}\cdot T_z(k)<1 .
+\]
+\end{lemma}
+
+\begin{proof}
+Since $k+1-(u+1)=k-u$, $\sum_{u<k+1}E_{1-z,k}(u+1)\,\omega_z(u)=\Gamma_z(k)/Q(k)$
+(\lean{sum\_cmpCum\_mul\_invWeight}). By Lemma~\ref{lem:cert-vsum}, Lemma~\ref{lem:cert-conv}
+and \eqref{eq:cert-decay-rec} at $x=1-z$, $(k+1)Q(k+1)=(k+z)Q(k)$:
+\[
+  V_z\bigl(E_{1-z,k};k+1\bigr)=\frac{zP_z(k+1)}{2}\cdot\frac{\Gamma_z(k)}{Q(k)}
+  =\frac z2\cdot\frac{Q(k+1)}{Q(k)}\,T_z(k)=\frac z2\cdot\frac{k+z}{k+1}\,T_z(k).
+\]
+For the bound, $\frac{k+z}{k+1}\le1$, $zT_z(k)\ge0$, and Lemma~\ref{lem:cert-partial} with
+$P_z(k)>0$:
+\[
+  \frac z2\cdot\frac{k+z}{k+1}\,T_z(k)\le\frac{zT_z(k)}2\le\frac{2-P_z(k)}2=1-\frac{P_z(k)}2<1.
+  \qedhere
+\]
+\end{proof}
+
+\begin{lemma}[The splice gap of the comparison sequence, \lean{spliceGap\_cmpCum},
+\lean{spliceGap\_cmpCum\_nonneg}]
+\label{lem:cert-cmp-g}
+For $0<z<1$ and every $k$,
+\[
+  G_z\bigl(E_{1-z,k+1};k+1\bigr)=\frac z2\bigl(2-zT_z(k)-P_z(k+1)\bigr),
+\]
+and $G_z(E_{1-z,k};k)\ge0$ for every $k\ge1$.
+\end{lemma}
+
+\begin{proof}
+With $a=1-z$ we have $k+1-a=k+z$, so Lemma~\ref{lem:cert-shift} gives
+$E_{1-z,k+1}(j+1)=\frac{k+1}{k+z}E_{1-z,k}(j)$. By linearity and Lemma~\ref{lem:cert-cmp-v},
+\[
+  V_z\bigl(E_{1-z,k+1}(\cdot+1);k+1\bigr)=\frac{k+1}{k+z}\cdot\frac z2\cdot\frac{k+z}{k+1}\,T_z(k)
+  =\frac z2\,T_z(k).
+\]
+Lemma~\ref{lem:cert-cmp-v} at $k+1$ and $T_z(k+1)=T_z(k)+P_z(k+1)/(k+1+z)$ give
+\[
+  (k+2)\,V_z\bigl(E_{1-z,k+1};k+2\bigr)=\frac z2(k+1+z)\,T_z(k+1)
+  =\frac z2\bigl[(k+1+z)T_z(k)+P_z(k+1)\bigr].
+\]
+With $E_{1-z,k+1}(1)=1$,
+\begin{align*}
+  G_z\bigl(E_{1-z,k+1};k+1\bigr)
+  &=(k+1)\frac z2T_z(k)-\frac z2\bigl[(k+1+z)T_z(k)+P_z(k+1)\bigr]+z\\
+  &=\frac z2\bigl(2-zT_z(k)-P_z(k+1)\bigr).
+\end{align*}
+For $k\ge1$ write $k=k'+1$; by Lemma~\ref{lem:cert-partial} and since $P_z$ is nonincreasing,
+\[
+  G_z\bigl(E_{1-z,k'+1};k'+1\bigr)\ge\frac z2\bigl(2-(2-P_z(k'))-P_z(k'+1)\bigr)
+  =\frac z2\bigl(P_z(k')-P_z(k'+1)\bigr)\ge0.
+  \qedhere
+\]
+\end{proof}
+
+At $k=1$ the formula gives
+$G_z(E_{1-z,1};1)=\frac z2\bigl(2-z\cdot\frac1z-(1-z)\bigr)=\frac{z^2}2$ (an unnamed
+\lean{example} in \lean{Comparison.lean}).
+
+\subsection{Two single-crossing lemmas}
+\label{sec:cert-crossing}
+
+The five lemmas of \lean{Crossing.lean} are facts about real sequences, independent of the
+rest of the library.
+
+\begin{lemma}[Chebyshev's sum inequality, single-crossing form,
+\lean{sum\_mul\_mul\_nonneg\_of\_single\_crossing}]
+\label{lem:cert-cheb}
+Let $k\in\mathbb N$ and $D,\omega,g:\mathbb N\to\R$ with $\omega_t\ge0$ and $g_t\ge0$ for
+$t<k$, $g_{t'}\le g_t$ whenever $t\le t'<k$, and $D_t<0\Rightarrow D_{t'}\le0$ whenever
+$t\le t'<k$. If $\sum_{t<k}D_t\omega_t\ge0$, then $\sum_{t<k}D_t\omega_tg_t\ge0$.
+\end{lemma}
+
+\begin{proof}
+If $D_t\ge0$ for every $t<k$, every term is nonnegative. Otherwise let $t_1$ be the least
+$t<k$ with $D_t<0$. For $t<t_1$, $D_t\ge0$ and $g_t-g_{t_1}\ge0$; for $t\ge t_1$, $D_t\le0$
+and $g_t-g_{t_1}\le0$. So every term $D_t\omega_t(g_t-g_{t_1})$ is nonnegative, and
+\[
+  \sum_{t<k}D_t\omega_tg_t=\sum_{t<k}D_t\omega_t\,(g_t-g_{t_1})+g_{t_1}\sum_{t<k}D_t\omega_t
+  \ge0 .
+  \qedhere
+\]
+\end{proof}
+
+For the other four lemmas fix $k$ and sequences $c,e,\rho$ with $\rho_i>0$ and
+$e_{i+1}=\rho_ie_i$ for $1\le i\le k$.
+
+\begin{lemma}[\lean{le\_of\_forall\_ratio\_le}, \lean{le\_of\_forall\_le\_ratio},
+\lean{ratio\_lt\_of\_ratio\_lt}]
+\label{lem:cert-ratio}
+With $k$, $c$, $e$ and $\rho$ as above:
+\begin{enumerate}
+  \item If $c_1=e_1$, $1\le j\le k+1$ and $\rho_ic_i\le c_{i+1}$ for $1\le i<j$, then
+  $e_j\le c_j$.
+  \item If $1\le j\le j'\le k+1$, $c_j\le e_j$ and $c_{i+1}\le\rho_ic_i$ for $j\le i<j'$, then
+  $c_{j'}\le e_{j'}$.
+  \item Suppose that for $1\le i<k$, $\rho_{i+1}c_{i+1}\le c_{i+2}$ implies
+  $\rho_ic_i\le c_{i+1}$. If $1\le i\le i'\le k$ and $c_{i+1}<\rho_ic_i$, then
+  $c_{i'+1}<\rho_{i'}c_{i'}$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(1) Induction on $j$ from $1$: $e_{i+1}=\rho_ie_i\le\rho_ic_i\le c_{i+1}$, using $\rho_i>0$.
+(2) Induction on $j'$ from $j$: $c_{i+1}\le\rho_ic_i\le\rho_ie_i=e_{i+1}$. (3) Induction on
+$i'$ from $i$; the step is the contrapositive of the hypothesis at $i'$. Part (3) uses neither
+$e$ nor the positivity of $\rho$.
+\end{proof}
+
+\begin{lemma}[Single crossing from ratios, \lean{le\_of\_lt\_of\_ratio}]
+\label{lem:cert-cross}
+Let $c_1=e_1$, and suppose that for $1\le i<k$, $\rho_{i+1}c_{i+1}\le c_{i+2}$ implies
+$\rho_ic_i\le c_{i+1}$ (the indices where $c$ grows at least by the ratio $\rho$ form an
+initial segment). If $1\le j\le j'\le k+1$ and $c_j<e_j$, then $c_{j'}\le e_{j'}$.
+\end{lemma}
+
+\begin{proof}
+By the contrapositive of Lemma~\ref{lem:cert-ratio}(1) there is $i$ with $1\le i<j$ and
+$c_{i+1}<\rho_ic_i$. By Lemma~\ref{lem:cert-ratio}(3) the same strict inequality holds at
+every $i'$ with $j\le i'<j'$ (then $i\le i'\le k$). Lemma~\ref{lem:cert-ratio}(2), with
+$c_j\le e_j$, concludes.
+\end{proof}
+
+\subsection{The core inequality}
+\label{sec:cert-core}
+
+For $\alpha\ge0$ the weight $z=(1+\alpha)^{-1}$ lies in $(0,1]$, and for $\alpha>0$ it
+satisfies $0<z<1$ (\lean{inv\_one\_add\_lt\_one}). Write $a=1-z=\alpha/(1+\alpha)$ and
+$\lambda_k=(1+\alpha)(k+1)-\alpha=(1+\alpha)(k+z)$.
+
+\begin{lemma}[Virtual cost below a level, \lean{costMass\_le\_of\_succ}]
+\label{lem:cert-level}
+Let $\alpha>0$, $f\ge0$, $f_0>0$, $f$ weakly regular at $\alpha$, $\lambda\in\R$ and
+$j\in\mathbb N$. If $K_f(j+1)\le\lambda f_{j+1}$, then $K_f(j)\le\lambda f_j$.
+\end{lemma}
+
+\begin{proof}
+If $f_{j+1}=0$ the hypothesis reads $\alpha\,C(j+1)\le0$, which is false since
+$C(j+1)\ge f_0>0$. If $f_{j+1}>0$, weak regularity and $f_j\ge0$ give
+$K_f(j)f_{j+1}\le K_f(j+1)f_j\le\lambda f_{j+1}f_j$; divide by $f_{j+1}$.
+\end{proof}
+
+\begin{lemma}[\lean{ratio\_mul\_cum\_le\_iff}]
+\label{lem:cert-ratio-iff}
+Let $\alpha\ge0$ and $j\le k$. Then
+\[
+  \frac{k+1-j}{k+1-j-a}\,C(j)\le C(j+1)\iff K_f(j)\le\lambda_k\,f_j .
+\]
+\end{lemma}
+
+\begin{proof}
+Put $d=k+1-j-a\ge1-a=z>0$. Multiply the left inequality by $d$ and use $C(j+1)=C(j)+f_j$:
+it is equivalent to $0\le(C(j)+f_j)d-(k+1-j)C(j)$. Since $(1+\alpha)a=\alpha$,
+\begin{align*}
+  (1+\alpha)\bigl[(C(j)+f_j)d-(k+1-j)C(j)\bigr]
+  &=(1+\alpha)\bigl[(k+1-j)f_j-af_j-aC(j)\bigr]\\
+  &=(1+\alpha)(k+1-j)f_j-\alpha f_j-\alpha C(j)\\
+  &=\lambda_kf_j-\bigl((1+\alpha)jf_j+\alpha C(j)\bigr)=\lambda_kf_j-K_f(j),
+\end{align*}
+and $1+\alpha>0$.
+\end{proof}
+
+\begin{lemma}[Single crossing, \lean{cum\_single\_crossing}]
+\label{lem:cert-single}
+Let $\alpha>0$, $f\ge0$, $f_0>0$, $f$ weakly regular at $\alpha$, $k\in\mathbb N$, and
+$1\le j\le j'\le k+1$. If $C(j)<f_0\,E_{a,k}(j)$, then $C(j')\le f_0\,E_{a,k}(j')$.
+\end{lemma}
+
+\begin{proof}
+Apply Lemma~\ref{lem:cert-cross} with $c=C$, $e=f_0E_{a,k}$ and
+$\rho_i=\frac{k+1-i}{k+1-i-a}$. For $1\le i\le k$ the numerator of $\rho_i$ is at least $1$ and
+the denominator at least $1-a=z>0$, so $\rho_i>0$; $e_{i+1}=\rho_ie_i$ is
+\eqref{eq:cert-cmp-ratio} at $j=i$, divided by $k+1-i-a$ and multiplied by $f_0$;
+$c_1=C(1)=f_0=f_0E_{a,k}(1)$. For the initial-segment hypothesis let $1\le i<k$ and
+$\rho_{i+1}C(i+1)\le C(i+2)$. Lemma~\ref{lem:cert-ratio-iff} at $i+1\le k$ gives
+$K_f(i+1)\le\lambda_kf_{i+1}$, Lemma~\ref{lem:cert-level} gives $K_f(i)\le\lambda_kf_i$, and
+Lemma~\ref{lem:cert-ratio-iff} at $i$ gives $\rho_iC(i)\le C(i+1)$.
+\end{proof}
+
+So $C$ and $f_0E_{a,k}$ agree at index $1$, and on $1,\dots,k+1$ the sequence $C$ first lies
+at or above the comparison and, once it falls strictly below it, stays at or below it: it
+crosses at most once.
+
+\begin{lemma}[The Chebyshev step, \lean{spliceGap\_nonneg\_of\_crossing}]
+\label{lem:cert-chebstep}
+Let $0<z<1$ and $d:\mathbb N\to\R$ with $d(1)=0$, such that $d(t+2)<0\Rightarrow d(t'+2)\le0$
+whenever $t\le t'<k$. If $V_z(d;k+1)\ge0$, then $G_z(d;k)\ge0$.
+\end{lemma}
+
+\begin{proof}
+By Lemma~\ref{lem:cert-vsum}, splitting off $u=0$, where $d(1)=0$,
+\[
+  0\le V_z(d;k+1)=\frac{zP_z(k+1)}{2}\sum_{u<k}d(u+2)\,\omega_z(u+1),
+\]
+and the factor in front is positive, so $\sum_{u<k}d(u+2)\omega_z(u+1)\ge0$. Apply
+Lemma~\ref{lem:cert-cheb} with $D_t=d(t+2)$, $\omega_t=\omega_z(t+1)>0$ and
+$g_t=\frac{k-1-t}{t+1}$: for $t<k$, $t+1\le k$ so $g_t\ge0$, and for $t\le t'$ the numerator
+decreases and the denominator increases, so $g_{t'}\le g_t$. Hence
+$\sum_{u<k}d(u+2)\,\omega_z(u+1)\,\frac{k-1-u}{u+1}\ge0$. By Lemma~\ref{lem:cert-gsum}, where
+the term in $d(1)$ vanishes, $G_z(d;k)$ is this sum times $zP_z(k)(1-z)/2>0$.
+\end{proof}
+
+\begin{theorem}[The core inequality, \lean{spliceGap\_nonneg}]
+\label{thm:cert-core}
+Let $\alpha>0$, $z=(1+\alpha)^{-1}$, $f\ge0$, $f_0>0$, $f$ weakly regular at $\alpha$,
+$k\ge1$, and $f_0<\ell^f_{k+1}$. Then $G_z(C_f;k)\ge0$.
+\end{theorem}
+
+\begin{proof}
+Let $d(j)=C(j)-f_0E_{1-z,k}(j)$. Then $d(1)=f_0-f_0\cdot1=0$. If $t\le t'<k$ and $d(t+2)<0$,
+Lemma~\ref{lem:cert-single} with $j=t+2$ and $j'=t'+2\le k+1$ gives $d(t'+2)\le0$. By
+linearity, $f_0>0$ and Lemma~\ref{lem:cert-cmp-v},
+\[
+  V_z(d;k+1)=\ell^f_{k+1}-f_0\,V_z\bigl(E_{1-z,k};k+1\bigr)>f_0-f_0\cdot1=0 .
+\]
+Lemma~\ref{lem:cert-chebstep} gives $G_z(d;k)\ge0$. By linearity of the splice gap and
+Lemma~\ref{lem:cert-cmp-g},
+\[
+  G_z(C_f;k)=G_z(d;k)+f_0\,G_z\bigl(E_{1-z,k};k\bigr)\ge0 .
+  \qedhere
+\]
+\end{proof}
+
+Weak regularity enters the whole construction in three places only: it rules out holes in the
+support (Lemma~\ref{lem:cert-noholes}), it survives merging (Lemma~\ref{lem:cert-merge-wr}),
+and it makes the cumulative mass cross the comparison at most once
+(Lemma~\ref{lem:cert-level}).
+
+\subsection{The induction}
+\label{sec:cert-induction}
+
+\begin{lemma}[\lean{cum\_le\_of\_support}, \lean{exists\_first\_exceeding}]
+\label{lem:cert-first}
+(1) If $f\ge0$ and $f_s=0$ for every $s>0$, then $C(b)\le f_0$ for every $b$. (2) If
+$\alpha\ge0$, $f_0>0$ and $\ell^f_b>f_0$ for some $b$, then there is $k\ge1$ with
+$\ell^f_b\le f_0$ for every $b\le k$ and $f_0<\ell^f_{k+1}$.
+\end{lemma}
+
+\begin{proof}
+(1) Induction on $b$: $C(0)=0\le f_0$, $C(1)=f_0$, and $C(b+1)=C(b)+0$ for $b\ge1$. (2) Let
+$b^*$ be the least $b$ with $\ell^f_b>f_0$. It is not $0$, as $\ell^f_0=0<f_0$, and not $1$,
+as $\ell^f_1=zf_0/2\le f_0$. So $b^*=k+1$ with $k\ge1$, and minimality gives the rest.
+\end{proof}
+
+\begin{proposition}[Existence of a mass solution, \lean{exists\_isMassSolution}]
+\label{prop:cert-exists}
+Let $\alpha>0$. For every $N\in\mathbb N$ and every $f$ with $f\ge0$, $f_0>0$, $f$ weakly
+regular at $\alpha$ and $f_s=0$ for all $s>N$, there is a mass solution for $f$ at $\alpha$.
+\end{proposition}
+
+\begin{proof}
+Induction on $N$, for all such $f$ at once. If $N=0$, Lemma~\ref{lem:cert-first}(1) and
+Lemma~\ref{lem:cert-vmono} give $\ell^f_b\le C(b)/2\le f_0/2\le f_0$ for all $b$, and
+$\ell^f$ is a mass solution by Lemma~\ref{lem:cert-alone}. Let $N=N'+1$. If
+$\ell^f_b\le f_0$ for all $b$, the same lemma applies. Otherwise take $k$ from
+Lemma~\ref{lem:cert-first}(2). The merged seller $\hat f$ is nonnegative, has $\hat f_0>0$,
+is weakly regular (Lemma~\ref{lem:cert-merge-wr}), and has $\hat f_s=0$ for $s>N'$
+(Lemma~\ref{lem:cert-dict}(1)); by the induction hypothesis it has a mass solution $\mu$. The
+splice gap $G_z(C_f;k)$ is nonnegative by Theorem~\ref{thm:cert-core}, and
+Proposition~\ref{prop:cert-splice} makes the spliced sequence a mass solution for $f$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:cert-cert}]
+Let $\alpha\ge0$ and $f$ be as in Definition~\ref{def:cert-prop}. If $\alpha=0$, use
+Lemma~\ref{lem:cert-zero}. If $\alpha>0$, the support of $f$ is finite, so it is bounded by
+some $N$, and $f_s=0$ for $s>N$. Proposition~\ref{prop:cert-exists} gives a mass solution $m$;
+the support has no hole by Lemma~\ref{lem:cert-noholes}; and Lemma~\ref{lem:cert-ms-rule}
+turns $m$ into a rule with the five properties.
+\end{proof}
+
+Unwinding the induction: the served masses follow the virtual sequence of $f$, then (one row
+later) that of the seller with her two lowest types merged, then that of the seller with her
+three lowest types merged, and so on, switching each time at the first row where the current
+virtual sequence exceeds the current lowest mass.
+
+\subsection{Worked examples}
+\label{sec:cert-examples}
+
+\begin{example}[The uniform seller]
+\label{ex:cert-uniform}
+Let $U$ be the uniform distribution on $[0,1]$. Its virtual cost is $c^\alpha_U(v)=(1+\alpha)v$
+on $[0,1]$ (\lean{BT.Uniform.virtualCost\_eq}), so $c^1_U(v)=2v$ is nondecreasing
+(\lean{BT.Uniform.monotoneOn\_virtualCost}). Theorem~\ref{thm:cert-lower} therefore gives
+$\tfrac12\mathrm{FB}(U,B)\le\mathrm{SB}(U,B)$ for every buyer $B$. For $B=U$ the first best is
+$\mathrm{FB}(U,U)=\tfrac16$ (\lean{BT.Uniform.integral\_max\_sub\_prior\_eq}, which evaluates
+the integral that defines $\mathrm{FB}$), so $\mathrm{SB}(U,U)\ge\tfrac12\cdot\tfrac16
+=\tfrac1{12}$. This last step is derived here and is not a separate Lean theorem.
+\end{example}
+
+The next example is not part of the Lean development; every number in it is derived on the
+page. It runs the construction on a seller with three types, of which the virtual sequence
+exceeds the lowest mass, so that one merge and one splice occur.
+
+\begin{example}[A splice, derived by hand]
+\label{ex:cert-splice}
+Let $\alpha=1$, so $z=\tfrac12$ and $a=\tfrac12$, and let $f=(1,3,0,0,\dots)$. Then
+$C=(0,1,4,4,\dots)$ and $K_f(s)=2sf_s+C(s)$:
+\[
+  K_f(0)=0,\qquad K_f(1)=2\cdot1\cdot3+1=7,\qquad K_f(s)=2s\cdot0+4=4\quad(s\ge2).
+\]
+\emph{Weak regularity.} At $s=0$: $K_f(0)f_1=0\le K_f(1)f_0=7$. At $s=1$:
+$K_f(1)f_2=0\le K_f(2)f_1=12$. At $s\ge2$: $K_f(s)f_{s+1}=0\le K_f(s+1)f_s=0$.
+
+\emph{The virtual sequence.} With $\ell_{b+1}=(1-\frac{1}{2(b+1)})\ell_b+\frac{C(b+1)}{4(b+1)}$:
+\begin{align*}
+  \ell_1&=\tfrac{1}{4},\qquad
+  \ell_2=\tfrac34\cdot\tfrac14+\tfrac{4}{8}=\tfrac3{16}+\tfrac8{16}=\tfrac{11}{16},\qquad
+  \ell_3=\tfrac56\cdot\tfrac{11}{16}+\tfrac{4}{12}=\tfrac{55}{96}+\tfrac{32}{96}=\tfrac{87}{96},\\
+  \ell_4&=\tfrac78\cdot\tfrac{87}{96}+\tfrac{4}{16}=\tfrac{609}{768}+\tfrac{192}{768}
+  =\tfrac{801}{768}>1=f_0 .
+\end{align*}
+So $\ell_b\le f_0$ for $b\le3$, and the first row above $f_0$ is $4=k+1$ with $k=3$. As a check
+of Lemma~\ref{lem:cert-atomid} at $b=4$: $A_f(4)=C(1)+C(2)+C(3)+C(4)=1+4+4+4=13$,
+$\sum_{j<4}\ell_j=\frac{24+66+87}{96}=\frac{177}{96}$, and
+$(1+\alpha)\cdot4\cdot\ell_4=\frac{8\cdot801}{768}=\frac{801}{96}
+=\frac{177}{96}+\frac{624}{96}=\sum_{j<4}\ell_j+\frac{13}2$.
+
+\emph{Why a splice is needed.} The threshold row of mass $\ell_4$ serves seller $0$ fully and
+seller $1$ with $\tau_f(\ell_4,1)=(\frac{801}{768}-1)/3=\frac{11}{768}$, so
+$R_f(4,\ell_4)=7\cdot\frac{11}{768}=\frac{77}{768}$, and by the identity just checked
+$\Delta_f(\ell;4)=-R_f(4,\ell_4)=-\frac{77}{768}<0$.
+
+\emph{The merged seller.} $\hat f=(4,0,0,\dots)$ has one type, $C_{\hat f}=(0,4,4,\dots)$, and
+\[
+  \ell^{\hat f}_1=\tfrac{4}{4}=1,\qquad
+  \ell^{\hat f}_2=\tfrac34\cdot1+\tfrac48=\tfrac54,\qquad
+  \ell^{\hat f}_3=\tfrac56\cdot\tfrac54+\tfrac4{12}=\tfrac{25}{24}+\tfrac{8}{24}=\tfrac{11}8 .
+\]
+Since $\ell^{\hat f}_b\le C_{\hat f}(b)/2\le2<4=\hat f_0$, the sequence $\mu=\ell^{\hat f}$ is a
+mass solution for $\hat f$ with all row slacks zero (Lemma~\ref{lem:cert-alone}).
+
+\emph{The splice gap.}
+\[
+  G_{1/2}(C_f;3)=3\,\ell^{\hat f}_3-4\,\ell_4+\tfrac12f_0
+  =\tfrac{33}{8}-\tfrac{801}{192}+\tfrac12=\tfrac{792-801+96}{192}=\tfrac{87}{192}\ge0 .
+\]
+Lemma~\ref{lem:cert-gapid} checks:
+$\sum_{j<3}\ell^{\hat f}_j-\sum_{j<4}\ell_j+\tfrac12=\tfrac94-\tfrac{177}{96}+\tfrac12
+=\tfrac{216-177+48}{96}=\tfrac{87}{96}=2\cdot\tfrac{87}{192}$.
+
+\emph{The spliced sequence and the rule.} $\tilde m=(0,\tfrac14,\tfrac{11}{16},\tfrac{87}{96},
+\tfrac{11}8,\ell^{\hat f}_4,\dots)$, and $\tilde m_4=\frac{11}8>f_0$ as
+Lemma~\ref{lem:cert-junction} says. Rows $1$ to $3$ are served by seller $0$ alone,
+$x(0,b)=\tilde m_b$. In row $4$, $x(0,4)=1$ and $x(1,4)=\tau_f(\frac{11}8,1)=(\frac{11}8-1)/3
+=\frac18$, so $R_f(4,\frac{11}8)=7\cdot\frac18=\frac78$ and
+\[
+  \Delta_f(\tilde m;4)=8\cdot\tfrac{11}8-\tfrac78-\tfrac{177}{96}-\tfrac{13}2
+  =\tfrac{1056-84-177-624}{96}=\tfrac{171}{96}.
+\]
+The bound \eqref{eq:cert-succ} is $\Delta_{\hat f}(\mu;3)+2\,G_{1/2}(C_f;3)=0+\frac{87}{96}$;
+the difference $\frac{171-87}{96}=\frac{84}{96}=\frac78=\alpha f_0\bigl(1-\tau_f(\frac{11}8,1)\bigr)$
+is the slack in the inequality of Lemma~\ref{lem:cert-rowcost-merge}.
+
+\emph{The comparison sequence for $k=3$.} $P_{1/2}(0),\dots,P_{1/2}(3)$ are
+$1,\ \tfrac12,\ \tfrac12\cdot\tfrac34=\tfrac38,\ \tfrac38\cdot\tfrac56=\tfrac5{16}$, so
+$E_{1/2,3}(j)=P_{1/2}(4-j)/P_{1/2}(3)$ is $1,\frac65,\frac85,\frac{16}5$ at $j=1,2,3,4$
+(ratios $\frac65=\frac{3}{5/2}$, $\frac43=\frac{2}{3/2}$, $2=\frac1{1/2}$, as in
+\eqref{eq:cert-cmp-ratio}). Here $d=C-E_{1/2,3}$ is $0,\frac{14}5,\frac{12}5,\frac45$ on
+$j=1,\dots,4$: no crossing occurs. Further
+\begin{align*}
+  T_{1/2}(3)&=2+\tfrac{1/2}{3/2}+\tfrac{3/8}{5/2}+\tfrac{5/16}{7/2}
+  =2+\tfrac13+\tfrac3{20}+\tfrac5{56}=\tfrac{1680+280+126+75}{840}=\tfrac{2161}{840},\\
+  V_{1/2}(E_{1/2,3};4)&=\tfrac14\cdot\tfrac{7/2}{4}\cdot\tfrac{2161}{840}
+  =\tfrac{7\cdot2161}{32\cdot840}=\tfrac{2161}{3840}<1,
+\end{align*}
+as Lemma~\ref{lem:cert-cmp-v} says, and $V_{1/2}(d;4)=\frac{801}{768}-\frac{2161}{3840}
+=\frac{4005-2161}{3840}=\frac{461}{960}>0$. With $T_{1/2}(2)=2+\frac13+\frac3{20}=\frac{149}{60}$,
+Lemma~\ref{lem:cert-cmp-g} (at $k=2$) gives
+\[
+  G_{1/2}(E_{1/2,3};3)=\tfrac14\Bigl(2-\tfrac{149}{120}-\tfrac5{16}\Bigr)
+  =\tfrac14\cdot\tfrac{480-298-75}{240}=\tfrac{107}{960},
+\]
+so $G_{1/2}(d;3)=\frac{87}{192}-\frac{107}{960}=\frac{435-107}{960}=\frac{41}{120}\ge0$, in
+line with Lemma~\ref{lem:cert-chebstep}.
+\end{example}
+
+\subsection{Differences from the literature}
+\label{sec:cert-differences}
+
+\begin{itemize}
+  \item \emph{Scope.} The lower bound $\tfrac12\mathrm{FB}\le\mathrm{SB}$ is proved for every
+  seller whose virtual cost $v+F_S(v)/f_S(v)$ is nondecreasing on $[a_S,b_S]$ and every buyer,
+  both with continuous densities that are positive on a compact interval
+  (Theorem~\ref{thm:cert-lower}). The paper states it for every pair of distributions on
+  $[0,1]$, atoms included. This section does not treat sellers whose virtual cost is not
+  monotone; Section~\ref{sec:gen} does, by a different construction. Distributions without
+  densities are not covered. The paper's reduction of a general seller to a regular one (its
+  ironing lemma) is not formalized.
+  \item \emph{No hypothesis on the buyer.} Nothing is asked of the buyer's virtual value.
+  \item \emph{A different route to the certificate.} The paper obtains the certificate from a
+  greedy algorithm; here it is built from threshold rows by merging and splicing, with the
+  core inequality proved by comparison with a seller of constant virtual cost and a
+  single-crossing form of Chebyshev's sum inequality. The paper's analysis of its algorithm is
+  not formalized.
+  \item \emph{The multiplier zero.} At $\alpha=0$ the certificate is the rule that trades
+  whenever $s<b$, for every nonnegative $f$ (Lemma~\ref{lem:cert-zero}).
+  \item \emph{The form of the discrete statement.} Weak regularity is cross-multiplied
+  (Definition~\ref{def:cert-wr}): a zero mass with positive mass below it counts as an
+  infinite virtual cost, so for $\alpha>0$ it forbids holes in the support but allows
+  trailing zeros. The certificate must vanish on $b\le s$, and $H\ge0$ is asked at every buyer
+  index, also above the support of $f$. In the discrete virtual surplus, of which $H$ is the
+  contribution of one buyer index, the seller's information rent is charged at every grid
+  point, also where $f_s=0$.
+  \item \emph{Sellers that are not weakly regular.} Without weak regularity the splice gap can
+  be negative at the first row above $f_0$, and then Proposition~\ref{prop:cert-splice} does not
+  apply; this section does not settle whether its construction works for such sellers. The
+  certificate property itself holds for them (Theorem~\ref{thm:gen-cert-nonneg}), by the
+  different construction of Section~\ref{sec:gen}. For instance (derived here,
+  not part of the Lean development), let $\alpha=10$, so $z=\frac1{11}$, and
+  $f=(2,1,128,0,0,\dots)$, which has no hole but is not weakly regular at $s=1$:
+  $K_f(1)=11\cdot1+10\cdot2=31$, $K_f(2)=11\cdot2\cdot128+10\cdot3=2846$, and
+  $K_f(1)f_2=3968>2846=K_f(2)f_1$. With $C=(0,2,3,131,\dots)$,
+  \begin{align*}
+    \ell_1&=\tfrac1{11},\qquad
+    \ell_2=\tfrac{21}{22}\cdot\tfrac1{11}+\tfrac{3}{44}=\tfrac{42+33}{484}=\tfrac{75}{484}\le2,\\
+    \ell_3&=\tfrac{32}{33}\cdot\tfrac{75}{484}+\tfrac{131}{66}
+    =\tfrac{2400+31702}{15972}=\tfrac{34102}{15972}>2,
+  \end{align*}
+  so $k=2$. For the shifted sequence $C(\cdot+1)$, with values $3$ and $131$ at $j=1,2$,
+  $V_z(C(\cdot+1);1)=\frac3{22}$ and
+  $V_z(C(\cdot+1);2)=\frac{21}{22}\cdot\frac3{22}+\frac{131}{44}=\frac{63+1441}{484}
+  =\frac{376}{121}$. Hence
+  \[
+    G_{1/11}(C;2)=2\cdot\tfrac{376}{121}-3\cdot\tfrac{34102}{15972}+\tfrac2{11}
+    =\tfrac{99264-102306+2904}{15972}=-\tfrac{138}{15972}=-\tfrac{23}{2662}<0 .
+  \]
+\end{itemize}

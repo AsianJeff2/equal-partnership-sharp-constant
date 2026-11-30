@@ -1,0 +1,381 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\emergencystretch=3em
+
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{amsthm}
+\usepackage{mathtools}
+\usepackage{hyperref}
+
+\hypersetup{colorlinks=true, linkcolor=blue, citecolor=blue, urlcolor=blue}
+
+% Theorem environments, numbered within sections on one shared counter.
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{example}[theorem]{Example}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\numberwithin{equation}{section}
+
+% The only macros used in the section files.
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\E}{\mathbb{E}}
+\DeclareMathOperator{\Var}{Var}
+\newcommand{\Prob}{\mathbb{P}}
+\newcommand{\ind}{\mathbf{1}}
+\newcommand{\dd}{\mathop{}\!\mathrm{d}}
+\makeatletter
+% \lean{name} sets a Lean name in typewriter type and lets the line break after
+% a dot, a slash or an underscore inside the name (no hyphen is added); there is no
+% break after a separator that begins or ends the name. A line that ends at such a
+% break may fall a little short of the margin instead of overflowing.
+\DeclareRobustCommand{\lean}[1]{\texttt{\lean@dots#1.\lean@nil}}
+\def\lean@brk{\hskip\z@\@plus6em\penalty100\hskip\z@\@plus-6em\relax}
+% #1: text before the first separator, #2: the rest (ending with the added separator).
+\def\lean@dots#1.#2\lean@nil{\lean@slashes#1/\lean@nil
+  \if\relax\detokenize{#2}\relax\else.\lean@brkif{#1}#2\lean@nil\lean@dots#2\lean@nil\fi}
+\def\lean@slashes#1/#2\lean@nil{\lean@us#1\_\lean@nil
+  \if\relax\detokenize{#2}\relax\else/\lean@brkif{#1}#2\lean@nil\lean@slashes#2\lean@nil\fi}
+\def\lean@us#1\_#2\lean@nil{#1%
+  \if\relax\detokenize{#2}\relax\else\textunderscore\lean@brkif{#1}#2\lean@nil
+  \lean@us#2\lean@nil\fi}
+% Break only if something precedes the separator and something follows it.
+\def\lean@brkif#1#2\lean@nil{\if\relax\detokenize{#1}\relax\else
+  \lean@brkifrest#2\lean@end\fi}
+\def\lean@brkifrest#1#2\lean@end{\if\relax\detokenize{#2}\relax\else\lean@brk\fi}
+\makeatother
+
+% Long Lean names in typewriter type cannot be hyphenated; let lines stretch instead.
+\setlength{\emergencystretch}{3em}
+\setcounter{tocdepth}{2}
+
+\title{How the proofs work: the mathematics behind the Lean development}
+\author{Michael Park}
+\date{}
+
+\begin{document}
+
+\maketitle
+
+\tableofcontents
+
+\section{Introduction}
+\label{sec:intro}
+
+This document explains, in the language of mathematical economics, the proofs that the Lean
+library \lean{Auctions} carries out. It is written for a reader who knows mechanism design
+and measure theory but does not read Lean. Each section states the theorems of one part of
+the library with exactly the hypotheses of the Lean statements, and then follows the Lean
+proof: the same lemmas in the same order, with the Lean name of each lemma next to it in
+typewriter type. Where the Lean proof differs from the textbook proof, the document follows
+the Lean proof and says where the two part ways. Worked examples that are not part of the
+Lean development are labelled as such, and every number in them is derived on the page.
+
+\subsection{What the library proves}
+\label{sec:intro-results}
+
+Types are independent and private, each drawn from a probability distribution on an interval
+of the real line; the joint distribution is the product measure, and no type space is assumed
+finite. The library proves five groups of results. Informally (the precise statements are in
+the sections):
+\begin{enumerate}
+\item \emph{The Krishna--Perry / Williams theorems} \cite{krishna,krishnaperry,williams}
+  (Section~\ref{sec:kp}). Among efficient, Bayesian incentive compatible and interim
+  individually rational mechanisms, the generalized VCG mechanism collects the largest
+  expected payments (Theorem~\ref{thm:kp-55}); an efficient, incentive compatible,
+  individually rational mechanism with an exactly balanced budget exists if and only if the
+  generalized VCG mechanism runs an expected surplus (Theorem~\ref{thm:kp-56}).
+\item \emph{The Cramton--Gibbons--Klemperer theorems} \cite{cgk} (Section~\ref{sec:partnership}).
+  A partnership with given ownership shares can be dissolved efficiently if and only if an
+  explicit integral condition on the shares holds (Theorem~\ref{thm:part-main}); equal shares
+  satisfy it (Theorem~\ref{thm:part-equal}) and a single owner never does
+  (Theorem~\ref{thm:part-single}). The library derives these from the first group.
+\item \emph{The Myerson--Satterthwaite theorems on bilateral trade} \cite{ms}
+  (Section~\ref{sec:bt}): the characterization of trade rules that an incentive compatible,
+  individually rational, budget balanced mechanism implements (Theorem~\ref{thm:bt-thm1}), the
+  bound on the expected gains from trade of every such mechanism and the mechanism that
+  attains it (Theorems~\ref{thm:bt-opt} and~\ref{thm:bt-secondbest}), and, for uniform costs and
+  values, the linear equilibrium of the Chatterjee--Samuelson double auction \cite{cs}, which
+  attains the bound (Theorem~\ref{thm:bt-uniform}).
+\item \emph{The Mailath--Postlewaite free-rider theorem} \cite{mp,rob} (Section~\ref{sec:pg}):
+  an incentive compatible, individually rational mechanism for a public good collects in
+  expectation at most the virtual surplus of its provision rule
+  (Theorem~\ref{thm:pg-revenue}); if its payments must cover a cost above the sum of the lowest
+  values, its provision probability obeys an explicit bound (Theorem~\ref{thm:pg-bound}), which
+  tends to zero when the cost per agent is fixed and the number of agents grows
+  (Theorem~\ref{thm:pg-limit}).
+\item \emph{The Milgrom--Weber theorems on auctions with affiliated signals} \cite{mw}, in the
+  reduced form of Krishna's Chapter~6 \cite{krishna} (Section~\ref{sec:aff}): the ordering of
+  conditional distributions under affiliation (Theorem~\ref{thm:aff-order}), the equilibria of
+  the second-price and first-price auctions (Theorems~\ref{thm:aff-second}
+  and~\ref{thm:aff-first}), and the revenue ranking, weak under affiliation, an equality with
+  independent signals, and strict under strict affiliation (Theorems~\ref{thm:aff-ranking},
+  \ref{thm:aff-independent} and~\ref{thm:aff-strict}).
+\end{enumerate}
+The sections can be read in any order, with one exception: Section~\ref{sec:partnership}
+applies the main theorem of Section~\ref{sec:kp}. Section~\ref{sec:aff} uses none of the
+general mechanism library.
+
+\subsection{What ``checked by Lean'' means}
+\label{sec:intro-checked}
+
+Lean is a proof assistant: every definition and every proof in the library is written in a
+formal language, and a small trusted program, the kernel, checks each proof step by step
+against the rules of the underlying logic. The library builds on mathlib, the community
+library of formalized mathematics, which supplies the real numbers, measure theory, the
+Lebesgue integral and the fundamental theorem of calculus. Three checks, all run by the
+script \lean{scripts/check.sh} in the repository and repeated by continuous integration on
+every push, back the claim that the results are proved.
+\begin{enumerate}
+\item \emph{The build.} The command \lean{lake build} compiles every file of the library; it
+  fails if any proof does not check.
+\item \emph{No unfinished proofs.} Lean accepts the placeholder \lean{sorry} for a missing
+  proof and only warns about it. The script fails if the build output reports such a
+  declaration, and it scans every Lean source file for the tokens \lean{sorry}, \lean{admit}
+  and \lean{native\_decide} and for any \lean{axiom} declaration.
+\item \emph{The axiom audit.} The file \lean{AxiomAudit.lean} prints, for each headline
+  theorem, the axioms its proof depends on, and the script fails if any of them is not one of
+  \lean{propext} (propositional extensionality), \lean{Classical.choice} (the axiom of choice)
+  and \lean{Quot.sound} (soundness of quotients). These three are the standard axioms of
+  Lean's logic, used throughout mathlib. The file \lean{AxiomAuditAll.lean} runs the same test
+  on every declaration of every module of the library, not only on the headline theorems; in
+  particular it fails on \lean{sorryAx}, the axiom Lean inserts for an unfinished proof.
+\end{enumerate}
+What the checks cannot certify is that the Lean definitions mean what the economics means.
+That is the purpose of the statements in this document: each definition and each theorem is
+written out with exactly the hypotheses of the Lean declaration, so that a reader can compare
+it with the paper or textbook it formalizes. The sections also record three conventions of
+Lean and mathlib that make some statements look unfamiliar, and say where each matters: the
+integral of a function that is not integrable is $0$; the supremum of a set of reals that is
+empty or unbounded above is $0$; and division by $0$ gives $0$.
+
+\subsection{How to read the Lean names}
+\label{sec:intro-names}
+
+Lean names are written in typewriter type, as in
+\lean{Environment.generalizedVCG\_maximizes\_expectedPayment}. Unless a section says
+otherwise, names are relative to the namespace \lean{Auctions}, so this is the declaration
+\lean{Auctions.Environment.generalizedVCG\_maximizes\_expectedPayment}; names that begin with
+\lean{MeasureTheory.}, \lean{ProbabilityTheory.}, \lean{intervalIntegral.} or
+\lean{Function.}, and a few others that each section lists, are mathlib names in the root
+namespace. A prefix such as \lean{Environment.} or \lean{Mechanism.} names the structure the
+declaration is about. File names such as \lean{Auctions/MeasureTheory/PiUpdate.lean} are
+paths in the repository.
+
+The names follow mathlib's convention of describing the statement. The conclusion comes first
+and the hypotheses follow \lean{\_of\_}: \lean{monotoneOn\_of\_subgradient} says that a function
+is monotone on a set, given a subgradient inequality. A name ending in \lean{\_iff} is an
+equivalence, \lean{\_eq}, \lean{\_le} and \lean{\_lt} name an equation or an inequality,
+\lean{ae} stands for ``almost everywhere'', and \lean{exists\_} begins an existence
+statement. A dotted prefix such as \lean{Mechanism.IsBIC.} on a theorem means that its main
+hypothesis is that a mechanism is Bayesian incentive compatible. An unnamed \lean{example}
+is a statement that Lean checks but that no other proof uses.
+
+\subsection{Two ideas shared by the proofs}
+\label{sec:intro-ideas}
+
+\subsubsection*{Interim expectations by updating one coordinate}
+
+Mechanism design works with interim quantities: the expected utility of agent $i$ of type
+$t$ who reports $s$, averaged over the types of the others. The textbook writes this as a
+conditional expectation given $\theta_i = s$. A conditional expectation is determined only
+for almost every $s$, but incentive compatibility and individual rationality are required at
+every type of the interval, including types outside the support of the distribution and
+types of probability zero. The library therefore defines the interim expectation pointwise.
+
+Let $I$ be the finite set of agents, $\mu_i$ the law of agent $i$'s type and
+$\pi = \bigotimes_{i \in I} \mu_i$ the product measure on $\R^I$. For a profile $\theta$, an
+agent $i$ and a real $s$, write $\theta[i \mapsto s]$ for the profile that agrees with
+$\theta$ except that its $i$-th coordinate is $s$ (mathlib's \lean{Function.update}). For
+$f \colon \R^I \to \R$ the interim expectation is (\lean{interim}, in
+\lean{Auctions/MeasureTheory/PiUpdate.lean})
+\[
+  (\mathcal{I}_i f)(s) = \int_{\R^I} f(\theta[i \mapsto s]) \, \pi(\dd\theta),
+\]
+a number for every real $s$. The integrand does not depend on $\theta_i$, so integrating over
+$\theta_i$ as well as over the other coordinates changes nothing, and the definition needs no
+separate product measure on the other coordinates. Because the coordinates are independent,
+it plays the role of the conditional expectation of $f$ given $\theta_i = s$.
+
+What makes this definition workable is that resampling one coordinate preserves the prior:
+the map $\Phi_i(s, \theta) = \theta[i \mapsto s]$ from $\R \times \R^I$ to $\R^I$ is
+measurable and pushes $\mu_i \otimes \pi$ forward to $\pi$
+(\lean{MeasureTheory.measurePreserving\_update\_prod\_pi}, Lemma~\ref{lem:kp-mp}). For a
+$\pi$-integrable $f$ this gives the tower property (\lean{integral\_interim},
+Lemma~\ref{lem:kp-tower}): by Fubini's theorem, the change of variables formula and the
+measure preservation of $\Phi_i$,
+\[
+  \begin{aligned}
+  \int (\mathcal{I}_i f)(s)\, \mu_i(\dd s)
+  &= \int\!\!\int f(\theta[i\mapsto s])\, \pi(\dd\theta)\, \mu_i(\dd s)
+  = \int f \circ \Phi_i \dd(\mu_i \otimes \pi)\\
+  &= \int f \dd\bigl((\Phi_i)_* (\mu_i \otimes \pi)\bigr)
+  = \int f \dd\pi .
+  \end{aligned}
+\]
+Averaging an interim quantity over the agent's own type thus gives the ex ante quantity. All
+interim objects of the library (interim utility, interim slope or trade probability, interim
+welfare) are interim expectations in this sense, and every statement about them holds at
+every type.
+
+\subsubsection*{The subgradient sandwich in place of the envelope theorem}
+
+The textbook proof of payoff and revenue equivalence uses the envelope theorem: the truthful
+interim utility $U_i$ of an incentive compatible mechanism is differentiable almost
+everywhere, absolutely continuous, and equal to $U_i(\underline{t}_i) +
+\int_{\underline{t}_i}^t Q_i$, where $Q_i$ is the interim slope of the allocation. The library
+avoids differentiability altogether. Let $J \subseteq \R$ be order-connected (it contains the
+interval between any two of its points) and let $U, Q \colon \R \to \R$ be arbitrary
+functions. Say that $Q$ is a \emph{subgradient selection} for $U$ on $J$ if
+\[
+  U(s) + Q(s)\,(t - s) \le U(t) \qquad \text{for all } s, t \in J .
+\]
+Incentive compatibility gives exactly this for the truthful utility: type $t$ can report
+$s$, and his interim utility from doing so is $U_i(s) + Q_i(s)(t - s)$, which is at most
+$U_i(t)$ (\lean{Mechanism.IsBIC.truthfulUtility\_add\_le}, Lemma~\ref{lem:kp-bic-sub}).
+Efficiency gives the same inequality, with the same $Q_i$, for the interim expected maximal
+welfare $w_i$ (\lean{IsEfficient.interimWelfare\_add\_interimSlope\_mul\_le},
+Lemma~\ref{lem:kp-eff-sub}).
+
+If $Q$ is a subgradient selection on $J$ for two functions $U$ and $w$, then $U - w$ is
+constant on $J$ (\lean{sub\_eq\_sub\_of\_subgradient}, Lemma~\ref{lem:kp-sandwich}). The proof
+is elementary. Writing the inequality at $(s, t)$ and at $(t, s)$ gives, for $s, t \in J$,
+\[
+  Q(s)\,(t - s) \le U(t) - U(s) \le Q(t)\,(t - s),
+\]
+because the inequality at $(t, s)$ reads $U(t) + Q(t)(s - t) \le U(s)$, that is
+$U(t) - U(s) \le -Q(t)(s - t) = Q(t)(t - s)$ (\lean{sub\_mem\_Icc\_of\_subgradient},
+Lemma~\ref{lem:kp-sub-basic}). The same holds for $w$. Put $D = U - w$. Both $U(t) - U(s)$ and
+$w(t) - w(s)$ lie in the interval $[Q(s)(t - s),\, Q(t)(t - s)]$, whose length is
+$(Q(t) - Q(s))(t - s)$, and $D(t) - D(s) = (U(t) - U(s)) - (w(t) - w(s))$, so
+\[
+  \lvert D(t) - D(s) \rvert \le (Q(t) - Q(s))\,(t - s) .
+\]
+Now let $s \le t$, let $N \ge 1$ be an integer, $h = (t - s)/N$ and $x_m = s + m h$ for
+$m = 0, \dots, N$; these points lie in $J$, with $x_0 = s$, $x_N = t$ and $x_{m+1} - x_m = h$.
+Applying the last bound to each pair $(x_m, x_{m+1})$ and telescoping twice
+(\lean{abs\_sub\_sub\_le\_div\_of\_subgradient}, Lemma~\ref{lem:kp-sub-steps}),
+\begin{align*}
+  \lvert D(t) - D(s)\rvert
+  &= \Bigl\lvert \sum_{m=0}^{N-1} \bigl(D(x_{m+1}) - D(x_m)\bigr)\Bigr\rvert
+   \le \sum_{m=0}^{N-1} \bigl\lvert D(x_{m+1}) - D(x_m)\bigr\rvert \\
+  &\le \sum_{m=0}^{N-1} \bigl(Q(x_{m+1}) - Q(x_m)\bigr)\, h
+   = \bigl(Q(x_N) - Q(x_0)\bigr)\, h
+   = \frac{(Q(t) - Q(s))(t - s)}{N} .
+\end{align*}
+The right side tends to $0$ as $N \to \infty$, so $D(t) = D(s)$. No continuity,
+measurability or differentiability of $U$, $w$ or $Q$ is used, and the conclusion holds at
+every point of $J$.
+
+Applied to $U_i$ and $w_i$, the sandwich gives payoff equivalence: for an efficient,
+incentive compatible mechanism, $U_i = w_i + C_i$ on the type interval for a constant $C_i$
+(\lean{Mechanism.exists\_truthfulUtility\_eq\_interimWelfare\_add},
+Proposition~\ref{prop:kp-pe}). Applied to $U$ and the primitive $t \mapsto \int_c^t Q$, which
+has the nondecreasing function $Q$ as a subgradient selection, it gives the envelope formula
+$U(t) = U(c) + \int_c^t Q(u) \dd u$ at every point $t$ of the interval
+(\lean{eq\_add\_integral\_of\_subgradient}, Lemma~\ref{lem:bt-envformula}). Sections~\ref{sec:bt}
+and~\ref{sec:pg} use it for incentive compatible mechanisms, through
+\lean{Mechanism.IsBIC.truthfulUtility\_eq\_add\_integral}.
+
+\subsection{Notation across the sections}
+\label{sec:intro-notation}
+
+Each section follows the notation of the paper it formalizes, so the same library object
+appears under different names. The correspondences are as follows.
+
+\begin{remark}[One object, several notations]
+\label{rem:intro-notation}
+\leavevmode
+\begin{enumerate}
+\item \emph{Value distributions} (\lean{ValueDistribution}) are defined in
+  Definition~\ref{def:part-valuedist}, Definition~\ref{def:bt-vd} and
+  Definition~\ref{def:pg-vd}. They are the same structure. Its endpoints \lean{lo} and
+  \lean{hi} are written $\underline{v}, \overline{v}$ in Section~\ref{sec:partnership},
+  $a_D, b_D$ in Section~\ref{sec:bt} and $\underline{\theta}, \overline{\theta}$ in
+  Section~\ref{sec:pg}. The law is the restriction of Lebesgue measure to the interval with
+  density $\max(f, 0)$ (Lean takes the nonnegative part of the density); since $f > 0$ on
+  the interval, this is the density $f$ of Definitions~\ref{def:bt-vd} and~\ref{def:pg-vd}.
+\item \emph{The prior}, the product of the type laws, is $\pi$ in Sections~\ref{sec:kp}
+  and~\ref{sec:bt}, $\mu_F^\iota$ in Section~\ref{sec:partnership} and $\mu$ in
+  Section~\ref{sec:pg}. Integrals are written $\int f(\theta)\,\pi(\dd\theta)$ in some
+  sections and $\int f(\theta)\dd\mu(\theta)$ in others; the two notations mean the same.
+\item \emph{The interim expectation} of Definition~\ref{def:kp-interim}, written
+  $(\mathcal{I}_i f)(s)$ there, is $\mathcal{I}_i[f](s)$ in Definition~\ref{def:bt-interim}
+  and $\int f(s, \theta_{-i}) \dd\mu(\theta)$ in Definition~\ref{def:pg-interim}, where
+  $(s, \theta_{-i})$ stands for $\theta[i \mapsto s]$.
+\item \emph{Mechanisms} (\lean{Mechanism}, Definition~\ref{def:kp-mech}) have payments $p_i$
+  in Sections~\ref{sec:kp} and~\ref{sec:pg} and $t_i$ in Section~\ref{sec:bt}; the trading
+  mechanisms of Section~\ref{sec:partnership} (Definition~\ref{def:part-trading}) are a
+  separate structure with transfers $\tau_i$ received by agent $i$. The interim utility of
+  type $t$ reporting $s$ is $V_i(t, s)$ in Section~\ref{sec:kp}, $\mathcal{U}_i(t, s)$ in
+  Section~\ref{sec:bt} and $U_i(t, s)$ in Sections~\ref{sec:partnership} and~\ref{sec:pg};
+  the truthful utility is $U_i(t)$ throughout. The expected payment is $P_i$ in
+  Sections~\ref{sec:kp} and~\ref{sec:bt} and $\bar{p}_i$ in Section~\ref{sec:pg}.
+\item \emph{The subgradient sandwich} is proved in Section~\ref{sec:kp}
+  (Lemmas~\ref{lem:kp-sub-basic}, \ref{lem:kp-sub-steps} and~\ref{lem:kp-sandwich}) and
+  restated, with the same Lean names, as Lemma~\ref{lem:bt-sandwich}.
+\end{enumerate}
+\end{remark}
+
+\input{sections/krishna-perry}
+\input{sections/partnership}
+\input{sections/bilateral-trade}
+\input{sections/public-good}
+\input{sections/affiliation}
+
+\begin{thebibliography}{9}
+
+\bibitem{cs}
+K.~Chatterjee and W.~Samuelson.
+\newblock Bargaining under incomplete information.
+\newblock \emph{Operations Research}, 31(5):835--851, 1983.
+
+\bibitem{cgk}
+P.~Cramton, R.~Gibbons and P.~Klemperer.
+\newblock Dissolving a partnership efficiently.
+\newblock \emph{Econometrica}, 55(3):615--632, 1987.
+
+\bibitem{krishna}
+V.~Krishna.
+\newblock \emph{Auction Theory}.
+\newblock Academic Press, second edition.
+
+\bibitem{krishnaperry}
+V.~Krishna and M.~Perry.
+\newblock Efficient mechanism design.
+\newblock Working paper, 1998.
+
+\bibitem{mp}
+G.~J.~Mailath and A.~Postlewaite.
+\newblock Asymmetric information bargaining problems with many agents.
+\newblock \emph{Review of Economic Studies}, 57(3):351--367, 1990.
+
+\bibitem{mw}
+P.~R.~Milgrom and R.~J.~Weber.
+\newblock A theory of auctions and competitive bidding.
+\newblock \emph{Econometrica}, 50(5):1089--1122, 1982.
+
+\bibitem{ms}
+R.~B.~Myerson and M.~A.~Satterthwaite.
+\newblock Efficient mechanisms for bilateral trading.
+\newblock \emph{Journal of Economic Theory}, 29(2):265--281, 1983.
+
+\bibitem{rob}
+R.~Rob.
+\newblock Pollution claim settlements under private information.
+\newblock \emph{Journal of Economic Theory}, 47(2):307--333, 1989.
+
+\bibitem{williams}
+S.~R.~Williams.
+\newblock A characterization of efficient, Bayesian incentive compatible mechanisms.
+\newblock \emph{Economic Theory}, 14(1):155--180, 1999.
+
+\end{thebibliography}
+
+\end{document}

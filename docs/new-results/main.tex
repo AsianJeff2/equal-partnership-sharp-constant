@@ -1,0 +1,369 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\emergencystretch=3em
+
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{amsthm}
+\usepackage{mathtools}
+\usepackage{hyperref}
+
+\hypersetup{colorlinks=true, linkcolor=blue, citecolor=blue, urlcolor=blue}
+
+% Theorem environments, numbered within sections on one shared counter.
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{example}[theorem]{Example}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\numberwithin{equation}{section}
+
+% The only macros used in the section files.
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\E}{\mathbb{E}}
+\DeclareMathOperator{\Var}{Var}
+\newcommand{\Prob}{\mathbb{P}}
+\newcommand{\ind}{\mathbf{1}}
+\newcommand{\dd}{\mathop{}\!\mathrm{d}}
+\makeatletter
+% \lean{name} sets a Lean name in typewriter type and lets the line break after
+% a dot, a slash or an underscore inside the name (no hyphen is added); there is no
+% break after a separator that begins or ends the name. A line that ends at such a
+% break may fall a little short of the margin instead of overflowing.
+\DeclareRobustCommand{\lean}[1]{\texttt{\lean@dots#1.\lean@nil}}
+\def\lean@brk{\hskip\z@\@plus6em\penalty100\hskip\z@\@plus-6em\relax}
+% #1: text before the first separator, #2: the rest (ending with the added separator).
+\def\lean@dots#1.#2\lean@nil{\lean@slashes#1/\lean@nil
+  \if\relax\detokenize{#2}\relax\else.\lean@brkif{#1}#2\lean@nil\lean@dots#2\lean@nil\fi}
+\def\lean@slashes#1/#2\lean@nil{\lean@us#1\_\lean@nil
+  \if\relax\detokenize{#2}\relax\else/\lean@brkif{#1}#2\lean@nil\lean@slashes#2\lean@nil\fi}
+\def\lean@us#1\_#2\lean@nil{#1%
+  \if\relax\detokenize{#2}\relax\else\textunderscore\lean@brkif{#1}#2\lean@nil
+  \lean@us#2\lean@nil\fi}
+% Break only if something precedes the separator and something follows it.
+\def\lean@brkif#1#2\lean@nil{\if\relax\detokenize{#1}\relax\else
+  \lean@brkifrest#2\lean@end\fi}
+\def\lean@brkifrest#1#2\lean@end{\if\relax\detokenize{#2}\relax\else\lean@brk\fi}
+\makeatother
+
+% Long Lean names in typewriter type cannot be hyphenated; let lines stretch instead.
+\setlength{\emergencystretch}{3em}
+\setcounter{tocdepth}{2}
+
+
+\title{Beyond the textbook statements: extensions, ties, and the efficiency of second-best
+bilateral trade}
+\author{Michael Park}
+\date{}
+
+\begin{document}
+
+\maketitle
+
+\tableofcontents
+
+\section{Introduction}
+\label{sec:intro}
+
+This document explains, in the language of mathematical economics, the proofs of the results
+of the Lean library \lean{Auctions} that go beyond the five textbook results. It is written
+for a reader who knows mechanism design and measure theory but does not read Lean. Each
+section states the theorems of one part of the library with exactly the hypotheses of the Lean
+statements, and then follows the Lean proof: the same lemmas in the same order, with the Lean
+name of each lemma next to it in typewriter type. Where the route of the Lean proof differs
+from the route of the paper or textbook it follows, the section says so. Worked examples that
+are not part of the Lean development are labelled as such, and every number in them is derived
+on the page.
+
+\subsection{Relation to the companion document}
+\label{sec:intro-companion}
+
+The companion document \emph{How the proofs work: the mathematics behind the Lean development}
+(the directory \texttt{docs/proofs} of the repository) explains the proofs of the five
+textbook results of the library: the Krishna--Perry / Williams theorems on efficient
+mechanisms \cite{krishna,krishnaperry,williams}, the Cramton--Gibbons--Klemperer theorems on
+dissolving a partnership \cite{cgk}, the Myerson--Satterthwaite theorems on bilateral trade
+\cite{ms}, the Mailath--Postlewaite free-rider theorem \cite{mp}, and the Milgrom--Weber
+theorems on auctions with affiliated signals \cite{mw}. The present document uses the
+definitions and the theorems of the companion document and does not repeat their proofs; where
+a section uses one of them, it says which, and recalls the definitions it needs. The notation
+follows the companion document; Section~\ref{sec:intro-notation} lists the places where the
+sections of this document write the same object in different ways.
+
+\subsection{What is proved}
+\label{sec:intro-proved}
+
+The document has eight sections.
+\begin{enumerate}
+\item \emph{Extensions of the textbook results} (Section~\ref{sec:ext}). Krishna's
+  Proposition~5.6 \cite{krishna} for any number of agents, without the lower bound on the
+  number of agents of the companion document (Theorems~\ref{thm:ext-56}, \ref{thm:ext-56-env}
+  and~\ref{thm:ext-56-fin}); the Cramton--Gibbons--Klemperer characterization \cite{cgk} for an
+  arbitrary law of the valuations, atoms included, with the density case as an instance
+  (Theorems~\ref{thm:ext-part}, \ref{thm:ext-part-any}, \ref{thm:ext-part-atomless}
+  and~\ref{thm:ext-part-dens}); the first-price auction with affiliated signals \cite{mw}
+  without the normalization $v(0,0)=0$ (Theorems~\ref{thm:ext-ubid}, \ref{thm:ext-urank}
+  and~\ref{thm:ext-ueq}); and numbers of the examples of the companion document that are now
+  Lean theorems (Theorems~\ref{thm:ext-fb}, \ref{thm:ext-pg} and~\ref{thm:ext-closed}).
+\item \emph{Ties and the agent-by-agent payment bound} (Section~\ref{sec:ties}). Among
+  efficient, Bayesian incentive compatible and interim individually rational mechanisms, the
+  generalized VCG mechanism of a measurable efficient rule $k$ collects from agent $i$ an
+  expected payment at least as large as every such mechanism if and only if $k$ gives agent
+  $i$ the largest expected value among measurable efficient rules
+  (Theorem~\ref{thm:ties-iff}). If two measurable efficient rules give some agent different
+  expected values, no mechanism of the class maximizes the expected payment of every agent
+  (Theorem~\ref{thm:ties-none}), and ties then affect that agent
+  (Theorem~\ref{thm:ties-notunique}). Two environments in which this happens are worked out:
+  one in which every alternative is efficient, for general type laws and for uniform types on
+  $[0,1]$ (Theorems~\ref{thm:ties-favorite} and~\ref{thm:ties-uniform}), and a
+  single-object auction in which the bidders tie with probability one
+  (Theorem~\ref{thm:ties-auction}).
+\item \emph{First best, second best, and the tightness of one half}
+  (Section~\ref{sec:tt}), after Liu, Qin, Ren and Wang \cite{lqrw}. For a seller and a buyer
+  with continuous positive densities on compact intervals, the first best $\mathrm{FB}$ and the
+  second best $\mathrm{SB}$ satisfy $0\le\mathrm{SB}\le\mathrm{FB}$
+  (Theorem~\ref{thm:tt-sb-le-fb}); weak budget balance gives the same second best
+  (Theorem~\ref{thm:tt-weak}); a weak-duality bound on $\mathrm{SB}$ holds with no regularity
+  (Theorem~\ref{thm:tt-duality}); and the constant $\tfrac12$ is tight within this class: for
+  every $\varepsilon>0$ some seller and buyer with continuous positive densities on $[0,1]$
+  have $\mathrm{FB}>0$ and $\mathrm{SB}\le(\tfrac12+\varepsilon)\,\mathrm{FB}$
+  (Theorems~\ref{thm:tt-tight} and~\ref{thm:tt-tight-weak}), so no constant above $\tfrac12$
+  can replace $\tfrac12$ in a bound $c\,\mathrm{FB}\le\mathrm{SB}$ valid for all pairs of the
+  class (Theorem~\ref{thm:tt-le-half}).
+\item \emph{The lower bound, reduced to a discrete statement} (Section~\ref{sec:red}), and
+  \emph{the certificate and the lower bound for regular sellers} (Section~\ref{sec:cert}).
+  The bound
+  \[
+    \tfrac12\,\mathrm{FB}\le\mathrm{SB}
+  \]
+  is proved for every seller whose virtual cost $v\mapsto v+F_S(v)/f_S(v)$ is nondecreasing on
+  the seller's interval and every buyer, both with continuous positive densities on compact
+  intervals (Theorem~\ref{thm:cert-lower}). Section~\ref{sec:red} reduces the bound, for such
+  a seller, to a statement about finitely many masses on a grid, the certificate property
+  (Theorem~\ref{thm:red-main}); Section~\ref{sec:cert} proves the certificate property
+  (Theorem~\ref{thm:cert-cert}).
+\item \emph{The certificate without regularity and the lower bound for all pairs}
+  (Section~\ref{sec:gen}). The certificate property holds for every nonnegative, finitely
+  supported seller with positive lowest mass, weak regularity not assumed
+  (Theorems~\ref{thm:gen-cert} and~\ref{thm:gen-cert-nonneg}), and the bound
+  $\tfrac12\,\mathrm{FB}\le\mathrm{SB}$ holds for every seller and every buyer with continuous
+  positive densities on compact intervals (Theorem~\ref{thm:gen-lower}).
+\item \emph{Mirror symmetry and the bound for a regular buyer} (Section~\ref{sec:mirror}).
+  Exchanging the roles of the two traders by reflection leaves the first best, the attainable
+  gains and the second best unchanged (Theorem~\ref{thm:mirror}); with
+  Theorem~\ref{thm:cert-lower} this gives the bound for every buyer whose virtual value is
+  nondecreasing and every seller (Theorem~\ref{thm:mirror-buyer}).
+\item \emph{Dissolving a partnership of two partners with different distributions}
+  (Section~\ref{sec:tp}). For shares $r$ and $1-r$ and any two value distributions of the
+  library's class: the first best is the share-weighted sum of two bilateral first bests, and
+  the second best is at least the same sum of the two bilateral second bests
+  (Theorems~\ref{thm:tp-fb} and~\ref{thm:tp-twolot}), so $\tfrac12\,\mathrm{FB}_r\le
+  \mathrm{SB}_r$ at every share (Theorem~\ref{thm:tp-half}); the second best is concave in the
+  share (Theorem~\ref{thm:tp-concave}); at a share $r$ with $F_1(m)=r$ and $F_0(m)=1-r$ for some
+  $m$ the first best is attained, and such a share exists for every pair
+  (Theorems~\ref{thm:tp-quantile} and~\ref{thm:tp-share}); with $R=\max(r,1-r)$,
+  $2\sqrt{1-R}/(1+\sqrt{1-R})\cdot\mathrm{FB}_r\le\mathrm{SB}_r$ (Theorem~\ref{thm:tp-uniform}),
+  and $\mathrm{FB}_r/(2R)\le\mathrm{SB}_r$ when $R\ge\tfrac34$ (Theorem~\ref{thm:tp-2R}).
+\end{enumerate}
+Section~\ref{sec:ties} uses the general mechanism library of the companion document, and
+Sections~\ref{sec:tt}--\ref{sec:tp} use its bilateral trade model. Section~\ref{sec:cert} uses
+the reduction of Section~\ref{sec:red}; Section~\ref{sec:gen} uses Sections~\ref{sec:red}
+and~\ref{sec:cert}; Section~\ref{sec:mirror} uses Theorem~\ref{thm:cert-lower} and the
+reflection of Section~\ref{sec:tt}; and Section~\ref{sec:tp} uses the environments of
+Section~\ref{sec:ext} and the bound of Section~\ref{sec:gen}. Otherwise the sections can be read
+in any order.
+
+\subsection{What is not proved}
+\label{sec:intro-not}
+
+The scope of the results on bilateral trade is narrower than the statements of Liu, Qin, Ren
+and Wang \cite{lqrw}, which concern every pair of probability distributions on $[0,1]$, atoms
+included.
+\begin{enumerate}
+\item Distributions without densities are not covered: every value distribution of the
+  library has a density that is continuous and positive on a compact interval. The lower bound
+  $\tfrac12\,\mathrm{FB}\le\mathrm{SB}$ is proved for every pair of distributions of this
+  class (Theorem~\ref{thm:gen-lower}), with no regularity on either side, but not for
+  distributions with atoms. The tightness of $\tfrac12$ is also proved within this class only.
+  The pair of distributions used for it is a smoothed version of the paper's extremal family,
+  not that family, and the paper's closed forms for the second best of its family are not
+  formalized.
+\item The routes differ from the paper's: the proof of tightness bounds the second best by weak
+  duality at a single multiplier instead of computing it; the reduction does not follow the
+  paper's chain of reductions; the certificate is not obtained from the paper's analysis of
+  its greedy algorithm; and the paper's reduction of a general seller to a regular one is not
+  formalized, regularity being removed on the discrete side instead.
+  Sections~\ref{sec:tt-differences}, \ref{sec:red-diff}, \ref{sec:cert-differences}
+  and~\ref{sec:gen-diff} list the differences.
+\item The results on dissolving a partnership are lower bounds on the second best for the same
+  class of distributions; the only upper bound on the second best used there is the first best.
+\end{enumerate}
+No result in this document is claimed as new. The extensions and the remark on ties are
+elementary consequences of the textbook proofs once these are written out in full; the
+results on bilateral trade are the statements of Liu, Qin, Ren and Wang \cite{lqrw}, or parts of
+them, for a smaller class of distributions; and Section~\ref{sec:tp} cites related work on
+partnerships for the concavity of the second best in the shares and for the existence of an
+efficient share.
+
+\subsection{What ``checked by Lean'' means}
+\label{sec:intro-checked}
+
+Lean is a proof assistant: every definition and every proof in the library is written in a
+formal language, and a small trusted program, the kernel, checks each proof step by step
+against the rules of the underlying logic. The library builds on mathlib, the community
+library of formalized mathematics. Three checks, all run by the script
+\lean{scripts/check.sh} in the repository and repeated by continuous integration on every push,
+back the claim that the results are proved.
+\begin{enumerate}
+\item \emph{The build.} The command \lean{lake build} compiles every file of the library; it
+  fails if any proof does not check.
+\item \emph{No unfinished proofs.} Lean accepts the placeholder \lean{sorry} for a missing
+  proof and only warns about it. The script fails if the build output reports such a
+  declaration, and it scans every Lean source file for the tokens \lean{sorry}, \lean{admit}
+  and \lean{native\_decide} and for any \lean{axiom} declaration.
+\item \emph{The axiom audit.} The file \lean{AxiomAudit.lean} prints, for each headline
+  theorem, the axioms its proof depends on, and the script fails if any of them is not one of
+  \lean{propext}, \lean{Classical.choice} and \lean{Quot.sound}, the three standard axioms of
+  Lean's logic. The file \lean{AxiomAuditAll.lean} runs the same test on every declaration of
+  every module of the library.
+\end{enumerate}
+What the checks cannot certify is that the Lean definitions mean what the economics means.
+That is the purpose of the statements in this document: each definition and each theorem is
+written out with exactly the hypotheses of the Lean declaration, so that a reader can compare
+it with the paper or textbook it follows. Three conventions of Lean and mathlib make some
+statements look unfamiliar, and the sections say where each matters: the integral of a
+function that is not integrable is $0$; the supremum of a set of reals that is empty or
+unbounded above is $0$; and division by $0$ gives $0$.
+
+\subsection{How to read the Lean names}
+\label{sec:intro-names}
+
+Lean names are written in typewriter type. Unless a section says otherwise, names are relative
+to the namespace \lean{Auctions}; names that begin with \lean{MeasureTheory.} and a few others
+are mathlib names. Each section states its own abbreviations at its start.
+Sections~\ref{sec:tt}--\ref{sec:tp} abbreviate \lean{BilateralTrade.} to \lean{BT.} and
+\lean{ValueDistribution.} to \lean{VD.}; Section~\ref{sec:red} writes \lean{BT.D.} for
+\lean{BilateralTrade.Discrete.}, while Sections~\ref{sec:cert} and~\ref{sec:gen} give the names of
+that namespace without a prefix. Section~\ref{sec:tt} writes \lean{TP.} for
+\lean{BilateralTrade.TightParams.}; Section~\ref{sec:tp} writes the names of the namespace
+\lean{TwoPartner} in full. Lean files
+are named by their path in the repository, such as \lean{Auctions/HalfEfficiency/LowerBound.lean}.
+
+\subsection{Notation across the sections}
+\label{sec:intro-notation}
+
+\begin{remark}[One object, several notations]
+\label{rem:intro-notation}
+\leavevmode
+\begin{enumerate}
+\item \emph{Value distributions} (\lean{ValueDistribution}) are recalled in
+  Definitions~\ref{def:tt-vd} and~\ref{def:cert-vd} and at the start of
+  Section~\ref{sec:red-setting}; they are the same structure as in the companion document, with
+  interval $[a_D,b_D]$, density $f_D$, law $\mu_D$ and distribution function $F_D$.
+\item \emph{The virtual cost} of a value distribution $D$ at weight $\alpha$ is written
+  $C_D(\alpha,v)$ in Sections~\ref{sec:tt} and~\ref{sec:red} and $c^\alpha_D(v)$ in
+  Section~\ref{sec:cert}; the two are the same function $v\mapsto v+\alpha F_D(v)/f_D(v)$ on
+  $[a_D,b_D]$.
+\item \emph{The benchmarks} $\mathrm{FB}$ and $\mathrm{SB}$ are defined in
+  Definitions~\ref{def:tt-benchmarks} and~\ref{def:red-benchmarks} and recalled at the start
+  of Section~\ref{sec:cert-setting}, where they are written $\mathrm{FB}(S,B)$ and
+  $\mathrm{SB}(S,B)$ to show the two distributions.
+\item \emph{The discrete model.} The cumulative mass, the masses and the row function are
+  written $\mathrm{cum}_f(s)$, $f(s)$ and $H_{\alpha,\beta}(b;x)$ in
+  Definition~\ref{def:red-discrete}, and $C_f(s)$, $f_s$ and $H^{\alpha,\beta}_f(b;x)$ in
+  Definition~\ref{def:cert-H}. Weak regularity and the certificate property are stated in both
+  sections (Definitions~\ref{def:red-wr} and~\ref{def:cert-wr},
+  Definitions~\ref{def:red-cert} and~\ref{def:cert-prop}); the statements are the same.
+\item \emph{The row function for rules that trade at or above the diagonal} is written
+  $\bar H^{\alpha,\beta}_{f,N}(b;x)$ in Section~\ref{sec:gen} (Definition~\ref{def:gen-HFull});
+  it agrees with $H^{\alpha,\beta}_f(b;x)$ for rules that vanish when $b\le s$, at $b\le N$
+  (Lemma~\ref{lem:gen-HFull-H}).
+\item \emph{The benchmarks of a partnership} are written $\mathrm{FB}_r$ and $\mathrm{SB}_r$ in
+  Section~\ref{sec:tp}, and the bilateral benchmarks of its two directions of trade
+  $\mathrm{FB}_{01}=\mathrm{FB}(D_0,D_1)$, $\mathrm{FB}_{10}=\mathrm{FB}(D_1,D_0)$ and likewise for
+  $\mathrm{SB}$.
+\item \emph{Letters reused.} Within Section~\ref{sec:ext} the letters $G$ and $m$ have
+  different meanings in different subsections; each use is defined where it occurs. In
+  Section~\ref{sec:red}, $f_n$ and $g_n$ are the grid masses of the seller and the buyer, not
+  their densities $f_S$ and $f_B$. In Section~\ref{sec:gen}, $\Phi_f$ is the lower hull polygon
+  of a seller, $\Gamma$ the cost function of the fine scheme (written $\Theta$ in Lean, unrelated
+  to the type box) and $L$ the mesh factor (written $K$ in Lean), while $K_f(s)$ keeps its meaning
+  from Section~\ref{sec:cert}.
+\end{enumerate}
+\end{remark}
+
+\input{sections/extensions}
+\input{sections/ties}
+\input{sections/tightness}
+\input{sections/reduction}
+\input{sections/certificate}
+\input{sections/general-sellers}
+\input{sections/mirror}
+\input{sections/partnership}
+
+\begin{thebibliography}{99}
+
+\bibitem{cgk}
+P.~Cramton, R.~Gibbons and P.~Klemperer.
+\newblock Dissolving a partnership efficiently.
+\newblock \emph{Econometrica}, 55(3):615--632, 1987.
+
+\bibitem{fs}
+N.~Figueroa and V.~Skreta.
+\newblock Asymmetric partnerships.
+\newblock \emph{Economics Letters}, 115(2):268--271, 2012.
+
+\bibitem{krishna}
+V.~Krishna.
+\newblock \emph{Auction Theory}.
+\newblock Academic Press, second edition.
+
+\bibitem{krishnaperry}
+V.~Krishna and M.~Perry.
+\newblock Efficient mechanism design.
+\newblock Working paper, 1998.
+
+\bibitem{lqrw}
+Liu, Qin, Ren and Wang.
+\newblock Second-best bilateral trade is $1/2$ efficient.
+\newblock arXiv:2606.03849, 2026.
+
+\bibitem{lw}
+S.~Loertscher and C.~Wasser.
+\newblock Optimal structure and dissolution of partnerships.
+\newblock \emph{Theoretical Economics}, 14(3):1063--1114, 2019.
+
+\bibitem{mp}
+G.~J.~Mailath and A.~Postlewaite.
+\newblock Asymmetric information bargaining problems with many agents.
+\newblock \emph{Review of Economic Studies}, 57(3):351--367, 1990.
+
+\bibitem{mw}
+P.~R.~Milgrom and R.~J.~Weber.
+\newblock A theory of auctions and competitive bidding.
+\newblock \emph{Econometrica}, 50(5):1089--1122, 1982.
+
+\bibitem{ms}
+R.~B.~Myerson and M.~A.~Satterthwaite.
+\newblock Efficient mechanisms for bilateral trading.
+\newblock \emph{Journal of Economic Theory}, 29(2):265--281, 1983.
+
+\bibitem{sw}
+I.~Segal and M.~D.~Whinston.
+\newblock A simple status quo that ensures participation (with application to efficient
+  bargaining).
+\newblock \emph{Theoretical Economics}, 6(1):109--125, 2011.
+
+\bibitem{williams}
+S.~R.~Williams.
+\newblock A characterization of efficient, Bayesian incentive compatible mechanisms.
+\newblock \emph{Economic Theory}, 14(1):155--180, 1999.
+
+\end{thebibliography}
+
+\end{document}

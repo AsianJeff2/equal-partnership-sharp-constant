@@ -1,0 +1,563 @@
+\section{Lower bounds on the ratio}
+\label{sec:pd-lower}
+
+\subsection{Two lots}
+\label{sec:pd-twolots}
+
+For an instance $I$ consider the statement
+\begin{itemize}
+  \item[(H)] $\SB(1\to2)\ge\frac12\FB(1\to2)$ and $\SB(2\to1)\ge\frac12\FB(2\to1)$.
+\end{itemize}
+\citet{LQRW26} prove that in bilateral trade the second best is at least half of the first
+best; as we understand them, \citet{BLWZ26} and \citet{BCWWX26} give further proofs of this
+lower bound, the latter for finite supports. We cite this theorem; Part~II reproves it only for
+the class $\Dcal$ (Corollary~\ref{cor:lower-all}). As we read the cited paper, the theorem is
+stated for all probability distributions on $[0,1]$ (Section~\ref{sec:model-dist}), atoms
+allowed, and its mechanisms are required to be Bayesian incentive compatible and interim
+individually rational at every type in $[0,1]$, and budget balanced at every profile; (H) is
+applied below to arbitrary instances, including discrete ones with atoms. Restricted to
+$S_i\times S_j$, a mechanism of the cited paper is feasible in the sense of Section~\ref{sec:pd-bilateral},
+where the constraints are imposed on the supports only, and has the same gains, so the cited
+second best is at most $\SB(i\to j)$ and the cited lower bound implies the one needed here. (If
+weak budget balance is used in place of exact balance, the conclusion is the same, because by
+Lemmas~\ref{lem:pd-endpoints} and~\ref{lem:pd-budget} weak budget balance does not change
+$\SB(i\to j)$.) An increasing
+affine change of the unit of value maps an instance, whose supports are bounded
+(Section~\ref{sec:pd-mech}), to one with supports in $[0,1]$ and multiplies $\SB(i\to j)$ and
+$\FB(i\to j)$ by the same positive factor. On this reading of the cited theorem, (H) holds for
+every instance of this paper. We nevertheless keep (H) as an explicit
+hypothesis, so that it is visible which results use the cited theorem: results that use it
+say so, and statements about $\rho$ that use it assume (H) for every instance.
+
+\begin{theorem}[Two lots]
+\label{thm:pd-twolots}
+For every instance and every $r\in[0,1]$,
+\[
+  \SB_r\ \ge\ r\,\SB(1\to2)+(1-r)\,\SB(2\to1).
+\]
+If the instance satisfies (H), then $\SB_r\ge\frac12\FB_r$. Consequently, if (H) holds for every
+instance, then $\rho(r)\ge\frac12$ for every $r\in[0,1]$.
+\end{theorem}
+
+\begin{proof}
+Fix $\varepsilon>0$ and feasible bilateral mechanisms $(\xi_{12},p_{12})$ with seller~1 and
+$(\xi_{21},p_{21})$ with seller~2 whose gains are at least $\SB(1\to2)-\varepsilon$ and
+$\SB(2\to1)-\varepsilon$. By Lemma~\ref{lem:pd-endpoints}, $M'=(1-\xi_{12},p_{12},-p_{12})$
+belongs to $\Mr{1}(I)$ and $M''=(\xi_{21},-p_{21},p_{21})$ to $\Mr{0}(I)$, with the same gains.
+By Lemma~\ref{lem:pd-mixing} with $a=r$ (so that $ar'+(1-a)r''=r\cdot1+(1-r)\cdot0=r$),
+$M=rM'+(1-r)M''$ belongs to $\Mr{r}(I)$ and has gains at least
+$r\,\SB(1\to2)+(1-r)\,\SB(2\to1)-\varepsilon$. Let $\varepsilon\to0$. Under (H), and
+by~\eqref{eq:pd-fb-affine} and Lemma~\ref{lem:pd-endpoints}, the right side is at least
+$\frac12[r\,\FB(1\to2)+(1-r)\,\FB(2\to1)]=\frac12[r\,\FB_1+(1-r)\,\FB_0]=\frac12\FB_r$.
+\end{proof}
+
+For pairs in $\Dcal$, the first two statements of Theorem~\ref{thm:pd-twolots} are machine
+checked
+(\lean{TwoPartner.secondBest_ge} and \lean{TwoPartner.half_firstBest_le_secondBest_of_bilateral}).
+For this class (H) is machine checked as well, in both directions, since it is
+Corollary~\ref{cor:lower-all} applied to $(F_1,F_2)$ and to $(F_2,F_1)$
+(\lean{BilateralTrade.half_firstBest_le_secondBest}); so $\SB_r\ge\frac12\FB_r$ is machine
+checked for every pair in the class and every $r\in[0,1]$, with no regularity assumption
+(\lean{TwoPartner.half_firstBest_le_secondBest}), which gives $\rho_{\Dcal}(r)\ge\frac12$ for
+every $r$; see Section~\ref{sec:formal}.
+
+The mechanism $M$ of the proof has a simple description. Partner~1's share is a lot of size $r$,
+offered to partner~2 through the bilateral mechanism $(\xi_{12},p_{12})$; partner~2's share is a
+lot of size $1-r$, offered to partner~1 through $(\xi_{21},p_{21})$; both run on the same
+reports. Thus $y=r(1-\xi_{12})+(1-r)\xi_{21}$, $1-y=r\,\xi_{12}+(1-r)(1-\xi_{21})$ and
+$t_1=r\,p_{12}-(1-r)\,p_{21}=-t_2$. Lemmas~\ref{lem:pd-endpoints} and~\ref{lem:pd-mixing}
+say that this is a valid dissolution mechanism at share $r$. The bound of
+Theorem~\ref{thm:pd-twolots} is not tight in general (Section~\ref{sec:pd-refuted}).
+
+\subsection{Concavity and symmetry}
+\label{sec:pd-shape}
+
+\begin{theorem}[Shape of the second best and of $\rho$]
+\label{thm:pd-shape}
+\leavevmode
+\begin{enumerate}[label=(\alph*)]
+  \item For every instance, $r\mapsto\SB_r$ is concave on $[0,1]$ and $r\mapsto\FB_r$ is
+  affine.
+  \item $\rho(r)=\rho(1-r)$ for every $r$. More precisely, let $I=(F_1,F_2)$, $r\in[0,1]$ and
+  $c\in\R$; let $I^{\mathrm{sw}}=(F_2,F_1)$, and let $I^{c}$ be the instance in which
+  partner~1's value has the law of $c-v_2$ and partner~2's value the law of $c-v_1$. Then
+  $I$ at share $r$, $I^{\mathrm{sw}}$ at share $1-r$ and $I^{c}$ at share $r$ have the same
+  second best and the same first best.
+  \item $\rho$ is quasi-concave: $\rho(ar'+(1-a)r'')\ge\min(\rho(r'),\rho(r''))$ for all
+  $r',r'',a\in[0,1]$. Hence $\rho$ is nondecreasing on $[0,\frac12]$, nonincreasing on
+  $[\frac12,1]$, and $\rho(\frac12)=\max_{r}\rho(r)$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(a) Let $r=ar'+(1-a)r''$. For $\varepsilon>0$ take $M'\in\Mr{r'}(I)$ and $M''\in\Mr{r''}(I)$
+with gains within $\varepsilon$ of $\SB_{r'}$ and $\SB_{r''}$; by Lemma~\ref{lem:pd-mixing},
+$\SB_r\ge a\,\SB_{r'}+(1-a)\,\SB_{r''}-\varepsilon$. The first best is affine
+by~\eqref{eq:pd-fb-affine}. Theorem~\ref{thm:pd-twolots} is the chord of this concave function
+between $r=0$ and $r=1$.
+
+(b) \emph{Exchange of names.} Given $(y,t)$ for $I$ at share $r$, put
+$y^{\mathrm{sw}}(w_1,w_2)=1-y(w_2,w_1)$, $t^{\mathrm{sw}}_1(w_1,w_2)=t_2(w_2,w_1)$ and
+$t^{\mathrm{sw}}_2(w_1,w_2)=t_1(w_2,w_1)$, a mechanism for $I^{\mathrm{sw}}$ in which
+partner~1 is the former partner~2 and holds the share $1-r$. Each partner keeps his share, his
+probability of ending up with the asset and his payments at every profile of reports, so his
+net utilities are unchanged, and $(y,t)\in\Mr{r}(I)$ if and only if
+$(y^{\mathrm{sw}},t^{\mathrm{sw}})\in\Mr{1-r}(I^{\mathrm{sw}})$. The gains are
+$\Ex[(1-y-(1-r))(v_2-v_1)]=\Ex[(y-r)(v_1-v_2)]$, and by~\eqref{eq:pd-fb} both first bests equal
+$r\,\Ex\pos{v_2-v_1}+(1-r)\,\Ex\pos{v_1-v_2}$. Applying the construction twice returns $(y,t)$.
+Since $I\mapsto I^{\mathrm{sw}}$ is a bijection of the set of instances, the sets of ratios
+defining $\rho(r)$ and $\rho(1-r)$ coincide.
+
+\emph{Reflection.} In $I^{c}$, partner~1 has the value $w_1=c-v_2$ and partner~2 the value
+$w_2=c-v_1$. Given $(y,t)$ for $I$ at share $r$, define for $I^{c}$ at share $r$, writing
+$\hat v=(c-w_2,\,c-w_1)$ for the reported profile translated back,
+\[
+  y^{c}(w_1,w_2)=y(\hat v),\qquad
+  t^{c}_1(w_1,w_2)=t_2(\hat v)+c\,(r-y(\hat v)),\qquad
+  t^{c}_2(w_1,w_2)=t_1(\hat v)+c\,(y(\hat v)-r).
+\]
+Then $t^c_1+t^c_2=t_1+t_2$, so budget balance is preserved. Partner~1 of $I^c$, with value
+$w_1=c-v_2$, gets at the reports translating back to $\hat v$ the ex post net utility
+\[
+  (y(\hat v)-r)(c-v_2)+t_2(\hat v)+c\,(r-y(\hat v))
+  =\bigl((1-y(\hat v))-(1-r)\bigr)v_2+t_2(\hat v),
+\]
+which is the ex post net utility of partner~2 of $I$ with value $v_2$ at the reported profile
+$\hat v$. Likewise partner~2 of $I^c$, with value $w_2=c-v_1$, share $1-r$ and probability
+$1-y(\hat v)$ of getting the asset, gets
+$(r-y(\hat v))(c-v_1)+t_1(\hat v)+c\,(y(\hat v)-r)=(y(\hat v)-r)v_1+t_1(\hat v)$, the ex post net
+utility of partner~1 of $I$. Since $w\mapsto c-w$ maps the laws and type spaces of $I$ onto
+those of $I^c$, every type obtains the same interim net utility from every report in both
+mechanisms, so BIC, IIR and the integrability conditions carry over. The gains are
+$\Ex[(y-r)((c-v_2)-(c-v_1))]=G_r(y)$. Applying the construction to $I^c$ with the same $c$
+returns $I$ and $(y,t)$, so it is a bijection and the second bests coincide. Finally
+$w_2-w_1=v_2-v_1$, so the first bests coincide by~\eqref{eq:pd-fb}.
+
+(c) We may assume $\tau=\min(\rho(r'),\rho(r''))>0$. Fix an instance. If $\FB_{r'}>0$, then
+$\SB_{r'}\ge\tau\,\FB_{r'}$ by definition of $\rho(r')$; if $\FB_{r'}=0$ this holds because
+$\SB_{r'}\ge0$. The same holds at $r''$. By~(a), with $r=ar'+(1-a)r''$,
+\[
+  \SB_r\ge a\,\SB_{r'}+(1-a)\,\SB_{r''}\ge\tau\bigl(a\,\FB_{r'}+(1-a)\,\FB_{r''}\bigr)=\tau\,\FB_r .
+\]
+As the instance is arbitrary, $\rho(r)\ge\tau$. If $0\le r<r'\le\frac12$, then $r'$ lies
+between $r$ and $1-r$, so $\rho(r')\ge\min(\rho(r),\rho(1-r))=\rho(r)$ by~(b) and~(c); the
+claims on $[\frac12,1]$ follow by~(b), and $\frac12$ lies between $r$ and $1-r$ for every $r$.
+\end{proof}
+
+For pairs in $\Dcal$, part~(a) is machine checked (\lean{TwoPartner.concaveOn_secondBest}, and \lean{TwoPartner.firstBest_eq} for the
+first best), and so is the equality of the first and second bests of $I$ at share $r$ and of
+$I^{\mathrm{sw}}$ at share $1-r$ in part~(b) (\lean{TwoPartner.firstBest_relabel} and
+\lean{TwoPartner.secondBest_relabel}); see Section~\ref{sec:formal}. Concavity of the second best in the
+ownership structure is known in related settings: \citet[Theorem~2(i)]{LW19} prove it for their
+objective, which may put weight on revenue, for distributions with densities.
+
+The reflection exchanges the roles of buyer and seller: a partner with a high value becomes a
+partner with a low value, and the shares stay attached to the names. The extremal family of
+Section~\ref{sec:pd-family} is invariant under it.
+
+\subsection{When the first best is attainable}
+\label{sec:pd-efficient}
+
+With $\varphi_r$ as in Section~\ref{sec:pd-bench}, the first-best gain at the profile $v$ is
+$\varphi_r(v_1-v_2)$. The function $\varphi_r$ is convex and positively homogeneous, hence
+subadditive: $\varphi_r(z+z')\le\varphi_r(z)+\varphi_r(z')$.
+
+\begin{proposition}[First best at a common quantile]
+\label{prop:pd-quantile}
+Suppose there is $m\in\R$ with
+\[
+  F_2(m-)\le r\le F_2(m)\qquad\text{and}\qquad F_1(m-)\le 1-r\le F_1(m),
+\]
+that is, $m$ is an $r$-quantile of $F_2$ and a $(1-r)$-quantile of $F_1$. Then
+$\SB_r=\FB_r$. For $r=\frac12$ a common median suffices; in particular $\SB_{1/2}=\FB_{1/2}$
+when $F_1=F_2$ \citep{CGK87}.
+\end{proposition}
+
+\begin{proof}
+Let $y^\ast=\ind\{v_1\ge v_2\}$ be the efficient allocation and, for constants $c_1,c_2$,
+pay each partner the other partner's realized net gain minus a constant:
+\[
+  t_i(v)=\bigl(y^\ast_j(v)-r_j\bigr)v_j-c_i\qquad(i=1,2,\ j\ne i).
+\]
+These payments satisfy the integrability conditions because $|t_i|\le|v_j|+|c_i|$. If partner~$i$
+of value $v_i$ reports $w$ and partner~$j$ reports $v_j$, partner~$i$'s ex post net utility is
+$\sum_{k=1,2}(y^\ast_k(w,v_j)-r_k)v_k-c_i$, the sum being evaluated at $(v_i,v_j)$. Since
+$y^\ast$ at the profile $(v_i,v_j)$ maximizes $\sum_k(y_k-r_k)v_k=(y_1-r)(v_1-v_2)$ over
+$y_1\in[0,1]$ (Section~\ref{sec:pd-bench}), this is at most $\varphi_r(v_1-v_2)-c_i$, which
+the truthful report $w=v_i$ attains. So truthful reporting is a dominant strategy, and
+$U_i(v_i)=\Ex[\varphi_r(v_1-v_2)\mid v_i]-c_i$. Let
+\[
+  \kappa_1=\inf_{v_1\in S_1}\Ex\bigl[\varphi_r(v_1-v_2)\bigr],\qquad
+  \kappa_2=\inf_{v_2\in S_2}\Ex\bigl[\varphi_r(v_1-v_2)\bigr],
+\]
+the expectation being over the other partner's value; both are finite and nonnegative. With
+$c_i=\kappa_i$ the mechanism is IIR, and $\Ex[t_1+t_2]=\FB_r-\kappa_1-\kappa_2$. By
+Lemma~\ref{lem:pd-budget} it suffices to show $\FB_r\le \kappa_1+\kappa_2$.
+
+Let $h_2(s)=\Ex[\varphi_r(s-v_2)]$ and $h_1(s)=\Ex[\varphi_r(v_1-s)]$ for $s\in\R$. Both are
+finite and convex, and $\kappa_1\ge\inf h_2$, $\kappa_2\ge\inf h_1$. The right derivative of
+$s\mapsto\varphi_r(s-v_2)$ is $1-r$ if $s\ge v_2$ and $-r$ if $s<v_2$; its left derivative is
+$1-r$ if $s>v_2$ and $-r$ if $s\le v_2$. The difference quotients are bounded by~$1$, so by
+dominated convergence the right and left derivatives of $h_2$ are
+$(1-r)F_2(s)-r(1-F_2(s))=F_2(s)-r$ and $F_2(s-)-r$. A convex function is minimized at $s$ if
+its left derivative there is $\le0$ and its right derivative is $\ge0$, so the hypothesis on
+$F_2$ says that $h_2$ is minimized at $m$. In the same way the right and left derivatives of
+$h_1$ are $F_1(s)-(1-r)$ and $F_1(s-)-(1-r)$, and $h_1$ is minimized at $m$. By subadditivity,
+\[
+  \FB_r=\Ex\bigl[\varphi_r\bigl((v_1-m)+(m-v_2)\bigr)\bigr]
+  \le h_1(m)+h_2(m)\le \kappa_2+\kappa_1 .
+\]
+If $F_1=F_2$ and $r=\frac12$, every median of $F_1$ is a common median.
+\end{proof}
+
+For pairs of distributions in $\Dcal$, where the hypothesis reads $F_2(m)=r$ and $F_1(m)=1-r$,
+this statement is machine checked (\lean{TwoPartner.secondBest_eq_firstBest_of_cdf_eq}, and
+\lean{TwoPartner.exists_isEfficient_of_cdf_eq} for an efficient mechanism in $\Mr{r}(I)$); see
+Section~\ref{sec:formal}.
+
+The proof shows more generally that the first best is attained by a mechanism in $\Mr{r}(I)$
+whenever $\FB_r\le\kappa_1+\kappa_2$. This budget test for the pivot mechanism is standard; see
+\citet{Williams99} and \citet{SW11}, whose footnote~6 lists further precedents. For interval
+supports the condition is also necessary. \citet[Lemma~3]{SW11} prove necessity for smoothly
+connected type spaces by revenue equivalence; the following version, in the present notation,
+assumes only that the supports are intervals, so that the efficient allocation is determined
+only almost surely.
+
+\begin{proposition}[Necessity for interval supports]
+\label{prop:pd-necessity}
+Suppose that $S_1$ and $S_2$ are intervals. If some $(y,t)\in\Mr{r}(I)$ has $G_r(y)=\FB_r$,
+then $\FB_r\le\kappa_1+\kappa_2$.
+\end{proposition}
+
+\begin{proof}
+Since $(y-r)(v_1-v_2)\le\varphi_r(v_1-v_2)$, with equality only if $y=1$ where $v_1>v_2$ and
+$y=0$ where $v_1<v_2$, the equality $G_r(y)=\FB_r$ forces $y$ to be of this form almost
+surely. By Fubini's theorem, $Y_1(w)\in[F_2(w-),F_2(w)]$ for $F_1$-almost every $w$. These $w$
+are dense in the interval $S_1$, the support of $F_1$, and $Y_1$ is nondecreasing on $S_1$ by
+BIC (proof of Lemma~\ref{lem:pd-rent}); so $Y_1(w)=F_2(w)$ at every interior point $w$ of $S_1$
+at which $F_2$ is continuous, that is, at all but countably many points of $S_1$. As in the
+proof of Lemma~\ref{lem:pd-rent}, $U_1$ is Lipschitz on $S_1$ with derivative $Y_1-r$ almost
+everywhere, and the function $h_2$ of the proof of Proposition~\ref{prop:pd-quantile} is
+Lipschitz with derivative $F_2-r$ almost everywhere. Hence $U_1=h_2-c_1$ on $S_1$ for a
+constant $c_1$, and in the same way $U_2=h_1-c_2$ on $S_2$. IIR gives
+$c_1\le\inf_{S_1}h_2=\kappa_1$ and $c_2\le\kappa_2$. Since $\Ex[h_2(v_1)]=\Ex[h_1(v_2)]=\FB_r$,
+\eqref{eq:pd-budget} and budget balance give $\FB_r=\Ex[U_1]+\Ex[U_2]=2\FB_r-c_1-c_2$, so
+$\FB_r=c_1+c_2\le\kappa_1+\kappa_2$.
+\end{proof}
+
+At $r=\frac12$, $\varphi_{1/2}(z)=\frac12|z|$, and $\kappa_i$ is at least half the mean absolute
+deviation of $F_j$ from its median.
+
+\begin{lemma}[Common-quantile shares]
+\label{lem:pd-estar}
+For an instance let $m=\inf\{s:F_1(s)+F_2(s)\ge1\}$ and
+\[
+  E^\ast=[\underline r,\bar r],\qquad
+  \underline r=\max\bigl(F_2(m-),\,1-F_1(m)\bigr),\qquad
+  \bar r=\min\bigl(F_2(m),\,1-F_1(m-)\bigr).
+\]
+Then $E^\ast$ is a nonempty subinterval of $[0,1]$, and $\SB_r=\FB_r$ for every $r\in E^\ast$.
+\end{lemma}
+
+\begin{proof}
+Since $F_1+F_2$ is nondecreasing and right continuous with limits $0$ and $2$, the number $m$ is
+finite and $F_1(m)+F_2(m)\ge1$; since $F_1(s)+F_2(s)<1$ for $s<m$, also
+$F_1(m-)+F_2(m-)\le1$. The four inequalities $F_2(m-)\le F_2(m)$, $F_2(m-)\le1-F_1(m-)$,
+$1-F_1(m)\le F_2(m)$ and $1-F_1(m)\le1-F_1(m-)$ say that
+$\underline r\le\bar r$, and all four quantities lie in $[0,1]$. For
+$r\in E^\ast$ we have $F_2(m-)\le r\le F_2(m)$ and $F_1(m-)\le1-r\le F_1(m)$, which is the
+hypothesis of Proposition~\ref{prop:pd-quantile}.
+\end{proof}
+
+We call $E^\ast$ the set of \emph{common-quantile shares}. In the pivot mechanism of the proof
+of Proposition~\ref{prop:pd-quantile}, partner~1's interim utility is $h_2$ and partner~2's is
+$h_1$, up to constants; at a common-quantile share both are minimized at the same point $m$,
+which, when it lies in both supports, is a worst-off type of both partners. For distributions
+with densities this share appears, in closely related forms, in \citet{Che06}, \citet{FS12}, \citet[Example~3]{SW11} and, for $n$ partners,
+\citet[Corollary~2]{LW19}. \citet[Corollary~1]{SW11} show, for general distributions, that the
+first best is also attainable when each partner's share is his expected efficient allocation,
+for instance $r=\Pr(v_1\ge v_2)$, which in general differs from the common-quantile shares.
+Proposition~\ref{prop:pd-quantile} and the lemma restate the common-quantile result in the
+present notation and allow atoms. For pairs in $\Dcal$, where $E^\ast$
+is the single share $r^\ast$ of Example~\ref{ex:pd-estar}(i), the lemma is machine checked in
+the form that some $m$ and $r\in[0,1]$ satisfy $F_2(m)=r$, $F_1(m)=1-r$ and $\SB_r=\FB_r$
+(\lean{TwoPartner.exists_efficientShare}); see Section~\ref{sec:formal}.
+
+The set of shares at which the first best is attainable contains $E^\ast$ and is in general a
+larger interval. It is an interval because, by Lemma~\ref{lem:pd-mixing}, a mixture of
+mechanisms that attain the first best at $r'$ and at $r''$ attains it at every share in
+between (the gains are linear and $\FB_r$ is affine); for the same reason, by
+Theorem~\ref{thm:pd-shape}(a), $\{r:\SB_r=\FB_r\}$ is an interval.
+
+\begin{example}
+\label{ex:pd-estar}
+(i) If $F_1$ and $F_2$ are continuous, then $F_1(m)+F_2(m)=1$ and
+$E^\ast=\{r^\ast\}$ with $r^\ast=F_2(m)=1-F_1(m)$; for identical continuous distributions
+$r^\ast=\frac12$. For two values uniform on $[0,1]$, $E^\ast=\{\frac12\}$, while
+$\FB_r=\frac16$ and $\kappa_1=\kappa_2=\frac12r(1-r)$ for every $r$ (the infima are attained
+at $v_1=r$ and $v_2=1-r$). By the proof of Proposition~\ref{prop:pd-quantile} and by
+Proposition~\ref{prop:pd-necessity}, the first best is attained by a mechanism in $\Mr{r}(I)$
+exactly when $r(1-r)\ge\frac16$, that is, for
+$r\in[\frac{3-\sqrt3}6,\frac{3+\sqrt3}6]\approx[0.2113,0.7887]$.
+(ii) If the supports are ordered, $v_1\le v_2$ almost surely, then
+$m=\sup S_1$ and $\underline r=0$, and indeed $\FB_0=\Ex\pos{v_1-v_2}=0$. (By
+independence, $\Pr(v_1>s)\Pr(v_2<s)\le\Pr(v_1>v_2)=0$ for every $s$. For $s<\sup S_1$ we have
+$\Pr(v_1>s)>0$, hence $F_1(s)<1$ and $F_2=0$ on $(-\infty,s)$; so $\sup S_1$ is finite,
+$F_1+F_2<1$ below it, $F_1(\sup S_1)=1$ and $F_2(m-)=0$.)
+(iii) For the family of Section~\ref{sec:pd-family}, $E^\ast$ is a single share far from the
+shares at which that family is bad (Remark~\ref{rem:pd-family-shape}).
+\end{example}
+
+\subsection{Interpolation through an efficient share}
+\label{sec:pd-interp}
+
+\begin{theorem}[Interpolation]
+\label{thm:pd-interp}
+Let $r^\ast\in E^\ast$.
+\begin{enumerate}[label=(\alph*)]
+  \item If $r^\ast<1$ and $r^\ast\le r\le1$, then
+  $\SB_r\ge\lambda\,\FB_{r^\ast}+(1-\lambda)\,\SB_1$ with $\lambda=(1-r)/(1-r^\ast)$.
+  \item If $r^\ast>0$ and $0\le r\le r^\ast$, then
+  $\SB_r\ge\lambda'\,\FB_{r^\ast}+(1-\lambda')\,\SB_0$ with $\lambda'=r/r^\ast$.
+\end{enumerate}
+If the instance satisfies (H) and $\FB_r>0$, then in case~(a)
+\[
+  \frac{\SB_r}{\FB_r}\ \ge\ \frac12+\frac12\cdot
+  \frac{\lambda\,\FB_{r^\ast}}{\lambda\,\FB_{r^\ast}+(1-\lambda)\,\FB_1},
+\]
+and in case~(b) the same holds with $\lambda'$ and $\FB_0$ in place of $\lambda$ and $\FB_1$.
+\end{theorem}
+
+\begin{proof}
+(a) We have $r=\lambda r^\ast+(1-\lambda)\cdot1$ with $\lambda\in[0,1]$. By
+Theorem~\ref{thm:pd-shape}(a) and Lemma~\ref{lem:pd-estar},
+$\SB_r\ge\lambda\,\SB_{r^\ast}+(1-\lambda)\,\SB_1=\lambda\,\FB_{r^\ast}+(1-\lambda)\,\SB_1$.
+Part~(b) is the same with $r=\lambda'r^\ast+(1-\lambda')\cdot0$. Under (H),
+$\SB_1\ge\frac12\FB_1$ by Lemma~\ref{lem:pd-endpoints}, and
+$\FB_r=\lambda\,\FB_{r^\ast}+(1-\lambda)\,\FB_1$ because $\FB$ is affine; so
+$\SB_r\ge\FB_r-\frac12(1-\lambda)\FB_1=\frac12\FB_r+\frac12\lambda\,\FB_{r^\ast}$. Divide by
+$\FB_r$.
+\end{proof}
+
+The proof uses $r^\ast\in E^\ast$ only through $\SB_{r^\ast}=\FB_{r^\ast}$, so the theorem
+holds for every share $r^\ast$ at which this equality holds. For every instance
+$r\mapsto\SB_r$ lies above the piecewise linear, concave function through $(0,\SB_0)$,
+$(r^\ast,\FB_{r^\ast})$ and $(1,\SB_1)$, and under (H), if $\FB_{r^\ast}>0$, the ratio bound
+decreases from $1$ at $r^\ast$ to $\frac12$ at $r=1$ (and at $r=0$); if $\FB_{r^\ast}=0$, it is
+$\frac12$ throughout. The bound becomes uniform once the efficient share is related to the
+endpoint values; posted prices do this, for the common-quantile shares.
+
+\subsection{Posted prices and a uniform bound}
+\label{sec:pd-uniform}
+
+For a price $p\in\R$, in the mechanism ``partner~1 sells his share to partner~2 at the unit
+price $p$ if $v_1\le p\le v_2$'' the allocation is $y=0$ on the event
+$\{v_1\le p\le v_2\}$ and $y=r$ (the status quo) elsewhere, and $t_1=rp$ on that event,
+$t_1=0$ elsewhere, $t_2=-t_1$. In the mirror mechanism ``partner~2 sells his share to
+partner~1 at the unit price $p$ if $v_2\le p\le v_1$'', $y=1$ on $\{v_2\le p\le v_1\}$ and
+$y=r$ elsewhere, and $t_2=(1-r)p$ on that event, $t_2=0$ elsewhere, $t_1=-t_2$. Let
+\[
+  \mathrm{PP}_1=\sup_{p}\Ex\bigl[(v_2-v_1)\,\ind\{v_1\le p\le v_2\}\bigr],\qquad
+  \mathrm{PP}_0=\sup_{p}\Ex\bigl[(v_1-v_2)\,\ind\{v_2\le p\le v_1\}\bigr].
+\]
+
+\begin{lemma}[Posted prices]
+\label{lem:pd-posted}
+\leavevmode
+\begin{enumerate}[label=(\alph*)]
+  \item For every price $p$ and share $r$, both posted-price mechanisms are dominant-strategy
+  incentive compatible, ex post individually rational and budget balanced, hence belong to
+  $\Mr{r}(I)$; their gains are $r\,\Ex[(v_2-v_1)\ind\{v_1\le p\le v_2\}]$ and
+  $(1-r)\,\Ex[(v_1-v_2)\ind\{v_2\le p\le v_1\}]$. In particular $\SB_1\ge\mathrm{PP}_1$ and
+  $\SB_0\ge\mathrm{PP}_0$.
+  \item With $m$, $\underline r$ and $\bar r$ as in
+  Lemma~\ref{lem:pd-estar}, $\mathrm{PP}_1\ge(1-\underline r)\,\FB_1$ and
+  $\mathrm{PP}_0\ge\bar r\,\FB_0$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(a) In the first mechanism, partner~1 of value $v_1$ who reports $w$ while partner~2 reports
+$w_2$ obtains the ex post net utility $r(p-v_1)\ind\{w\le p\}\ind\{p\le w_2\}$, since he gives
+up the share $r$, worth $rv_1$ to him, for $rp$ when the trade takes place. If $v_1\le p$ the
+truthful report attains the larger of the two possible values $r(p-v_1)\ind\{p\le w_2\}\ge0$
+and $0$; if $v_1>p$ it gives $0\ge r(p-v_1)\ind\{p\le w_2\}$. Partner~2 of value $v_2$ who
+reports $w$ obtains $r(v_2-p)\ind\{w_1\le p\}\ind\{p\le w\}$, and the same argument applies. So
+truthful reporting is dominant and every ex post net utility at truthful reports is
+nonnegative; this implies BIC and IIR, and the payments are bounded. The gains are
+$\Ex[(y-r)(v_1-v_2)]=\Ex[-r\ind\{v_1\le p\le v_2\}(v_1-v_2)]$. The mirror mechanism is
+the first one for the instance with the names exchanged (Theorem~\ref{thm:pd-shape}(b)). At
+$r=1$ and $r=0$ the gains are the expectations in the definitions of $\mathrm{PP}_1$ and
+$\mathrm{PP}_0$.
+
+(b) Use the price $m$. By independence,
+\[
+  \Ex\bigl[(v_2-v_1)\ind\{v_1\le m\le v_2\}\bigr]
+  =\Ex\pos{v_2-m}\,\Pr(v_1\le m)+\Ex\pos{m-v_1}\,\Pr(v_2\ge m),
+\]
+because $v_2-v_1=(v_2-m)+(m-v_1)$. Here $\Pr(v_1\le m)=F_1(m)\ge1-\underline r$ and
+$\Pr(v_2\ge m)=1-F_2(m-)\ge1-\underline r$ by the definition of $\underline r$, and
+$\pos{v_2-v_1}\le\pos{v_2-m}+\pos{m-v_1}$ gives
+$\FB_1=\Ex\pos{v_2-v_1}\le\Ex\pos{v_2-m}+\Ex\pos{m-v_1}$. Hence
+$\mathrm{PP}_1\ge(1-\underline r)\FB_1$. Symmetrically,
+$\Ex[(v_1-v_2)\ind\{v_2\le m\le v_1\}]=\Ex\pos{v_1-m}F_2(m)+\Ex\pos{m-v_2}(1-F_1(m-))$ with
+$F_2(m)\ge\bar r$ and $1-F_1(m-)\ge\bar r$.
+\end{proof}
+
+By Lemmas~\ref{lem:pd-endpoints} and~\ref{lem:pd-posted}(a), $\SB_1=\SB(1\to2)\ge\mathrm{PP}_1$,
+and under (H) $\SB_1\ge\max(\frac12\FB_1,\mathrm{PP}_1)$; likewise at $r=0$. For $R\in[0,1]$
+let
+\[
+  \Lambda_0(R)=\frac{2\sqrt{1-R}}{1+\sqrt{1-R}},\qquad
+  \Lambda(R)=\begin{cases}\Lambda_0(R)&\text{if }R\le\frac34,\\[2pt]
+  \dfrac{1}{2R}&\text{if }R\ge\frac34,\end{cases}
+\]
+and $L(r)=\Lambda(\max(r,1-r))$. Both expressions in $\Lambda$ equal $\frac23$ at $R=\frac34$.
+
+\begin{theorem}[A uniform lower bound]
+\label{thm:pd-uniform}
+Let $r\in[0,1]$ and $R=\max(r,1-r)$.
+\begin{enumerate}[label=(\alph*)]
+  \item $\rho(r)\ge\Lambda_0(R)$. The proof uses neither (H) nor any theorem on bilateral trade.
+  \item If (H) holds for every instance, then $\rho(r)\ge L(r)$.
+\end{enumerate}
+In particular, for $R\le\frac34$ the bound $\rho(r)\ge L(r)$ holds without (H).
+\end{theorem}
+
+\begin{proof}
+Fix an instance with $\FB_r>0$ and write $\underline r,\bar r$ as in
+Lemma~\ref{lem:pd-estar}. If $r\in E^\ast$, the ratio is $1$.
+
+\emph{Step 1: the case $r>\bar r$.} Write $s=\underline r$; then $0\le s<r$,
+so $s<1$ and $r>0$. By Lemma~\ref{lem:pd-posted}, $\SB_1\ge\mathrm{PP}_1\ge(1-s)\FB_1$, and
+under (H) also $\SB_1\ge\frac12\FB_1$. So $\SB_1\ge \gamma\,\FB_1$, where $\gamma=1-s$ in general and
+$\gamma=\max(\frac12,1-s)$ under (H); in both cases $\gamma\le1$. Apply
+Theorem~\ref{thm:pd-interp}(a) with $r^\ast=s$ and $\lambda=(1-r)/(1-s)$, so that
+$1-\lambda=(r-s)/(1-s)$. By~\eqref{eq:pd-fb-affine},
+$\lambda\,\FB_s=\lambda(s\,\FB_1+(1-s)\FB_0)=(1-r)\FB_0+\frac{(1-r)s}{1-s}\FB_1$, so
+\[
+  \SB_r\ \ge\ (1-r)\,\FB_0+g\,\FB_1,\qquad
+  g=\frac{(1-r)s+(r-s)\gamma}{1-s},\qquad \FB_r=(1-r)\,\FB_0+r\,\FB_1 .
+\]
+Since $\gamma\le1$, $g\le\frac{(1-r)s+(r-s)}{1-s}=r$. For $X=(1-r)\FB_0\ge0$ and $Y=\FB_1\ge0$ with
+$X+rY=\FB_r>0$,
+\[
+  \frac{X+gY}{X+rY}-\frac gr=\frac{X(r-g)}{r(X+rY)}\ \ge\ 0,
+\]
+so $\SB_r/\FB_r\ge g/r$.
+
+\emph{Step 2: minimization over $s$.} With $\gamma=1-s$, $g/r=h(r,s)$, where
+\[
+  h(r,s)=1-\frac{\psi(s)}{r},\qquad \psi(s)=\frac{s(r-s)}{1-s},
+\]
+because $r(1-s)-[(1-r)s+(r-s)(1-s)]=(r-s)s$. On $[0,1)$,
+$\psi'(s)=\frac{r-2s+s^2}{(1-s)^2}=\frac{(1-s)^2-(1-r)}{(1-s)^2}$, which is positive for
+$s<s^\ast$ and negative for $s>s^\ast$, where $s^\ast=1-\sqrt{1-r}$; moreover $s^\ast\le r$
+because $1-r\le\sqrt{1-r}$. With $\sigma=\sqrt{1-r}$ we get $r-s^\ast=\sigma(1-\sigma)$,
+$1-s^\ast=\sigma$ and $\psi(s^\ast)=(1-\sigma)^2$, and since $r=(1-\sigma)(1+\sigma)$,
+\[
+  \min_{0\le s\le r}h(r,s)=1-\frac{(1-\sigma)^2}{(1-\sigma)(1+\sigma)}
+  =\frac{2\sigma}{1+\sigma}=\Lambda_0(r).
+\]
+This proves $\SB_r/\FB_r\ge\Lambda_0(r)$ without (H).
+
+Under (H) we may use $\gamma=\max(\frac12,1-s)$. For $s\le\frac12$ this is $\gamma=1-s$ and
+$g/r=h(r,s)$. For $\frac12\le s<r$ (possible only if $r>\frac12$) it is $\gamma=\frac12$ and
+\[
+  \frac gr=\tilde h(r,s)=\frac{\frac r2-s\,(r-\frac12)}{r(1-s)},\qquad
+  \frac{\partial\tilde h}{\partial s}=\frac{-(r-\frac12)(1-s)+\frac r2-s\,(r-\frac12)}{r(1-s)^2}
+  =\frac{1-r}{2r(1-s)^2}\ \ge\ 0,
+\]
+so on $[\frac12,r)$ we have $\tilde h(r,s)\ge\tilde h(r,\frac12)=h(r,\frac12)$, and
+$\frac12\le r$ there. Hence the ratio is at least $\min\{h(r,s):0\le s\le\min(r,\frac12)\}$.
+If $r\le\frac34$, then $s^\ast\le\frac12$ (as $\sigma\ge\frac12$) and $s^\ast\le r$, so this
+minimum is $h(r,s^\ast)=\Lambda_0(r)$. If $r>\frac34$, then $s^\ast>\frac12$, $\psi$ is
+increasing on $[0,\frac12]$, and the minimum is $h(r,\frac12)$; since
+$\psi(\frac12)=r-\frac12$, this is $1-\frac{r-1/2}{r}=\frac1{2r}$. So under (H) the ratio is at least
+$\Lambda(r)$.
+
+\emph{Step 3: the case $r<\underline r$.} Exchange the names of the partners. The
+instance $I^{\mathrm{sw}}=(F_2,F_1)$ has the same $m$, and its bounds are
+$\underline r(I^{\mathrm{sw}})=\max(F_1(m-),1-F_2(m))=1-\bar r$ and
+$\bar r(I^{\mathrm{sw}})=\min(F_1(m),1-F_2(m-))=1-\underline r$. The share
+$1-r$ exceeds $1-\underline r=\bar r(I^{\mathrm{sw}})$, so by Steps~1--2 the
+ratio of $I^{\mathrm{sw}}$ at share $1-r$, which equals the ratio of $I$ at share $r$ by
+Theorem~\ref{thm:pd-shape}(b), is at least $\Lambda_0(1-r)$, and at least $\Lambda(1-r)$ under
+(H).
+
+\emph{Step 4.} The functions $\Lambda_0$ and $\Lambda$ are nonincreasing on $[0,1]$
+($\Lambda_0$ is increasing in $\sigma$, $\frac1{2r}$ is decreasing, and the two pieces of
+$\Lambda$ agree at $\frac34$). Since $r\le R$ and $1-r\le R$, in all cases the ratio is at
+least $\Lambda_0(R)$, and at least $\Lambda(R)=L(r)$ under (H). The instance was arbitrary.
+\end{proof}
+
+For pairs in $\Dcal$, the inequality $\SB_r\ge\Lambda_0(R)\,\FB_r$ of part~(a) is machine
+checked for every pair and every $r\in[0,1]$, without (H)
+(\lean{TwoPartner.lowerRatio_mul_firstBest_le_secondBest}). For the same class the branch
+$R\ge\frac34$ of part~(b), $\SB_r\ge\FB_r/(2R)$, is machine checked for every pair and every
+such $r$, with Corollary~\ref{cor:lower-all} in place of (H), so with no assumption beyond the
+class (\lean{TwoPartner.firstBest_div_two_mul_max_le_secondBest}). Hence
+$\SB_r\ge L(r)\,\FB_r$ is machine checked for every pair in $\Dcal$ and every $r\in[0,1]$, which
+gives $\rho_{\Dcal}(r)\ge L(r)$ for every $r$. See Section~\ref{sec:formal}.
+
+\begin{corollary}
+\label{cor:pd-uniform}
+\leavevmode
+\begin{enumerate}[label=(\alph*)]
+  \item Without (H): $\rho(\frac12)\ge2\sqrt2-2=0.828427\ldots$; $\rho(r)\ge\frac23$ for
+  $\frac14\le r\le\frac34$; and $\rho(r)>\frac12$ for $\frac19<r<\frac89$. The last range is
+  exactly the set of shares at which $\Lambda_0(R)>\frac12$.
+  \item If (H) holds for every instance, then $\rho(r)>\frac12$ for every $r\in(0,1)$, and
+  $\rho(1-q)=\rho(q)\ge\frac12+\frac{q}{2(1-q)}$ for $0<q\le\frac14$. For $0<r\le\frac19$ and
+  $\frac89\le r<1$ the strict inequality $\rho(r)>\frac12$ is obtained only through (H).
+\end{enumerate}
+\end{corollary}
+
+\begin{proof}
+(a) $\Lambda_0(\frac12)=\sqrt2/(1+1/\sqrt2)=2/(\sqrt2+1)=2\sqrt2-2$, and
+$\Lambda_0(R)\ge\Lambda_0(\frac34)=\frac23$ for $R\le\frac34$. With $\sigma=\sqrt{1-R}$,
+$\frac{2\sigma}{1+\sigma}>\frac12$ if and only if $\sigma>\frac13$, that is $R<\frac89$, that is
+$\frac19<r<\frac89$. (b) For $R\le\frac34$, $L(r)\ge\frac23$; for $\frac34\le R<1$,
+$L(r)=\frac1{2R}>\frac12$; and $\frac1{2(1-q)}=\frac12+\frac q{2(1-q)}$. For $R\ge\frac89$ the
+bound of Theorem~\ref{thm:pd-uniform}(a) is at most $\frac12$, so the strict inequality comes
+from part~(b) of that theorem.
+\end{proof}
+
+For pairs in $\Dcal$, the inequality $\SB_{1/2}\ge(2\sqrt2-2)\,\FB_{1/2}$ behind the first
+claim of part~(a) is machine checked for every pair
+(\lean{TwoPartner.sqrt_two_mul_firstBest_le_secondBest}), so that
+$\rho_{\Dcal}(\frac12)\ge2\sqrt2-2$; so is the inequality $\SB_r\ge(\frac12+\frac q{2(1-q)})\FB_r$
+for $q=\min(r,1-r)\le\frac14$ behind the second claim of part~(b), with
+Corollary~\ref{cor:lower-all} in place of (H)
+(\lean{TwoPartner.firstBest_div_two_mul_max_le_secondBest}); see Section~\ref{sec:formal}.
+
+\begin{table}[t]
+\centering
+\caption{The lower bound of Theorem~\ref{thm:pd-uniform} at selected shares
+($L(r)=L(1-r)$); the row $\Lambda_0$ is the bound that holds without (H). Decimals are rounded
+down.}
+\label{tab:pd-lower}
+\small
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{@{}lcccccccc@{}}
+\toprule
+$r$ & $0.5$ & $0.6$ & $0.7$ & $0.75$ & $0.8$ & $0.9$ & $0.95$ & $0.99$\\
+\midrule
+$L(r)$ & $0.828427$ & $0.774851$ & $0.707778$ & $0.666666$ & $0.625000$ & $0.555555$ & $0.526315$
+  & $0.505050$\\
+$\Lambda_0(R)$ & $0.828427$ & $0.774851$ & $0.707778$ & $0.666666$ & $0.618033$
+  & $0.480506$ & $0.365487$ & $0.181818$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:pd-lower} lists the bound. Combined with Corollary~\ref{cor:pd-endpoints}
+below, $\rho(r)=\frac12$ exactly at $r\in\{0,1\}$ (under (H)). As a bound on $\rho$,
+Theorem~\ref{thm:pd-uniform} supersedes Theorem~\ref{thm:pd-twolots} at every interior share.
+Without (H) it still gives $\rho(r)>\frac12$ for $\frac19<r<\frac89$, and the full bound $L(r)$
+for $\frac14\le r\le\frac34$. The two-lot argument alone could not
+give $\rho(r)>\frac12$: its bound $r\,\SB_1+(1-r)\,\SB_0$ is close to $\frac12\FB_r$ whenever
+one bilateral problem is close to the one-half bound and the other carries a negligible part
+of $\FB_r$, and excluding this through the bilateral problems themselves would need a
+quantitative statement about nearly extremal bilateral instances that we do not have. The proof above never looks inside the bilateral
+problems; it replaces the chord from $r=0$ to $r=1$ by a chord through an efficient share.

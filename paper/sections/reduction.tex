@@ -1,0 +1,317 @@
+\section{From the continuum to a discrete certificate}
+\label{sec:reduction}
+
+The lower bound is the following theorem.
+
+\begin{theorem}[Lower bound for regular sellers]
+\label{thm:lower}
+Let $S,B\in\Dcal$, and suppose that the seller's virtual cost $v\mapsto c^1_S(v)=
+v+F_S(v)/f_S(v)$ is nondecreasing on $[\ell_S,h_S]$. Then
+\[
+  \tfrac12\,\FB\le\SB .
+\]
+\end{theorem}
+
+Nothing is assumed about the buyer beyond $B\in\Dcal$. This section reduces
+Theorem~\ref{thm:lower} to the certificate property (Definition~\ref{def:certificate}), proved in
+Section~\ref{sec:cert}, through a buyer-wise identity in a discrete model, a discretization on a
+grid with errors of one mesh width, and strong duality. Proofs are sketched with the key
+inequalities; the details are in the formal development (Section~\ref{sec:formal}).
+
+\subsection{The discrete model}
+\label{sec:red-discrete}
+
+Types are indices in $\N=\{0,1,2,\dots\}$, the index $k$ standing for $k$ grid steps. The seller
+has mass $f(s)\ge0$ at the index $s$, the buyer has mass $g(b)\ge0$ at the index $b$, and a
+\emph{discrete rule} $x:\N\times\N\to\R$ gives the probability of trade $x(s,b)$. Masses are not
+normalized. In this section and the next, $\alpha\ge0$ denotes a \emph{multiplier} on the
+virtual surplus, the discrete counterpart of $\kappa$ in \eqref{eq:lagrangian}; the
+corresponding weight of the virtual types is $\alpha/(1+\alpha)$.
+
+\begin{definition}[Discrete quantities]
+\label{def:discrete}
+For $f,g:\N\to\R$, a discrete rule $x$ and $N\in\N$, let
+$\mathrm{cum}_f(s)=\sum_{t<s}f(t)$ (the seller's mass strictly below $s$),
+$\mathrm{tail}_g(b)=\sum_{b<b'<N}g(b')$, and
+\begin{align*}
+  \mathcal G_N(x)&=\sum_{s<N}\sum_{b<N}x(s,b)\,f(s)\,g(b)\,(b-s),\qquad
+  \mathcal F_N=\sum_{s<N}\sum_{b<N}f(s)\,g(b)\,\pos{b-s},\\
+  \mathcal V_N(x)&=\sum_{s<N}\sum_{b<N}x(s,b)\bigl(f(s)\,g(b)\,(b-s)-f(s)\,\mathrm{tail}_g(b)
+    -g(b)\,\mathrm{cum}_f(s)\bigr).
+\end{align*}
+For reals $\alpha,\beta$ and $b\in\N$, the \emph{row function} of the buyer index $b$ is
+\[
+  H^{\alpha,\beta}_f(b;x)=\sum_{s<b}f(s)\Bigl[(b-s)\bigl((1+\alpha)\,x(s,b)-\beta\bigr)
+  -\alpha\sum_{s<s'<b}x(s',b)-\alpha\sum_{s<b'<b}x(s,b')\Bigr].
+\]
+\end{definition}
+
+$\mathcal G_N$, $\mathcal F_N$ and $\mathcal V_N$ are the gains, the first best and the virtual
+surplus in units of the grid step; $\mathcal V_N$ subtracts the buyer's and the seller's
+information rents, written without division. $H$ depends on the seller's masses only.
+
+\begin{proposition}[Buyer-wise decomposition]
+\label{prop:decomposition}
+Let $f,g:\N\to\R$, $N\in\N$, $\alpha,\beta\in\R$, and let $x$ satisfy $x(s,b)=0$ whenever
+$b\le s$. Then
+\[
+  \mathcal G_N(x)+\alpha\,\mathcal V_N(x)-\beta\,\mathcal F_N=\sum_{b<N}g(b)\,H^{\alpha,\beta}_f(b;x).
+\]
+In particular, if $g\ge0$ and $H^{\alpha,1/2}_f(b;x)\ge0$ for every $b$, then
+$\tfrac12\mathcal F_N\le\mathcal G_N(x)+\alpha\,\mathcal V_N(x)$.
+\end{proposition}
+
+\begin{proof}
+Exchanging the order of summation in the two inner sums of $H$,
+\begin{equation}
+\label{eq:H-collected}
+\begin{split}
+  H^{\alpha,\beta}_f(b;x)={}&(1+\alpha)\sum_{s<b}x(s,b)f(s)(b-s)-\beta\sum_{s<b}f(s)(b-s)\\
+  &-\alpha\sum_{s<b}x(s,b)\,\mathrm{cum}_f(s)-\alpha\sum_{b'<b}\sum_{s<b'}f(s)\,x(s,b').
+\end{split}
+\end{equation}
+Since $x$ vanishes on $\{b\le s\}$, all double sums of Definition~\ref{def:discrete} run over
+the triangle $s<b<N$. Multiplying \eqref{eq:H-collected} by $g(b)$ and summing over $b<N$, the
+four terms become $(1+\alpha)\mathcal G_N(x)$, $-\beta\mathcal F_N$, $-\alpha$ times the seller's
+rent $\sum_{b<N}g(b)\sum_{s<b}x(s,b)\,\mathrm{cum}_f(s)$, and $-\alpha$ times
+$\sum_{b'<N}\mathrm{tail}_g(b')\sum_{s<b'}f(s)x(s,b')$, which is the buyer's rent (exchange $b$
+and $b'$ in $\sum_{b<N}g(b)\sum_{b'<b}$). As $\mathcal V_N$ is the gains minus the two rents, the
+sum is $\mathcal G_N(x)+\alpha\mathcal V_N(x)-\beta\mathcal F_N$. No sign condition is used.
+\end{proof}
+
+\begin{definition}[Weak regularity]
+\label{def:weakly-regular}
+The masses $f:\N\to\R$ are \emph{weakly regular at $\alpha$} if for every $s\in\N$
+\[
+  \bigl((1+\alpha)\,s\,f(s)+\alpha\,\mathrm{cum}_f(s)\bigr)f(s+1)
+  \le\bigl((1+\alpha)(s+1)\,f(s+1)+\alpha\,\mathrm{cum}_f(s+1)\bigr)f(s).
+\]
+\end{definition}
+
+Where $f(s)>0$ and $f(s+1)>0$, the condition says that the \emph{discrete virtual cost}
+$(1+\alpha)s+\alpha\,\mathrm{cum}_f(s)/f(s)=(1+\alpha)\bigl(s+\frac{\alpha}{1+\alpha}
+\mathrm{cum}_f(s)/f(s)\bigr)$ does not decrease from $s$ to $s+1$. Being cross-multiplied, the
+condition reads a quotient by a zero mass with positive mass below it as $+\infty$; for
+$\alpha>0$ it excludes holes in the support but allows trailing zeros. At $\alpha=0$ every
+nonnegative $f$ is weakly regular.
+
+\begin{definition}[Certificate property]
+\label{def:certificate}
+The \emph{certificate property} is the statement: for every $\alpha\ge0$ and every
+$f:\N\to\R$ with $f\ge0$, $f(0)>0$, $\{s:f(s)\ne0\}$ finite, and $f$ weakly regular at $\alpha$,
+there is a discrete rule $x$ with
+\begin{enumerate}[label=(C\arabic*)]
+  \item\label{C1} $x(s,b)\in[0,1]$ for all $s,b$;
+  \item\label{C2} $b\mapsto x(s,b)$ nondecreasing for every $s$, and $s\mapsto x(s,b)$
+  nonincreasing for every $b$;
+  \item\label{C3} $x(s,b)=0$ whenever $b\le s$;
+  \item\label{C4} $H^{\alpha,1/2}_f(b;x)\ge0$ for every $b\in\N$.
+\end{enumerate}
+Such an $x$ is a \emph{certificate} for $f$ at $\alpha$.
+\end{definition}
+
+Condition~\ref{C4} is asked at every buyer index, also above the support of $f$. Since the
+multiplier of strong duality is not computed, certificates are needed at every $\alpha\ge0$.
+
+\subsection{The grid}
+\label{sec:red-grid}
+
+Fix the seller $S\in\Dcal$ and $n\ge1$. The mesh is $\varepsilon=\varepsilon_n=(h_S-\ell_S)/n$
+and the grid points are $t_k=\ell_S+k\varepsilon$, $k\in\N$; so $t_0=\ell_S$, $t_n=h_S$, and the
+grid continues above $h_S$. Costs are rounded up and values down:
+\[
+  \iota_S(s)=\Bigl\lceil\frac{s-\ell_S}{\varepsilon}\Bigr\rceil_+\mathbin{\dot-}1,\qquad
+  \iota_B(v)=\Bigl\lfloor\frac{v-\ell_S}{\varepsilon}\Bigr\rfloor_+\mathbin{\dot-}1,
+\]
+where $\lceil\cdot\rceil_+$ and $\lfloor\cdot\rfloor_+$ are the ceiling and floor in $\N$ (zero
+for negative arguments) and $m\mathbin{\dot-}1=\max(m-1,0)$. The seller's cell $i$ is
+$I_i=\iota_S^{-1}(i)$, so $I_0=(-\infty,t_1]$ and $I_i=(t_i,t_{i+1}]$ for $i\ge1$; the buyer's
+cell $j$ is $J_j=\iota_B^{-1}(j)$, so $J_0=(-\infty,t_2)$ and $J_j=[t_{j+1},t_{j+2})$ for $j\ge1$.
+Both cells with index $k$ are represented by the point $t_{k+1}$, so the discrete gain
+$\varepsilon(j-i)$ never overstates the true gain. The masses and the step rule of a discrete
+rule $x$ are
+\[
+  f_n(i)=F_S(t_{i+1})-F_S(t_i),\qquad g_n(j)=F_B(t_{j+2})-F_B(t_{j+1}),
+\]
+\[
+  p_x(s,b)=\max\Bigl(0,\min\bigl(1,x(\iota_S(s),\iota_B(b))\bigr)\Bigr).
+\]
+
+\begin{lemma}[Grid facts]
+\label{lem:grid}
+$f_n,g_n\ge0$; $\mu_S(I_i)=f_n(i)$ for all $i$ and $\mu_B(J_j)=g_n(j)$ for $j\ge1$;
+$\mathrm{cum}_{f_n}(i)=F_S(t_i)$; $f_n(i)>0$ for $i<n$ and $f_n(i)=0$ for $i\ge n$; and if
+$h_B\le t_{N+1}$ and $j<N$, then $\mathrm{tail}_{g_n}(j)=1-F_B(t_{j+2})$. Every step rule is
+measurable, and if $x$ satisfies~\ref{C2}, then $p_x$ is nonincreasing in $s$, nondecreasing in
+$b$, and interim monotone. For every $c\in\R$ and $\eta>0$ there are $1\le n\le N$ with
+$\varepsilon_n<\eta$ and $c<t_{N+1}$.
+\end{lemma}
+
+All claims are immediate (the cumulative sums telescope, and $F_S$ is strictly increasing on
+$[\ell_S,h_S]$). Thus $f_n$ meets the hypotheses of the certificate property except, possibly,
+weak regularity (Section~\ref{sec:red-regular}).
+
+\subsection{Three discretization inequalities}
+\label{sec:red-estimates}
+
+The cell integrals of the virtual types have closed forms. For $D\in\Dcal$ and
+$\ell_D\le a\le c\le h_D$, since $\frac{\dd}{\dd u}\bigl(uF_D(u)\bigr)=uf_D(u)+F_D(u)=
+c^1_D(u)f_D(u)$,
+\begin{equation}
+\label{eq:cell-virtual}
+  \int_{(a,c]}c^1_D\dd\mu_D=c\,F_D(c)-a\,F_D(a),\qquad
+  \int_{(a,c]}v^1_D\dd\mu_D=a\bigl(1-F_D(a)\bigr)-c\bigl(1-F_D(c)\bigr),
+\end{equation}
+and the second identity holds as an inequality $\ge$ for arbitrary $a\le c$ (cells reaching
+outside the interval only add slack).
+
+\begin{proposition}[Discretization]
+\label{prop:discretization}
+Let $1\le n\le N$ with $h_B<t_{N+1}$, write $f=f_n$, $g=g_n$, $\varepsilon=\varepsilon_n$, and
+let $x$ take values in $[0,1]$ with $x(i,0)=0$ for every $i$. Then
+\[
+  \text{(a)}\ \ \varepsilon\,\mathcal G_N(x)\le G(p_x),\qquad
+  \text{(b)}\ \ \varepsilon\,\mathcal V_N(x)\le\VS(p_x),\qquad
+  \text{(c)}\ \ \FB\le\varepsilon\,\mathcal F_N+2\varepsilon .
+\]
+\end{proposition}
+
+\begin{proof}[Sketch]
+Almost every profile lies in a product cell $I_i\times J_j$ with $i,j<N$, and for integrable
+$u,v$ and any $\varphi:\N\times\N\to\R$, independence gives the cell formula
+\[
+  \int\bigl(v(b)-u(s)\bigr)\varphi\bigl(\iota_S(s),\iota_B(b)\bigr)\dd\pi
+  =\sum_{i<N}\sum_{j<N}\varphi(i,j)\Bigl(\mu_S(I_i)\int_{J_j}v\dd\mu_B
+  -\mu_B(J_j)\int_{I_i}u\dd\mu_S\Bigr).
+\]
+(a) Take $u(s)=s$, $v(b)=b$, $\varphi=x$. The terms with $j=0$ vanish. For $j\ge1$,
+$\int_{I_i}s\dd\mu_S\le t_{i+1}f(i)$ and $\int_{J_j}b\dd\mu_B\ge t_{j+1}g(j)$, so each term is at
+least $x(i,j)\,f(i)g(j)(t_{j+1}-t_{i+1})=\varepsilon\,x(i,j)f(i)g(j)(j-i)$.
+
+(b) Take $u=c^1_S$, $v=v^1_B$. For $i<n$ the seller's cell lies in $[\ell_S,h_S]$, and
+\eqref{eq:cell-virtual} with $F_S(t_i)=\mathrm{cum}_f(i)$ gives
+\[
+  \int_{I_i}c^1_S\dd\mu_S=t_{i+1}F_S(t_{i+1})-t_iF_S(t_i)=t_{i+1}f(i)+\varepsilon\,\mathrm{cum}_f(i);
+\]
+for $i\ge n$ the left side is $0$ and the right side is nonnegative. For $1\le j<N$, the
+inequality form of \eqref{eq:cell-virtual} and $1-F_B(t_{j+2})=\mathrm{tail}_g(j)$ give
+\[
+  \int_{J_j}v^1_B\dd\mu_B\ \ge\ t_{j+1}\bigl(1-F_B(t_{j+1})\bigr)-t_{j+2}\bigl(1-F_B(t_{j+2})\bigr)
+  =t_{j+1}\,g(j)-\varepsilon\,\mathrm{tail}_g(j).
+\]
+Hence each cell term is at least $\varepsilon\,x(i,j)\bigl(f(i)g(j)(j-i)-f(i)\,\mathrm{tail}_g(j)-
+g(j)\,\mathrm{cum}_f(i)\bigr)$, the corresponding term of $\varepsilon\mathcal V_N(x)$.
+
+(c) For $s\ge\ell_S$ with $i=\iota_S(s)$, $j=\iota_B(b)$ we have $t_i\le s$ and $b<t_{j+2}$, so
+$\pos{b-s}\le\varepsilon\pos{j-i}+2\varepsilon$; integrate, and use the cell formula with
+$\varphi(i,j)=\pos{j-i}$.
+\end{proof}
+
+\subsection{Regular sellers have weakly regular cell masses}
+\label{sec:red-regular}
+
+\begin{lemma}
+\label{lem:sellermass-regular}
+If $c^1_S$ is nondecreasing on $[\ell_S,h_S]$ and $n\ge1$, then $f_n$ is weakly regular at every
+$\alpha\ge0$.
+\end{lemma}
+
+\begin{proof}
+Write $f=f_n$ and $\Psi_i=\int_{I_i}c^1_S\dd\mu_S$, and fix $s$. If $s+1\ge n$, then $f(s+1)=0$
+and the condition reads $0\le\alpha\,\mathrm{cum}_f(s+1)f(s)$. Let $s+1<n$. Since $c^1_S$ is
+nondecreasing, $\Psi_s\le c^1_S(t_{s+1})f(s)$ and $c^1_S(t_{s+1})f(s+1)\le\Psi_{s+1}$, so
+$\Psi_s f(s+1)\le\Psi_{s+1}f(s)$. By the computation in the proof of
+Proposition~\ref{prop:discretization}(b), $\Psi_s=t_{s+1}f(s)+\varepsilon\,\mathrm{cum}_f(s)$ and
+$\Psi_{s+1}=(t_{s+1}+\varepsilon)f(s+1)+\varepsilon\,\mathrm{cum}_f(s+1)$; so
+\[
+  \Delta:=\Psi_{s+1}f(s)-\Psi_sf(s+1)
+  =\varepsilon f(s)f(s+1)+\varepsilon\bigl(\mathrm{cum}_f(s+1)f(s)-\mathrm{cum}_f(s)f(s+1)\bigr)\ge0 .
+\]
+If $L$ and $R$ are the two sides of Definition~\ref{def:weakly-regular}, then
+\[
+  \varepsilon(R-L)=(1+\alpha)\varepsilon f(s)f(s+1)+\alpha\bigl(\Delta-\varepsilon f(s)f(s+1)\bigr)
+  =\varepsilon f(s)f(s+1)+\alpha\,\Delta\ge0 . \qedhere
+\]
+\end{proof}
+
+In words: up to an affine change of scale, the discrete virtual cost of the cell masses is the
+cell average of $c^1_S$, and such averages over consecutive cells are in order.
+
+\subsection{Strong duality}
+\label{sec:red-duality}
+
+The proof of Theorem~\ref{thm:strong-duality} rests on Lagrangian duality in the plane.
+
+\begin{lemma}[Planar duality]
+\label{lem:planar}
+Let $K\subseteq\R^2$ be convex and $c\in\R$. Suppose that some $z\in K$ has $z_2>0$ (a Slater
+point) and that $z_1\le c$ for every $z\in K$ with $z_2\ge0$. Then there is $\kappa\ge0$ with
+$z_1+\kappa z_2\le c$ for every $z\in K$.
+\end{lemma}
+
+\begin{proof}
+The open convex quadrant $Q=\{(g,v):g>c,\ v>0\}$ is disjoint from $K$. By the Hahn--Banach
+separation theorem there are $\lambda_1,\lambda_2,u\in\R$ with $g\lambda_1+v\lambda_2<u$ on $Q$ and $z_1\lambda_1+z_2\lambda_2\ge u$ on $K$.
+Letting $g\to\infty$ or $v\to\infty$ in $Q$ gives $\lambda_1\le0$ and $\lambda_2\le0$; letting $(g,v)\to(c,0)$
+gives $c\lambda_1\le u$. If $\lambda_1=0$, the Slater point $z$ gives $0\le u\le z_2\lambda_2\le0$, so $\lambda_2=0$ and $u=0$,
+contradicting $g\lambda_1+v\lambda_2<u$ on $Q$. So $\lambda_1<0$; put $\kappa=\lambda_2/\lambda_1\ge0$. For $z\in K$,
+$(z_1+\kappa z_2)\lambda_1\ge u\ge c\lambda_1$, and dividing by $\lambda_1<0$ gives the claim.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:strong-duality}]
+(a) Let $\mathcal A=\{(G(p),\VS(p)):\ p\text{ measurable and interim monotone}\}$. It is convex,
+since mixtures $tp+(1-t)q$ of such rules are such rules and $G$, $\VS$ and the interim
+probabilities are linear in the rule. By Lemma~\ref{lem:ms}, $z_1\le\SB$ for every $z\in\mathcal
+A$ with $z_2\ge0$. For a Slater point, pick $\ell_S<w<h_B$; since $c^1_S(\ell_S)=\ell_S$,
+$v^1_B(h_B)=h_B$ and both are continuous, there are $x>\ell_S$ and $y<h_B$ with $c^1_S<w$ on
+$[\ell_S,x)$ and $v^1_B>w$ on $(y,h_B]$. The corner rule $\ind\{s<x,\ b>y\}$ is measurable and
+interim monotone, and its virtual gain is positive on a set of positive probability where it
+trades, so its virtual surplus is positive. Lemma~\ref{lem:planar} with $K=\mathcal A$ and
+$c=\SB$ gives $\kappa$.
+
+(b) It suffices to show $c\le\SB+\eta$ for every $\eta>0$. If $\ell_S<h_B$, take $\kappa$ from
+(a) and $p$ from the hypothesis at $(\kappa,\eta)$: $c-\eta\le G(p)+\kappa\VS(p)\le\SB$. If
+$h_B\le\ell_S$, then $\FB=0$; take $p$ from the hypothesis at $(0,\eta)$:
+$c-\eta\le G(p)\le\FB=0\le\SB$.
+\end{proof}
+
+\subsection{The reduction}
+\label{sec:red-chain}
+
+\begin{theorem}[Reduction]
+\label{thm:reduction}
+Assume the certificate property. Then for all $S,B\in\Dcal$ such that $c^1_S$ is nondecreasing
+on $[\ell_S,h_S]$, $\tfrac12\FB\le\SB$.
+\end{theorem}
+
+\begin{proof}
+By Theorem~\ref{thm:strong-duality}(b) with $c=\FB/2$, it suffices to find, for given
+$\kappa\ge0$ and $\eta>0$, a measurable interim monotone $p$ with
+$\FB/2-\eta\le G(p)+\kappa\VS(p)$. Choose $1\le n\le N$ with $\varepsilon=\varepsilon_n<\eta$ and
+$h_B<t_{N+1}$ (Lemma~\ref{lem:grid}). The masses $f=f_n$ are nonnegative, have $f(0)>0$ and
+finite support, and are weakly regular at $\kappa$ (Lemma~\ref{lem:sellermass-regular}). Let
+$x$ be a certificate for $f$ at $\alpha=\kappa$ and $p=p_x$, which is measurable and interim
+monotone by \ref{C2}; by \ref{C3}, $x(i,0)=0$. With $g=g_n\ge0$,
+Propositions~\ref{prop:discretization} and~\ref{prop:decomposition} give
+\begin{align*}
+  G(p_x)+\kappa\,\VS(p_x)
+  &\ge\varepsilon\bigl(\mathcal G_N(x)+\kappa\,\mathcal V_N(x)\bigr)
+   &&\text{(Proposition~\ref{prop:discretization}(a),(b), $\kappa\ge0$)}\\
+  &\ge\tfrac12\,\varepsilon\,\mathcal F_N
+   &&\text{(Proposition~\ref{prop:decomposition} and \ref{C4})}\\
+  &\ge\tfrac12\bigl(\FB-2\varepsilon\bigr)
+   &&\text{(Proposition~\ref{prop:discretization}(c))}\\
+  &>\tfrac12\FB-\eta . &&\qedhere
+\end{align*}
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:lower}]
+Theorem~\ref{thm:reduction}, with the certificate property supplied by
+Theorem~\ref{thm:certificate}.
+\end{proof}
+
+No limit is taken: each multiplier and tolerance gets its own grid and certificate, and the
+hypothesis on the seller is used only to make the cell masses weakly regular. As far as we can
+tell, the route differs from that of \citet{LQRW26}: strong duality is proved in the continuum,
+by separation in the plane, and only the direction ``one rule that works for every buyer index'' is
+used, so no minimax theorem is needed.

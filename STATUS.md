@@ -1,0 +1,208 @@
+# What is formalized
+
+This file lists, area by area, what the Lean library in `Auctions/` proves, with the files where
+each result lives, and what it does not prove. `RESULTS.md` summarizes the main results and
+`Results.lean` checks that summary; `AxiomAudit.lean` lists every headline theorem.
+
+## Audit
+
+`scripts/check.sh` builds the library and finds no `sorry`, `admit`, `native_decide` or `axiom`
+declaration; the 126 headline theorems in `AxiomAudit.lean`, all 3552 declarations of the library
+(checked by `AxiomAuditAll.lean`) and the statements of `Results.lean` depend only on the three
+standard axioms `propext`, `Classical.choice` and `Quot.sound`.
+
+## Proved
+
+- Krishna–Perry theorems proved in full: `Auctions/Mechanism/KrishnaPerry.lean`,
+  `Finite.lean`, `SingleObject.lean`.
+- Cramton–Gibbons–Klemperer theorems proved in full:
+  `Auctions/Partnership/Main.lean`, `DissolvableSet.lean`; uniform example in
+  `Auctions/Examples/UniformPartnership.lean`.
+- Myerson–Satterthwaite theorems proved in full: Theorem 1 in
+  `Auctions/BilateralTrade/Implementable.lean` (with the virtual surplus identity
+  in `Identity.lean`); Theorem 2 in `SecondBest.lean` (optimality, no
+  regularity), `Existence.lean` (existence under regularity and
+  `B.lo ≤ S.hi`) and `Overlap.lean` (multiplier in `(0, 1)` under overlap).
+  Supporting results: the envelope formula at every type
+  (`Auctions/Mechanism/Envelope.lean`, `Analysis/MonotonePrimitive.lean`,
+  `MeasureTheory/PrimitiveExpectation.lean`), hazard terms and virtual types
+  (`Probability/LawIntegral.lean`, `VirtualType.lean`).
+- Chatterjee–Samuelson double auction proved: equilibria give incentive
+  compatible, individually rational, budget balanced mechanisms
+  (`Auctions/BilateralTrade/DoubleAuction.lean`); with uniform types the linear
+  equilibrium attains the second best, gains `9/64`
+  (`Auctions/Examples/UniformDoubleAuction.lean`, built on
+  `UniformBilateralTrade.lean`, `UniformLinearStrategies.lean`,
+  `UniformBuyerBestResponse.lean`, `UniformSellerBestResponse.lean`).
+- Mailath–Postlewaite free-rider theorem proved in full: the revenue bound in
+  `Auctions/PublicGood/Revenue.lean`; the bound on the provision probability
+  (general cost, per-capita cost of order `1/n`, different distributions) in
+  `Bound.lean`, with the centred sum of virtual values in `Centred.lean`; the
+  limit theorem, also for different distributions and general costs, in
+  `Limit.lean`; constant mechanisms (the hypotheses are satisfiable, and the
+  cost must exceed the sum of the lowest values) in `Constant.lean`; the
+  efficient benchmark in `Efficient.lean`; the setting in `Basic.lean`; uniform
+  example, bound `1/(3 n c²)`, in `Auctions/Examples/UniformPublicGood.lean`.
+  Supporting results: the mean and variance of the virtual value
+  (`Auctions/Probability/VirtualMoments.lean`), second moments of sums of
+  independent variables and Chebyshev's inequality below the mean
+  (`Auctions/MeasureTheory/SecondMoment.lean`), conditioning on the own type
+  (`Auctions/Mechanism/OwnType.lean`).
+- Milgrom–Weber theorems on auctions with affiliated signals proved in full, in the
+  reduced form of Krishna, Chapter 6 (own signal and highest rival signal): the reverse
+  hazard rate order and stochastic dominance in
+  `Auctions/Affiliation/StochasticOrder.lean` (setting in `LogSupermodular.lean`,
+  `Density.lean`, `Conditional.lean`; the diagonal rate in `DiagonalHazard.lean`); the
+  second-price equilibrium, without affiliation, in
+  `Auctions/SymmetricAuction/SecondPrice.lean` (setting in `Basic.lean`); the
+  first-price strategy in `FirstPriceBid.lean`, optimality among type deviations in
+  `FirstPrice.lean`, the equilibrium against all real bids in
+  `FirstPriceEquilibrium.lean`; the revenue ranking, type by type and ex ante, in
+  `RevenueRanking.lean`; equality for independent signals in `Independent.lean`; the
+  strict ranking under strict affiliation in `StrictRanking.lean`; the density `1 + x y`,
+  the uniform density and three uniform bidders in
+  `Auctions/Examples/AffiliatedExample.lean`. Supporting results: the integrating factor
+  and the average against it (`Auctions/Analysis/IntegratingFactor.lean`,
+  `FactorAverage.lean`), the deviation value (`DeviationPayoff.lean`), primitives on a
+  rectangle (`ParametricPrimitive.lean`), one sign change
+  (`Auctions/MeasureTheory/SignChange.lean`).
+- Extensions from `FINDINGS.md` proved in full (blueprint `blueprint/findings.md`):
+  Proposition 5.6 for any number of agents (`Auctions/Mechanism/FewAgents.lean`); ties
+  and the agent-by-agent payment bound: the payment difference between two generalized
+  VCG mechanisms, the characterization of when the bound holds, and the impossibility of
+  maximizing every agent's payment when two efficient rules give an agent different
+  expected values (`Auctions/Mechanism/Ties.lean`), with two examples, every alternative
+  efficient (`Auctions/Mechanism/Favorite.lean`) and a single object whose bidders tie
+  with probability one (`Auctions/Examples/TiedAuction.lean`,
+  `TiedAuctionPayments.lean`); Cramton–Gibbons–Klemperer for an arbitrary law of the
+  valuations and for atomless laws (`Auctions/Probability/ValueLaw.lean`,
+  `Auctions/Partnership/General.lean`, `Atomless.lean`); the first-price results without
+  `v 0 0 = 0` (`Auctions/SymmetricAuction/Unnormalized.lean`); the numbers first-best
+  gains `1/6` and ratio `27/32` (`Auctions/Examples/UniformFirstBest.lean`), efficient
+  provision at least `74/75` (`UniformPublicGoodBound.lean`), and `b₁(1) = 2√6/9 < 5/9`
+  and `14/75` in the affiliated example (`AffiliatedClosedForm.lean`).
+- Benchmarks and the tightness of the constant `1/2` proved in full: the first and second
+  best, `0 ≤ secondBest ≤ firstBest`, the second-best program, attainment under regularity
+  and the same second best under weak budget balance in
+  `Auctions/HalfEfficiency/Benchmarks.lean` (with `Auctions/Mechanism/WeakBudgetBalance.lean`
+  and `Auctions/BilateralTrade/WeakBudgetBalance.lean`); the layer-cake formula for the first
+  best in `FirstBest.lean` (with `Auctions/Probability/CdfTail.lean`); the weak-duality bound,
+  with no regularity, in `DualBound.lean`; the smoothed tight family in `TightFamily.lean`
+  (with `Auctions/Analysis/PositivePartSq.lean`), its estimates in `TightEstimates.lean`, the
+  tight pair in `TightPair.lean` (with the reflection `c - v` in
+  `Auctions/Probability/Reflect.lean`); tightness for budget balanced and for weakly budget
+  balanced mechanisms in `Tightness.lean`. The lower bound `firstBest / 2 ≤ secondBest` is
+  the subject of the next two items.
+- The lower bound reduced to a discrete statement, proved in full: the headline
+  `BilateralTrade.half_firstBest_le_secondBest_of_hasCertificate`
+  (`Auctions/HalfEfficiency/LowerBound.lean`) takes the certificate property
+  `Discrete.HasCertificate` as a hypothesis and gives `firstBest / 2 ≤ secondBest` for every
+  seller with a nondecreasing virtual cost and every buyer, with densities on both sides. The
+  discrete model and its identity (`Auctions/HalfEfficiency/Discrete`), the discretization on
+  a grid (`Discretization`, with `Auctions/Probability/CellIntegral.lean`) and strong duality
+  by separation (`Duality`) are proved. It does not follow the paper's chain of reductions;
+  see `blueprint/half-efficiency.md`, sections 7 and 8.
+- The certificate property proved, and with it the lower bound for sellers with
+  nondecreasing virtual cost: `BilateralTrade.Discrete.hasCertificate`
+  (`Auctions/HalfEfficiency/Certificate/`, ten files: threshold rows and the row identity,
+  the virtual sequence, mass solutions, merging the two lowest seller types, splicing, closed
+  forms, the comparison sequence with constant virtual cost, two single-crossing lemmas, the
+  core inequality, and the induction on the size of the support), by a route different from
+  the paper's analysis of its greedy algorithm (blueprint, section 7.7). Combined with the
+  reduction it gives `BilateralTrade.half_firstBest_le_secondBest_of_monotoneOn`
+  (`Auctions/HalfEfficiency/LowerBoundRegular.lean`): `firstBest / 2 ≤ secondBest` for every
+  seller whose virtual cost is nondecreasing and every buyer, both with continuous positive
+  densities. Both theorems depend only on the three standard axioms.
+- The mirror symmetry of bilateral trade and the lower bound for regular buyers:
+  `BilateralTrade.firstBest_mirror` and `BilateralTrade.secondBest_mirror`
+  (`Auctions/BilateralTrade/Mirror.lean`): for every `c`, the pair with seller `B.reflect c`
+  and buyer `S.reflect c` has the same first and second bests as `(S, B)`, with no regularity
+  assumed. With it, `BilateralTrade.half_firstBest_le_secondBest_of_monotoneOn_virtualValue`
+  (`Auctions/HalfEfficiency/LowerBoundMirror.lean`) gives `firstBest / 2 ≤ secondBest` for
+  every buyer whose virtual value is nondecreasing and every seller, and
+  `BilateralTrade.half_firstBest_le_secondBest_of_monotoneOn_or` whenever one of the two
+  traders is regular in this sense. Both are special cases of the lower bound for all pairs
+  in the next item, with their own, shorter proofs.
+- The certificate without regularity proved, and with it the lower bound for all pairs:
+  `BilateralTrade.Discrete.hasGeneralCertificate` and
+  `BilateralTrade.Discrete.hasCertificate_of_nonneg`
+  (`Auctions/HalfEfficiency/Certificate/CertificateAll.lean`, built on `CumCost`, `Hull`,
+  `ChainCost`, `Blocks`, `Envelope`, `IronedRow`, `FineScheme`, `FineMass`, `FineComparison`
+  and `ConvexMinorant`: the lower hull of the seller's cumulative virtual cost by gift
+  wrapping, a weakly regular seller on a finer grid that follows the hull, one application of
+  the regular case to that seller, and ironed rows on the original grid), and
+  `BilateralTrade.half_firstBest_le_secondBest` (`Auctions/HalfEfficiency/LowerBoundAll.lean`):
+  `firstBest S B / 2 ≤ secondBest S B` for every seller `S` and every buyer `B` with
+  continuous positive densities, with no regularity, through the reduction
+  `half_firstBest_le_secondBest_of_hasGeneralCertificate`
+  (`Auctions/HalfEfficiency/LowerBoundGeneral.lean`). The chain of lemmas is
+  `blueprint/general-certificate.md`.
+- Public goods, closer to the printed statements, proved in full (blueprint Part II, items
+  12 to 22), for continuous densities: a density bounded below by `κ` gives a virtual value
+  of variance at most `1 / κ²` (`Auctions/Probability/DensityBound.lean`); Mailath and
+  Postlewaite's Theorem 2, first part, as printed, for the supremum `maxProvisionProb` of the
+  provision probability, under their conditions (ii) and (iv) alone, with the bound
+  `1 / (κ² ε² n)` (`Auctions/PublicGood/MailathPostlewaite.lean`); the second part for
+  different distributions (`EfficientHeterogeneous.lean`); the first part of their Corollary
+  (`Subsidy.lean`). Rob's settlement model in `Auctions/PublicGood/Settlement/`: the
+  environment and the change of sign (`Basic.lean`); for a profit `r` per resident below the
+  highest damage, the bound `τ² / (n (x̄ - r)²)` on the probability of operating for
+  incentive compatible, individually rational mechanisms with nonnegative expected profit
+  (`Bound.lean`); his Theorems 2 and 3 for `μ < r < x̄` (`Efficiency.lean`, `Welfare.lean`,
+  `WelfareLimit.lean`). Supporting results: one-sided Chebyshev bounds
+  (`Auctions/MeasureTheory/Chebyshev.lean`), conditional probabilities as ratios
+  (`CondReal.lean`), the law of a reflected distribution (`Probability/ReflectLaw.lean`) and
+  the moments of the virtual cost (`Probability/VirtualCostMoments.lean`).
+- Public goods for values that need not have a continuous density, proved in full
+  (`Auctions/PublicGood/General/`, seven files). A hazard law (`HazardLaw.lean`) is a value law
+  on an interval with a square integrable hazard term that turns integrals against the
+  survival function into expectations; no density, continuity or positivity is assumed. For
+  such values the revenue identity (`Revenue.lean`), the free-rider bound
+  `General.provisionProb_le`, `General.provisionProb_le_perCapita` (`Bound.lean`) and the
+  limit `General.tendsto_provisionProb_zero` (`Limit.lean`) hold as in the continuous case,
+  which they contain (`Continuous.lean`). Measurable densities bounded below by `κ > 0`
+  (`LowerBoundedDensity.lean`) and value laws that give every set at least `κ` times its
+  length in the interval, atoms allowed (`LowerBoundedLaw.lean`), are hazard laws with a
+  virtual value of variance at most `1 / κ²`; so Mailath and Postlewaite's Theorem 2, first
+  part, holds for them (`General.tendsto_maxProvisionProb_zero_of_le_pdf`,
+  `General.tendsto_maxProvisionProb_zero_of_smul_volume_le`). Not formalized: the second part
+  of Theorem 2 and the first part of the Corollary for such values, and the fact that the
+  hazard term of a lower bounded law with a density is `S / f` almost surely.
+- Two-person partnership with different value distributions, partner `0` owning the share
+  `r` (`Auctions/Partnership/TwoPartner.lean`, `TwoLot.lean`, `Relabel.lean`,
+  `HalfEfficiency.lean`, `Mixing.lean`, `EfficientRule.lean`, `NetGain.lean`,
+  `EfficientShare.lean`, `UniformBound.lean`; supporting results in
+  `Auctions/Probability/CdfLine.lean` and `Auctions/BilateralTrade/PostedPrice.lean`;
+  blueprint `blueprint/partnership-ratio.md`). Proved: the first best is the share-weighted
+  sum of the two bilateral first bests; the second best is at least the share-weighted sum
+  of the two bilateral second bests, so one half holds at every share for every pair of
+  distributions (`TwoPartner.half_firstBest_le_secondBest`, from the bilateral bound for all
+  pairs; the case of two nondecreasing virtual costs keeps its own proof); mixing feasible
+  mechanisms at two shares, so the second best is concave in the share on `[0, 1]`; at a share `r` with `D₁.cdf m = r` and `D₀.cdf m = 1 - r` an
+  efficient feasible mechanism exists and the second best equals the first best, and such a
+  share exists for every pair; posted prices; and the uniform bound
+  `2 √(1 - R) / (1 + √(1 - R)) · FB(r) ≤ SB(r)` with `R = max r (1 - r)`, so
+  `(2 √2 - 2) FB ≤ SB` at equal shares, without any lower bound for bilateral trade; and,
+  with the bilateral bound for all pairs at the share of a single owner, the larger constant
+  `FB(r) / (2 R) ≤ SB(r)` whenever `R ≥ 3/4`
+  (`TwoPartner.firstBest_div_two_mul_max_le_secondBest`, in `HalfEfficiency.lean`).
+  Explained in section 10 of `docs/how-the-proofs-work.md`. Not formalized: distributions with
+  atoms.
+
+## Not formalized
+
+- Distributions with atoms, gaps in the support or vanishing densities for the bilateral-trade
+  and two-partner results: the library's class of value distributions is that of continuous
+  densities that are positive on a compact interval (`Auctions/Probability/ValueDistribution.lean`).
+  The bilateral theorem of Liu, Qin, Ren and Wang covers every distribution on `[0, 1]`.
+- The worst-case ratio itself, as an infimum over all pairs of distributions, and the statements
+  about it in the paper (the upper-bound family, which has atoms, the bound
+  `rho(1/2) <= 0.968580`, the limit at the endpoints and the conjecture): these are proved on
+  paper only (`paper/`). The library proves the corresponding inequalities for each pair of
+  distributions in its class.
+- For public goods: the second part of Mailath and Postlewaite's Theorem 2 and the first part of
+  their Corollary for densities that are not continuous, the second part of their Corollary,
+  Rob's Theorems 2 and 3 for a profit per resident at most the mean damage, and his Theorem 4.
+- For affiliated signals (Milgrom and Weber): the scope limits listed at the end of section 7 of
+  `docs/how-the-proofs-work.md` (reduced form; the full game only for two bidders with a
+  symmetric density; no reduction for `n` bidders; no uniqueness).

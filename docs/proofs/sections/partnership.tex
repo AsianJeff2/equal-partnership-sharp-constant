@@ -1,0 +1,1109 @@
+\section{Dissolving a partnership: the Cramton--Gibbons--Klemperer theorems}
+\label{sec:partnership}
+
+This section follows the Lean files
+\lean{Auctions/Probability/ValueDistribution.lean},
+\lean{Auctions/Probability/MaxDistribution.lean},
+\lean{Auctions/Probability/MaxExpectation.lean},
+\lean{Auctions/MeasureTheory/LayerCake.lean}, the directory
+\lean{Auctions/Partnership/} and \lean{Auctions/Examples/UniformPartnership.lean}.
+The source is P.~Cramton, R.~Gibbons and P.~Klemperer, \emph{Dissolving a partnership
+efficiently}, Econometrica 55 (1987), Theorem~1 and Propositions~1 and~2.
+
+In the library the partnership theorem is a corollary of the Krishna--Perry theorem
+(\lean{Environment.exists\_isEfficient\_isBIC\_isIR\_isBudgetBalanced\_iff\_vcgSurplus},
+Theorem~\ref{thm:kp-56-env} in Section~\ref{sec:kp}): an efficient, incentive compatible, individually
+rational and budget balanced mechanism exists if and only if the VCG surplus of the
+environment is nonnegative. Everything specific to partnerships is the computation of that
+surplus. The computation uses distribution functions only (expectations of maxima through the
+layer-cake formula) and brings in the density at the very end, through an integration by
+parts (Lemma~\ref{lem:part-ibp}) and the identity of Lemma~\ref{lem:part-onemore}, to reach
+the integrals of the paper.
+
+Lean names below are relative to the namespace \lean{Auctions}. Inside
+\lean{ValueDistribution} and \lean{Partnership} the prefix is often omitted when it is clear.
+
+\subsection{Setting and definitions}
+
+\paragraph{Conventions of the Lean integral.} Two conventions of mathlib matter below and are
+stated once. First, the integral of a function that is not integrable is defined to be $0$;
+every integral identity below is therefore proved together with the integrability of the
+integrands (all of them are continuous on the relevant interval, or monotone and bounded, or
+bounded and measurable). Second, the interval integral is oriented: for real $a,b$,
+\[
+  \int_a^b \varphi(u)\,\dd u \;=\; \int_{(a,b]} \varphi\,\dd\lambda \quad (a\le b),
+  \qquad
+  \int_a^b \varphi(u)\,\dd u \;=\; -\int_b^a \varphi(u)\,\dd u \quad (b< a),
+\]
+so that $\int_a^b + \int_b^c = \int_a^c$ for all $a,b,c$ whenever the integrand is integrable
+on the intervals concerned.
+
+\begin{definition}[Value distribution, \lean{ValueDistribution}]
+\label{def:part-valuedist}
+A value distribution consists of real numbers $\underline{v}<\overline{v}$ (\lean{lo},
+\lean{hi}) and a function $f\colon\R\to\R$ (\lean{pdf}) that is continuous on
+$[\underline{v},\overline{v}]$, satisfies $f(u)>0$ for every
+$u\in[\underline{v},\overline{v}]$, and $\int_{\underline{v}}^{\overline{v}} f(u)\,\dd u=1$.
+The values of $f$ outside $[\underline{v},\overline{v}]$ play no role. Attached to it are:
+\begin{itemize}
+\item the law (\lean{law}): the measure $\mu_F$ on $\R$ with density $\max(f,0)$ with respect
+  to Lebesgue measure restricted to $[\underline{v},\overline{v}]$, that is,
+  $\mu_F(A)=\int_{A\cap[\underline{v},\overline{v}]}\max(f,0)\,\dd\lambda$;
+\item the distribution function (\lean{cdf}), defined for every real $u$:
+  $F(u)=\mu_F\bigl((-\infty,u]\bigr)$;
+\item the mean (\lean{mean}): $m_F=\int_\R u\,\mu_F(\dd u)$.
+\end{itemize}
+The uniform distribution \lean{ValueDistribution.uniform} $a$ $b$ has
+$\underline{v}=a$, $\overline{v}=b$ and the constant density $f\equiv (b-a)^{-1}$.
+\end{definition}
+
+\begin{definition}[Highest of $m$ draws, \lean{maxCdf}, \lean{maxPdf}]
+\label{def:part-max}
+For a natural number $m$ and real $u$,
+\[
+  F_m(u) = F(u)^m, \qquad f_m(u) = m\,F(u)^{m\dot{-}1}\,f(u),
+\]
+where $m\dot{-}1$ is subtraction of natural numbers ($0\dot{-}1=0$). Thus $F_0\equiv 1$,
+$f_0\equiv 0$, $F_1=F$, $f_1=f$ (\lean{maxCdf\_zero}, \lean{maxPdf\_zero}, \lean{maxCdf\_one},
+\lean{maxPdf\_one}), and $F_{m+1}=F_m\,F$ (\lean{maxCdf\_succ}).
+\end{definition}
+
+\begin{definition}[Share vectors and partnerships, \lean{shareSimplex}, \lean{Partnership}]
+\label{def:part-partnership}
+Let $\iota$ be a finite set of partners, $n=|\iota|$. The share simplex is
+$\Delta_\iota=\{x\in\R^\iota : x_j\ge 0 \text{ for all } j,\ \sum_j x_j=1\}$. A partnership
+$P$ over $\iota$ consists of a share vector $r\in\Delta_\iota$ (\lean{share}; $r_i$ is the
+part of the asset initially owned by partner $i$) and a value distribution $F$ (\lean{dist})
+common to all partners. Valuations are independent: profiles $\theta\in\R^\iota$ are
+distributed according to the product measure $\mu_F^{\iota}=\bigotimes_{j\in\iota}\mu_F$
+(\lean{Measure.pi}). For $\theta\in\R^\iota$, $i\in\iota$ and $s\in\R$ write
+$\theta[i\mapsto s]$ for the profile with the $i$-th entry replaced by $s$
+(\lean{Function.update}). The vertex $e^i\in\Delta_\iota$ (\lean{vertex}) gives the whole
+asset to $i$.
+\end{definition}
+
+\begin{definition}[The partnership environment, \lean{Partnership.env}]
+\label{def:part-env}
+The general setting of the library (an \lean{Environment}) has agents, a type interval and a
+type law for each agent, a measurable space of alternatives, and values that are affine in the
+own type, $q_i(x)\,t+c_i(x)$, with bounded measurable slopes and intercepts; the prior is the
+product of the type laws. The environment of $P$ has alternatives $\Delta_\iota$, every type
+interval equal to $[\underline{v},\overline{v}]$, every type law equal to $\mu_F$, slope
+$q_i(x)=x_i-r_i$ and intercept $c_i(x)=0$. The slope is bounded, $|x_i-r_i|\le 1+|r_i|$,
+because $0\le x_i\le 1$. So partner $i$ of valuation $t$ values $x$, net of the initial share,
+at $(x_i-r_i)\,t$ (\lean{env\_value}), and the welfare of $x$ at $\theta$ is
+\[
+  W(x,\theta)=\sum_{i}(x_i-r_i)\,\theta_i=\sum_i x_i\theta_i-\sum_i r_i\theta_i
+  \qquad(\text{\lean{env\_welfare}}).
+\]
+\end{definition}
+
+The general setting supplies the following quantities (\lean{Environment.maxWelfare},
+\lean{expectedMaxWelfare}, \lean{interimWelfare}, \lean{minInterimWelfare},
+\lean{vcgSurplus}):
+\begin{align*}
+  W^*(\theta) &= \sup_{x\in\Delta_\iota} W(x,\theta), &
+  \overline{W} &= \int W^*(\theta)\,\mu_F^\iota(\dd\theta),\\
+  \omega_i(s) &= \int W^*\bigl(\theta[i\mapsto s]\bigr)\,\mu_F^\iota(\dd\theta), &
+  \underline{\omega}_i &= \inf\bigl\{\omega_i(s) : s\in[\underline{v},\overline{v}]\bigr\},
+\end{align*}
+\[
+  \mathrm{VCG}(P)=\sum_{i}\underline{\omega}_i-(n-1)\,\overline{W}.
+\]
+The interim welfare $\omega_i(s)$ is defined for every $s$, by overwriting the $i$-th
+coordinate; independence makes it the expectation of maximal welfare given that $i$'s type is
+$s$.
+
+\begin{definition}[Trading mechanism, \lean{Partnership.TradingMechanism}]
+\label{def:part-trading}
+A trading mechanism $T$ for $P$ consists of final shares $\sigma\colon\R^\iota\to\Delta_\iota$
+(\lean{shares}) and transfers $\tau_i\colon\R^\iota\to\R$ (\lean{transfer}; money received by
+$i$) such that $\sigma$ and every $\tau_i$ are measurable, every $\tau_i$ is
+$\mu_F^\iota$-integrable, and for every $s\in[\underline{v},\overline{v}]$ the function
+$\theta\mapsto\tau_i(\theta[i\mapsto s])$ is $\mu_F^\iota$-integrable. Define
+\begin{align*}
+  u_i(t,v) &= t\,\bigl(\sigma_i(v)-r_i\bigr)+\tau_i(v) &&(\text{\lean{netUtility}}),\\
+  U_i(t,s) &= \int u_i\bigl(t,\theta[i\mapsto s]\bigr)\,\mu_F^\iota(\dd\theta)
+  &&(\text{\lean{interimUtility}}).
+\end{align*}
+Write $B=[\underline{v},\overline{v}]^\iota$. The mechanism is
+\begin{itemize}
+\item efficient (\lean{IsEfficient}) if for every $v\in B$ and every $j$ with
+  $\sigma_j(v)\neq 0$ one has $v_i\le v_j$ for all $i$;
+\item incentive compatible (\lean{IsIncentiveCompatible}) if
+  $U_i(t,s)\le U_i(t,t)$ for all $i$ and all $t,s\in[\underline{v},\overline{v}]$;
+\item individually rational (\lean{IsIndividuallyRational}) if $0\le U_i(t,t)$ for all $i$
+  and all $t\in[\underline{v},\overline{v}]$;
+\item budget balanced (\lean{IsBudgetBalanced}) if $\sum_i\tau_i(v)=0$ for every $v\in B$.
+\end{itemize}
+The partnership can be dissolved efficiently (\lean{Partnership.IsDissolvable}) if a trading
+mechanism with these four properties exists.
+\end{definition}
+
+\begin{definition}[Rival distribution and worst-off valuation]
+\label{def:part-worstoff}
+The distribution function and density of the highest of the $n-1$ rival valuations are
+$G=F_{n\dot{-}1}$ (\lean{rivalCdf}) and $g=f_{n\dot{-}1}$ (\lean{rivalPdf}); for $n\ge 2$,
+$G(u)=F(u)^{n-1}$ and $g(u)=(n-1)F(u)^{n-2}f(u)$. The worst-off valuation of $i$
+(\lean{worstOffValue}) is a choice (Hilbert's $\varepsilon$) of a point
+$v_i^*\in[\underline{v},\overline{v}]$ with $G(v_i^*)=r_i$; Lemma~\ref{lem:part-worstoff}
+shows that such a point exists and is unique when $n\ge 2$.
+\end{definition}
+
+\begin{definition}[The Cramton--Gibbons--Klemperer sum, \lean{dissolutionSurplus}]
+\label{def:part-cgk}
+\[
+  \mathcal{S}(P)=\sum_{i\in\iota}\left(\int_{v_i^*}^{\overline{v}}\bigl(1-F(u)\bigr)\,u\,g(u)\,\dd u
+  -\int_{\underline{v}}^{v_i^*}F(u)\,u\,g(u)\,\dd u\right).
+\]
+The paper writes $\dd G(u)$ for $g(u)\,\dd u$.
+\end{definition}
+
+\subsection{The headline theorems}
+
+Every statement below carries the hypotheses that $\iota$ is a finite type with decidable
+equality (a technical hypothesis without mathematical content) and has at least two elements
+(\lean{Nontrivial}), so $n\ge 2$.
+
+\begin{theorem}[Cramton--Gibbons--Klemperer, Theorem 1; \lean{Partnership.isDissolvable\_iff}]
+\label{thm:part-main}
+Let $P$ be a partnership with $n\ge 2$ partners. Then $P$ can be dissolved efficiently if and
+only if $0\le\mathcal{S}(P)$. Written out
+(\lean{Partnership.exists\_tradingMechanism\_iff}): there is a trading mechanism that is
+efficient, incentive compatible, individually rational and budget balanced if and only if
+\[
+  0\le\sum_{i}\left(\int_{v_i^*}^{\overline{v}}\bigl(1-F(u)\bigr)\,u\,(n-1)F(u)^{n-2}f(u)\,\dd u
+  -\int_{\underline{v}}^{v_i^*}F(u)\,u\,(n-1)F(u)^{n-2}f(u)\,\dd u\right).
+\]
+(The Lean statement writes the factor $(n-1)F(u)^{n-2}$ with the natural-number
+subtractions $n\dot{-}1$ and $n\dot{-}2$; since $n\ge 2$ they are the ordinary differences.)
+\end{theorem}
+
+\begin{theorem}[Proposition 1, equal shares; \lean{Partnership.isDissolvable\_of\_share\_eq}]
+\label{thm:part-equal}
+If $n\ge 2$ and $r_i=1/n$ for every $i$, then $P$ can be dissolved efficiently.
+\end{theorem}
+
+\begin{theorem}[Proposition 2; \lean{Partnership.not\_isDissolvable\_of\_share\_eq\_one}]
+\label{thm:part-single}
+If $n\ge 2$ and $r_i=1$ for some $i$, then $P$ cannot be dissolved efficiently.
+\end{theorem}
+
+For a value distribution $F$, let $\mathrm{ofShares}(F,r)$ (\lean{Partnership.ofShares}) be
+the partnership with shares $r\in\Delta_\iota$ and distribution $F$, and let
+\[
+  D_F=\bigl\{r\in\R^\iota : r\in\Delta_\iota \text{ and } \mathrm{ofShares}(F,r)
+  \text{ can be dissolved efficiently}\bigr\}\qquad(\text{\lean{dissolvableShares}}).
+\]
+For a permutation $\pi$ of $\iota$, $r\circ\pi$ is the vector $(r_{\pi(i)})_i$.
+
+\begin{theorem}[Proposition 1;
+\lean{ValueDistribution.dissolvableShares\_subset\_convex\_symmetric}]
+\label{thm:part-set}
+If $n\ge 2$, then $D_F\subseteq\Delta_\iota$, $D_F$ is nonempty and convex,
+$r\circ\pi\in D_F$ for every $r\in D_F$ and every permutation $\pi$ of $\iota$, and the
+equal-shares vector $(1/n,\dots,1/n)$ lies in $D_F$.
+\end{theorem}
+
+\subsection{Expectations through distribution functions}
+
+\begin{lemma}[\lean{integral\_max\_eq\_sub\_intervalIntegral\_measureReal}]
+\label{lem:part-layercake}
+Let $\mu$ be a probability measure, $X$ a measurable real random variable, and $s\le b$ with
+$X\le b$ $\mu$-almost surely. Then
+\[
+  \int\max(s,X)\,\dd\mu=b-\int_s^b\mu\{X\le u\}\,\dd u.
+\]
+\end{lemma}
+
+\begin{proof}
+Let $Y=b-\max(s,X)$. It is measurable. Almost surely $\max(s,X)\le b$, so $Y\ge 0$; and
+$\max(s,X)\ge s$ everywhere, so $Y\le b-s$. Moreover
+$-\max(|s|,|b|)\le s\le\max(s,X)\le b\le\max(|s|,|b|)$ almost surely, so $\max(s,X)$ is
+bounded, hence integrable, and so is $Y$. The layer-cake formula for a nonnegative integrable
+variable bounded by $b-s$
+(\lean{Integrable.integral\_eq\_integral\_Ioc\_meas\_le}) gives
+\[
+  \int Y\,\dd\mu=\int_{(0,\,b-s]}\mu\{Y\ge t\}\,\dd t .
+\]
+For $t\in(0,b-s]$ we have $s\le b-t$, hence
+$\{Y\ge t\}=\{\max(s,X)\le b-t\}=\{X\le b-t\}$. Substituting $u=b-t$
+(\lean{intervalIntegral.integral\_comp\_sub\_left}),
+\[
+  \int Y\,\dd\mu=\int_0^{b-s}\mu\{X\le b-t\}\,\dd t=\int_{s}^{b}\mu\{X\le u\}\,\dd u .
+\]
+Finally $\int Y\,\dd\mu=b-\int\max(s,X)\,\dd\mu$ because $\mu$ has total mass one.
+\end{proof}
+
+\begin{lemma}[\lean{integral\_eq\_sub\_intervalIntegral\_measureReal}]
+\label{lem:part-layercake2}
+If $\mu$ is a probability measure, $X$ is measurable and $a\le X\le b$ almost surely, then
+$\int X\,\dd\mu=b-\int_a^b\mu\{X\le u\}\,\dd u$.
+\end{lemma}
+
+\begin{proof}
+The event $\{a\le X\le b\}$ has probability one, so it contains a point, which gives $a\le b$.
+Almost surely $\max(a,X)=X$, so $\int X\,\dd\mu=\int\max(a,X)\,\dd\mu$, and
+Lemma~\ref{lem:part-layercake} with $s=a$ applies.
+\end{proof}
+
+\subsection{Value distributions}
+
+\begin{lemma}[\lean{isProbabilityMeasure\_law}, \lean{law\_Icc}, \lean{ae\_mem\_Icc}]
+\label{lem:part-law}
+$\mu_F$ is a probability measure, $\mu_F([\underline{v},\overline{v}])=1$, and $\mu_F$-almost
+every $u$ lies in $[\underline{v},\overline{v}]$.
+\end{lemma}
+
+\begin{proof}
+Since $f$ is continuous and positive on $[\underline{v},u]$ for
+$u\in[\underline{v},\overline{v}]$, it is integrable there and
+$\mu_F([\underline{v},u])=\int_{[\underline{v},u]}f\,\dd\lambda=\int_{\underline{v}}^{u}f$.
+At $u=\overline{v}$ this is $1$. The base measure is restricted to
+$[\underline{v},\overline{v}]$, so $\mu_F(\R)=\mu_F([\underline{v},\overline{v}])=1$, and the
+complement of $[\underline{v},\overline{v}]$ is null.
+\end{proof}
+
+\begin{lemma}[\lean{cdf\_eq\_integral} and consequences]
+\label{lem:part-cdf}
+For $u\in[\underline{v},\overline{v}]$, $F(u)=\int_{\underline{v}}^{u}f(x)\,\dd x$
+(\lean{cdf\_eq\_integral}). Consequently $F(\underline{v})=0$ (\lean{cdf\_lo}),
+$F(\overline{v})=1$ (\lean{cdf\_hi}), $0\le F\le 1$ (\lean{cdf\_nonneg}, \lean{cdf\_le\_one}),
+$F$ is monotone on $\R$ (\lean{monotone\_cdf}), and $F(t)-F(s)=\int_s^t f$ for
+$s,t\in[\underline{v},\overline{v}]$ (\lean{cdf\_sub\_cdf}).
+\end{lemma}
+
+\begin{proof}
+$(-\infty,u]\cap[\underline{v},\overline{v}]=[\underline{v},u]$, so
+$F(u)=\mu_F([\underline{v},u])=\int_{\underline{v}}^{u}f$ as in Lemma~\ref{lem:part-law}.
+The value at $\underline{v}$ is an integral over a point; the value at $\overline{v}$ is the
+normalization. Bounds and monotonicity hold for every distribution function of a probability
+measure. The difference formula is
+$\int_{\underline{v}}^{t}f-\int_{\underline{v}}^{s}f=\int_s^t f$.
+\end{proof}
+
+\begin{lemma}[\lean{strictMonoOn\_cdf}, \lean{continuousOn\_cdf}, \lean{hasDerivAt\_cdf}]
+\label{lem:part-cdf2}
+$F$ is strictly increasing and continuous on $[\underline{v},\overline{v}]$, and
+$F'(u)=f(u)$ for $u\in(\underline{v},\overline{v})$. Hence every $p\in[0,1]$ equals $F(u)$ for
+some $u\in[\underline{v},\overline{v}]$ (\lean{exists\_cdf\_eq}), $F(u)>0$ for
+$u\in(\underline{v},\overline{v}]$ (\lean{cdf\_pos}) and $F(u)<1$ for
+$u\in[\underline{v},\overline{v})$ (\lean{cdf\_lt\_one}).
+\end{lemma}
+
+\begin{proof}
+For $s<t$ in the interval, $F(t)-F(s)=\int_s^t f>0$ because $f>0$ on $(s,t)$ and $f$ is
+continuous. On the interval $F$ coincides with the primitive
+$u\mapsto\int_{\underline{v}}^{u}f$, which is continuous, and in the interior it coincides
+with the primitive on a neighbourhood of $u$, whose derivative at $u$ is $f(u)$ because $f$ is
+continuous at $u$. The intermediate value theorem on $[\underline{v},\overline{v}]$ with
+$F(\underline{v})=0$, $F(\overline{v})=1$ gives every level. The strict inequalities compare
+with $F(\underline{v})=0$ and $F(\overline{v})=1$ by strict monotonicity.
+\end{proof}
+
+\begin{lemma}[\lean{mean\_eq\_sub\_integral\_cdf}]
+\label{lem:part-mean}
+$m_F=\overline{v}-\int_{\underline{v}}^{\overline{v}}F(u)\,\dd u$.
+\end{lemma}
+
+\begin{proof}
+Lemma~\ref{lem:part-layercake2} with $\mu=\mu_F$, $X=\mathrm{id}$, $a=\underline{v}$,
+$b=\overline{v}$ (almost surely in the interval by Lemma~\ref{lem:part-law}); here
+$\mu_F\{X\le u\}=F(u)$.
+\end{proof}
+
+\begin{lemma}[\lean{cdf\_uniform}]
+\label{lem:part-uniform}
+For the uniform distribution on $[a,b]$ and $u\in[a,b]$, $F(u)=(u-a)/(b-a)$.
+\end{lemma}
+
+\begin{proof}
+By Lemma~\ref{lem:part-cdf},
+$F(u)=\int_a^u (b-a)^{-1}\,\dd x=(u-a)(b-a)^{-1}$. The density integrates to one because
+$\int_a^b(b-a)^{-1}\,\dd x=(b-a)(b-a)^{-1}=1$.
+\end{proof}
+
+\subsection{The highest of independent draws: calculus}
+
+\begin{lemma}[Elementary properties]
+\label{lem:part-maxelem}
+For every $m$: $F_m(\overline{v})=1$ (\lean{maxCdf\_hi}); $0\le F_m\le 1$
+(\lean{maxCdf\_nonneg}, \lean{maxCdf\_le\_one}); $F_m$ is monotone on $\R$
+(\lean{monotone\_maxCdf}) and continuous on $[\underline{v},\overline{v}]$
+(\lean{continuousOn\_maxCdf}); $f_m$ is continuous on $[\underline{v},\overline{v}]$
+(\lean{continuousOn\_maxPdf}) and nonnegative there (\lean{maxPdf\_nonneg}); $F_m$ is interval
+integrable on every bounded interval (\lean{intervalIntegrable\_maxCdf}). For $m\neq 0$:
+$F_m(\underline{v})=0$ (\lean{maxCdf\_lo}), $F_m$ is strictly increasing on
+$[\underline{v},\overline{v}]$ (\lean{strictMonoOn\_maxCdf}), and every level $p\in[0,1]$ is
+$F_m(u)$ for some $u\in[\underline{v},\overline{v}]$ (\lean{exists\_maxCdf\_eq}).
+\end{lemma}
+
+\begin{proof}
+All follow from Lemmas~\ref{lem:part-cdf} and~\ref{lem:part-cdf2}: $1^m=1$, $0^m=0$ for
+$m\ne 0$, $p\mapsto p^m$ is monotone on $[0,1]$ and strictly increasing there for $m\ne 0$,
+products and powers of continuous functions are continuous, $f_m\ge 0$ on the interval since
+$F\ge0$ and $f>0$ there, a monotone function is integrable on bounded intervals, and the
+intermediate value theorem gives every level.
+\end{proof}
+
+\begin{lemma}[\lean{hasDerivAt\_maxCdf}, \lean{integral\_maxPdf}]
+\label{lem:part-ftc}
+For $u\in(\underline{v},\overline{v})$, $F_m'(u)=f_m(u)$. For
+$s,t\in[\underline{v},\overline{v}]$,
+\[
+  \int_s^t f_m(u)\,\dd u=F_m(t)-F_m(s).
+\]
+\end{lemma}
+
+\begin{proof}
+By the chain rule and Lemma~\ref{lem:part-cdf2},
+$(F^m)'(u)=m\,F(u)^{m\dot{-}1}F'(u)=m\,F(u)^{m\dot{-}1}f(u)=f_m(u)$. For $s\le t$ the
+fundamental theorem of calculus applies on $[s,t]$: $F_m$ is continuous on $[s,t]$,
+differentiable with derivative $f_m$ on $(s,t)$, and $f_m$ is integrable on $[s,t]$ by
+continuity. For $t<s$ both sides change sign
+(\lean{intervalIntegral.integral\_symm}).
+\end{proof}
+
+\begin{lemma}[Integration by parts, \lean{integral\_id\_mul\_maxPdf}]
+\label{lem:part-ibp}
+For $s\in[\underline{v},\overline{v}]$,
+\[
+  \int_s^{\overline{v}}u\,f_m(u)\,\dd u=\overline{v}-s\,F_m(s)-\int_s^{\overline{v}}F_m(u)\,\dd u .
+\]
+\end{lemma}
+
+\begin{proof}
+Integrate by parts on $[s,\overline{v}]$ with the factors $u$ (derivative $1$) and $F_m$
+(derivative $f_m$ on the interior, Lemma~\ref{lem:part-ftc}); both are continuous on
+$[s,\overline{v}]$:
+\[
+  \int_s^{\overline{v}}u\,f_m(u)\,\dd u
+  =\bigl[u\,F_m(u)\bigr]_{u=s}^{u=\overline{v}}-\int_s^{\overline{v}}1\cdot F_m(u)\,\dd u
+  =\overline{v}\cdot 1-s\,F_m(s)-\int_s^{\overline{v}}F_m(u)\,\dd u ,
+\]
+using $F_m(\overline{v})=1$.
+\end{proof}
+
+\begin{lemma}[One more draw, \lean{cdf\_mul\_maxPdf}, \lean{integral\_cdf\_mul\_id\_mul\_maxPdf},
+\lean{integral\_cdf\_mul\_maxPdf}]
+\label{lem:part-onemore}
+For every $m$ and every real $u$, $F(u)\,f_m(u)=\frac{m}{m+1}\,f_{m+1}(u)$. Consequently
+\[
+  \int_{\underline{v}}^{\overline{v}}F(u)\,u\,f_m(u)\,\dd u
+  =\frac{m}{m+1}\Bigl(\overline{v}-\int_{\underline{v}}^{\overline{v}}F_{m+1}(u)\,\dd u\Bigr),
+  \qquad
+  \int_{\underline{v}}^{\overline{v}}F(u)\,f_m(u)\,\dd u=\frac{m}{m+1}.
+\]
+\end{lemma}
+
+\begin{proof}
+For $m=0$ both sides of the pointwise identity are $0$: $F(u)\cdot 0=0=\frac{0}{1}f_1(u)$.
+For $m=k+1$,
+\[
+  \begin{aligned}
+  F(u)\,f_{k+1}(u)&=F(u)\,(k+1)F(u)^{k}f(u)=(k+1)F(u)^{k+1}f(u)\\
+  &=\frac{k+1}{k+2}\,(k+2)F(u)^{k+1}f(u)=\frac{k+1}{k+2}\,f_{k+2}(u).
+  \end{aligned}
+\]
+For the first integral, the pointwise identity and Lemma~\ref{lem:part-ibp} at
+$s=\underline{v}$ with $m+1$ in place of $m$ give
+\[
+  \begin{aligned}
+  \int_{\underline{v}}^{\overline{v}}F(u)\,u\,f_m(u)\,\dd u
+  &=\frac{m}{m+1}\int_{\underline{v}}^{\overline{v}}u\,f_{m+1}(u)\,\dd u\\
+  &=\frac{m}{m+1}\Bigl(\overline{v}-\underline{v}\,F_{m+1}(\underline{v})
+   -\int_{\underline{v}}^{\overline{v}}F_{m+1}\Bigr)
+  =\frac{m}{m+1}\Bigl(\overline{v}-\int_{\underline{v}}^{\overline{v}}F_{m+1}\Bigr),
+  \end{aligned}
+\]
+because $F_{m+1}(\underline{v})=0$ ($m+1\ne 0$). For the second, Lemma~\ref{lem:part-ftc}
+gives
+\[
+  \int_{\underline{v}}^{\overline{v}}F(u)\,f_m(u)\,\dd u
+  =\frac{m}{m+1}\bigl(F_{m+1}(\overline{v})-F_{m+1}(\underline{v})\bigr)
+  =\frac{m}{m+1}(1-0)=\frac{m}{m+1}. \qedhere
+\]
+\end{proof}
+
+\begin{lemma}[\lean{integral\_maxCdf\_sub\_nonneg}, \lean{integral\_maxCdf\_mul\_one\_sub\_cdf\_pos}]
+\label{lem:part-ineq}
+For every $m$ and all real $v,t$,
+$0\le\int_v^t\bigl(F_m(u)-F_m(v)\bigr)\,\dd u$. Moreover
+$0<\int_{\underline{v}}^{\overline{v}}F_m(u)\bigl(1-F(u)\bigr)\,\dd u$.
+\end{lemma}
+
+\begin{proof}
+If $v\le t$, the integrand is nonnegative on $[v,t]$ because $F_m$ is monotone. If $t<v$,
+$\int_v^t\bigl(F_m(u)-F_m(v)\bigr)\dd u=-\int_t^v\bigl(F_m(u)-F_m(v)\bigr)\dd u$ and the
+integrand is nonpositive on $[t,v]$, so the right side is nonnegative. For the second claim,
+the integrand is continuous on $[\underline{v},\overline{v}]$ and positive on
+$(\underline{v},\overline{v})$, where $0<F(u)<1$ (Lemma~\ref{lem:part-cdf2}) so that
+$F(u)^m>0$ and $1-F(u)>0$; since $\underline{v}<\overline{v}$ the integral is positive.
+\end{proof}
+
+\subsection{The highest of independent draws: the product space}
+
+Here $\iota$ is a finite type, profiles $\theta\in\R^\iota$ follow $\mu_F^\iota$, and
+$\max_j\theta_j$ is the supremum over the finite index set (\lean{iSup}).
+
+\begin{lemma}[\lean{ae\_forall\_mem\_Icc}, \lean{integral\_eval}, \lean{pi\_law\_real\_forall\_le}]
+\label{lem:part-pi}
+Almost every profile has all coordinates in $[\underline{v},\overline{v}]$; for every $j$,
+$\int\theta_j\,\mu_F^\iota(\dd\theta)=m_F$; and for every set $S\subseteq\iota$ and
+real $u$,
+\[
+  \mu_F^\iota\{\theta:\theta_j\le u\text{ for all }j\in S\}=F(u)^{|S|}=F_{|S|}(u).
+\]
+\end{lemma}
+
+\begin{proof}
+The box $\prod_j[\underline{v},\overline{v}]$ has measure $\prod_j 1=1$. The coordinate
+projection pushes $\mu_F^\iota$ forward to $\mu_F$, so its expectation is $m_F$. The event in
+the last claim is the box $\prod_j A_j$ with $A_j=(-\infty,u]$ for $j\in S$ and $A_j=\R$
+otherwise; its measure is $\prod_{j\in S}F(u)\cdot\prod_{j\notin S}1=F(u)^{|S|}$.
+\end{proof}
+
+\begin{lemma}[\lean{iSup\_update\_le\_iff}]
+\label{lem:part-supupd}
+If $s\le u$, then $\max_j\theta[i\mapsto s]_j\le u$ if and only if $\theta_j\le u$ for every
+$j\ne i$.
+\end{lemma}
+
+\begin{proof}
+A finite maximum is at most $u$ iff every entry is; the entry $i$ is $s\le u$, the others are
+$\theta_j$.
+\end{proof}
+
+\begin{lemma}[Expected highest valuation, \lean{integral\_iSup}, \lean{integral\_iSup\_update}]
+\label{lem:part-emax}
+If $\iota$ is nonempty and $n=|\iota|$,
+\[
+  \int\max_j\theta_j\,\mu_F^\iota(\dd\theta)=\overline{v}-\int_{\underline{v}}^{\overline{v}}F_n(u)\,\dd u .
+\]
+For $i\in\iota$ and $s\in[\underline{v},\overline{v}]$,
+\[
+  \int\max_j\theta[i\mapsto s]_j\,\mu_F^\iota(\dd\theta)
+  =\overline{v}-\int_s^{\overline{v}}F_{n\dot{-}1}(u)\,\dd u .
+\]
+\end{lemma}
+
+\begin{proof}
+First claim: $X(\theta)=\max_j\theta_j$ is measurable and, by Lemma~\ref{lem:part-pi}, almost
+surely in $[\underline{v},\overline{v}]$. Lemma~\ref{lem:part-layercake2} gives
+$\int X=\overline{v}-\int_{\underline{v}}^{\overline{v}}\mu_F^\iota\{X\le u\}\,\dd u$, and
+$\{X\le u\}=\{\theta_j\le u\ \forall j\}$ has probability $F_n(u)$ by
+Lemma~\ref{lem:part-pi} with $S=\iota$.
+
+Second claim: $X(\theta)=\max_j\theta[i\mapsto s]_j$ is measurable, satisfies $X\ge s$
+everywhere (look at the entry $i$), so $\max(s,X)=X$, and $X\le\overline{v}$ almost surely
+since $s\le\overline{v}$. Lemma~\ref{lem:part-layercake} with level $s$ and bound
+$\overline{v}$ gives
+$\int X=\overline{v}-\int_s^{\overline{v}}\mu_F^\iota\{X\le u\}\,\dd u$. For
+$u\in[s,\overline{v}]$, Lemma~\ref{lem:part-supupd} and Lemma~\ref{lem:part-pi} with
+$S=\iota\setminus\{i\}$, which has $n\dot{-}1$ elements, give
+$\mu_F^\iota\{X\le u\}=F_{n\dot{-}1}(u)$; the integrands agree on
+the interval of integration, so the integrals agree.
+\end{proof}
+
+\subsection{The partnership environment}
+
+\begin{lemma}[\lean{share\_le\_one}, \lean{sum\_erase\_share}, \lean{share\_eq\_zero\_of\_share\_eq\_one}]
+\label{lem:part-shares}
+$r_i\le 1$; $\sum_{j\ne i}r_j=1-r_i$; and if $r_i=1$ then $r_j=0$ for every $j\ne i$.
+\end{lemma}
+
+\begin{proof}
+$r_i\le\sum_j r_j=1$ since all terms are nonnegative; $\sum_{j\ne i}r_j=\sum_j r_j-r_i=1-r_i$;
+if $r_i=1$ the nonnegative numbers $r_j$, $j\ne i$, sum to $0$, so each is $0$.
+\end{proof}
+
+\begin{lemma}[\lean{sum\_vertex\_mul}, \lean{sum\_mul\_le\_iSup}, \lean{sum\_mul\_eq\_iSup\_iff}]
+\label{lem:part-simplexmax}
+For $\theta\in\R^\iota$: $\sum_j e^i_j\theta_j=\theta_i$; for $x\in\Delta_\iota$,
+$\sum_j x_j\theta_j\le\max_i\theta_i$, with equality if and only if every $j$ with
+$x_j\ne 0$ satisfies $\theta_i\le\theta_j$ for all $i$.
+\end{lemma}
+
+\begin{proof}
+The first identity is immediate. Write $M=\max_i\theta_i$. Since $\sum_j x_j=1$,
+\[
+  M-\sum_j x_j\theta_j=\sum_j x_j M-\sum_j x_j\theta_j=\sum_j x_j\,(M-\theta_j),
+\]
+a sum of nonnegative terms. It is zero iff every term is, i.e.\ iff for each $j$ either
+$x_j=0$ or $\theta_j=M$, and $\theta_j=M$ iff $\theta_i\le\theta_j$ for all $i$.
+\end{proof}
+
+\begin{lemma}[Welfare formula, \lean{env\_maxWelfare}]
+\label{lem:part-maxwelfare}
+If $\iota$ is nonempty, then for every $\theta\in\R^\iota$,
+$W^*(\theta)=\max_i\theta_i-\sum_i r_i\theta_i$.
+\end{lemma}
+
+\begin{proof}
+By the welfare formula of Definition~\ref{def:part-env},
+$W(x,\theta)=\sum_j x_j\theta_j-\sum_i r_i\theta_i\le\max_i\theta_i-\sum_i r_i\theta_i$ for
+every $x$ (Lemma~\ref{lem:part-simplexmax}), so the supremum is at most the right side.
+Conversely pick $i$ with $\theta_i=\max_j\theta_j$; then
+$W(e^i,\theta)=\theta_i-\sum_j r_j\theta_j$ attains the bound.
+\end{proof}
+
+\begin{lemma}[Efficient rules, \lean{isEfficient\_env\_iff}]
+\label{lem:part-eff}
+A rule $k\colon\R^\iota\to\Delta_\iota$ is efficient in the sense of the general setting
+($W(x,\theta)\le W(k(\theta),\theta)$ for all $\theta\in B$ and all $x$) if and only if for
+every $\theta\in B$, every $j$ with $k(\theta)_j\ne 0$ satisfies $\theta_i\le\theta_j$ for
+all $i$.
+\end{lemma}
+
+\begin{proof}
+The status quo term $\sum_i r_i\theta_i$ is common to both sides and cancels, so efficiency
+says $\sum_j x_j\theta_j\le\sum_j k(\theta)_j\theta_j$ for all $x$. If only top partners hold
+shares under $k(\theta)$, the right side equals $\max_i\theta_i$
+(Lemma~\ref{lem:part-simplexmax}), which dominates the left side. Conversely, taking
+$x=e^i$ for each $i$ gives $\theta_i\le\sum_j k(\theta)_j\theta_j$, so
+$\max_i\theta_i\le\sum_j k(\theta)_j\theta_j\le\max_i\theta_i$, and the equality case of
+Lemma~\ref{lem:part-simplexmax} applies. (The index set is nonempty because $\Delta_\iota$
+contains $k(\theta)$.)
+\end{proof}
+
+\begin{lemma}[\lean{exists\_measurable\_isEfficient}]
+\label{lem:part-effexists}
+If $\iota$ is nonempty there is a measurable efficient rule $k$ with $k(\theta)=e^{i}$ for
+some $i$ with $\theta_j\le\theta_i$ for all $j$.
+\end{lemma}
+
+\begin{proof}
+The measurable argmax lemma of the library (\lean{exists\_measurable\_argmax}), applied to the
+measurable functions $\theta\mapsto\theta_i$, gives a measurable $a\colon\R^\iota\to\iota$
+with $\theta_j\le\theta_{a(\theta)}$ for all $j$. Put $k=e^{a(\cdot)}$; it is measurable since
+$\iota$ carries the discrete $\sigma$-algebra. It is efficient by Lemma~\ref{lem:part-eff},
+because $e^i_j\ne 0$ forces $j=i$.
+\end{proof}
+
+\begin{lemma}[Trading mechanisms are direct mechanisms,
+\lean{isDissolvable\_iff\_exists\_mechanism}]
+\label{lem:part-translate}
+$P$ can be dissolved efficiently if and only if the environment of $P$ has a direct mechanism
+(in the sense of the general setting) that is efficient, Bayesian incentive compatible, interim
+individually rational and ex post budget balanced.
+\end{lemma}
+
+\begin{proof}
+A trading mechanism $T$ gives the direct mechanism \lean{toMechanism} with allocation
+$\sigma$ and payments $p_i=-\tau_i$; measurability and the two integrability conditions carry
+over. Its ex post utility is
+\[
+  (\sigma_i(v)-r_i)\,t-p_i(v)=t\,(\sigma_i(v)-r_i)+\tau_i(v)=u_i(t,v)
+  \qquad(\text{\lean{utility\_toMechanism}}),
+\]
+so the interim utilities coincide (\lean{interimUtility\_toMechanism}), and incentive
+compatibility and individual rationality are literally the same conditions
+(\lean{toMechanism\_isBIC\_iff}, \lean{toMechanism\_isIR\_iff}). Budget balance carries over
+because $\sum_i p_i(v)=-\sum_i\tau_i(v)$ (\lean{toMechanism\_isBudgetBalanced\_iff}), and
+efficiency by Lemma~\ref{lem:part-eff} (\lean{toMechanism\_isEfficient\_iff}). Conversely a
+direct mechanism $M$ gives the trading mechanism \lean{ofMechanism} with
+$\sigma=$ the allocation of $M$ and $\tau_i=-p_i$, and $\mathrm{toMechanism}(\mathrm{ofMechanism}(M))=M$
+(\lean{toMechanism\_ofMechanism}), so the four properties transfer back.
+\end{proof}
+
+\subsection{The worst-off valuation and the VCG surplus}
+
+From now on $n\ge 2$, so $n-1\ne 0$ (\lean{card\_sub\_one\_ne\_zero}).
+
+\begin{lemma}[\lean{worstOffValue\_spec}, \lean{eq\_worstOffValue}]
+\label{lem:part-worstoff}
+$v_i^*\in[\underline{v},\overline{v}]$ and $G(v_i^*)=r_i$; if $u\in[\underline{v},\overline{v}]$
+and $G(u)=r_i$, then $u=v_i^*$.
+\end{lemma}
+
+\begin{proof}
+$r_i\in[0,1]$ (Lemma~\ref{lem:part-shares}) and $G=F_{n-1}$ with $n-1\ne 0$, so
+Lemma~\ref{lem:part-maxelem} gives a solution in the interval; the choice operator then
+returns a solution. Uniqueness: $G$ is strictly increasing on the interval, hence injective.
+\end{proof}
+
+\begin{lemma}[Expected status quo, \lean{integral\_sum\_share\_mul\_update}]
+\label{lem:part-statusquo}
+For all $i$ and real $s$,
+$\int\sum_j r_j\,\theta[i\mapsto s]_j\,\mu_F^\iota(\dd\theta)=r_i\,s+(1-r_i)\,m_F$.
+\end{lemma}
+
+\begin{proof}
+Each term is integrable (constant for $j=i$; for $j\ne i$ a coordinate, bounded almost
+surely by Lemma~\ref{lem:part-pi}). Split off $j=i$:
+\[
+  \int\sum_j r_j\,\theta[i\mapsto s]_j
+  =r_i s+\sum_{j\ne i}r_j\int\theta_j
+  =r_i s+\Bigl(\sum_{j\ne i}r_j\Bigr)m_F=r_i s+(1-r_i)m_F,
+\]
+by Lemma~\ref{lem:part-pi} and Lemma~\ref{lem:part-shares}.
+\end{proof}
+
+\begin{lemma}[Interim welfare, \lean{interimWelfare\_env}]
+\label{lem:part-interim}
+For $s\in[\underline{v},\overline{v}]$,
+\[
+  \omega_i(s)=\overline{v}-\int_s^{\overline{v}}G(u)\,\dd u-r_i\,s-(1-r_i)\,m_F .
+\]
+(This lemma does not need $n\ge 2$.)
+\end{lemma}
+
+\begin{proof}
+By Lemma~\ref{lem:part-maxwelfare},
+$W^*(\theta[i\mapsto s])=\max_j\theta[i\mapsto s]_j-\sum_j r_j\theta[i\mapsto s]_j$. Both
+parts are integrable: maximal welfare along $\theta\mapsto\theta[i\mapsto s]$ is integrable by
+the general setting (\lean{Environment.integrable\_maxWelfare\_update}), the status quo part as
+in Lemma~\ref{lem:part-statusquo}, hence the maximum is integrable as their sum. Integrate the
+difference and use Lemma~\ref{lem:part-emax} and Lemma~\ref{lem:part-statusquo}:
+\[
+  \omega_i(s)=\Bigl(\overline{v}-\int_s^{\overline{v}}F_{n-1}\Bigr)-\bigl(r_i s+(1-r_i)m_F\bigr). \qedhere
+\]
+\end{proof}
+
+\begin{lemma}[The worst-off valuation minimizes interim welfare,
+\lean{isMinOn\_interimWelfare\_worstOffValue}]
+\label{lem:part-ismin}
+For every $t\in[\underline{v},\overline{v}]$, $\omega_i(v_i^*)\le\omega_i(t)$.
+\end{lemma}
+
+\begin{proof}
+Write $v=v_i^*$, $r=r_i$. By Lemma~\ref{lem:part-interim} at $t$ and at $v$, and additivity
+of the interval integral ($\int_v^{\overline{v}}G=\int_v^tG+\int_t^{\overline{v}}G$, the
+integrand being integrable by Lemma~\ref{lem:part-maxelem}),
+\[
+  \omega_i(t)-\omega_i(v)
+  =\int_v^{\overline{v}}G-\int_t^{\overline{v}}G-r\,(t-v)
+  =\int_v^tG(u)\,\dd u-r\,(t-v).
+\]
+Since $r=G(v)$ (Lemma~\ref{lem:part-worstoff}) and $\int_v^t G(v)\,\dd u=G(v)(t-v)$,
+\[
+  \omega_i(t)-\omega_i(v)=\int_v^t\bigl(G(u)-G(v)\bigr)\,\dd u\ \ge\ 0
+\]
+by Lemma~\ref{lem:part-ineq} with $m=n-1$.
+\end{proof}
+
+\begin{lemma}[Least interim welfare, \lean{minInterimWelfare\_env},
+\lean{minInterimWelfare\_env\_eq\_integral\_rivalPdf}]
+\label{lem:part-minwelfare}
+\[
+  \underline{\omega}_i
+  =\overline{v}-\int_{v_i^*}^{\overline{v}}G(u)\,\dd u-r_i\,v_i^*-(1-r_i)\,m_F
+  =\int_{v_i^*}^{\overline{v}}u\,g(u)\,\dd u-(1-r_i)\,m_F .
+\]
+\end{lemma}
+
+\begin{proof}
+A minimizer of $\omega_i$ on the type interval attains the infimum
+(\lean{Environment.interimWelfare\_eq\_minInterimWelfare}: the image is nonempty and bounded
+below by the value at the minimizer). Lemma~\ref{lem:part-ismin} and
+Lemma~\ref{lem:part-interim} at $s=v_i^*$ give the first expression. For the second,
+Lemma~\ref{lem:part-ibp} with $m=n-1$, $s=v_i^*$ and $G(v_i^*)=r_i$ gives
+\[
+  \int_{v_i^*}^{\overline{v}}u\,g(u)\,\dd u=\overline{v}-v_i^*r_i-\int_{v_i^*}^{\overline{v}}G(u)\,\dd u,
+\]
+and substituting this into the first expression gives the second.
+\end{proof}
+
+\begin{lemma}[Expected maximal welfare, \lean{expectedMaxWelfare\_env}]
+\label{lem:part-emw}
+If $\iota$ is nonempty,
+$\overline{W}=\overline{v}-\int_{\underline{v}}^{\overline{v}}F_n(u)\,\dd u-m_F$.
+\end{lemma}
+
+\begin{proof}
+By Lemma~\ref{lem:part-maxwelfare},
+$\overline{W}=\int\max_j\theta_j-\int\sum_i r_i\theta_i$ (both integrable, as in
+Lemma~\ref{lem:part-interim}). The first integral is given by Lemma~\ref{lem:part-emax}; the
+second is $\sum_i r_i\,m_F=m_F$ by Lemma~\ref{lem:part-pi} and $\sum_i r_i=1$.
+\end{proof}
+
+\subsection{The condition in distribution functions}
+
+\begin{lemma}[One term of the sum, \lean{integral\_one\_sub\_cdf\_mul\_sub\_integral\_cdf\_mul}]
+\label{lem:part-term}
+For every $m$ and $v\in[\underline{v},\overline{v}]$,
+\[
+  \begin{aligned}
+  \int_v^{\overline{v}}\bigl(1-F(u)\bigr)u\,f_m(u)\,\dd u-\int_{\underline{v}}^{v}F(u)\,u\,f_m(u)\,\dd u
+  &=\overline{v}-v\,F_m(v)-\int_v^{\overline{v}}F_m(u)\,\dd u\\
+  &\quad -\frac{m}{m+1}\Bigl(\overline{v}-\int_{\underline{v}}^{\overline{v}}F_{m+1}(u)\,\dd u\Bigr).
+  \end{aligned}
+\]
+\end{lemma}
+
+\begin{proof}
+All integrands are continuous on $[\underline{v},\overline{v}]$, hence integrable on its
+subintervals. Split $(1-F)u f_m=u f_m-F u f_m$ and join the two integrals of $F u f_m$ over
+adjacent intervals:
+\begin{align*}
+  &\int_v^{\overline{v}}(1-F(u))u f_m(u)\,\dd u-\int_{\underline{v}}^{v}F(u)u f_m(u)\,\dd u\\
+  &\quad=\int_v^{\overline{v}}u f_m(u)\,\dd u-\int_v^{\overline{v}}F(u)u f_m(u)\,\dd u
+     -\int_{\underline{v}}^{v}F(u)u f_m(u)\,\dd u\\
+  &\quad=\int_v^{\overline{v}}u f_m(u)\,\dd u-\int_{\underline{v}}^{\overline{v}}F(u)u f_m(u)\,\dd u\\
+  &\quad=\Bigl(\overline{v}-vF_m(v)-\int_v^{\overline{v}}F_m\Bigr)
+     -\frac{m}{m+1}\Bigl(\overline{v}-\int_{\underline{v}}^{\overline{v}}F_{m+1}\Bigr),
+\end{align*}
+by Lemma~\ref{lem:part-ibp} and Lemma~\ref{lem:part-onemore}.
+\end{proof}
+
+\begin{lemma}[The sum in distribution functions, \lean{dissolutionSurplus\_eq}]
+\label{lem:part-sum}
+\[
+  \mathcal{S}(P)=\sum_i\Bigl(\overline{v}-v_i^*r_i-\int_{v_i^*}^{\overline{v}}G(u)\,\dd u\Bigr)
+  -(n-1)\Bigl(\overline{v}-\int_{\underline{v}}^{\overline{v}}F(u)^n\,\dd u\Bigr).
+\]
+\end{lemma}
+
+\begin{proof}
+Put $m=n-1$, so $m+1=n$ (as $n\ge 1$) and $\frac{m}{m+1}=\frac{n-1}{n}$. Apply
+Lemma~\ref{lem:part-term} to the term of $i$ with $v=v_i^*$, and use $F_m(v_i^*)=G(v_i^*)=r_i$.
+The last summand does not depend on $i$, so summing over the $n$ partners gives
+\[
+  \mathcal{S}(P)=\sum_i\Bigl(\overline{v}-v_i^*r_i-\int_{v_i^*}^{\overline{v}}G\Bigr)
+  -n\cdot\frac{n-1}{n}\Bigl(\overline{v}-\int_{\underline{v}}^{\overline{v}}F_n\Bigr),
+\]
+and $n\cdot\frac{n-1}{n}=n-1$.
+\end{proof}
+
+\begin{lemma}[The VCG surplus is the sum, \lean{vcgSurplus\_env}]
+\label{lem:part-vcg}
+$\mathrm{VCG}(P)=\mathcal{S}(P)$.
+\end{lemma}
+
+\begin{proof}
+Write $A_i=\overline{v}-v_i^*r_i-\int_{v_i^*}^{\overline{v}}G$ and
+$K=\overline{v}-\int_{\underline{v}}^{\overline{v}}F_n$. By Lemma~\ref{lem:part-minwelfare},
+$\underline{\omega}_i=A_i-(1-r_i)m_F$, and
+$\sum_i(1-r_i)=n-\sum_i r_i=n-1$. With Lemma~\ref{lem:part-emw},
+\begin{align*}
+  \mathrm{VCG}(P)&=\sum_i\underline{\omega}_i-(n-1)\overline{W}
+  =\sum_iA_i-\Bigl(\sum_i(1-r_i)\Bigr)m_F-(n-1)(K-m_F)\\
+  &=\sum_iA_i-(n-1)m_F-(n-1)K+(n-1)m_F=\sum_iA_i-(n-1)K,
+\end{align*}
+which is $\mathcal{S}(P)$ by Lemma~\ref{lem:part-sum}. The mean cancels.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:part-main}]
+By Lemma~\ref{lem:part-translate}, dissolvability is the existence of an efficient,
+incentive compatible, individually rational, budget balanced direct mechanism of the
+environment. With $n\ge 2$ the Krishna--Perry theorem
+(\lean{Environment.exists\_isEfficient\_isBIC\_isIR\_isBudgetBalanced\_iff\_vcgSurplus},
+Theorem~\ref{thm:kp-56-env})
+says that this holds iff a measurable efficient rule exists and $0\le\mathrm{VCG}(P)$. A
+measurable efficient rule exists by Lemma~\ref{lem:part-effexists}, so the condition reduces
+to $0\le\mathrm{VCG}(P)=\mathcal{S}(P)$ (Lemma~\ref{lem:part-vcg}). The spelled-out form
+\lean{exists\_tradingMechanism\_iff} is the same statement after unfolding the definitions of
+$\mathcal{S}$, $g$ and dissolvability.
+\end{proof}
+
+\subsection{Equal shares and a single owner}
+
+\begin{lemma}[Lower bound for one term,
+\lean{mul\_le\_integral\_one\_sub\_cdf\_mul\_sub\_integral\_cdf\_mul}]
+\label{lem:part-lower}
+For every $m$ and $v\in[\underline{v},\overline{v}]$,
+\[
+  v\Bigl(1-F_m(v)-\frac{m}{m+1}\Bigr)\le
+  \int_v^{\overline{v}}\bigl(1-F(u)\bigr)u\,f_m(u)\,\dd u-\int_{\underline{v}}^{v}F(u)\,u\,f_m(u)\,\dd u .
+\]
+\end{lemma}
+
+\begin{proof}
+On $[v,\overline{v}]$, $1-F(u)\ge 0$ and $f_m(u)\ge 0$, so
+$(1-F(u))\,v\,f_m(u)\le(1-F(u))\,u\,f_m(u)$; on $[\underline{v},v]$,
+$F(u)\,u\,f_m(u)\le F(u)\,v\,f_m(u)$. Integrating (all integrands continuous on the interval),
+the right side is at least
+\begin{align*}
+  &v\int_v^{\overline{v}}(1-F(u))f_m(u)\,\dd u-v\int_{\underline{v}}^{v}F(u)f_m(u)\,\dd u\\
+  &\quad=v\Bigl(\int_v^{\overline{v}}f_m-\int_v^{\overline{v}}Ff_m-\int_{\underline{v}}^{v}Ff_m\Bigr)
+   =v\Bigl(\int_v^{\overline{v}}f_m-\int_{\underline{v}}^{\overline{v}}Ff_m\Bigr)\\
+  &\quad=v\Bigl(F_m(\overline{v})-F_m(v)-\frac{m}{m+1}\Bigr)
+   =v\Bigl(1-F_m(v)-\frac{m}{m+1}\Bigr),
+\end{align*}
+by Lemma~\ref{lem:part-ftc} and Lemma~\ref{lem:part-onemore}. No sign condition on $v$ is
+used: both pointwise comparisons only use $u\ge v$ or $u\le v$ and the signs of $1-F$, $F$
+and $f_m$.
+\end{proof}
+
+\begin{lemma}[Equal shares, \lean{dissolutionSurplus\_nonneg\_of\_share\_eq}]
+\label{lem:part-equalnonneg}
+If $r_i=1/n$ for every $i$, then $0\le\mathcal{S}(P)$.
+\end{lemma}
+
+\begin{proof}
+Each term of $\mathcal{S}(P)$ is at least its bound in Lemma~\ref{lem:part-lower} with
+$m=n-1$, $v=v_i^*$, $F_m(v_i^*)=r_i=1/n$ and $\frac{m}{m+1}=\frac{n-1}{n}$:
+\[
+  v_i^*\Bigl(1-\frac1n-\frac{n-1}{n}\Bigr)=v_i^*\cdot\frac{n-1-(n-1)}{n}=v_i^*\cdot 0=0 .
+\]
+A sum of nonnegative terms is nonnegative.
+\end{proof}
+
+\begin{lemma}[\lean{worstOffValue\_of\_share\_eq\_one}, \lean{worstOffValue\_of\_share\_eq\_zero}]
+\label{lem:part-extreme}
+If $r_i=1$ then $v_i^*=\overline{v}$; if $r_i=0$ then $v_i^*=\underline{v}$.
+\end{lemma}
+
+\begin{proof}
+$G(\overline{v})=1$ and $G(\underline{v})=0$ (Lemma~\ref{lem:part-maxelem}, $n-1\ne 0$);
+apply the uniqueness in Lemma~\ref{lem:part-worstoff}.
+\end{proof}
+
+\begin{lemma}[Sole ownership, \lean{dissolutionSurplus\_of\_share\_eq\_one},
+\lean{dissolutionSurplus\_neg\_of\_share\_eq\_one}]
+\label{lem:part-solesum}
+If $r_i=1$, then
+\[
+  \mathcal{S}(P)=-(n-1)\int_{\underline{v}}^{\overline{v}}G(u)\bigl(1-F(u)\bigr)\,\dd u<0 .
+\]
+\end{lemma}
+
+\begin{proof}
+Start from Lemma~\ref{lem:part-sum} and split off the term of $i$. By
+Lemma~\ref{lem:part-extreme} it is
+$\overline{v}-\overline{v}\cdot 1-\int_{\overline{v}}^{\overline{v}}G=0$. For $j\ne i$,
+$r_j=0$ (Lemma~\ref{lem:part-shares}) and $v_j^*=\underline{v}$, so the term is
+$\overline{v}-\underline{v}\cdot 0-\int_{\underline{v}}^{\overline{v}}G
+=\overline{v}-\int_{\underline{v}}^{\overline{v}}G$; there are $n-1$ such terms. Hence
+\begin{align*}
+  \mathcal{S}(P)&=(n-1)\Bigl(\overline{v}-\int_{\underline{v}}^{\overline{v}}G\Bigr)
+     -(n-1)\Bigl(\overline{v}-\int_{\underline{v}}^{\overline{v}}F_n\Bigr)
+   =-(n-1)\int_{\underline{v}}^{\overline{v}}\bigl(G(u)-F_n(u)\bigr)\dd u\\
+  &=-(n-1)\int_{\underline{v}}^{\overline{v}}\bigl(G(u)-G(u)F(u)\bigr)\dd u
+   =-(n-1)\int_{\underline{v}}^{\overline{v}}G(u)\bigl(1-F(u)\bigr)\dd u,
+\end{align*}
+using $F_n=F_{(n-1)+1}=F_{n-1}F=G\,F$ (\lean{maxCdf\_succ}); the difference of the two
+integrals is the integral of the difference because $G$ and $F_n$ are monotone, hence
+integrable on $[\underline{v},\overline{v}]$ (Lemma~\ref{lem:part-maxelem}). Strict negativity: $n-1>0$ since
+$n\ge 2$, and the integral is positive by Lemma~\ref{lem:part-ineq} with $m=n-1$.
+\end{proof}
+
+\begin{proof}[Proof of Theorems~\ref{thm:part-equal} and~\ref{thm:part-single}]
+Theorem~\ref{thm:part-main} with Lemma~\ref{lem:part-equalnonneg}, respectively with
+Lemma~\ref{lem:part-solesum} ($\mathcal{S}(P)<0$ contradicts $0\le\mathcal{S}(P)$).
+\end{proof}
+
+\subsection{The set of dissolvable share vectors}
+
+\begin{lemma}[\lean{convex\_shareSimplex}, \lean{comp\_perm\_mem\_shareSimplex},
+\lean{const\_mem\_shareSimplex}]
+\label{lem:part-simplex}
+$\Delta_\iota$ is convex, closed under $r\mapsto r\circ\pi$ for permutations $\pi$, and (for
+$\iota$ nonempty) contains $(1/n,\dots,1/n)$.
+\end{lemma}
+
+\begin{proof}
+Nonnegativity and the linear constraint $\sum_j x_j=1$ are preserved by convex combinations
+($a\sum_j x_j+b\sum_j y_j=a+b=1$) and by reindexing a sum along a bijection;
+$\sum_j\frac1n=n\cdot\frac1n=1$.
+\end{proof}
+
+\begin{lemma}[A monotone function above a level, \lean{mul\_sub\_le\_integral\_of\_monotone}
+(private)]
+\label{lem:part-monolevel}
+If $\Gamma\colon\R\to\R$ is monotone and $\Gamma(v)=\rho$, then
+$\rho\,(u-v)\le\int_v^u\Gamma(x)\,\dd x$ for all real $u,v$.
+\end{lemma}
+
+\begin{proof}
+If $v\le u$, then $\Gamma\ge\rho$ on $[v,u]$ and $\int_v^u\Gamma\ge\rho(u-v)$. If $u<v$, then
+$\Gamma\le\rho$ on $[u,v]$, so $\int_u^v\Gamma\le\rho(v-u)$ and
+$\int_v^u\Gamma=-\int_u^v\Gamma\ge-\rho(v-u)=\rho(u-v)$.
+\end{proof}
+
+\begin{lemma}[The worst-off valuations minimize over thresholds, \lean{dissolutionSurplus\_le}]
+\label{lem:part-thresholds}
+For every $w\in\R^\iota$ (no restriction to the interval),
+\[
+  \mathcal{S}(P)\le\sum_i\Bigl(\overline{v}-w_i r_i-\int_{w_i}^{\overline{v}}G(x)\,\dd x\Bigr)
+  -(n-1)\Bigl(\overline{v}-\int_{\underline{v}}^{\overline{v}}F_n(x)\,\dd x\Bigr),
+\]
+with equality at $w=v^*$ (Lemma~\ref{lem:part-sum}).
+\end{lemma}
+
+\begin{proof}
+By Lemma~\ref{lem:part-sum} it suffices to compare, for each $i$,
+$\overline{v}-v_i^*r_i-\int_{v_i^*}^{\overline{v}}G$ with
+$\overline{v}-w_ir_i-\int_{w_i}^{\overline{v}}G$. $G$ is monotone on all of $\R$
+(Lemma~\ref{lem:part-maxelem}), hence integrable on bounded intervals, and
+$\int_{v_i^*}^{\overline{v}}G=\int_{v_i^*}^{w_i}G+\int_{w_i}^{\overline{v}}G$. The required
+inequality becomes
+\[
+  -v_i^*r_i-\int_{v_i^*}^{w_i}G\le -w_ir_i
+  \iff r_i\,(w_i-v_i^*)\le\int_{v_i^*}^{w_i}G(x)\,\dd x,
+\]
+which is Lemma~\ref{lem:part-monolevel} with $\Gamma=G$, $v=v_i^*$, $\rho=r_i=G(v_i^*)$,
+$u=w_i$. Sum over $i$.
+\end{proof}
+
+\begin{lemma}[Concavity, \lean{le\_dissolutionSurplus\_ofShares\_add}]
+\label{lem:part-concave}
+For $r^1,r^2\in\Delta_\iota$ and $a,b\ge0$ with $a+b=1$,
+\[
+  a\,\mathcal{S}\bigl(\mathrm{ofShares}(F,r^1)\bigr)+b\,\mathcal{S}\bigl(\mathrm{ofShares}(F,r^2)\bigr)
+  \le\mathcal{S}\bigl(\mathrm{ofShares}(F,ar^1+br^2)\bigr).
+\]
+\end{lemma}
+
+\begin{proof}
+Let $P=\mathrm{ofShares}(F,ar^1+br^2)$ with worst-off valuations $v_i$. The function $G$
+depends only on $F$ and $n$, so it is the same for all three partnerships. Put
+$I_i=\int_{v_i}^{\overline{v}}G$ and
+$K=(n-1)(\overline{v}-\int_{\underline{v}}^{\overline{v}}F_n)$. By Lemma~\ref{lem:part-sum},
+and using $\overline{v}=a\overline{v}+b\overline{v}$, $I_i=aI_i+bI_i$,
+\[
+  \mathcal{S}(P)=\sum_i\bigl(\overline{v}-v_i(ar^1_i+br^2_i)-I_i\bigr)-K
+  =a\sum_i\bigl(\overline{v}-v_ir^1_i-I_i\bigr)+b\sum_i\bigl(\overline{v}-v_ir^2_i-I_i\bigr)-K .
+\]
+Lemma~\ref{lem:part-thresholds} for $\mathrm{ofShares}(F,r^k)$ with thresholds $w=v$ gives
+$\mathcal{S}(\mathrm{ofShares}(F,r^k))\le\sum_i(\overline{v}-v_ir^k_i-I_i)-K$ for $k=1,2$.
+Multiply by $a\ge0$ and $b\ge0$ and add; since $aK+bK=K$,
+\[
+  a\,\mathcal{S}(\mathrm{ofShares}(F,r^1))+b\,\mathcal{S}(\mathrm{ofShares}(F,r^2))
+  \le a\sum_i(\overline{v}-v_ir^1_i-I_i)+b\sum_i(\overline{v}-v_ir^2_i-I_i)-K=\mathcal{S}(P). \qedhere
+\]
+\end{proof}
+
+\begin{lemma}[Symmetry, \lean{dissolutionSurplus\_ofShares\_comp\_perm}]
+\label{lem:part-symm}
+For $r\in\Delta_\iota$ and a permutation $\pi$,
+$\mathcal{S}(\mathrm{ofShares}(F,r\circ\pi))=\mathcal{S}(\mathrm{ofShares}(F,r))$.
+\end{lemma}
+
+\begin{proof}
+The worst-off valuation of a partner is determined by $F$, $n$ and the partner's own share,
+so the worst-off valuation of $j$ in $\mathrm{ofShares}(F,r\circ\pi)$ is that of $\pi(j)$ in
+$\mathrm{ofShares}(F,r)$ (in Lean this holds by definition). The term of $j$ in the first sum
+is the term of $\pi(j)$ in the second, and reindexing a finite sum along the bijection $\pi$
+does not change it (\lean{Equiv.sum\_comp}).
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:part-set}]
+By Theorem~\ref{thm:part-main}, $r\in D_F$ iff $r\in\Delta_\iota$ and
+$0\le\mathcal{S}(\mathrm{ofShares}(F,r))$ (\lean{mem\_dissolvableShares\_iff}). Inclusion in
+$\Delta_\iota$ is part of the definition (\lean{dissolvableShares\_subset\_shareSimplex}). The
+equal-shares vector lies in $\Delta_\iota$ (Lemma~\ref{lem:part-simplex}) and its partnership
+is dissolvable by Theorem~\ref{thm:part-equal} (\lean{const\_mem\_dissolvableShares}), so
+$D_F\ne\emptyset$ (\lean{dissolvableShares\_nonempty}). Convexity
+(\lean{convex\_dissolvableShares}): for $r^1,r^2\in D_F$ and $a,b\ge 0$, $a+b=1$, the vector
+$ar^1+br^2$ lies in $\Delta_\iota$ and, by Lemma~\ref{lem:part-concave},
+$0\le a\,\mathcal{S}(\mathrm{ofShares}(F,r^1))+b\,\mathcal{S}(\mathrm{ofShares}(F,r^2))
+\le\mathcal{S}(\mathrm{ofShares}(F,ar^1+br^2))$. Symmetry
+(\lean{comp\_perm\_mem\_dissolvableShares}): $r\circ\pi\in\Delta_\iota$ and its sum equals that
+of $r$ by Lemma~\ref{lem:part-symm}.
+\end{proof}
+
+\subsection{Worked example: two partners with uniform valuations}
+
+The file \lean{Examples/UniformPartnership.lean} defines, for $0\le r\le 1$, the partnership
+\lean{uniformPartnership} $r$ over the two partners $\{0,1\}$ (\lean{Fin 2}) with shares
+$(r,1-r)$ and valuations uniform on $[0,1]$. It shows that the hypotheses of
+Theorem~\ref{thm:part-main} can be met. Here $n=2$, $n-1=1$, $n-2=0$.
+
+\begin{example}[\lean{uniformPartnership.rivalCdf\_eq}, \lean{uniformPartnership.rivalPdf\_eq},
+\lean{uniformPartnership.cdf\_eq}, \lean{uniformPartnership.worstOffValue\_eq}]
+For $u\in[0,1]$, Lemma~\ref{lem:part-uniform} gives $F(u)=\frac{u-0}{1-0}=u$, hence
+$G(u)=F(u)^1=u$. For every real $u$,
+$g(u)=1\cdot F(u)^0\cdot(1-0)^{-1}=1$. The shares lie in $[0,1]$ and $G(r_i)=r_i$, so by the
+uniqueness in Lemma~\ref{lem:part-worstoff}, $v_0^*=r$ and $v_1^*=1-r$.
+\end{example}
+
+\begin{example}[One term, \lean{uniformPartnership.surplusTerm\_eq}]
+For $\rho\in[0,1]$ the integrands only involve $u\in[0,1]$, where $F(u)=u$ and $g(u)=1$, so
+\[
+  \int_\rho^1(1-u)\,u\,\dd u-\int_0^\rho u\cdot u\,\dd u
+  =\int_\rho^1\bigl(u-u^2\bigr)\dd u-\int_0^\rho u^2\,\dd u .
+\]
+With $\int_\rho^1u\,\dd u=\frac{1-\rho^2}{2}$, $\int_\rho^1u^2\,\dd u=\frac{1-\rho^3}{3}$ and
+$\int_0^\rho u^2\,\dd u=\frac{\rho^3}{3}$ (\lean{integral\_id}, \lean{integral\_pow}):
+\[
+  \frac{1-\rho^2}{2}-\frac{1-\rho^3}{3}-\frac{\rho^3}{3}
+  =\frac12-\frac{\rho^2}{2}-\frac13+\frac{\rho^3}{3}-\frac{\rho^3}{3}
+  =\frac16-\frac{\rho^2}{2}.
+\]
+\end{example}
+
+\begin{example}[The sum, \lean{uniformPartnership.dissolutionSurplus\_eq}]
+Here $\underline{v}=0$, $\overline{v}=1$, and the term of partner $0$ (respectively $1$) is
+the expression of the previous example with $\rho=v_0^*=r$ (respectively $\rho=v_1^*=1-r$),
+both in $[0,1]$. Adding the two terms:
+\[
+  \mathcal{S}=\Bigl(\frac16-\frac{r^2}{2}\Bigr)+\Bigl(\frac16-\frac{(1-r)^2}{2}\Bigr)
+  =\frac13-\frac{r^2+(1-r)^2}{2}.
+\]
+Equal shares (\lean{dissolutionSurplus\_uniformPartnership\_half}), $r=\frac12$:
+\[
+  \frac13-\frac{\frac14+\frac14}{2}=\frac13-\frac14=\frac{4-3}{12}=\frac1{12}.
+\]
+A single owner (\lean{dissolutionSurplus\_uniformPartnership\_one}), $r=1$:
+\[
+  \frac13-\frac{1+0}{2}=\frac13-\frac12=\frac{2-3}{6}=-\frac16.
+\]
+By Theorem~\ref{thm:part-main}, the equal partnership can be dissolved efficiently
+(\lean{isDissolvable\_uniformPartnership\_half}, since $0\le\frac1{12}$) and the one-owner
+partnership, which is bilateral trade with identically distributed values, cannot
+(\lean{not\_isDissolvable\_uniformPartnership\_one}, since $-\frac16<0$).
+\end{example}
+
+\begin{remark}[Checks not part of the Lean development]
+The following computations are derived here by hand and are not Lean theorems.
+\begin{enumerate}
+\item Lemma~\ref{lem:part-solesum} predicts for $r=1$, $n=2$, where $G(u)=u$ and
+  $1-F(u)=1-u$ on $[0,1]$:
+  $-(2-1)\int_0^1 u(1-u)\,\dd u=-\bigl(\int_0^1u\,\dd u-\int_0^1u^2\,\dd u\bigr)
+  =-\bigl(\frac12-\frac13\bigr)=-\frac16$, in agreement with the value above.
+\item The set of dissolvable $r$. By Theorem~\ref{thm:part-main} and
+  \lean{uniformPartnership.dissolutionSurplus\_eq}, for $r\in[0,1]$ the partnership
+  \lean{uniformPartnership} $r$ can be dissolved efficiently iff
+  $\frac13-\frac{r^2+(1-r)^2}{2}\ge 0$, that is, iff $r^2+(1-r)^2\le\frac23$. Since
+  $r^2+(1-r)^2=r^2+1-2r+r^2=2r^2-2r+1$, this reads $2r^2-2r+1\le\frac23$, that is,
+  $2r^2-2r+\frac13\le 0$, that is (dividing by $2$) $r^2-r+\frac16\le 0$. The roots of
+  $r^2-r+\frac16$ are
+  \[
+    r=\frac{1\pm\sqrt{1-4\cdot\frac16}}{2}=\frac{1\pm\sqrt{1-\frac23}}{2}=\frac{1\pm\sqrt{\frac13}}{2}
+    =\frac12\pm\frac{1}{2\sqrt3}=\frac12\pm\frac{\sqrt3}{6},
+  \]
+  and since the leading coefficient is positive the quadratic is nonpositive exactly between
+  them. Both roots lie in $[0,1]$ (because $0<\frac{\sqrt3}{6}<\frac12$), so the pairs
+  $(r,1-r)$ that can be dissolved efficiently are those with
+  $r\in\bigl[\frac12-\frac{\sqrt3}{6},\,\frac12+\frac{\sqrt3}{6}\bigr]$, approximately
+  $[0.2113,\,0.7887]$ (using $\sqrt3\approx 1.73205$, so $\frac{\sqrt3}{6}\approx 0.28868$).
+  This interval is convex, symmetric under $r\mapsto 1-r$ and contains $\frac12$, as
+  Theorem~\ref{thm:part-set} requires.
+\end{enumerate}
+\end{remark}
+
+\subsection{Differences from the literature}
+
+\begin{itemize}
+\item \emph{Number of partners.} All four theorems assume $n\ge 2$ (\lean{Nontrivial}); the
+  Krishna--Perry construction used in the proof divides by the number of other agents.
+\item \emph{Distribution of valuations.} The Lean statements assume a common distribution with
+  a density that is continuous and positive on a nondegenerate interval
+  $[\underline{v},\overline{v}]$. Any real interval is allowed, including negative valuations;
+  the equal-shares bound (Lemma~\ref{lem:part-lower}) does not use the sign of the worst-off
+  valuation. This is recorded as a candidate finding (an assumption of nonnegative valuations
+  in the textbook statement, not needed here) in the repository's \lean{FINDINGS.md}.
+\item \emph{Where the density is used.} Interim welfare, expected maximal welfare and the VCG
+  surplus are computed from the distribution function alone
+  (Lemmas~\ref{lem:part-layercake}, \ref{lem:part-emax}, \ref{lem:part-sum}); the density
+  enters only to write the paper's integrals against $\dd G$ (Lemmas~\ref{lem:part-ibp},
+  \ref{lem:part-onemore}) and to obtain $v_i^*$ as the unique solution of $G(v)=r_i$. A
+  version for atomless laws stated in distribution functions is recorded as a candidate, not
+  formalized.
+\item \emph{Notation.} The paper's $\dd G(u)$ is written $g(u)\,\dd u$ with
+  $g=(n-1)F^{n-2}f$.
+\item \emph{Mechanisms.} Only direct trading mechanisms are considered; their transfers are
+  required to be measurable and integrable, also with the own report frozen, so that interim
+  utilities are defined at every valuation. Incentive compatibility and individual rationality
+  are imposed at every valuation of the interval; efficiency and budget balance at every
+  profile of $[\underline{v},\overline{v}]^\iota$. Efficiency means that only partners with the
+  highest valuation receive shares, so splitting the asset among tied partners is allowed.
+\item \emph{Proposition 1.} The library proves that $D_F$ is a nonempty, convex,
+  permutation-invariant subset of the simplex containing the equal-shares vector
+  (Theorem~\ref{thm:part-set}), via concavity and symmetry of $r\mapsto\mathcal{S}$; nothing
+  is stated about interior points or the boundary of $D_F$.
+\item \emph{Proposition 2.} Proved for every $n\ge 2$ and every admissible $F$; for $n=2$ it
+  is the impossibility of efficient bilateral trade when buyer and seller have the same value
+  distribution on the same interval.
+\end{itemize}

@@ -1,0 +1,527 @@
+\section{Upper bounds: an explicit family}
+\label{sec:pd-upper}
+
+\subsection{A relaxation}
+\label{sec:pd-relax}
+
+\begin{lemma}[Rent inequality]
+\label{lem:pd-rent}
+Suppose that $S_1$ is an interval that contains its lowest point $\ell_1$ and $S_2$ is an
+interval that contains its highest point $h_2$. Let $(y,t)$ be BIC and IIR at share $r$ with
+$\Ex[t_1+t_2]\le0$, and write $Y(\tau)=\Ex[y(\tau,v_2)]$ for $\tau\in S_1$ and
+$Z(\tau)=\Ex[y(v_1,\tau)]$ for $\tau\in S_2$ (the interim probabilities that partner~1 gets the
+asset when partner~1, respectively partner~2, reports $\tau$). Then
+\begin{equation}
+\label{eq:pd-rent}
+  G_r(y)\ \ge\ \int_{S_1}\bigl(Y(\tau)-r\bigr)\Pr(v_1>\tau)\dd\tau
+  +\int_{S_2}\bigl(Z(\tau)-r\bigr)\Pr(v_2<\tau)\dd\tau .
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+Partner~1's net utility is $u_1(w\mid v)=(Y(w)-r)\,v+T_1(w)$, so BIC gives, for
+$v,w\in S_1$, $U_1(v)\ge U_1(w)+(v-w)(Y(w)-r)$ and, exchanging $v$ and $w$,
+$(v-w)(Y(w)-r)\le U_1(v)-U_1(w)\le(v-w)(Y(v)-r)$. Hence $Y$ is nondecreasing on $S_1$ and
+$|U_1(v)-U_1(w)|\le|v-w|$. On the interval $S_1$, $U_1$ is therefore Lipschitz, and at every
+point where the monotone function $Y$ is continuous (all but countably many) its derivative is
+$Y-r$. So $U_1(v)=U_1(\ell_1)+\int_{\ell_1}^{v}(Y(\tau)-r)\dd\tau$ for $v\in S_1$. By Fubini's
+theorem (the integrand is bounded by $\ind\{\ell_1\le\tau<v_1\}$, whose expected integral is
+$\Ex[v_1]-\ell_1<\infty$),
+\[
+  \Ex[U_1(v_1)]=U_1(\ell_1)+\int_{S_1}\bigl(Y(\tau)-r\bigr)\Pr(v_1>\tau)\dd\tau .
+\]
+Partner~2 holds the share $1-r$ and gets the asset with probability $1-Z(w)$, so
+$u_2(w\mid v)=v(1-Z(w))+T_2(w)-(1-r)v=(r-Z(w))\,v+T_2(w)$. The same argument gives
+$U_2(v)=U_2(h_2)+\int_{v}^{h_2}(Z(\tau)-r)\dd\tau$ and
+$\Ex[U_2(v_2)]=U_2(h_2)+\int_{S_2}(Z(\tau)-r)\Pr(v_2<\tau)\dd\tau$. Finally
+$G_r(y)\ge\Ex[U_1]+\Ex[U_2]$ by~\eqref{eq:pd-budget} and $\Ex[t_1+t_2]\le0$, and
+$U_1(\ell_1)\ge0$, $U_2(h_2)\ge0$ by IIR.
+\end{proof}
+
+Inequality~\eqref{eq:pd-rent} uses only two of the participation constraints, those of the
+lowest type of partner~1 and of the highest type of partner~2. It is therefore a relaxation:
+bounds derived from it are valid upper bounds on $\SB_r$ whether or not these are the types
+that are worst off. In general the worst-off types are interior and depend on the mechanism
+\citep{CGK87}; the exact constraint replaces $\Pr(v_1>\tau)$ by $\ind\{\tau\ge w_1\}-F_1(\tau)$
+for a worst-off type $w_1$ of partner~1 (and similarly for partner~2). When $\ell_1$ and $h_2$
+are the worst-off types, so that partner~1 is a net buyer and partner~2 a net seller at every
+type, \eqref{eq:pd-rent} has a transparent form for laws with densities: with
+$\Delta=h_2-\ell_1$ and the virtual value $\nu_1(v)=v-(1-F_1(v))/f_1(v)$ and virtual cost
+$\nu_2(v)=v+F_2(v)/f_2(v)$, it reads
+$\Ex[y\,(\nu_1(v_1)-\nu_2(v_2))]\ge-r\Delta$. The dissolution problem is then bilateral trade
+of the whole asset from partner~2 to partner~1 with a subsidy $r\Delta$ in the budget
+constraint, and gains $\Ex[y(v_1-v_2)]-r\,(\Ex v_1-\Ex v_2)$. This is one way to see why
+interior shares are easier than the endpoints.
+
+\subsection{The family}
+\label{sec:pd-family}
+
+Fix $x\in(0,\frac12)$ and $k\in(0,1)$, and put $A=x^k$; note $x<A<1$. The instance $I(x,k)$ is:
+\begin{itemize}
+  \item partner~1 (the ``buyer''): $\Pr(v_1>\tau)=(x/\tau)^k$ for $x\le\tau<1$, and an atom
+  $\Pr(v_1=1)=A$;
+  \item partner~2 (the ``seller''): $v_2$ has the law of $1-v_1$, that is,
+  $\Pr(v_2<\tau)=(x/(1-\tau))^k$ for $0<\tau\le1-x$, and an atom $\Pr(v_2=0)=A$.
+\end{itemize}
+So $S_1=[x,1]$ and $S_2=[0,1-x]$. On the continuous parts the densities are
+$f_1(\tau)=kx^k\tau^{-k-1}$ on $(x,1)$ and $f_2(\tau)=kx^k(1-\tau)^{-k-1}$ on $(0,1-x)$, and
+\begin{equation}
+\label{eq:pd-tails}
+  \Pr(v_1>\tau)=\frac{\tau}{k}\,f_1(\tau)\quad(x<\tau<1),\qquad
+  \Pr(v_2<\tau)=\frac{1-\tau}{k}\,f_2(\tau)\quad(0<\tau<1-x):
+\end{equation}
+these are ``equal-revenue'' tails with exponent $k<1$. We write $q$ for the share of
+partner~1, the buyer. Since $Ax^{1-k}=x$,
+\[
+  \Ex[v_1]=x+\int_x^1\Bigl(\frac x\tau\Bigr)^k\dd\tau=x+\frac{A-x}{1-k}=\frac{A-kx}{1-k},\qquad
+  \Ex[v_1;\,v_1<1]=\Ex[v_1]-A=\frac{k(A-x)}{1-k},
+\]
+$\Ex[v_2]=1-\Ex[v_1]$, and we put $\mu=\Ex[v_1]-\Ex[v_2]=2\Ex[v_1]-1$. The reverse gains are
+\begin{align*}
+  J=\Ex\pos{v_2-v_1}&=\int_x^{1-x}\Bigl(1-\Bigl(\frac x\tau\Bigr)^k\Bigr)
+  \Bigl(1-\Bigl(\frac x{1-\tau}\Bigr)^k\Bigr)\dd\tau\\
+  &=1-2x-\frac{2A\bigl[(1-x)^{1-k}-x^{1-k}\bigr]}{1-k}
+  +A^2\!\int_x^{1-x}\!\!\frac{\dd\tau}{\tau^k(1-\tau)^k},
+\end{align*}
+because $\Ex\pos{v_2-v_1}=\int\Pr(v_1\le\tau<v_2)\dd\tau$ and the two continuous parts overlap
+only on $[x,1-x]$; the last integral is an incomplete beta integral. Since
+$\pos{v_1-v_2}=(v_1-v_2)+\pos{v_2-v_1}$, \eqref{eq:pd-fb} gives
+\[
+  \FB_q=q\,J+(1-q)(\mu+J)=(1-q)\,\mu+J .
+\]
+Define
+\[
+  \UB_q=\frac{A^2+kq(1-2x)}{1-k}-q\,\mu,\qquad
+  \alpha=\frac{A^2+q(1-2x)}{2A(A-x)},\qquad
+  \mathcal R(q,x,k)=\frac{\UB_q}{\FB_q}=1-\frac{\FB_q-\UB_q}{\FB_q},
+\]
+where $\FB_q-\UB_q=J+[k(1-q)(1-2x)-(1-A)^2]/(1-k)$; this identity follows from
+$\mu=(2A-2kx-1+k)/(1-k)$.
+
+\begin{theorem}[Second best on the family]
+\label{thm:pd-family}
+Let $x\in(0,\frac12)$, $k\in(0,1)$, and let partner~1 hold the share $q\in[0,1]$ in $I(x,k)$.
+\begin{enumerate}[label=(\alph*)]
+  \item $\FB_q>0$ and $\SB_q\le\UB_q$.
+  \item Always $\alpha\ge q/A$. If $\alpha\le1$, then $\SB_q=\UB_q$, that is,
+  $\SB_q/\FB_q=\mathcal R(q,x,k)$. The second best is then attained by the allocation rule that gives
+  the asset to partner~1 with probability $1$ if $v_1=1$ and $v_2=0$, with probability $\alpha$
+  if exactly one of $v_1=1$, $v_2=0$ holds, and with probability $0$ otherwise, together with
+  the payments constructed in the proof.
+  \item $\rho(q)=\rho(1-q)\le \mathcal R(q,x,k)$ for all $x\in(0,\frac12)$ and $k\in(0,1)$. Call
+  $(x,k)$ \emph{admissible} for $q$ if $\alpha\le1$, and let
+  $B(q)=\inf\{\mathcal R(q,x,k):(x,k)\ \text{admissible for}\ q\}$, the infimum of the exact ratios
+  $\SB_q/\FB_q$ of the admissible members of the family. Then $\rho(r)\le B(\min(r,1-r))$ for
+  every $r\in[0,1]$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(a) The integrand of $J$ is positive on $(x,1-x)$, so $J>0$, and
+$\mu+J=\Ex\pos{v_1-v_2}\ge\Pr(v_1=1,v_2=0)=A^2>0$; so $\FB_q\ge\min(J,A^2)>0$.
+
+Let $(y,t)\in\Mr{q}(I(x,k))$. Apply Lemma~\ref{lem:pd-rent} with $S_1=[x,1]$, $S_2=[0,1-x]$
+and $r=q$. By~\eqref{eq:pd-tails}, Fubini's theorem and independence,
+\[
+  \int_x^1Y(\tau)\Pr(v_1>\tau)\dd\tau=\Ex\Bigl[y\,\frac{v_1}{k}\,\ind\{v_1<1\}\Bigr],\quad
+  \int_0^{1-x}Z(\tau)\Pr(v_2<\tau)\dd\tau=\Ex\Bigl[y\,\frac{1-v_2}{k}\,\ind\{v_2>0\}\Bigr],
+\]
+and $\int_x^1\Pr(v_1>\tau)\dd\tau=\Ex[v_1]-x$,
+$\int_0^{1-x}\Pr(v_2<\tau)\dd\tau=1-x-\Ex[v_2]$. Since $G_q(y)=\Ex[y(v_1-v_2)]-q\mu$,
+\eqref{eq:pd-rent} becomes, after multiplication by $k$,
+\begin{equation}
+\label{eq:pd-kstar}
+  \Ex\Bigl[y\,\bigl(k(v_1-v_2)-v_1\ind\{v_1<1\}-(1-v_2)\ind\{v_2>0\}\bigr)\Bigr]
+  +kq(1-2x)\ \ge\ 0 .
+\end{equation}
+Let $\theta=1/(1-k)>0$, so that $1+k\theta=\theta$. Adding $\theta$ times the left side
+of~\eqref{eq:pd-kstar} to $G_q(y)$ gives
+\[
+  G_q(y)\ \le\ \theta\,\Ex\bigl[y\,\beta(v)\bigr]+\theta kq(1-2x)-q\mu,\qquad
+  \beta(v)=(v_1-v_2)-v_1\ind\{v_1<1\}-(1-v_2)\ind\{v_2>0\}.
+\]
+Checking the four cases, $\beta=1$ on $\{v_1=1,v_2=0\}$; $\beta=0$ when exactly one of
+$v_1=1$, $v_2=0$ holds (for instance $v_1=1>v_2$ gives $(1-v_2)-(1-v_2)=0$); and $\beta=-1$
+when $v_1<1$ and $v_2>0$. As $0\le y\le1$, $\Ex[y\beta]\le\Pr(v_1=1,v_2=0)=A^2$. Hence
+$G_q(y)\le\theta(A^2+kq(1-2x))-q\mu=\UB_q$, and $\SB_q\le\UB_q$.
+
+(b) First, $\alpha\ge q/A$ is equivalent to $2q(A-x)\le A^2+q(1-2x)$, that is, to
+$q(2A-1)\le A^2$. This holds if $2A\le1$, and otherwise $q(2A-1)\le2A-1\le A^2$ because
+$(1-A)^2\ge0$. Let $y$ be the stated rule; it takes values in $[0,1]$ because
+$0\le q/A\le\alpha\le1$.
+Its interim probabilities are $Y(v)=A\alpha$ for $v<1$ and $Y(1)=A+(1-A)\alpha$, and by the
+symmetry of the instance $Z(v)=A\alpha$ for $v>0$ and $Z(0)=A+(1-A)\alpha$. Note
+$Y(1)-A\alpha=Z(0)-A\alpha=A(1-\alpha)+\alpha(1-A)\ge0$. Define the interim utilities and
+payments
+\begin{gather*}
+  U_1(v)=(v-x)(A\alpha-q),\qquad T_1(v)=U_1(v)-(Y(v)-q)\,v\qquad(v\in S_1),\\
+  U_2(v)=(1-x-v)(A\alpha-q),\qquad T_2(v)=U_2(v)-(q-Z(v))\,v\qquad(v\in S_2),
+\end{gather*}
+and the mechanism $t_1(v)=T_1(v_1)$, $t_2(v)=T_2(v_2)$. Then
+$u_1(w\mid v)=(Y(w)-q)v+T_1(w)=U_1(w)+(v-w)(Y(w)-q)$ and
+$u_2(w\mid v)=(q-Z(w))v+T_2(w)=U_2(w)-(v-w)(Z(w)-q)$, and $u_i(v\mid v)=U_i(v)$.
+
+\emph{BIC for partner~1.} If $v,w<1$: $u_1(w\mid v)=(w-x+v-w)(A\alpha-q)=U_1(v)$. If $w=1>v$:
+$u_1(1\mid v)-U_1(v)=(1-x)(A\alpha-q)+(v-1)(Y(1)-q)-(v-x)(A\alpha-q)
+=-(1-v)(Y(1)-A\alpha)\le0$. If $v=1>w$: $u_1(w\mid1)=(w-x+1-w)(A\alpha-q)=U_1(1)$.
+\emph{BIC for partner~2.} If $v,w>0$: $u_2(w\mid v)=(1-x-w-(v-w))(A\alpha-q)=U_2(v)$. If
+$w=0<v$: $u_2(0\mid v)-U_2(v)=(1-x)(A\alpha-q)-v(Z(0)-q)-(1-x-v)(A\alpha-q)
+=-v(Z(0)-A\alpha)\le0$. If $v=0<w$: $u_2(w\mid0)=(1-x-w+w)(A\alpha-q)=U_2(0)$.
+\emph{IIR} holds because $A\alpha\ge q$, $v\ge x$ on $S_1$ and $v\le1-x$ on $S_2$.
+
+\emph{Budget.} The gains of $y$ are computed cell by cell. On $\{v_1=1,v_2=0\}$ (probability
+$A^2$) $y=1$ and $v_1-v_2=1$. On $\{v_1<1,v_2=0\}$, $y=\alpha$ and
+$\Ex[(v_1-v_2);v_1<1,v_2=0]=A\,\Ex[v_1;v_1<1]$; on $\{v_1=1,v_2>0\}$, $y=\alpha$ and
+$\Ex[(v_1-v_2);v_1=1,v_2>0]=A\,\Ex[1-v_2;v_2>0]=A\,\Ex[v_1;v_1<1]$, since $1-v_2$ has the law
+of $v_1$. On the remaining cell $y=0$. So
+\[
+  \Ex[y(v_1-v_2)]=A^2+\frac{2\alpha Ak(A-x)}{1-k}.
+\]
+On the other hand, $\Ex[U_1(v_1)]+\Ex[U_2(v_2)]=(A\alpha-q)(\Ex v_1-x+1-x-\Ex v_2)
+=(A\alpha-q)(\mu+1-2x)$, and $\mu+1-2x=2(\Ex v_1-x)=2(A-x)/(1-k)$. By~\eqref{eq:pd-budget},
+\begin{align*}
+  \Ex[T_1]+\Ex[T_2]&=\Ex[U_1]+\Ex[U_2]-G_q(y)
+  =\frac{2\alpha A(A-x)-2\alpha Ak(A-x)}{1-k}-q(1-2x)-A^2\\
+  &=2\alpha A(A-x)-q(1-2x)-A^2,
+\end{align*}
+which vanishes exactly for the stated $\alpha$. By Lemma~\ref{lem:pd-budget} there is a budget
+balanced mechanism with allocation $y$, so $\SB_q\ge G_q(y)$. Finally, with this $\alpha$,
+\[
+  G_q(y)=A^2+\frac{k\,(A^2+q(1-2x))}{1-k}-q\mu=\frac{A^2+kq(1-2x)}{1-k}-q\mu=\UB_q .
+\]
+(Equivalently: $y=1$ where $\beta=1$ and $y=0$ where $\beta=-1$, and~\eqref{eq:pd-kstar} holds
+with equality, so every inequality in the proof of~(a) is tight.)
+
+(c) By~(a), $\rho(q)\le\SB_q/\FB_q\le \mathcal R(q,x,k)$ for every $(x,k)$, and $\rho(1-q)=\rho(q)$
+by Theorem~\ref{thm:pd-shape}(b); by~(b), $\mathcal R(q,x,k)=\SB_q/\FB_q$ when $(x,k)$ is admissible.
+Taking the infimum over admissible $(x,k)$, $\rho(r)\le B(r)$ and $\rho(r)\le B(1-r)$; in
+particular $\rho(r)\le B(\min(r,1-r))$.
+\end{proof}
+
+\begin{remark}
+\label{rem:pd-alpha}
+Without the condition $\alpha\le1$, the closed form $\mathcal R$ is only an upper bound on
+$\SB_q/\FB_q$, and it can be a trivial one. For $(q,x,k)=(0.3,0.2,0.3)$ we get
+$\alpha=1.0895\ldots>1$ and $\mathcal R=1.0118\ldots>1\ge\SB_q/\FB_q$, so $\SB_q<\UB_q$ there; a linear
+program on fine discretizations of this instance gives $\SB_q/\FB_q\approx0.980$ (numerical).
+The bound $\rho\le \mathcal R$ of part~(c) holds for all parameters, but $B$ is defined over admissible
+ones, where $\mathcal R$ is the exact ratio.
+\end{remark}
+
+\begin{remark}
+\label{rem:pd-family-shape}
+In the optimal mechanism of Theorem~\ref{thm:pd-family}(b) the efficient allocation is distorted
+only when exactly one partner has his extreme (atom) type, and when neither does, the asset
+goes to the seller, partner~2, even when the buyer's value is higher. Partner~1 expects to end
+up with more than his share at every type ($Y\ge A\alpha\ge q$) and partner~2 with less, and the
+binding participation constraints are those of the extreme types $v_1=x$ and $v_2=1-x$, as
+in Lemma~\ref{lem:pd-rent}. The instance $I(x,k)$ is invariant under the reflection of
+Theorem~\ref{thm:pd-shape}(b) with $c=1$. Its set of common-quantile shares
+(Lemma~\ref{lem:pd-estar}) is a single point: $F_1(\tau)+F_2(\tau)=1-(x/\tau)^k+(x/(1-\tau))^k$ on $[x,1-x]$ equals $1$ at
+$\tau=\frac12$ and is smaller to the left, so $m=\frac12$ and $E^\ast=\{(2x)^k\}$. At the
+minimizing parameters for $q=\frac12$ in Table~\ref{tab:pd-B} this is $0.892$: the common-quantile
+share of the buyer is large, while the family is bad when the buyer's share is small.
+\end{remark}
+
+\subsection{Numerical values}
+\label{sec:pd-numbers}
+
+Table~\ref{tab:pd-B} lists $B(q)$ and the minimizing parameters. Each row is an upper bound on
+$\rho(q)$ and on $\rho(1-q)$: any $(x,k)$ gives a valid bound by
+Theorem~\ref{thm:pd-family}(c), and the minimization only selects good parameters. The values
+are floating-point evaluations of the closed form at the printed parameters, rounded up in the
+last printed digit; the only non-elementary ingredient is the incomplete beta integral in $J$,
+which we also evaluated by direct quadrature (the two agree to $10^{-15}$). For
+$q\ge0.05$ the minimization was carried out with 30-digit arithmetic (Newton's method on the
+gradient). At every tabulated parameter $\alpha<1$ (column $\alpha$), so the parameters are
+admissible and each value is the exact ratio $\SB_q/\FB_q$ of the instance $I(x,k)$, up to the
+floating-point evaluation; numerical minimization of $\mathcal R$ over all of $(0,\frac12)\times(0,1)$
+returns the same minimizers. With round parameters, $\mathcal R(\frac12,\frac19,\frac2{25})=0.9686433\ldots$.
+Fully exact, slightly weaker bounds are obtained by discretizing $I(x,k)$ on 40 points with
+rational data and verifying a weak-duality certificate of the linear program for $\SB_q$ in exact
+rational arithmetic (last column, rounded up). As a numerical check of
+Theorem~\ref{thm:pd-family}(b), we discretized $I(x,k)$ with $n$ cells of equal probability for
+the continuous part of each partner's law plus the atom, each cell represented by its
+conditional mean and partner~2's grid the mirror image of partner~1's, and solved the linear
+program for $\SB_q$ for $n=100,200,400,800$. Two steps of Richardson extrapolation in $n$ agree
+with $\mathcal R$ to within $2\cdot10^{-8}$ at the minimizers for $q=0.5,0.4,0.2,0.1,0.05$ and at four other admissible
+parameter triples.
+
+\begin{table}[t]
+\centering
+\caption{Upper bounds $B(q)$ (minimum of $\mathcal R(q,x,k)$ over admissible parameters), minimizing
+parameters, and exact certificates. Floating-point evaluations of the closed form of
+Theorem~\ref{thm:pd-family} at the printed parameters; the last column is an exact rational
+bound from a 40-point discretization. All bounds are rounded up.}
+\label{tab:pd-B}
+\footnotesize
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{@{}llllllll@{}}
+\toprule
+$q$ & $r=1-q$ & $B(q)$ & $x$ & $k$ & $A=x^k$ & $\alpha$ & exact cert.\\
+\midrule
+$0.5$ & $0.5$ & $0.9685796698$ & $0.1144159510$ & $0.0775548138$ & $0.845242$ & $0.8904$ & $0.970403$\\
+$0.4$ & $0.6$ & $0.9578556031$ & $0.1091687619$ & $0.1012442943$ & $0.799122$ & $0.8627$ & $0.960354$\\
+$0.3$ & $0.7$ & $0.9437484771$ & $0.1023478163$ & $0.1307275676$ & $0.742318$ & $0.8311$ & $0.947117$\\
+$0.2$ & $0.8$ & $0.9235559823$ & $0.0927421272$ & $0.1701440640$ & $0.667250$ & $0.7932$ & $0.928614$\\
+$0.1$ & $0.9$ & $0.8890669766$ & $0.0767918467$ & $0.2315549318$ & $0.551937$ & $0.7422$ & $0.896361$\\
+$0.05$ & $0.95$ & $0.8557913772$ & $0.0620596020$ & $0.2855944662$ & $0.452098$ & $0.7037$ & $0.866313$\\
+$0.01$ & $0.99$ & $0.787717$ & $0.034896$ & $0.386270$ & $0.2736$ & $0.6443$ & --\\
+$0.001$ & $0.999$ & $0.715980$ & $0.013262$ & $0.486340$ & $0.1222$ & $0.5975$ & --\\
+$10^{-5}$ & $0.99999$ & $0.635564$ & $0.001497$ & $0.604062$ & $0.0197$ & $0.5552$ & --\\
+$0$ & $1$ & $\frac12$ (infimum) & \multicolumn{5}{l}{$x\to0$, then $k\to1$ (Corollary~\ref{cor:pd-endpoints})}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{corollary}[Equal shares]
+\label{cor:pd-equal}
+$\rho(\frac12)\le0.968580<1$ (closed form, evaluated in floating point), and
+$\rho(\frac12)\le0.970403$ by an exact certificate. With equal shares and distributions that are
+not identical, the first best can fail, and about $3.1\%$ of the first-best gains can be lost.
+\end{corollary}
+
+That $\rho(\frac12)<1$ also follows in exact arithmetic from the small instance of
+Proposition~\ref{prop:pd-2x2} below. Figure~\ref{fig:pd-bounds} shows the proved lower bound
+of Theorem~\ref{thm:pd-uniform} and the upper bounds of Table~\ref{tab:pd-B}.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  width=0.86\textwidth, height=0.46\textwidth,
+  xmin=0, xmax=1, ymin=0.45, ymax=1.02,
+  xtick={0,0.25,0.5,0.75,1}, ytick={0.5,0.6,0.7,0.8,0.9,1},
+  xlabel={share $r$ of partner~1}, ylabel={bounds on $\rho(r)$},
+  tick label style={font=\small}, label style={font=\small},
+  legend style={at={(0.5,0.12)}, anchor=south, font=\small, draw=none, fill=white},
+  legend cell align=left,
+]
+\addplot[forget plot, gray, densely dashed, domain=0:1] {0.5};
+\addplot[forget plot, gray, densely dotted] coordinates {
+  (0,0.5) (0.00001,0.635564) (0.001,0.715980) (0.01,0.787717) (0.05,0.8557913772)
+  (0.1,0.8890669766) (0.2,0.9235559823) (0.3,0.9437484771) (0.4,0.9578556031)
+  (0.5,0.9685796698) (0.6,0.9578556031) (0.7,0.9437484771) (0.8,0.9235559823)
+  (0.9,0.8890669766) (0.95,0.8557913772) (0.99,0.787717) (0.999,0.715980)
+  (0.99999,0.635564) (1,0.5)};
+\addplot[thick, black, domain=0:1, samples=401]
+  {(max(x,1-x)<=0.75) ? 2*sqrt(1-max(x,1-x))/(1+sqrt(1-max(x,1-x))) : 1/(2*max(x,1-x))};
+\addlegendentry{lower bound $L(r)$}
+\addplot[only marks, mark=*, mark size=1.5pt] coordinates {
+  (0.00001,0.635564) (0.001,0.715980) (0.01,0.787717) (0.05,0.8557913772)
+  (0.1,0.8890669766) (0.2,0.9235559823) (0.3,0.9437484771) (0.4,0.9578556031)
+  (0.5,0.9685796698) (0.6,0.9578556031) (0.7,0.9437484771) (0.8,0.9235559823)
+  (0.9,0.8890669766) (0.95,0.8557913772) (0.99,0.787717) (0.999,0.715980)
+  (0.99999,0.635564)};
+\addlegendentry{upper bound $B(\min(r,1-r))$}
+\addplot[only marks, mark=o, mark size=2pt] coordinates {(0,0.5) (1,0.5)};
+\addlegendentry{$\rho(0)=\rho(1)=\frac12$}
+\end{axis}
+\end{tikzpicture}
+\caption{Bounds on $\rho(r)$. The curve is the proved lower bound $L(r)$ of
+Theorem~\ref{thm:pd-uniform}, which uses (H) only for $\max(r,1-r)>\frac34$; the dots are the upper bounds $B(\min(r,1-r))$ of
+Table~\ref{tab:pd-B}, computed only at the marked shares (the dotted line joins them to guide
+the eye). The dots near $r=0$ and $r=1$ are at $q=0.01$, $10^{-3}$ and $10^{-5}$. The endpoint
+values use (H). Conjecture~\ref{conj:pd-K1} states that the upper bound is the value of $\rho$.}
+\label{fig:pd-bounds}
+\end{figure}
+
+\subsection{The endpoints}
+\label{sec:pd-endpoints}
+
+\begin{corollary}[Continuity at the endpoints]
+\label{cor:pd-endpoints}
+$B(0)\le\frac12$; hence $\rho(0)=\rho(1)\le\frac12$ and
+$\limsup_{r\to1}\rho(r)=\limsup_{r\to0}\rho(r)\le\frac12$. If (H) holds for every instance,
+then $B(0)=\rho(0)=\rho(1)=\frac12$ and $\lim_{r\to1}\rho(r)=\lim_{r\to0}\rho(r)=\frac12$, so
+$\rho$ is continuous at the endpoints.
+\end{corollary}
+
+\begin{proof}
+At $q=0$, $\UB_0=A^2/(1-k)$ and $\FB_0=\mu+J=\Ex\pos{v_1-v_2}=\int\Pr(v_2\le\tau<v_1)\dd\tau$.
+The integrand is $(x/(1-\tau))^k(x/\tau)^k$ on $[x,1-x]$; on $[0,x)$ it is
+$\Pr(v_2\le\tau)\le(x/(1-x))^k$, on $(1-x,1)$ it is $\Pr(v_1>\tau)\le(x/(1-x))^k$, and it
+vanishes elsewhere. Hence $\FB_0=A^2\int_x^{1-x}\tau^{-k}(1-\tau)^{-k}\dd\tau+\varepsilon$ with
+$0\le\varepsilon\le2x(x/(1-x))^k$, and
+\[
+  \mathcal R(0,x,k)=\frac{1}{(1-k)\bigl[\int_x^{1-x}\tau^{-k}(1-\tau)^{-k}\dd\tau+\varepsilon/A^2\bigr]} .
+\]
+For fixed $k$, $\varepsilon/A^2\le2x^{1-k}(1-x)^{-k}\to0$ and the integral increases to the beta
+integral $\int_0^1\tau^{-k}(1-\tau)^{-k}\dd\tau=\Gamma(1-k)^2/\Gamma(2-2k)$ as $x\to0$. So
+\[
+  \lim_{x\to0}\mathcal R(0,x,k)=\frac{\Gamma(2-2k)}{(1-k)\,\Gamma(1-k)^2}
+  =\frac{\Gamma(2-2k)}{\Gamma(2-k)\,\Gamma(1-k)}
+  =\frac{\Gamma(1+2\bar k)}{2\,\Gamma(1+\bar k)^2}
+  \qquad(\bar k=1-k),
+\]
+using $\Gamma(2\bar k)=\Gamma(1+2\bar k)/(2\bar k)$ and
+$\Gamma(\bar k)=\Gamma(1+\bar k)/\bar k$. As $k\to1$ this tends to $\frac12$.
+At $q=0$, $\alpha=A/(2(A-x))=1/(2(1-x^{1-k}))$, which is at most $1$ once $x^{1-k}\le\frac12$;
+so for fixed $k$ all small $x$ are admissible, and $B(0)\le\lim_{x\to0}\mathcal R(0,x,k)$ for every $k$.
+Hence $B(0)\le\frac12$, and $\rho(0)\le B(0)$, $\rho(1)=\rho(0)$ by
+Theorem~\ref{thm:pd-family}(c). For fixed $(x,k)$,
+$q\mapsto\UB_q$ and $q\mapsto\FB_q$ are affine with $\FB_0>0$, so $\mathcal R(q,x,k)\to \mathcal R(0,x,k)$ as
+$q\to0$; since $\rho(q)\le \mathcal R(q,x,k)$, $\limsup_{q\to0}\rho(q)\le \mathcal R(0,x,k)$ for every $(x,k)$,
+hence $\le\frac12$. The case $r\to1$ follows by symmetry. Under (H),
+Theorem~\ref{thm:pd-twolots} gives $\rho\ge\frac12$ everywhere, and $B(0)\ge\rho(0)$.
+\end{proof}
+
+At $q=0$ the family $I(x,k)$ is a family of bilateral-trade instances built from
+equal-revenue-type laws with exponent tending to $1$, and $B(0)=\frac12$ (using (H)); compare
+the family of \citet{LQRW26} described in Section~\ref{sec:pd-refuted} and the pairs of
+Theorem~\ref{thm:tight}. The approach is slow: $B(10^{-5})$ is still
+about $0.6356$ (Section~\ref{sec:pd-open}).
+
+\subsection{Small instances}
+\label{sec:pd-small}
+
+\begin{proposition}[One-sided private information]
+\label{prop:pd-onesided}
+If $v_2=c$ almost surely for a constant $c$, then $\SB_r=\FB_r$ for every $r$ and every $F_1$.
+The same holds if $v_1$ is constant.
+\end{proposition}
+
+\begin{proof}
+Use the posted price $c$ per unit of the asset: if partner~1 reports $v_1\ge c$ he buys
+partner~2's share for $(1-r)c$, and otherwise he sells his own share to partner~2 for $rc$.
+Partner~1's net utility is $(1-r)(v_1-c)$ in the first case and $r(c-v_1)$ in the second; he
+chooses between these two outcomes by his report, so truthful reporting is dominant and gives
+$(1-r)\pos{v_1-c}+r\pos{c-v_1}\ge0$. Partner~2 ends up with $(1-r)c$ in either case, which is
+his status quo value; his type space is $\{c\}$. The allocation is efficient and the budget
+balances ex post. The second claim follows by Theorem~\ref{thm:pd-shape}(b).
+\end{proof}
+
+So an instance with $\SB_r<\FB_r$ needs at least two types for each partner. Two suffice.
+
+\begin{proposition}[A $2\times2$ instance at equal shares]
+\label{prop:pd-2x2}
+Let $r=\frac12$, let $v_1\in\{\frac15,1\}$ with probabilities $(\frac3{25},\frac{22}{25})$ and
+$v_2\in\{0,\frac45\}$ with probabilities $(\frac{22}{25},\frac3{25})$. Then
+$\FB=\frac{2579}{6250}$, $\SB=\frac{1276}{3125}$, and
+\[
+  \frac{\SB}{\FB}=\frac{2552}{2579}=0.98953\ldots
+\]
+\end{proposition}
+
+\begin{proof}
+Write $y_{ab}$ for $y$ at $(v_1,v_2)=(a,b)$. The four profiles $(1,0)$, $(1,\frac45)$,
+$(\frac15,0)$, $(\frac15,\frac45)$ have probabilities $\frac{484}{625}$, $\frac{66}{625}$,
+$\frac{66}{625}$, $\frac9{625}$ and $v_1-v_2=1,\frac15,\frac15,-\frac35$. Hence
+$\FB=\frac12\Ex|v_1-v_2|=\frac{2579}{6250}$ and
+\[
+  G(y)=\frac{484}{625}\,y_{1,0}+\frac{66}{3125}\bigl(y_{1,\frac45}+y_{\frac15,0}\bigr)
+  -\frac{27}{3125}\,y_{\frac15,\frac45}-\frac{101}{250}.
+\]
+\emph{Upper bound.} Let $(y,t)$ be BIC and IIR with $\Ex[t_1+t_2]\le0$, and let $Y,Z$ be as in
+Lemma~\ref{lem:pd-rent}. IIR of the type $\frac15$ of partner~1 and BIC of the type $1$ against
+the report $\frac15$ give $U_1(1)\ge U_1(\frac15)+\frac45(Y(\frac15)-\frac12)\ge
+\frac45(Y(\frac15)-\frac12)$; IIR of the type $\frac45$ of partner~2 and BIC of the type $0$
+against the report $\frac45$ give $U_2(0)\ge U_2(\frac45)+\frac45(Z(\frac45)-\frac12)\ge
+\frac45(Z(\frac45)-\frac12)$. By~\eqref{eq:pd-budget} and IIR,
+$G(y)\ge\Ex[U_1]+\Ex[U_2]\ge\frac{22}{25}U_1(1)+\frac{22}{25}U_2(0)$, so
+\[
+  G(y)\ \ge\ C(y)=\frac{88}{125}\Bigl[\frac{22}{25}\bigl(y_{\frac15,0}+y_{1,\frac45}\bigr)
+  +\frac{6}{25}\,y_{\frac15,\frac45}-1\Bigr],
+\]
+since $Y(\frac15)=\frac{22}{25}y_{\frac15,0}+\frac3{25}y_{\frac15,\frac45}$ and
+$Z(\frac45)=\frac3{25}y_{\frac15,\frac45}+\frac{22}{25}y_{1,\frac45}$. With the multiplier
+$\omega=\frac3{85}$, $G(y)\le G(y)+\omega(G(y)-C(y))$, and in
+$\frac{88}{85}G(y)-\frac3{85}C(y)$ the coefficients of $y_{1,\frac45}$ and $y_{\frac15,0}$
+vanish ($\frac{88}{85}\cdot\frac{66}{3125}=\frac3{85}\cdot\frac{88}{125}\cdot\frac{22}{25}$),
+so
+\[
+  G(y)\ \le\ \frac{88}{85}\Bigl[\frac{484}{625}\,y_{1,0}-\frac{45}{3125}\,y_{\frac15,\frac45}
+  -\frac{95}{250}\Bigr]\ \le\ \frac{88}{85}\Bigl[\frac{484}{625}-\frac{95}{250}\Bigr]
+  =\frac{88}{85}\cdot\frac{2465}{6250}=\frac{1276}{3125}.
+\]
+\emph{Lower bound.} Take $y_{1,0}=y_{1,\frac45}=1$, $y_{\frac15,\frac45}=0$ and
+$y_{\frac15,0}=\frac{35}{44}$. Then $Y(\frac15)=\frac7{10}$, $Y(1)=1$,
+$Z(0)=\frac{1073}{1100}$ and $Z(\frac45)=\frac{22}{25}$. Set $U_1(\frac15)=0$,
+$U_1(1)=\frac45(\frac7{10}-\frac12)=\frac4{25}$, $U_2(\frac45)=0$,
+$U_2(0)=\frac45(\frac{22}{25}-\frac12)=\frac{38}{125}$, and choose the interim payments
+$T_1(v)=U_1(v)-(Y(v)-\frac12)v$, $T_2(v)=U_2(v)-(\frac12-Z(v))v$. The two downward
+constraints hold with equality; the upward ones are $U_1(\frac15)=0\ge U_1(1)-\frac45
+(Y(1)-\frac12)=-\frac6{25}$ and $U_2(\frac45)=0\ge U_2(0)-\frac45(Z(0)-\frac12)=-\frac{21}{275}$.
+IIR holds. The gains are $G(y)=\frac{1276}{3125}=\frac{22}{25}(\frac4{25}+\frac{38}{125})
+=\Ex[U_1]+\Ex[U_2]$, so $\Ex[T_1]+\Ex[T_2]=0$ by~\eqref{eq:pd-budget}, and
+Lemma~\ref{lem:pd-budget} gives a budget balanced mechanism. Finally
+$\frac{1276/3125}{2579/6250}=\frac{2552}{2579}$.
+\end{proof}
+
+The instance is of the same kind as $I(x,k)$: $v_2$ has the law of $1-v_1$, partner~1 is a net
+buyer at both types, and the binding constraints are the participation constraints of the
+extreme types $v_1=\frac15$ and $v_2=\frac45$ and the incentive constraints towards them.
+
+\begin{remark}[Two-point distributions; numerical]
+\label{rem:pd-2x2-numerical}
+Nothing in this remark is proved. For $v_1\in\{x,1\}$ with probabilities $(e,1-e)$ and
+$v_2\in\{0,1-x\}$ with probabilities $(1-e,e)$, $x<\frac12$, $r=\frac12$, assuming that the
+same four constraints are the binding ones, one obtains the formula
+\begin{gather*}
+  \frac{\SB}{\FB}=1-\frac{e\,x\,d^+}{(1-x-e)\,\FB},\qquad d=(1-e)(1-x)(1-2e)-\FB,\\
+  \FB=\tfrac12\bigl[(1-e)^2+2e(1-e)x+e^2(1-2x)\bigr],
+\end{gather*}
+in which the cheapest repair lowers $y_{x,0}$ from $1$ to
+$1-d/[(1-e)((1-e)(1-x)-ex)]$. We have not established when these four constraints bind or
+when the repaired probability stays in $[0,1]$; the formula agrees with the linear program to
+$10^{-15}$ on 200 random $(x,e)$. Its minimum over $(x,e)$ is $0.989528$, at $x=0.19903$,
+$e=0.1219$, and a global search by differential evolution over all $2\times2$ instances at
+$r=\frac12$ (values and probabilities free) returns the same number from 10 of 10 seeds; so,
+numerically, this is the worst $2\times2$ ratio at equal shares. For comparison, in bilateral
+trade ($r=1$) the worst-case ratio when the buyer has two types and the seller at most two is,
+as we read \citet{LQW26a}, $\frac89$; our search finds $0.8890$, consistent with an infimum
+that is not attained. $3\times3$ instances in bilateral trade give $0.7945$.
+\end{remark}
+
+\subsection{Two guesses that fail}
+\label{sec:pd-refuted}
+
+\emph{The extremal family for bilateral trade is not bad at interior shares.}
+
+\begin{proposition}
+\label{prop:pd-bilateral-family}
+Let $I_n$ be instances with values in $[0,1]$ such that $v_1\to1$ and $v_2\to0$ in
+probability. Then $\SB_r(I_n)/\FB_r(I_n)\to1$ for every $r\in(0,1)$.
+\end{proposition}
+
+\begin{proof}
+By Lemma~\ref{lem:pd-posted}(a), the mechanism in which partner~2 sells his share to
+partner~1 at the unit price $\frac12$ if $v_2\le\frac12\le v_1$ is feasible, with gains
+$(1-r)\Ex[(v_1-v_2)\ind\{v_2\le\frac12\le v_1\}]$. The random variable inside the expectation
+lies in $[0,1]$ and tends to $1$ in probability, so the gains tend to $1-r$. Likewise
+$\Ex\pos{v_2-v_1}\to0$ and $\Ex\pos{v_1-v_2}\to1$, so $\FB_r\to1-r>0$. Hence
+$1\ge\SB_r/\FB_r\ge(\text{gains})/\FB_r\to1$.
+\end{proof}
+
+As we read \citet{LQRW26}, the family used there to show that the constant $\frac12$ cannot be
+improved has, with partner~1 as the seller, the support $[0,1]$ and the distribution function
+$F_1(\tau)=\bigl(\delta/(\delta+(1+\eta)(1-\tau))\bigr)^{\eta/(1+\eta)}$ for $0\le\tau\le1$ (so
+$F_1=0$ below $0$, and $v_1$ has an atom of mass $(\delta/(\delta+1+\eta))^{\eta/(1+\eta)}$ at
+$0$), where $\delta>0$ and $\eta>0$; partner~2's value has the law of $1-v_1$. Versions of that
+paper may scale $\delta$ differently (for instance $\eta\delta$ in place of $\delta$), which
+does not affect the limits below. Both values lie in $[0,1]$, so the
+means are finite and the supports bounded. (If the formula were used on all of $(-\infty,1]$,
+the left tail would have exponent $\eta/(1+\eta)<1$ and the mean would be infinite.) As we
+understand the cited argument, the
+bilateral ratio $\SB_1/\FB_1$ tends to $\frac12$ along an iterated limit: first $\delta\to0$
+with $\eta$ fixed, which gives a limit depending on $\eta$, and then $\eta\to\infty$; the order
+of the limits matters. Whenever $\eta\ge1$ and
+$\delta/(1+\eta)\to0$, we have $F_1(\tau)\le(\delta/((1+\eta)(1-\tau)))^{1/2}\to0$ for every
+$\tau<1$, so $v_1\to1$ and $v_2\to0$ in probability, and by
+Proposition~\ref{prop:pd-bilateral-family} the ratio tends to $1$ at every fixed interior
+share. This covers the extremal limit: if $\eta_n\to\infty$ and $\delta_n\le(1+\eta_n)/n$ is
+chosen so small that the bilateral ratio at $(\eta_n,\delta_n)$ is within $\frac1n$ of its
+limit as $\delta\to0$, then the bilateral ratio tends to $\frac12$ while the ratio at every
+interior share tends to $1$. The reason is that in this family the reverse gains
+$\Ex\pos{v_1-v_2}$ are of order $1$, while the forward gains $\Ex\pos{v_2-v_1}$, the only gains
+available at $r=1$, are, for fixed $\eta$, of order $\delta^{2\eta/(1+\eta)}$: they are the
+integral of the product of two tails $\Pr(v_1\le\tau)$ and $\Pr(v_2>\tau)$, each of order
+$\delta^{\eta/(1+\eta)}$.
+
+\emph{The two-lot mechanism is not optimal.} Let $v_1,v_2$ be independent and uniform on
+$[0,1]$ and $r=\frac12$. The common median $\frac12$ and Proposition~\ref{prop:pd-quantile} give
+$\SB_{1/2}=\FB_{1/2}=\frac12\Ex|v_1-v_2|=\frac16$. The bilateral second best for uniform values
+is $\frac9{64}$ \citep{CS83,MS83}, so the two-lot bound of Theorem~\ref{thm:pd-twolots} is
+$\frac12(\frac9{64}+\frac9{64})=\frac9{64}<\frac16$. (With each value uniform on the 60-point
+grid $\{(i-\frac12)/60:i=1,\dots,60\}$, the linear program gives $0.16662$ and $0.14287$.) In particular $r\mapsto\SB_r$ is not affine:
+$\SB_0=\SB_1=\frac9{64}<\SB_{1/2}$.

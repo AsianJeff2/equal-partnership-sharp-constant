@@ -1,0 +1,149 @@
+\section{Formal statements}
+\label{app:statements}
+
+This appendix quotes the main formal definitions and headline statements from the Lean sources,
+with documentation comments removed; Unicode symbols are typeset as mathematical symbols, and
+long lines are broken. In the bilateral-trade files \texttt{S B : ValueDistribution} are the
+seller and the buyer; a profile is \texttt{$\theta$ : Fin 2 $\to\mathbb R$}, with
+\texttt{$\theta$ 0} the cost and \texttt{$\theta$ 1} the value; \texttt{(env S B).prior} is $\pi$;
+\texttt{gains S B p} and \texttt{virtualGain S B $\alpha$ $\theta$} are $G(p)$ and
+$g_\alpha(\theta)$; \texttt{Icc a b} is $[a,b]$; \texttt{range b} is $\{0,\dots,b-1\}$ and
+\texttt{Ioo s b} is $\{s+1,\dots,b-1\}$. In \texttt{lowerHazard} and \texttt{virtualCost},
+\texttt{F} is a value distribution and \texttt{IccExtend} extends a function on
+$[\ell_F,h_F]$ to $\R$ by its values at the endpoints, so that
+\texttt{F.virtualCost 1 v} is $c^1_F(v)$ for $v\in[\ell_F,h_F]$; in the same way
+\texttt{F.virtualValue 1 v} is $v^1_F(v)$. The discrete declarations are in
+the namespace \texttt{Auctions.BilateralTrade.Discrete}, where \texttt{cum f s} is defined as
+\texttt{$\sum$ t $\in$ range s, f t}; the benchmarks and the other theorems on bilateral trade
+are in the namespace \texttt{Auctions.BilateralTrade}. The partnership declarations are in the namespace
+\texttt{Auctions.TwoPartner}. There \texttt{D$_0$ D$_1$ : ValueDistribution} are the laws $F_1$
+and $F_2$ of the values of partners~1 and~2 of Part~I, which Lean numbers \texttt{0} and
+\texttt{1}; \texttt{r} is the share of partner~1; a profile is \texttt{$\theta$ : Fin 2
+$\to\mathbb R$}, with \texttt{$\theta$ 0} the value of partner~1, and
+\texttt{(env r D$_0$ D$_1$).prior} is its law; \texttt{gains r D$_0$ D$_1$ x}
+is $G_r$ of the rule \texttt{x}, which gives partner~1's final share in $[0,1]$
+(\texttt{unitInterval}); \texttt{D.cdf} is the distribution function of \texttt{D}; and
+\texttt{$\surd$} is the real square root.
+
+\paragraph{Distributions, virtual cost and benchmarks.}
+
+\begin{leancode}
+structure ValueDistribution where
+\li lo : $\mathbb{R}$
+\li hi : $\mathbb{R}$
+\li lo\_lt\_hi : lo < hi
+\li pdf : $\mathbb{R}\to\mathbb{R}$
+\li continuousOn\_pdf : ContinuousOn pdf (Icc lo hi)
+\li pdf\_pos : $\forall$ u $\in$ Icc lo hi, 0 < pdf u
+\li integral\_pdf : $\int$ u in lo..hi, pdf u = 1
+\medskip
+noncomputable def lowerHazard (v : $\mathbb{R}$) : $\mathbb{R}$ :=
+\li IccExtend F.lo\_le\_hi (fun u : Icc F.lo F.hi => F.cdf u / F.pdf u) v
+noncomputable def virtualCost ($\alpha$ v : $\mathbb{R}$) : $\mathbb{R}$ :=
+\li v + $\alpha$ * F.lowerHazard v
+\medskip
+noncomputable def firstBest : $\mathbb{R}$ :=
+\li $\int$ $\theta$, max ($\theta$ 1 - $\theta$ 0) 0 $\partial$(env S B).prior
+def feasibleGains : Set $\mathbb{R}$ :=
+\li \{g | $\exists$ M : Mechanism (env S B), M.IsBIC $\wedge$ M.IsIR $\wedge$ M.IsBudgetBalanced $\wedge$
+\lii gains S B M.alloc = g\}
+noncomputable def secondBest : $\mathbb{R}$ :=
+\li sSup (feasibleGains S B)
+\end{leancode}
+
+\paragraph{Weak duality and tightness.}
+
+\begin{leancode}
+theorem one\_sub\_mul\_secondBest\_le \{$\alpha$ : $\mathbb{R}$\} (h$\alpha$ : $\alpha$ $\in$ Icc (0 : $\mathbb{R}$) 1) :
+\lii (1 - $\alpha$) * secondBest S B $\le$ $\int$ $\theta$, max (virtualGain S B $\alpha$ $\theta$) 0 $\partial$(env S B).prior
+\medskip
+theorem exists\_secondBest\_le\_mul\_firstBest \{$\varepsilon$ : $\mathbb{R}$\} (h$\varepsilon$ : 0 < $\varepsilon$) :
+\lii $\exists$ S B : ValueDistribution, S.lo = 0 $\wedge$ S.hi = 1 $\wedge$ B.lo = 0 $\wedge$ B.hi = 1 $\wedge$
+\liii 0 < firstBest S B $\wedge$ secondBest S B $\le$ (1 / 2 + $\varepsilon$) * firstBest S B
+\medskip
+theorem le\_half\_of\_forall\_mul\_firstBest\_le\_secondBest \{c : $\mathbb{R}$\}
+\lii (h : $\forall$ S B : ValueDistribution, c * firstBest S B $\le$ secondBest S B) : c $\le$ 1 / 2
+\end{leancode}
+
+\paragraph{The discrete model.}
+
+\begin{leancode}
+def H (f : $\mathbb{N}\to\mathbb{R}$) ($\alpha$ $\beta$ : $\mathbb{R}$) (b : $\mathbb{N}$) (x : $\mathbb{N}\to\mathbb{N}\to\mathbb{R}$) : $\mathbb{R}$ :=
+\li $\sum$ s $\in$ range b, f s * (((b : $\mathbb{R}$) - s) * ((1 + $\alpha$) * x s b - $\beta$)
+\lii - $\alpha$ * $\sum$ s' $\in$ Ioo s b, x s' b - $\alpha$ * $\sum$ b' $\in$ Ioo s b, x s b')
+\medskip
+def IsWeaklyRegular ($\alpha$ : $\mathbb{R}$) (f : $\mathbb{N}\to\mathbb{R}$) : Prop :=
+\li $\forall$ s : $\mathbb{N}$, ((1 + $\alpha$) * s * f s + $\alpha$ * cum f s) * f (s + 1)
+\lii $\le$ ((1 + $\alpha$) * (s + 1 : $\mathbb{N}$) * f (s + 1) + $\alpha$ * cum f (s + 1)) * f s
+\medskip
+def HasCertificate : Prop :=
+\li $\forall$ ($\alpha$ : $\mathbb{R}$) (f : $\mathbb{N}\to\mathbb{R}$), 0 $\le$ $\alpha$ $\to$ ($\forall$ s, 0 $\le$ f s) $\to$ 0 < f 0 $\to$
+\lii (Function.support f).Finite $\to$ IsWeaklyRegular $\alpha$ f $\to$
+\lii $\exists$ x : $\mathbb{N}\to\mathbb{N}\to\mathbb{R}$, ($\forall$ s b, x s b $\in$ Set.Icc (0 : $\mathbb{R}$) 1) $\wedge$ ($\forall$ s, Monotone (x s)) $\wedge$
+\liii ($\forall$ b, Antitone fun s => x s b) $\wedge$ ($\forall$ s b, b $\le$ s $\to$ x s b = 0) $\wedge$
+\liii $\forall$ b, 0 $\le$ H f $\alpha$ (1 / 2) b x
+\end{leancode}
+
+\paragraph{The lower bound.}
+
+\begin{leancode}
+theorem half\_firstBest\_le\_secondBest\_of\_hasCertificate
+\lii (hC : Discrete.HasCertificate) (hS : MonotoneOn (S.virtualCost 1) (Icc S.lo S.hi)) :
+\lii firstBest S B / 2 $\le$ secondBest S B
+\medskip
+theorem hasCertificate : HasCertificate
+\medskip
+theorem half\_firstBest\_le\_secondBest\_of\_monotoneOn
+\lii (hS : MonotoneOn (S.virtualCost 1) (Icc S.lo S.hi)) :
+\lii firstBest S B / 2 $\le$ secondBest S B
+\medskip
+theorem half\_firstBest\_le\_secondBest\_of\_monotoneOn\_or
+\lii (h : MonotoneOn (S.virtualCost 1) (Icc S.lo S.hi) $\vee$
+\liii MonotoneOn (B.virtualValue 1) (Icc B.lo B.hi)) :
+\lii firstBest S B / 2 $\le$ secondBest S B
+\end{leancode}
+
+\paragraph{Sellers without regularity.}
+
+\begin{leancode}
+theorem hasCertificate\_of\_nonneg (h$\alpha$ : 0 $\le$ $\alpha$)
+\lii (hf : $\forall$ s, 0 $\le$ f s) (hf0 : 0 < f 0) (hfin : (Function.support f).Finite) :
+\lii $\exists$ x : $\mathbb{N}\to\mathbb{N}\to\mathbb{R}$, ($\forall$ s b, x s b $\in$ Set.Icc (0 : $\mathbb{R}$) 1) $\wedge$ ($\forall$ s, Monotone (x s)) $\wedge$
+\liii ($\forall$ b, Antitone fun s => x s b) $\wedge$ ($\forall$ s b, b $\le$ s $\to$ x s b = 0) $\wedge$
+\liii $\forall$ b, 0 $\le$ H f $\alpha$ (1 / 2) b x
+\medskip
+theorem half\_firstBest\_le\_secondBest (S B : ValueDistribution) :
+\lii firstBest S B / 2 $\le$ secondBest S B
+\end{leancode}
+
+\paragraph{Partnerships.}
+
+\begin{leancode}
+noncomputable def firstBest : $\mathbb{R}$ :=
+\li $\int$ $\theta$, (max ($\theta$ 0) ($\theta$ 1) - (r * $\theta$ 0 + (1 - r) * $\theta$ 1)) $\partial$(env r D$_0$ D$_1$).prior
+def feasibleGains : Set $\mathbb{R}$ :=
+\li \{g | $\exists$ M : Mechanism (env r D$_0$ D$_1$),
+\lii M.IsBIC $\wedge$ M.IsIR $\wedge$ M.IsBudgetBalanced $\wedge$ gains r D$_0$ D$_1$ M.alloc = g\}
+noncomputable def secondBest : $\mathbb{R}$ :=
+\li sSup (feasibleGains r D$_0$ D$_1$)
+\medskip
+theorem half\_firstBest\_le\_secondBest (hr : r $\in$ Icc (0 : $\mathbb{R}$) 1) :
+\lii firstBest r D$_0$ D$_1$ / 2 $\le$ secondBest r D$_0$ D$_1$
+\medskip
+theorem concaveOn\_secondBest : ConcaveOn $\mathbb{R}$ (Icc (0 : $\mathbb{R}$) 1) fun r => secondBest r D$_0$ D$_1$
+\medskip
+theorem exists\_efficientShare :
+\lii $\exists$ m r : $\mathbb{R}$, r $\in$ Icc (0 : $\mathbb{R}$) 1 $\wedge$ D$_1$.cdf m = r $\wedge$ D$_0$.cdf m = 1 - r $\wedge$
+\liii secondBest r D$_0$ D$_1$ = firstBest r D$_0$ D$_1$
+\medskip
+theorem lowerRatio\_mul\_firstBest\_le\_secondBest (hr : r $\in$ Icc (0 : $\mathbb{R}$) 1) :
+\lii 2 * $\surd$(1 - max r (1 - r)) / (1 + $\surd$(1 - max r (1 - r))) * firstBest r D$_0$ D$_1$ $\le$
+\liii secondBest r D$_0$ D$_1$
+\medskip
+theorem sqrt\_two\_mul\_firstBest\_le\_secondBest :
+\lii (2 * $\surd$2 - 2) * firstBest (1 / 2) D$_0$ D$_1$ $\le$ secondBest (1 / 2) D$_0$ D$_1$
+\medskip
+theorem firstBest\_div\_two\_mul\_max\_le\_secondBest (hr : r $\in$ Icc (0 : $\mathbb{R}$) 1)
+\lii (hR : 3 / 4 $\le$ max r (1 - r)) :
+\lii firstBest r D$_0$ D$_1$ / (2 * max r (1 - r)) $\le$ secondBest r D$_0$ D$_1$
+\end{leancode}

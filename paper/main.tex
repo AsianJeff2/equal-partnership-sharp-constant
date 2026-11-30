@@ -1,0 +1,276 @@
+\documentclass[11pt]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{lmodern}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{amsthm}
+\usepackage{mathtools}
+\usepackage[authoryear,round]{natbib}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{enumitem}
+\usepackage{microtype}
+\usepackage{placeins}
+\usepackage{url}
+% For the figure in sections/partnership-upper.tex.
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepackage[colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue]{hyperref}
+
+\setlength{\emergencystretch}{2em}
+\renewcommand{\topfraction}{0.9}
+\renewcommand{\textfraction}{0.08}
+\renewcommand{\floatpagefraction}{0.75}
+\setlist{itemsep=2pt,topsep=4pt}
+
+% Theorem environments, numbered within sections on one shared counter.
+\newtheoremstyle{plainc}{6pt plus 2pt minus 2pt}{6pt plus 2pt minus 2pt}{\itshape}{}{\bfseries}{.}{.5em}{}
+\newtheoremstyle{definitionc}{6pt plus 2pt minus 2pt}{6pt plus 2pt minus 2pt}{\normalfont}{}{\bfseries}{.}{.5em}{}
+\newtheoremstyle{remarkc}{6pt plus 2pt minus 2pt}{6pt plus 2pt minus 2pt}{\normalfont}{}{\itshape}{.}{.5em}{}
+\theoremstyle{plainc}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definitionc}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{plainc}
+\newtheorem{conjecture}[theorem]{Conjecture}
+\theoremstyle{remarkc}
+\newtheorem{remark}[theorem]{Remark}
+\newtheorem{example}[theorem]{Example}
+\numberwithin{equation}{section}
+
+% Notation.
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\FB}{\mathrm{FB}}
+\newcommand{\SB}{\mathrm{SB}}
+\newcommand{\VS}{\mathrm{VS}}
+\newcommand{\dd}{\mathop{}\!\mathrm{d}}
+\newcommand{\Dcal}{\mathcal{D}}
+\newcommand{\ind}{\mathbf{1}}
+\newcommand{\pos}[1]{\bigl(#1\bigr)^{+}}
+% Names of Lean declarations, in typewriter type, breakable after dots and underscores.
+\DeclareUrlCommand\lean{\urlstyle{tt}}
+% Formal statements quoted in the appendix.
+\newenvironment{leancode}%
+  {\par\smallskip\begingroup\footnotesize\ttfamily\raggedright\setlength{\parindent}{0pt}%
+   \setlength{\parskip}{0pt}\obeylines}%
+  {\endgroup\par\smallskip}
+\newcommand{\li}{\hspace*{1.5em}}
+\newcommand{\lii}{\hspace*{3em}}
+\newcommand{\liii}{\hspace*{4.5em}}
+
+\title{Ownership and the Worst-Case Efficiency of Partnership Dissolution}
+\author{Michael Park}
+\date{Working draft, November 2026}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+Two partners with private values own shares $r$ and $1-r$ of an asset. Let $\rho(r)$ be the
+smallest ratio, over all pairs of independent value distributions with bounded supports, of
+the gains from reallocation achieved by the best incentive compatible, individually rational
+and budget balanced mechanism to the first-best gains. At $r\in\{0,1\}$ this is bilateral
+trade, where $\rho=1/2$ by a recent theorem. The second-best value is concave in the
+ownership share for every pair of distributions, by a mixing argument, so that $\rho$ is
+quasi-concave;
+exchanging the partners' names shows that $\rho$ is symmetric about $1/2$. Combining concavity
+with the known fact that the first best is attainable at some share for every pair of
+distributions, we show that $\rho(r)\ge 2\sqrt{1-R}/(1+\sqrt{1-R})$ with $R=\max\{r,1-r\}$, a
+bound that does not rely on any result for bilateral trade. In particular equal ownership
+guarantees at least $2\sqrt2-2\approx0.828$ of the first-best gains whatever the
+distributions. Together with the bilateral theorem, $\rho(r)>1/2$ at every interior share, so
+bilateral trade is the unique worst ownership structure. An explicit family of distributions,
+solved in closed form, gives $\rho(1/2)\le0.968580$ and $\limsup_{r\to1}\rho(r)\le1/2$;
+numerical evidence suggests that this family is extremal. The second part of the paper
+reports a formalization in the Lean proof assistant for values with continuous positive
+densities on compact intervals. For this class the following are machine checked: the
+theorem that second-best bilateral trade captures at least half of the first-best gains,
+with a proof that differs from the available ones, and its tightness; and the partnership
+lower bounds above, as inequalities for each pair of distributions in the class. The
+statements about $\rho$ itself, which ranges over distributions with atoms, are not machine
+checked.
+\end{abstract}
+
+\input{sections/intro}
+% Partnership dissolution: the ratio rho(r) (Sections pd-model to pd-open).
+\part{Partnership dissolution}
+\input{sections/partnership-model}
+\input{sections/partnership-lower}
+\input{sections/partnership-upper}
+\input{sections/partnership-open}
+\part{Bilateral trade: a machine-checked proof}
+\input{sections/model}
+\input{sections/tightness}
+\input{sections/reduction}
+\input{sections/certificate}
+\input{sections/general}
+\input{sections/formalization}
+
+\FloatBarrier
+\appendix
+\input{sections/appendix}
+\input{sections/appendix-further}
+
+\begin{thebibliography}{99}
+
+\bibitem[Bei et~al.(2026)Bei, Li, Wu, and Zhou]{BLWZ26}
+Bei, X., B.~Li, W.~Wu, and S.~Zhou (2026).
+\newblock Second-best gains from trade in matching markets.
+\newblock arXiv:2609.18724.
+
+\bibitem[Bergemann et~al.(2026)Bergemann, Cai, Wang, Wu, and Xu]{BCWWX26}
+Bergemann, D., Y.~Cai, K.~Wang, J.~Wu, and R.~Xu (2026).
+\newblock Second-best trade is half efficient in multidimensional markets.
+\newblock arXiv:2611.14489.
+
+\bibitem[Blumrosen and Dobzinski(2014)]{BD14}
+Blumrosen, L. and S.~Dobzinski (2014).
+\newblock Reallocation mechanisms.
+\newblock In \emph{Proceedings of the Fifteenth ACM Conference on Economics and Computation (EC
+  '14)}, p.~617.
+
+\bibitem[Blumrosen and Dobzinski(2021)]{BD21}
+Blumrosen, L. and S.~Dobzinski (2021).
+\newblock (Almost) efficient mechanisms for bilateral trading.
+\newblock \emph{Games and Economic Behavior}~130, 369--383.
+
+\bibitem[Blumrosen and Mizrahi(2016)]{BM16}
+Blumrosen, L. and Y.~Mizrahi (2016).
+\newblock Approximating gains-from-trade in bilateral trading.
+\newblock In \emph{Web and Internet Economics (WINE 2016)}, Lecture Notes in Computer Science
+  10123, pp.\ 400--413. Springer.
+
+\bibitem[Brustle et~al.(2017)Brustle, Cai, Wu, and Zhao]{BCWZ17}
+Brustle, J., Y.~Cai, F.~Wu, and M.~Zhao (2017).
+\newblock Approximating gains from trade in two-sided markets via simple mechanisms.
+\newblock In \emph{Proceedings of the 2017 ACM Conference on Economics and Computation},
+  pp.\ 589--590.
+
+\bibitem[Cai and Wu(2023)]{CW23}
+Cai, Y. and J.~Wu (2023).
+\newblock On the optimal fixed-price mechanism in bilateral trade.
+\newblock In \emph{Proceedings of the 55th Annual ACM Symposium on Theory of Computing},
+  pp.\ 737--750.
+
+\bibitem[Chatterjee and Samuelson(1983)]{CS83}
+Chatterjee, K. and W.~Samuelson (1983).
+\newblock Bargaining under incomplete information.
+\newblock \emph{Operations Research}~31(5), 835--851.
+
+\bibitem[Che(2006)]{Che06}
+Che, Y.-K. (2006).
+\newblock Beyond the {C}oasian irrelevance: asymmetric information.
+\newblock Unpublished lecture notes, Columbia University.
+
+\bibitem[Cramton et~al.(1987)Cramton, Gibbons, and Klemperer]{CGK87}
+Cramton, P., R.~Gibbons, and P.~Klemperer (1987).
+\newblock Dissolving a partnership efficiently.
+\newblock \emph{Econometrica}~55(3), 615--632.
+
+\bibitem[de~Moura and Ullrich(2021)]{MU21}
+de~Moura, L. and S.~Ullrich (2021).
+\newblock The {L}ean 4 theorem prover and programming language.
+\newblock In \emph{Automated Deduction -- CADE 28}, Lecture Notes in Computer Science 12699,
+  pp.\ 625--635. Springer.
+
+\bibitem[Deng et~al.(2022)Deng, Mao, Sivan, and Wang]{DMSW22}
+Deng, Y., J.~Mao, B.~Sivan, and K.~Wang (2022).
+\newblock Approximately efficient bilateral trade.
+\newblock In \emph{Proceedings of the 54th Annual ACM SIGACT Symposium on Theory of
+  Computing}, pp.\ 718--721.
+
+\bibitem[Fei(2022)]{Fei22}
+Fei, Y. (2022).
+\newblock Improved approximation to first-best gains-from-trade.
+\newblock In \emph{Web and Internet Economics (WINE 2022)}, Lecture Notes in Computer Science
+  13778, pp.\ 204--218. Springer.
+
+\bibitem[Figueroa and Skreta(2012)]{FS12}
+Figueroa, N. and V.~Skreta (2012).
+\newblock Asymmetric partnerships.
+\newblock \emph{Economics Letters}~115(2), 268--271.
+
+\bibitem[Jo(2026)]{Jo26}
+Jo, S. (2026).
+\newblock Tighter bounds for the random-offerer mechanism in bilateral trade.
+\newblock arXiv:2607.13959.
+
+\bibitem[Kang et~al.(2022)Kang, Pernice, and Vondr{\'a}k]{KPV22}
+Kang, Z.~Y., F.~Pernice, and J.~Vondr{\'a}k (2022).
+\newblock Fixed-price approximations in bilateral trade.
+\newblock In \emph{Proceedings of the 2022 Annual ACM-SIAM Symposium on Discrete Algorithms},
+  pp.\ 2964--2985.
+
+\bibitem[Liu et~al.(2026a)Liu, Qin, Ren, and Wang]{LQRW26}
+Liu, Z., Y.~Qin, Z.~Ren, and Z.~Wang (2026a).
+\newblock Second-best bilateral trade is $1/2$ efficient.
+\newblock arXiv:2606.03849.
+
+\bibitem[Liu et~al.(2026b)Liu, Qin, and Wang]{LQW26a}
+Liu, Z., Y.~Qin, and Z.~Wang (2026b).
+\newblock From bilateral trade to matching markets: sharp gains from trade.
+\newblock arXiv:2609.30702.
+
+\bibitem[Loertscher and Wasser(2019)]{LW19}
+Loertscher, S. and C.~Wasser (2019).
+\newblock Optimal structure and dissolution of partnerships.
+\newblock \emph{Theoretical Economics}~14(3), 1063--1114.
+
+\bibitem[{The mathlib Community}(2020)]{mathlib20}
+The mathlib Community (2020).
+\newblock The {L}ean mathematical library.
+\newblock In \emph{Proceedings of the 9th ACM SIGPLAN International Conference on Certified
+  Programs and Proofs (CPP 2020)}, pp.\ 367--381.
+
+\bibitem[McAfee(1992)]{McAfee92}
+McAfee, R.~P. (1992).
+\newblock Amicable divorce: dissolving a partnership with simple mechanisms.
+\newblock \emph{Journal of Economic Theory}~56(2), 266--293.
+
+\bibitem[Myerson(1981)]{Myerson81}
+Myerson, R.~B. (1981).
+\newblock Optimal auction design.
+\newblock \emph{Mathematics of Operations Research}~6(1), 58--73.
+
+\bibitem[Myerson and Satterthwaite(1983)]{MS83}
+Myerson, R.~B. and M.~A. Satterthwaite (1983).
+\newblock Efficient mechanisms for bilateral trading.
+\newblock \emph{Journal of Economic Theory}~29(2), 265--281.
+
+\bibitem[Neeman(1999)]{Neeman99}
+Neeman, Z. (1999).
+\newblock Property rights and efficiency of voluntary bargaining under asymmetric information.
+\newblock \emph{Review of Economic Studies}~66(3), 679--691.
+
+\bibitem[Schweizer(2006)]{Schweizer06}
+Schweizer, U. (2006).
+\newblock Universal possibility and impossibility results.
+\newblock \emph{Games and Economic Behavior}~57(1), 73--85.
+
+\bibitem[Segal and Whinston(2011)]{SW11}
+Segal, I. and M.~D. Whinston (2011).
+\newblock A simple status quo that ensures participation (with application to efficient
+  bargaining).
+\newblock \emph{Theoretical Economics}~6(1), 109--125.
+
+\bibitem[Segal and Whinston(2016)]{SW16}
+Segal, I. and M.~D. Whinston (2016).
+\newblock Property rights and the efficiency of bargaining.
+\newblock \emph{Journal of the European Economic Association}~14(6), 1287--1328.
+
+\bibitem[Williams(1999)]{Williams99}
+Williams, S.~R. (1999).
+\newblock A characterization of efficient, {B}ayesian incentive compatible mechanisms.
+\newblock \emph{Economic Theory}~14(1), 155--180.
+
+\end{thebibliography}
+
+\end{document}

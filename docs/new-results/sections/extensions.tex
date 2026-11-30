@@ -1,0 +1,1289 @@
+\section{Extensions of the textbook results}
+\label{sec:ext}
+
+This section explains four groups of Lean results that extend the textbook theorems of the
+companion document \emph{How the proofs work} (the directory \texttt{docs/proofs}). They are
+statements with fewer hypotheses than the textbook versions, or numbers that the examples of
+the companion document computed by hand and that are now Lean theorems:
+\begin{enumerate}
+\item Krishna's Proposition~5.6 without a lower bound on the number of agents
+  (\lean{Auctions/Mechanism/FewAgents.lean}; Section~\ref{sec:ext-56});
+\item the Cramton--Gibbons--Klemperer characterization for an arbitrary law of the valuations,
+  atoms included (\lean{Auctions/Probability/ValueLaw.lean},
+  \lean{Auctions/Partnership/General.lean}, \lean{Auctions/Partnership/Atomless.lean};
+  Section~\ref{sec:ext-part});
+\item the first-price auction with affiliated signals without the normalization $v(0,0)=0$
+  (\lean{Auctions/SymmetricAuction/Unnormalized.lean}; Section~\ref{sec:ext-unnorm});
+\item numbers proved as theorems: the first-best gains in uniform bilateral trade, the
+  probability of efficient provision of a public good with uniform values, and closed forms in
+  the affiliated example (\lean{Auctions/Examples/UniformFirstBest.lean},
+  \lean{Auctions/Examples/UniformPublicGoodBound.lean},
+  \lean{Auctions/Examples/AffiliatedClosedForm.lean}; Section~\ref{sec:ext-numbers}).
+\end{enumerate}
+The remark on ties among efficient alternatives is treated in Section~\ref{sec:ties}. Nothing here is
+claimed as new; the extensions are elementary consequences of the textbook proofs once these
+are written out in full. The lemma graph is \texttt{blueprint/findings.md}. Lean names are
+relative to the namespace \lean{Auctions}; inside a subsection the prefix of the namespace
+under discussion (\lean{Environment.}, \lean{LawPartnership.},
+\lean{SymmetricAuction.Unnormalized.}, and so on) is often omitted when it is clear.
+
+\paragraph{Conventions of Lean that matter below.} They are stated once.
+(i) The integral of a function that is not integrable is defined to be $0$; every integral
+identity below is proved together with the integrability of its integrands, and we say where
+the convention plays a role. (ii) The supremum of a set of reals that is empty or unbounded
+above is $0$. (iii) The interval integral is oriented: $\int_a^b\varphi=\int_{(a,b]}\varphi$
+if $a\le b$ and $\int_a^b\varphi=-\int_b^a\varphi$ if $b<a$, so that
+$\int_a^b\varphi+\int_b^c\varphi=\int_a^c\varphi$ whenever the pieces are integrable.
+(iv) Division by $0$ gives $0$. (v) For natural numbers, $n\dot-1$ denotes truncated
+subtraction, so $0\dot-1=0$; when $n-1$ appears as a real number it is the real difference.
+
+%----------------------------------------------------------------------------------------
+\subsection{Proposition 5.6 for any number of agents}
+\label{sec:ext-56}
+
+\subsubsection*{Setting}
+
+The setting is the general environment of the companion document (Section~2 there). We recall
+what is needed.
+
+\begin{definition}[Environment, \lean{Environment}]
+\label{def:ext-env}
+An environment consists of a finite set $I$ of agents, $n=|I|$, which may be empty or a
+singleton; for each agent $i$ an interval $T_i=[\underline t_i,\overline t_i]$
+(\lean{typeSet}) and a probability measure $\mu_i$ on $\R$ with $\mu_i(T_i)=1$ (no density, no
+absence of atoms is assumed); a measurable space $A$ of alternatives; and for each agent
+bounded measurable $q_i,c_i\colon A\to\R$. Agent $i$ of type $t$ values $x\in A$ at
+$v_i(x,t)=q_i(x)\,t+c_i(x)$ (\lean{value}). Profiles are points $\theta\in\R^I$; the type box is
+$T=\prod_iT_i$ (\lean{typeBox}) and the prior is $\pi=\bigotimes_i\mu_i$ (\lean{prior}). For a
+profile $\theta$, an agent $i$ and $s\in\R$, $\theta[i\mapsto s]$ is the profile with $i$-th
+coordinate replaced by $s$ (\lean{Function.update}).
+\end{definition}
+
+\begin{definition}[Welfare, interim welfare, VCG surplus]
+\label{def:ext-welfare}
+For $x\in A$ and $\theta\in\R^I$,
+\[
+  W(x,\theta)=\sum_{i\in I}v_i(x,\theta_i)\quad(\text{\lean{welfare}}),\qquad
+  W^*(\theta)=\sup_{x\in A}W(x,\theta)\quad(\text{\lean{maxWelfare}}),
+\]
+and $\overline W=\int W^*\dd\pi$ (\lean{expectedMaxWelfare}). The interim expectation of
+$f\colon\R^I\to\R$ is $(\mathcal I_if)(s)=\int f(\theta[i\mapsto s])\,\pi(\dd\theta)$
+(\lean{interim}), defined at every real $s$. The interim welfare is
+$w_i=\mathcal I_iW^*$ (\lean{interimWelfare}), its least value on the interval is
+$\underline w_i=\inf\{w_i(s):s\in T_i\}$ (\lean{minInterimWelfare}), attained on $T_i$
+(companion document, Lemma on interim welfare: $w_i$ is Lipschitz), so that
+\begin{equation}
+\label{eq:ext-minle}
+  \underline w_i\le w_i(t)\qquad\text{for every }t\in T_i\qquad(\text{\lean{minInterimWelfare\_le}}).
+\end{equation}
+The VCG surplus is (\lean{vcgSurplus}), with $n-1$ the real difference,
+\[
+  S=\sum_{i\in I}\underline w_i-(n-1)\,\overline W .
+\]
+\end{definition}
+
+\begin{definition}[Allocation rules and mechanisms]
+\label{def:ext-mech}
+An allocation rule $k\colon\R^I\to A$ is \emph{efficient} (\lean{IsEfficient}) if
+$W(x,\theta)\le W(k(\theta),\theta)$ for every $\theta\in T$ and every $x\in A$. A mechanism
+$M$ (\lean{Mechanism}) is a measurable allocation rule $k^M$ (\lean{alloc}) with measurable
+payments $p_i\colon\R^I\to\R$ (\lean{payment}) such that $p_i$ and
+$\theta\mapsto p_i(\theta[i\mapsto s])$, for $s\in T_i$, are $\pi$-integrable. Its ex post
+utility, interim utility, truthful utility and expected payment are
+\begin{align*}
+  u_i(t,\theta)&=v_i(k^M(\theta),t)-p_i(\theta)&&(\text{\lean{Mechanism.utility}}),\\
+  V_i(t,s)&=(\mathcal I_i\,u_i(t,\cdot))(s)&&(\text{\lean{Mechanism.interimUtility}}),\\
+  U_i(t)&=V_i(t,t)&&(\text{\lean{Mechanism.truthfulUtility}}),\\
+  P_i&=\textstyle\int p_i\dd\pi&&(\text{\lean{Mechanism.expectedPayment}}).
+\end{align*}
+$M$ is efficient if $k^M$ is; Bayesian incentive compatible (BIC, \lean{Mechanism.IsBIC}) if
+$V_i(t,s)\le U_i(t)$ for every $i$ and all $t,s\in T_i$; interim individually rational (IR,
+\lean{Mechanism.IsIR}) if $0\le U_i(t)$ for every $i$ and every $t\in T_i$; and ex post budget
+balanced (BB, \lean{Mechanism.IsBudgetBalanced}) if $\sum_ip_i(\theta)=0$ for every
+$\theta\in T$. For a measurable efficient $k$, $G_k$ denotes the generalized VCG mechanism of
+$k$ (\lean{generalizedVCG}).
+\end{definition}
+
+\subsubsection*{The theorems}
+
+The companion document proves Proposition~5.6 for at least two agents
+(\lean{exists\_isEfficient\_isBIC\_isIR\_isBudgetBalanced\_iff}), because the
+expected-externality mechanism used for sufficiency divides by $n-1$. The following three
+statements drop that hypothesis. In each, $I$ is any finite set and the environment is as in
+Definition~\ref{def:ext-env}.
+
+\begin{theorem}[Proposition 5.6, any number of agents;
+\lean{exists\_isEfficient\_isBIC\_isIR\_isBudgetBalanced\_iff\_sum\_expectedPayment\_nonneg}]
+\label{thm:ext-56}
+Let $k$ be a measurable efficient allocation rule. An efficient, BIC, IR and BB mechanism
+exists if and only if $0\le\sum_{i\in I}P^{G_k}_i$.
+\end{theorem}
+
+\begin{theorem}[Proposition 5.6 for the environment, any number of agents;
+\lean{exists\_isEfficient\_isBIC\_isIR\_isBudgetBalanced\_iff\_vcgSurplus\_nonneg}]
+\label{thm:ext-56-env}
+An efficient, BIC, IR and BB mechanism exists if and only if a measurable efficient allocation
+rule exists and $0\le S$.
+\end{theorem}
+
+\begin{theorem}[Finitely many alternatives, any number of agents;
+\lean{exists\_isEfficient\_isBIC\_isIR\_isBudgetBalanced\_iff\_vcgSurplus\_nonneg\_of\_finite}]
+\label{thm:ext-56-fin}
+If $A$ is finite and nonempty, an efficient, BIC, IR and BB mechanism exists if and only if
+$0\le S$.
+\end{theorem}
+
+\subsubsection*{The proof}
+
+Four results of the companion document are used as they stand. None of them assumes a number
+of agents.
+\begin{enumerate}
+\item[(N)] Necessity (\lean{Mechanism.vcgSurplus\_nonneg}): if $M$ is efficient, BIC, IR and
+  BB, then $0\le S$.
+\item[(P)] Payments of the generalized VCG mechanism
+  (\lean{sum\_expectedPayment\_generalizedVCG}): for a measurable efficient $k$,
+  $\sum_iP^{G_k}_i=S$.
+\item[(E)] Existence of a rule (\lean{exists\_measurable\_isEfficient}): if $A$ is finite and
+  nonempty, a measurable efficient allocation rule exists.
+\item[(B)] Sufficiency with at least two agents
+  (\lean{exists\_isEfficient\_isBIC\_isIR\_isBudgetBalanced}): if $n\ge2$, $k$ is measurable
+  and efficient and $0\le S$, the balanced expected-externality mechanism is efficient, BIC, IR
+  and BB.
+\end{enumerate}
+What remains is a mechanism for $n\le1$, the case Lean calls \lean{Subsingleton}: any two
+agents are equal.
+
+\begin{lemma}[The zero-payment mechanism; \lean{zeroPaymentMechanism},
+\lean{zeroPaymentMechanism\_isEfficient}, \lean{zeroPaymentMechanism\_isBudgetBalanced}]
+\label{lem:ext-zero}
+For a measurable allocation rule $k$, the zero-payment mechanism $Z_k$ uses $k$ and the
+payments $p_i\equiv0$. It is a mechanism; it is efficient if $k$ is; and it is BB.
+\end{lemma}
+
+\begin{proof}
+The payments are measurable and bounded on $T$ (by $0$), so the constructor
+\lean{Mechanism.ofBounded} applies. Efficiency of $Z_k$ is efficiency of $k$ by definition.
+For every $\theta$, $\sum_ip_i(\theta)=\sum_i0=0$.
+\end{proof}
+
+\begin{lemma}[One agent; \lean{welfare\_eq\_value\_of\_subsingleton},
+\lean{update\_mem\_typeBox\_of\_subsingleton}]
+\label{lem:ext-one}
+Let $I$ have at most one element and let $i\in I$. Then $W(x,\theta)=v_i(x,\theta_i)$ for all
+$x$ and $\theta$, and $\theta[i\mapsto t]\in T$ for every $\theta\in\R^I$ and every $t\in T_i$.
+\end{lemma}
+
+\begin{proof}
+Since $i\in I$ and $I$ has at most one element, $I=\{i\}$. Hence
+$W(x,\theta)=\sum_{j\in\{i\}}v_j(x,\theta_j)=v_i(x,\theta_i)$. The only coordinate of
+$\theta[i\mapsto t]$ is the $i$-th, which is $t\in T_i$; so the profile lies in
+$T=T_i$.
+\end{proof}
+
+\begin{lemma}[Incentive compatibility;
+\lean{zeroPaymentMechanism\_isBIC}, \lean{value\_update\_le\_of\_subsingleton}]
+\label{lem:ext-bic}
+Let $I$ have at most one element and $k$ be measurable and efficient. For $i\in I$, $t\in T_i$,
+$s\in\R$ and every $\theta$,
+\begin{equation}
+\label{eq:ext-pointwise}
+  v_i\bigl(k(\theta[i\mapsto s]),t\bigr)\le v_i\bigl(k(\theta[i\mapsto t]),t\bigr),
+\end{equation}
+and $Z_k$ is BIC.
+\end{lemma}
+
+\begin{proof}
+Put $\theta'=\theta[i\mapsto t]$; its $i$-th coordinate is $t$, and $\theta'\in T$ by
+Lemma~\ref{lem:ext-one}. Efficiency of $k$ at $\theta'$, applied to the alternative
+$x=k(\theta[i\mapsto s])$, gives $W(x,\theta')\le W(k(\theta'),\theta')$. By
+Lemma~\ref{lem:ext-one} both sides are values of agent $i$ at the type $\theta'_i=t$:
+\[
+  v_i\bigl(k(\theta[i\mapsto s]),t\bigr)=W\bigl(k(\theta[i\mapsto s]),\theta'\bigr)
+  \le W\bigl(k(\theta'),\theta'\bigr)=v_i\bigl(k(\theta[i\mapsto t]),t\bigr).
+\]
+For BIC let $t,s\in T_i$. Since the payments vanish,
+\[
+  V_i(t,s)=\int\bigl(v_i(k(\theta[i\mapsto s]),t)-0\bigr)\,\pi(\dd\theta),\qquad
+  U_i(t)=\int\bigl(v_i(k(\theta[i\mapsto t]),t)-0\bigr)\,\pi(\dd\theta).
+\]
+Both integrands are integrable (\lean{Mechanism.integrable\_utility\_update}: they are
+measurable and bounded, as $q_i$ and $c_i$ are bounded), and the first is at most the second
+at every $\theta$ by \eqref{eq:ext-pointwise}. Monotonicity of the integral gives
+$V_i(t,s)\le U_i(t)$.
+\end{proof}
+
+\begin{lemma}[Individual rationality; \lean{truthfulUtility\_zeroPaymentMechanism},
+\lean{vcgSurplus\_eq\_minInterimWelfare\_of\_subsingleton}, \lean{zeroPaymentMechanism\_isIR}]
+\label{lem:ext-ir}
+Let $I$ have at most one element, $i\in I$, and let $k$ be measurable and efficient. Then
+\begin{enumerate}
+\item $U_i(t)=w_i(t)$ in $Z_k$ for every $t\in T_i$;
+\item $S=\underline w_i$;
+\item if $0\le S$, then $Z_k$ is IR.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(1) Fix $\theta$ and put $\theta'=\theta[i\mapsto t]\in T$ (Lemma~\ref{lem:ext-one}). Since $k$
+is efficient, $W(k(\theta'),\theta')=W^*(\theta')$ (\lean{IsEfficient.welfare\_eq\_maxWelfare}),
+and by Lemma~\ref{lem:ext-one} the left side is $v_i(k(\theta'),t)$. So the integrands of
+\[
+  U_i(t)=\int\bigl(v_i(k(\theta[i\mapsto t]),t)-0\bigr)\,\pi(\dd\theta)
+  \quad\text{and}\quad
+  w_i(t)=\int W^*(\theta[i\mapsto t])\,\pi(\dd\theta)
+\]
+agree at every $\theta$, and so do the integrals.
+
+(2) With $I=\{i\}$, $n=1$ and
+\[
+  S=\sum_{j\in\{i\}}\underline w_j-(1-1)\,\overline W=\underline w_i-0\cdot\overline W
+  =\underline w_i .
+\]
+
+(3) For $t\in T_i$, by (1), \eqref{eq:ext-minle} and (2),
+$U_i(t)=w_i(t)\ge\underline w_i=S\ge0$.
+\end{proof}
+
+When $I$ is empty, BIC and IR are statements about every agent and hold vacuously, and BB holds
+because the empty sum is $0$; Lemmas~\ref{lem:ext-bic} and~\ref{lem:ext-ir} cover this case
+too, since their conclusions quantify over the agents.
+
+\begin{proposition}[Sufficiency, any number of agents;
+\lean{exists\_isEfficient\_isBIC\_isIR\_isBudgetBalanced\_of\_vcgSurplus\_nonneg}]
+\label{prop:ext-suff}
+If $k$ is measurable and efficient and $0\le S$, an efficient, BIC, IR and BB mechanism exists.
+\end{proposition}
+
+\begin{proof}
+Either $I$ has at most one element or it has two distinct elements
+(\lean{subsingleton\_or\_nontrivial}). In the first case $Z_k$ works by
+Lemmas~\ref{lem:ext-zero}, \ref{lem:ext-bic} and~\ref{lem:ext-ir}. In the second, (B)
+applies.
+\end{proof}
+
+\begin{proof}[Proof of Theorems~\ref{thm:ext-56}--\ref{thm:ext-56-fin}]
+Theorem~\ref{thm:ext-56}: by (P) the condition reads $0\le S$. If a mechanism with the four
+properties exists, $0\le S$ by (N); conversely Proposition~\ref{prop:ext-suff} applies to $k$.
+Theorem~\ref{thm:ext-56-env}: a mechanism $M$ with the four properties provides the measurable
+efficient rule $k^M$, and $0\le S$ by (N); conversely Proposition~\ref{prop:ext-suff} applies
+to the given rule. Theorem~\ref{thm:ext-56-fin}: by (E) the first condition of
+Theorem~\ref{thm:ext-56-env} holds when $A$ is finite and nonempty, so only $0\le S$ remains.
+\end{proof}
+
+\begin{remark}[No agent; derived here, the identity $S=\overline W$ is a Lean \lean{example}]
+\label{rem:ext-empty}
+With $I=\emptyset$, $n=0$, and the real difference $n-1$ is $-1$, so
+\[
+  S=\sum_{i\in\emptyset}\underline w_i-(0-1)\,\overline W=0+\overline W=\overline W
+\]
+(a sanity check in \texttt{FewAgents.lean}). Moreover $W(x,\theta)$ is the empty sum $0$ for
+every $x$; if $A$ is nonempty, $W^*(\theta)=\sup\{0\}=0$, and if $A$ is empty,
+$W^*(\theta)=\sup\emptyset=0$ by convention (ii). So $\overline W=\int0\dd\pi=0$ and $S=0$.
+The last two steps are not stated in Lean and are not needed by the proof above.
+\end{remark}
+
+%----------------------------------------------------------------------------------------
+\subsection{The partnership theorem for an arbitrary law of the valuations}
+\label{sec:ext-part}
+
+The companion document proves the Cramton--Gibbons--Klemperer theorem for valuations with a
+continuous positive density on an interval. Its computations of expectations go through
+distribution functions and never use the density; the density enters only to write the
+condition with integrals against $\dd G$ and to define the worst-off valuation as the
+solution of $G(v)=r_i$. This subsection states the theorem for any probability law on an
+interval, atoms included, with the condition written in the distribution function alone, and
+for any nonempty set of partners, one partner included.
+
+\subsubsection*{Setting}
+
+\begin{definition}[Value law, \lean{ValueLaw}, \lean{ValueLaw.cdf}, \lean{ValueLaw.mean}]
+\label{def:ext-law}
+A value law consists of reals $\underline v$ (\lean{lo}) and $\overline v$ (\lean{hi}) and a
+probability measure $\mu$ on $\R$ (\lean{law}) with $\mu([\underline v,\overline v])=1$.
+Nothing else is assumed: $\mu$ may have atoms and the interval may be a single point. Its
+distribution function and mean are
+\[
+  F(u)=\mu\bigl((-\infty,u]\bigr)\quad(u\in\R),\qquad m=\int_\R u\,\mu(\dd u).
+\]
+\end{definition}
+
+Since $[\underline v,\overline v]$ has measure one it is nonempty, so
+$\underline v\le\overline v$ (\lean{ValueLaw.lo\_le\_hi}).
+
+\begin{definition}[Partnership with a value law, \lean{LawPartnership}, \lean{LawPartnership.env}]
+\label{def:ext-lawpart}
+Let $\iota$ be a finite set of partners, $n=|\iota|$. A partnership consists of shares
+$r_i\ge0$ with $\sum_{i\in\iota}r_i=1$ (\lean{share}) and a value law $\mu$ common to all
+partners. Its environment (Definition~\ref{def:ext-env}) has the agents $\iota$; the
+alternatives are the share vectors
+$\Delta_\iota=\{x\in\R^\iota:x_j\ge0\ \text{for all }j,\ \sum_jx_j=1\}$
+(\lean{shareSimplex}, with the measurable structure of a subset of $\R^\iota$); every type
+interval is $[\underline v,\overline v]$ and every type law is $\mu$, so the prior is the
+product $\mu^{\iota}=\bigotimes_{j\in\iota}\mu$ and valuations are independent; and
+$q_i(x)=x_i-r_i$, $c_i\equiv0$. The slope is bounded, $|x_i-r_i|\le|x_i|+|r_i|\le1+|r_i|$,
+because $0\le x_i\le1$. Thus partner $i$ of valuation $t$ values $x$, net of the initial
+shares, at $(x_i-r_i)\,t$ (\lean{env\_value}), and
+\[
+  W(x,\theta)=\sum_i(x_i-r_i)\theta_i=\sum_ix_i\theta_i-\sum_ir_i\theta_i
+  \qquad(\text{\lean{env\_welfare}}).
+\]
+The vertex $e^i\in\Delta_\iota$ (\lean{Partnership.vertex}) gives the whole asset to $i$.
+\end{definition}
+
+\begin{definition}[Rival distribution function, worst-off valuations;
+\lean{rivalCdf}, \lean{IsWorstOff}, \lean{worstOffValue}]
+\label{def:ext-worstoff}
+The distribution function of the highest rival valuation is $G(u)=F(u)^{n\dot-1}$; for
+$n\ge2$ it is $F(u)^{n-1}$, and for $n=1$ it is $F(u)^0=1$. A valuation $v$ is
+\emph{worst-off} for partner $i$ if $v\in[\underline v,\overline v]$ and
+\[
+  G(u)\le r_i\ \text{ for } u\in[\underline v,\overline v],\ u<v;\qquad
+  r_i\le G(u)\ \text{ for } u\in[\underline v,\overline v],\ v<u .
+\]
+That is, $v$ is a quantile of order $r_i$ of the highest rival valuation. The \emph{quantile}
+of partner $i$ is
+\[
+  v_i^\circ=\inf\bigl\{u\in[\underline v,\overline v]: r_i\le G(u)\bigr\}.
+\]
+\end{definition}
+
+\begin{definition}[The sum in distribution functions, \lean{cdfSurplusAt}, \lean{cdfSurplus}]
+\label{def:ext-cdfsum}
+For valuations $(v_i)_{i\in\iota}$ put, with $n-1$ the real difference,
+\[
+  \Sigma(v)=\sum_{i\in\iota}\Bigl(\overline v-v_ir_i-\int_{v_i}^{\overline v}G(u)\,\dd u\Bigr)
+  -(n-1)\Bigl(\overline v-\int_{\underline v}^{\overline v}F(u)^n\,\dd u\Bigr),
+\]
+and $\Sigma^\circ=\Sigma(v^\circ)$ at the quantiles.
+\end{definition}
+
+For valuations with a continuous positive density, $\Sigma$ at the worst-off valuations is the
+right side of the companion document's expression of the Cramton--Gibbons--Klemperer sum in
+distribution functions (\lean{Partnership.dissolutionSurplus\_eq}); Theorem~\ref{thm:ext-part-dens}
+below makes this precise.
+
+\subsubsection*{The theorems}
+
+\begin{theorem}[Cramton--Gibbons--Klemperer, Theorem 1, for any value law;
+\lean{LawPartnership.exists\_mechanism\_iff}]
+\label{thm:ext-part}
+Let $\iota$ be nonempty. The environment of the partnership has an efficient, BIC, IR and BB
+mechanism if and only if $0\le\Sigma^\circ$.
+\end{theorem}
+
+\begin{theorem}[Any worst-off valuations;
+\lean{LawPartnership.exists\_mechanism\_iff\_of\_isWorstOff},
+\lean{LawPartnership.cdfSurplusAt\_eq\_cdfSurplus}]
+\label{thm:ext-part-any}
+Let $\iota$ be nonempty and let $v_i$ be worst-off for partner $i$, for every $i$. Then
+$\Sigma(v)=\Sigma^\circ$, and an efficient, BIC, IR and BB mechanism exists if and only if
+$0\le\Sigma(v)$.
+\end{theorem}
+
+\begin{theorem}[Without atoms; \lean{LawPartnership.rivalCdf\_worstOffValue},
+\lean{LawPartnership.exists\_rivalCdf\_eq},
+\lean{LawPartnership.exists\_mechanism\_iff\_of\_rivalCdf\_eq}]
+\label{thm:ext-part-atomless}
+Let $\mu$ be the law of the partnership.
+\begin{enumerate}
+\item If $\mu$ has no atoms and there are at least two partners, then $G(v_i^\circ)=r_i$ for
+  every $i$; in particular the equation $G(v)=r_i$ has a solution in
+  $[\underline v,\overline v]$.
+\item Let $\iota$ be nonempty and let $v_i\in[\underline v,\overline v]$ satisfy $G(v_i)=r_i$
+  for every $i$ (no assumption on atoms). Then an efficient, BIC, IR and BB mechanism exists if
+  and only if $0\le\Sigma(v)$.
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}[The density case is an instance; \lean{Partnership.toLawPartnership\_env},
+\lean{Partnership.cdfSurplus\_toLawPartnership}]
+\label{thm:ext-part-dens}
+Let $P$ be a partnership of the companion document (a value distribution with a continuous
+positive density, at least two partners) and $P'$ the partnership with the same shares and the
+law of that distribution (\lean{Partnership.toLawPartnership}). The environments of $P$ and
+$P'$ are equal, and $\Sigma^\circ$ for $P'$ equals the Cramton--Gibbons--Klemperer sum of $P$
+(\lean{Partnership.dissolutionSurplus}).
+\end{theorem}
+
+So the condition of Theorem~\ref{thm:ext-part} applied to $P'$ is the paper's condition. The
+companion document's theorem \lean{Partnership.isDissolvable\_iff} is stated for trading
+mechanisms and is proved there separately; Theorem~\ref{thm:ext-part-dens} identifies the two
+conditions.
+
+\subsubsection*{Step 1. Expectations through the distribution function}
+
+The two layer-cake lemmas are those of the companion document
+(\lean{Auctions/MeasureTheory/LayerCake.lean}); we restate them.
+
+\begin{lemma}[\lean{integral\_max\_eq\_sub\_intervalIntegral\_measureReal},
+\lean{integral\_eq\_sub\_intervalIntegral\_measureReal}]
+\label{lem:ext-layer}
+Let $\nu$ be a probability measure and $X$ a measurable real random variable.
+\begin{enumerate}
+\item If $s\le b$ and $X\le b$ almost surely, then
+  $\int\max(s,X)\dd\nu=b-\int_s^b\nu\{X\le u\}\,\dd u$.
+\item If $a\le X\le b$ almost surely, then $\int X\dd\nu=b-\int_a^b\nu\{X\le u\}\,\dd u$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(1) $Y=b-\max(s,X)$ is measurable, almost surely in $[0,b-s]$, hence integrable. The
+layer-cake formula for a nonnegative bounded variable gives
+$\int Y\dd\nu=\int_0^{b-s}\nu\{Y\ge t\}\,\dd t$. For $t\in(0,b-s]$, $s\le b-t$, so
+$\{Y\ge t\}=\{\max(s,X)\le b-t\}=\{X\le b-t\}$; the substitution $u=b-t$ gives
+$\int Y\dd\nu=\int_s^b\nu\{X\le u\}\,\dd u$, and $\int Y\dd\nu=b-\int\max(s,X)\dd\nu$ as
+$\nu$ has mass one. (2) The event $\{a\le X\le b\}$ has probability one, so it is nonempty and
+$a\le b$; almost surely $\max(a,X)=X$; apply (1) with $s=a$.
+\end{proof}
+
+\begin{lemma}[The distribution function; \lean{cdf\_nonneg}, \lean{cdf\_le\_one},
+\lean{monotone\_cdf}, \lean{cdf\_of\_hi\_le}, \lean{cdf\_of\_lt\_lo},
+\lean{mean\_eq\_sub\_integral\_cdf}]
+\label{lem:ext-cdf}
+$0\le F\le1$, $F$ is nondecreasing, $F(u)=1$ for $u\ge\overline v$, $F(u)=0$ for
+$u<\underline v$, and
+\[
+  m=\overline v-\int_{\underline v}^{\overline v}F(u)\,\dd u .
+\]
+\end{lemma}
+
+\begin{proof}
+The first three are properties of a probability measure. For $u\ge\overline v$,
+$[\underline v,\overline v]\subseteq(-\infty,u]$, so
+$1=\mu([\underline v,\overline v])\le\mu((-\infty,u])\le1$. For $u<\underline v$,
+$(-\infty,u]$ is disjoint from $[\underline v,\overline v]$, whose complement is null. The mean
+is Lemma~\ref{lem:ext-layer}(2) with $X(u)=u$, $a=\underline v$, $b=\overline v$ (almost surely
+$u\in[\underline v,\overline v]$), since $\mu\{X\le u\}=F(u)$.
+\end{proof}
+
+From now on $\mu^\iota$ is the product law. Every coordinate is almost surely in
+$[\underline v,\overline v]$ (\lean{ValueLaw.ae\_forall\_mem\_Icc}), and
+$\int\theta_j\,\mu^\iota(\dd\theta)=m$ (\lean{ValueLaw.integral\_eval}).
+
+\begin{lemma}[Highest valuations; \lean{pi\_law\_real\_forall\_le}, \lean{integral\_iSup},
+\lean{integral\_iSup\_update}]
+\label{lem:ext-max}
+Let $\mu^\iota$ be the product law of the valuations.
+\begin{enumerate}
+\item For a set $J\subseteq\iota$ and $u\in\R$,
+  $\mu^\iota\{\theta:\theta_j\le u\ \text{for all }j\in J\}=F(u)^{|J|}$.
+\item If $\iota$ is nonempty,
+  $\displaystyle\int\max_j\theta_j\,\mu^\iota(\dd\theta)
+  =\overline v-\int_{\underline v}^{\overline v}F(u)^n\,\dd u$.
+\item For $i\in\iota$ and $s\in[\underline v,\overline v]$,
+  $\displaystyle\int\max_j\theta[i\mapsto s]_j\,\mu^\iota(\dd\theta)
+  =\overline v-\int_s^{\overline v}G(u)\,\dd u$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(1) The set is the product $\prod_jB_j$ with $B_j=(-\infty,u]$ for $j\in J$ and $B_j=\R$
+otherwise, whose product measure is $\prod_{j\in J}F(u)\cdot\prod_{j\notin J}1=F(u)^{|J|}$.
+
+(2) $X(\theta)=\max_j\theta_j$ is measurable and almost surely in
+$[\underline v,\overline v]$ (it is at least one coordinate, which is at least
+$\underline v$, and every coordinate is at most $\overline v$). Since
+$\{X\le u\}=\{\theta_j\le u\text{ for all }j\}$, (1) with $J=\iota$ gives
+$\mu^\iota\{X\le u\}=F(u)^n$, and Lemma~\ref{lem:ext-layer}(2) gives the formula.
+
+(3) $Y(\theta)=\max_j\theta[i\mapsto s]_j$ is at least its $i$-th entry $s$, so $Y=\max(s,Y)$;
+and $Y\le\overline v$ almost surely, because $s\le\overline v$. Lemma~\ref{lem:ext-layer}(1)
+gives $\int Y=\overline v-\int_s^{\overline v}\mu^\iota\{Y\le u\}\,\dd u$. For $u\ge s$, the
+maximum is at most $u$ if and only if $\theta_j\le u$ for every $j\ne i$
+(\lean{iSup\_update\_le\_iff}); by (1) with $J=\iota\setminus\{i\}$, of size $n-1=n\dot-1$
+(here $n\ge1$), this has probability $F(u)^{n\dot-1}=G(u)$.
+\end{proof}
+
+\subsubsection*{Step 2. The environment}
+
+\begin{lemma}[\lean{LawPartnership.env\_maxWelfare},
+\lean{LawPartnership.exists\_measurable\_isEfficient}]
+\label{lem:ext-pmax}
+Let $\iota$ be nonempty. For every $\theta$,
+$W^*(\theta)=\max_j\theta_j-\sum_jr_j\theta_j$, and there is a measurable efficient allocation
+rule: give the asset to a partner of highest valuation.
+\end{lemma}
+
+\begin{proof}
+For $x\in\Delta_\iota$, $\sum_jx_j\theta_j\le\sum_jx_j\max_l\theta_l=\max_l\theta_l$
+(\lean{Partnership.sum\_mul\_le\_iSup}), so $W(x,\theta)\le\max_l\theta_l-\sum_jr_j\theta_j$.
+For $i$ with $\theta_i=\max_l\theta_l$, $\sum_je^i_j\theta_j=\theta_i$
+(\lean{Partnership.sum\_vertex\_mul}), so the bound is attained at $e^i$ and is the supremum.
+A measurable selection $m(\theta)$ of a maximizing index exists
+(\lean{exists\_measurable\_argmax}, with the discrete structure on $\iota$), and
+$k(\theta)=e^{m(\theta)}$ is measurable; by the two inequalities,
+$W(x,\theta)\le\max_l\theta_l-\sum_jr_j\theta_j=W(k(\theta),\theta)$ for every $x$, so $k$
+is efficient (at every $\theta$, not only on the type box).
+\end{proof}
+
+\subsubsection*{Step 3. Worst-off valuations}
+
+\begin{lemma}[\lean{isWorstOff\_of\_rivalCdf\_eq}, \lean{isWorstOff\_worstOffValue},
+\lean{worstOffValue\_mem}]
+\label{lem:ext-quantile}
+Let $i\in\iota$.
+\begin{enumerate}
+\item A solution $v\in[\underline v,\overline v]$ of $G(v)=r_i$ is worst-off for $i$.
+\item The quantile $v_i^\circ$ is worst-off for $i$; in particular
+  $v_i^\circ\in[\underline v,\overline v]$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+$G$ is nondecreasing, as a power of the nondecreasing $F\ge0$. (1) For $u<v$,
+$G(u)\le G(v)=r_i$; for $u>v$, $r_i=G(v)\le G(u)$.
+
+(2) Let $C=\{u\in[\underline v,\overline v]:r_i\le G(u)\}$. It contains $\overline v$, since
+$G(\overline v)=1^{n\dot-1}=1\ge r_i$ (each share is at most the sum $1$), and it is bounded
+below by $\underline v$. Hence $v_i^\circ=\inf C$ satisfies
+$\underline v\le v_i^\circ\le\overline v$. If $u\in[\underline v,\overline v]$ and
+$u<v_i^\circ$, then $u\notin C$, so $G(u)<r_i$. If $u>v_i^\circ$, there is $w\in C$ with
+$w<u$, and $r_i\le G(w)\le G(u)$.
+\end{proof}
+
+With atoms, $G$ can jump over $r_i$, and then $G(v)=r_i$ has no solution; the quantile is
+still worst-off, and that is all the rest of the proof uses (Example~\ref{ex:ext-atoms}).
+
+\subsubsection*{Step 4. Interim welfare and its minimum}
+
+\begin{lemma}[Status quo; \lean{sum\_erase\_share}, \lean{integral\_sum\_share\_mul\_update}]
+\label{lem:ext-sq}
+For $i\in\iota$ and $s\in\R$, $\sum_{j\ne i}r_j=1-r_i$ and
+\[
+  \int\sum_jr_j\,\theta[i\mapsto s]_j\,\mu^\iota(\dd\theta)=r_is+(1-r_i)\,m .
+\]
+\end{lemma}
+
+\begin{proof}
+$1=\sum_jr_j=r_i+\sum_{j\ne i}r_j$. Each term is integrable (a constant, or a constant times a
+coordinate, which is bounded almost surely), so the integral of the sum is the sum of the
+integrals:
+\[
+  \int\sum_jr_j\,\theta[i\mapsto s]_j\,\dd\mu^\iota
+  =r_is+\sum_{j\ne i}r_j\int\theta_j\,\dd\mu^\iota
+  =r_is+\sum_{j\ne i}r_j\,m=r_is+(1-r_i)\,m. \qedhere
+\]
+\end{proof}
+
+\begin{lemma}[Interim welfare; \lean{LawPartnership.interimWelfare\_env}]
+\label{lem:ext-iw}
+For $i\in\iota$ and $s\in[\underline v,\overline v]$,
+\[
+  w_i(s)=\overline v-\int_s^{\overline v}G(u)\,\dd u-r_is-(1-r_i)\,m .
+\]
+\end{lemma}
+
+\begin{proof}
+By Lemma~\ref{lem:ext-pmax} ($\iota\ni i$ is nonempty),
+$W^*(\theta[i\mapsto s])=\max_j\theta[i\mapsto s]_j-\sum_jr_j\theta[i\mapsto s]_j$. The second
+term is integrable (Lemma~\ref{lem:ext-sq}), and so is the left side
+(\lean{Environment.integrable\_maxWelfare\_update}: it is bounded on the type box); hence so is
+the first term, and the integral splits. Lemma~\ref{lem:ext-max}(3) and Lemma~\ref{lem:ext-sq}
+give
+\[
+  w_i(s)=\Bigl(\overline v-\int_s^{\overline v}G(u)\,\dd u\Bigr)-\bigl(r_is+(1-r_i)m\bigr).
+  \qedhere
+\]
+\end{proof}
+
+\begin{lemma}[Worst-off valuations minimize; \lean{IsWorstOff.isMinOn\_interimWelfare},
+\lean{IsWorstOff.minInterimWelfare\_env}]
+\label{lem:ext-min}
+If $v$ is worst-off for $i$, then $w_i(v)\le w_i(t)$ for every $t\in[\underline v,\overline v]$,
+and
+\[
+  \underline w_i=\overline v-\int_v^{\overline v}G(u)\,\dd u-r_iv-(1-r_i)\,m .
+\]
+\end{lemma}
+
+\begin{proof}
+$G$ is monotone, hence integrable on every bounded interval. By Lemma~\ref{lem:ext-iw} at $t$
+and at $v$, and $\int_v^{\overline v}G=\int_v^tG+\int_t^{\overline v}G$,
+\begin{align*}
+  w_i(t)-w_i(v)
+  &=\int_v^{\overline v}G(u)\,\dd u-\int_t^{\overline v}G(u)\,\dd u-r_it+r_iv\\
+  &=\int_v^tG(u)\,\dd u-(t-v)\,r_i
+   =\int_v^t\bigl(G(u)-r_i\bigr)\,\dd u .
+\end{align*}
+If $v\le t$, this is $\int_{(v,t]}(G-r_i)$, and for $u\in(v,t]$, $u>v$ gives $G(u)-r_i\ge0$.
+If $t<v$, it is $-\int_{(t,v]}(G-r_i)=\int_{(t,v)}(r_i-G)$ (one point is null), and for
+$u\in(t,v)$, $u<v$ gives $r_i-G(u)\ge0$. In both cases $w_i(t)-w_i(v)\ge0$. So $v$ minimizes
+$w_i$ on $T_i$, and $\underline w_i=w_i(v)$
+(\lean{Environment.interimWelfare\_eq\_minInterimWelfare}), which is the displayed formula by
+Lemma~\ref{lem:ext-iw}.
+\end{proof}
+
+\begin{lemma}[Expected maximal welfare; \lean{LawPartnership.expectedMaxWelfare\_env}]
+\label{lem:ext-ew}
+If $\iota$ is nonempty,
+$\overline W=\overline v-\int_{\underline v}^{\overline v}F(u)^n\,\dd u-m$.
+\end{lemma}
+
+\begin{proof}
+Integrate $W^*(\theta)=\max_j\theta_j-\sum_jr_j\theta_j$ (Lemma~\ref{lem:ext-pmax}); both terms
+are integrable. Lemma~\ref{lem:ext-max}(2) gives the first, and the second is
+$\sum_jr_j\,m=m$.
+\end{proof}
+
+\subsubsection*{Step 5. The surplus and the theorems}
+
+\begin{proposition}[\lean{vcgSurplus\_env\_of\_isWorstOff}, \lean{vcgSurplus\_env}]
+\label{prop:ext-surplus}
+Let $\iota$ be nonempty and $v_i$ worst-off for every $i$. Then $S=\Sigma(v)$; in particular
+$S=\Sigma^\circ$.
+\end{proposition}
+
+\begin{proof}
+Write $\Phi=\overline v-\int_{\underline v}^{\overline v}F^n$. By Lemmas~\ref{lem:ext-min}
+and~\ref{lem:ext-ew}, and $\sum_i(1-r_i)=n-1$,
+\begin{align*}
+  S&=\sum_i\underline w_i-(n-1)\,\overline W\\
+   &=\sum_i\Bigl(\overline v-v_ir_i-\int_{v_i}^{\overline v}G\Bigr)-m\sum_i(1-r_i)
+     -(n-1)(\Phi-m)\\
+   &=\sum_i\Bigl(\overline v-v_ir_i-\int_{v_i}^{\overline v}G\Bigr)-(n-1)m-(n-1)\Phi+(n-1)m
+   =\Sigma(v).
+\end{align*}
+The quantiles are worst-off by Lemma~\ref{lem:ext-quantile}(2).
+\end{proof}
+
+\begin{proof}[Proof of Theorems~\ref{thm:ext-part} and~\ref{thm:ext-part-any}]
+By Theorem~\ref{thm:ext-56-env} (Proposition~5.6 for any number of agents, which allows a
+single partner), a mechanism with the four properties exists if and only if a measurable
+efficient rule exists and $0\le S$. The rule exists by Lemma~\ref{lem:ext-pmax}, and
+$S=\Sigma^\circ$ by Proposition~\ref{prop:ext-surplus}. For worst-off $v$,
+$\Sigma(v)=S=\Sigma^\circ$ by the same proposition applied twice.
+\end{proof}
+
+\subsubsection*{Step 6. Without atoms, and the density case}
+
+\begin{lemma}[\lean{ValueLaw.law\_singleton}, \lean{ValueLaw.continuous\_cdf},
+\lean{ValueLaw.cdf\_lo}]
+\label{lem:ext-noatom}
+If $\mu$ has no atoms, then $\mu\{a\}=0$ for every $a$, $F$ is continuous, and
+$F(\underline v)=0$.
+\end{lemma}
+
+\begin{proof}
+A point of positive mass would be an atom, since its only subsets are itself and $\emptyset$.
+$F$ is nondecreasing and right continuous, and the jump of $F$ at $a$ is
+$F(a)-F(a^-)=\mu\{a\}=0$, so $F$ is also left continuous. Finally
+$(-\infty,\underline v]\subseteq\{\underline v\}\cup[\underline v,\overline v]^c$, a union of
+two null sets.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:ext-part-atomless}]
+(1) $G=F^{n-1}$ is continuous (Lemma~\ref{lem:ext-noatom}) and $v=v_i^\circ$ is worst-off
+(Lemma~\ref{lem:ext-quantile}). \emph{$r_i\le G(v)$:} if $v=\overline v$, $G(v)=1\ge r_i$; if
+$v<\overline v$, then $r_i\le G(u)$ for $u\in(v,\overline v]$, and letting $u\downarrow v$
+gives $r_i\le G(v)$ by continuity. \emph{$G(v)\le r_i$:} if $v=\underline v$, then
+$G(v)=F(\underline v)^{n-1}=0^{n-1}=0\le r_i$, where $n-1\ge1$ because there are at least two
+partners; if $v>\underline v$, then $G(u)\le r_i$ for $u\in[\underline v,v)$, and letting
+$u\uparrow v$ gives $G(v)\le r_i$. (2) Each $v_i$ is worst-off by
+Lemma~\ref{lem:ext-quantile}(1); apply Theorem~\ref{thm:ext-part-any}.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:ext-part-dens}]
+The law of a value distribution has the same interval, law, distribution function and mean
+(\lean{ValueDistribution.toValueLaw}, \lean{toValueLaw\_cdf}, \lean{toValueLaw\_mean}), and the
+two environments are built from the same data, so they are equal by definition. Let $v^*_i$
+be the worst-off valuation of the companion document, a solution of $G(v^*_i)=r_i$ in the
+interval. The companion document proves
+\[
+  \mathcal S(P)=\sum_i\Bigl(\overline v-v^*_ir_i-\int_{v^*_i}^{\overline v}G\Bigr)
+  -(n-1)\Bigl(\overline v-\int_{\underline v}^{\overline v}F^n\Bigr)
+  \qquad(\text{\lean{Partnership.dissolutionSurplus\_eq}}),
+\]
+which is $\Sigma(v^*)$ for $P'$ (\lean{Partnership.cdfSurplusAt\_toLawPartnership}). By
+Lemma~\ref{lem:ext-quantile}(1) each $v^*_i$ is worst-off, so
+$\Sigma(v^*)=\Sigma^\circ$ by Theorem~\ref{thm:ext-part-any}.
+\end{proof}
+
+\subsubsection*{Examples (not part of the Lean development)}
+
+The following computations are derived here; Lean proves the theorems they instantiate, not
+these numbers.
+
+\begin{example}[One partner]
+\label{ex:ext-one}
+Let $\iota=\{1\}$, so $r_1=1$ and $G\equiv F^0=1$. Then
+$v^\circ_1=\inf\{u\in[\underline v,\overline v]:1\le1\}=\underline v$, and
+\[
+  \Sigma^\circ=\Bigl(\overline v-\underline v\cdot1-\int_{\underline v}^{\overline v}1\,\dd u\Bigr)
+  -(1-1)\Bigl(\overline v-\int_{\underline v}^{\overline v}F^1\Bigr)
+  =\bigl(\overline v-\underline v-(\overline v-\underline v)\bigr)-0=0 .
+\]
+So $0\le\Sigma^\circ$, and by Theorem~\ref{thm:ext-part} a mechanism exists, as it must: the
+sole owner keeps the asset and nothing is paid.
+\end{example}
+
+\begin{example}[Atoms: the equation $G(v)=r_i$ without solution]
+\label{ex:ext-atoms}
+Let $\mu$ put mass $\tfrac12$ on $0$ and $\tfrac12$ on $1$, with $[\underline v,\overline v]=[0,1]$,
+two partners and shares $r_1=\tfrac34$, $r_2=\tfrac14$. Then $m=\tfrac12$, $G=F$, and
+\[
+  F(u)=\tfrac12\ \text{for }u\in[0,1),\qquad F(1)=1 .
+\]
+The equation $F(v)=\tfrac34$ has no solution. The quantiles are
+$v_1^\circ=\inf\{u\in[0,1]:\tfrac34\le F(u)\}=\inf\{1\}=1$ and
+$v_2^\circ=\inf\{u\in[0,1]:\tfrac14\le F(u)\}=\inf[0,1]=0$. The integrals needed are (the
+point $u=1$ is null, and $F=\tfrac12$, $F^2=\tfrac14$ on $[0,1)$)
+\[
+  \int_0^1F(u)\,\dd u=\tfrac12\cdot1=\tfrac12,\qquad
+  \int_0^1F(u)^2\,\dd u=\tfrac14\cdot1=\tfrac14,\qquad
+  \int_1^1G(u)\,\dd u=0 .
+\]
+Hence
+\begin{align*}
+  \Sigma^\circ
+  &=\Bigl(1-1\cdot\tfrac34-0\Bigr)+\Bigl(1-0\cdot\tfrac14-\tfrac12\Bigr)
+    -(2-1)\Bigl(1-\tfrac14\Bigr)\\
+  &=\tfrac14+\tfrac12-\tfrac34=0,
+\end{align*}
+and an efficient, BIC, IR and BB mechanism exists, with no slack. As a check through
+Lemma~\ref{lem:ext-iw}: for $s\in[0,1]$, $\int_s^1G=\tfrac12(1-s)$ (again the point $u=1$
+is null), so
+\begin{align*}
+  w_1(s)&=1-\tfrac12(1-s)-\tfrac34s-\tfrac14\cdot\tfrac12
+         =1-\tfrac12-\tfrac18+\bigl(\tfrac12-\tfrac34\bigr)s=\tfrac38-\tfrac14s,\\
+  w_2(s)&=1-\tfrac12(1-s)-\tfrac14s-\tfrac34\cdot\tfrac12
+         =1-\tfrac12-\tfrac38+\bigl(\tfrac12-\tfrac14\bigr)s=\tfrac18+\tfrac14s .
+\end{align*}
+$w_1$ is decreasing and $w_2$ increasing, so
+$\underline w_1=w_1(1)=\tfrac38-\tfrac14=\tfrac18$ and $\underline w_2=w_2(0)=\tfrac18$, at the
+quantiles $v_1^\circ=1$ and $v_2^\circ=0$ as Lemma~\ref{lem:ext-min} predicts;
+$\overline W=1-\tfrac14-\tfrac12=\tfrac14$ by Lemma~\ref{lem:ext-ew}; and
+$S=\tfrac18+\tfrac18-(2-1)\cdot\tfrac14=0=\Sigma^\circ$.
+\end{example}
+
+%----------------------------------------------------------------------------------------
+\subsection{The first-price auction without the normalization \texorpdfstring{$v(0,0)=0$}{v(0,0)=0}}
+\label{sec:ext-unnorm}
+
+The companion document treats auctions with affiliated signals in Krishna's reduced form
+(Chapter~6 of \emph{Auction Theory}) for values with $v(0,0)=0$, a normalization the library
+uses for the continuity of the first-price strategy at the lowest signal. The normalization is
+harmless: if the value and every bid move up by the same constant, no win set changes and no
+payoff changes. This subsection makes that precise.
+
+\subsubsection*{Setting}
+
+We recall the objects of the companion document (its Section~6).
+
+\begin{definition}[Signal density and conditional quantities; \lean{SignalDensity},
+\lean{condCdf}, \lean{condPdf}, \lean{diagHazard}, \lean{marginalPdf}]
+\label{def:ext-density}
+A signal density is a real $w>0$ (\lean{hi}) and a function $h\colon\R\times\R\to\R$,
+continuous on $[0,w]^2$, with $h(x,y)>0$ for $x\in[0,w]$ and $y\in(0,w]$; $h(x,y)$ is, up to a
+positive constant, the joint density of the own signal $X=x$ and the highest rival signal
+$Y=y$. With
+\[
+  H(x,y)=\int_0^yh(x,t)\,\dd t,\qquad M(x)=H(x,w),\qquad \mu_h=\int_0^wM(x)\,\dd x,
+\]
+put $G(y\mid x)=H(x,y)/M(x)$, $g(y\mid x)=h(x,y)/M(x)$, $\sigma(t)=h(t,t)/H(t,t)$ (the
+diagonal reverse hazard rate; $\sigma(0)=0$ by convention (iv)) and $f(x)=M(x)/\mu_h$. The
+signals are \emph{affiliated} (\lean{IsAffiliated}) if $h$ is log-supermodular on $[0,w]^2$:
+$h(a)h(b)\le h(a\vee b)h(a\wedge b)$ for $a,b\in[0,w]^2$.
+\end{definition}
+
+\begin{definition}[Values; \lean{SignalValue}, \lean{UnnormalizedSignalValue},
+\lean{UnnormalizedSignalValue.normalize}]
+\label{def:ext-uvalue}
+An \emph{unnormalized value} on $[0,w]$ is a function $u\colon\R\times\R\to\R$ that is
+continuous on $[0,w]^2$ and nondecreasing in each argument on $[0,w]$ (for each fixed value of
+the other argument in $[0,w]$). A \emph{value} (\lean{SignalValue}) is an unnormalized value
+with $u(0,0)=0$. The \emph{normalization} of $u$ is $\hat u(x,y)=u(x,y)-u(0,0)$. The value $u$
+is \emph{strictly increasing in the own signal} (\lean{UnnormalizedSignalValue.IsStrictMono})
+if $x\mapsto u(x,y)$ is strictly increasing on $[0,w]$ for every $y\in[0,w]$.
+\end{definition}
+
+\begin{definition}[Auctions; \lean{winSet}, \lean{IsEquilibrium}]
+\label{def:ext-auction}
+For a rival strategy $b\colon\R\to\R$ and a bid $\beta\in\R$ the win set is
+$W_b(\beta)=\{y\in[0,w]:b(y)<\beta\}$ (ties lose). For a payoff $U_b(x,\beta)$ (signal $x$,
+bid $\beta$, rivals using $b$), the strategy $b$ satisfies the equilibrium condition if
+$U_b(x,\beta)\le U_b(x,b(x))$ for every $x\in[0,w]$ and every real $\beta$.
+\end{definition}
+
+For a value $v$ (with $v(0,0)=0$) the companion document defines the first-price strategy
+$b^v_1(x)=\int_0^xv(y,y)\,\sigma(y)\exp\bigl(-\int_y^x\sigma\bigr)\dd y$
+(\lean{SymmetricAuction.firstPriceBid}, which is this integral by definition,
+\lean{SymmetricAuction.firstPriceBid\_eq}), the deviation payoff, payments, revenues and
+first-price payoff. Those of an unnormalized value are defined as follows.
+
+\begin{definition}[First-price objects without normalization; in
+\lean{SymmetricAuction.Unnormalized}: \lean{firstPriceBid}, \lean{firstPriceDev},
+\lean{secondPricePayment}, \lean{firstPricePayment}, \lean{secondPriceRevenue},
+\lean{firstPriceRevenue}, \lean{firstPricePayoff}]
+\label{def:ext-ufp}
+For an unnormalized value $u$, with $b^{\hat u}_1$ the first-price strategy of its
+normalization,
+\begin{align*}
+  b_1(x)&=b^{\hat u}_1(x)+u(0,0),&
+  \Pi(x,z)&=\int_0^z\bigl(u(x,y)-b_1(z)\bigr)\,g(y\mid x)\,\dd y,\\
+  m^{\mathrm{II}}(x)&=\int_0^xu(y,y)\,g(y\mid x)\,\dd y,&
+  m^{\mathrm{I}}(x)&=b_1(x)\,G(x\mid x),\\
+  R^{\mathrm{II}}&=\int_0^wm^{\mathrm{II}}(x)\,f(x)\,\dd x,&
+  R^{\mathrm{I}}&=\int_0^wm^{\mathrm{I}}(x)\,f(x)\,\dd x,
+\end{align*}
+and, for a rival strategy $b$, $U_b(x,\beta)=\int_{W_b(\beta)}\bigl(u(x,y)-\beta\bigr)\,
+g(y\mid x)\,\dd y$. The corresponding objects of the normalized value $\hat u$ in the
+companion document are written $\hat b_1=b^{\hat u}_1$, $\hat\Pi$, $\hat m^{\mathrm{II}}$,
+$\hat m^{\mathrm I}$, $\hat R^{\mathrm{II}}$, $\hat R^{\mathrm I}$ and $\hat U_b$.
+\end{definition}
+
+\subsubsection*{The theorems}
+
+In all statements $h$ is a signal density and $u$ an unnormalized value on $[0,w]$.
+
+\begin{theorem}[The bid; \lean{Unnormalized.firstPriceBid\_zero},
+\lean{Unnormalized.firstPriceBid\_eq}, \lean{Unnormalized.firstPriceBid\_toUnnormalized}]
+\label{thm:ext-ubid}
+$b_1(0)=u(0,0)$. If the signals are affiliated and $x\in(0,w]$, then
+\[
+  b_1(x)=\int_0^xu(y,y)\,\sigma(y)\exp\Bigl(-\int_y^x\sigma(t)\,\dd t\Bigr)\dd y,
+\]
+which is Krishna's formula $\int_0^xu(y,y)\,\dd L(y\mid x)$. If $u(0,0)=0$, then $b_1$ is the
+first-price strategy of the companion document.
+\end{theorem}
+
+\begin{theorem}[Deviations and ranking; \lean{Unnormalized.firstPriceDev\_le},
+\lean{Unnormalized.firstPricePayment\_le\_secondPricePayment},
+\lean{Unnormalized.firstPriceRevenue\_le\_secondPriceRevenue}]
+\label{thm:ext-urank}
+Let the signals be affiliated.
+\begin{enumerate}
+\item For $x,z\in[0,w]$, $\Pi(x,z)\le\Pi(x,x)$.
+\item For $x\in[0,w]$, $m^{\mathrm I}(x)\le m^{\mathrm{II}}(x)$.
+\item $R^{\mathrm I}\le R^{\mathrm{II}}$.
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}[Equilibrium; \lean{Unnormalized.isEquilibrium\_firstPrice}]
+\label{thm:ext-ueq}
+If the signals are affiliated and $u$ is strictly increasing in the own signal, then $b_1$
+satisfies the equilibrium condition for the first-price payoff $U$: for every $x\in[0,w]$ and
+every real $\beta$, $U_{b_1}(x,\beta)\le U_{b_1}(x,b_1(x))$.
+\end{theorem}
+
+\subsubsection*{The proof}
+
+Each statement is reduced to the corresponding theorem of the companion document for
+$\hat u$.
+
+\begin{lemma}[\lean{UnnormalizedSignalValue.normalize}, \lean{isStrictMono\_normalize},
+\lean{SignalValue.normalize\_toUnnormalized}]
+\label{lem:ext-norm}
+$\hat u$ is a value, and $u(x,y)=\hat u(x,y)+u(0,0)$. $\hat u$ is strictly increasing in the
+own signal if and only if $u$ is. If $u(0,0)=0$, then $\hat u=u$.
+\end{lemma}
+
+\begin{proof}
+Subtracting a constant preserves continuity and (strict) monotonicity, and
+$\hat u(0,0)=u(0,0)-u(0,0)=0$. If $u(0,0)=0$, $\hat u(x,y)=u(x,y)-0$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:ext-ubid}]
+At $0$, $\hat b_1(0)$ is an integral over $[0,0]$, so $b_1(0)=0+u(0,0)$. Let $x\in(0,w]$ and
+write $\ell(y)=\sigma(y)\exp(-\int_y^x\sigma)$. Under affiliation
+\begin{equation}
+\label{eq:ext-mass1}
+  \int_0^x\ell(y)\,\dd y=1\qquad(\text{\lean{integral\_diagHazard\_mul\_integratingFactor}}):
+\end{equation}
+in the companion document, $y\mapsto\exp(-\int_y^x\sigma)$ has derivative $\ell$ on $(0,x)$,
+equals $1$ at $y=x$ and tends to $0$ as $y\downarrow0$, which is where affiliation is used.
+Since its integral is $1\ne0$, $\ell$ is integrable on $[0,x]$ (by convention (i) a
+non-integrable function would have integral $0$). The function $y\mapsto\hat u(y,y)$ is
+continuous on $[0,x]$, so $\hat u(y,y)\ell(y)$ is integrable there. Then
+\begin{align*}
+  \int_0^xu(y,y)\,\ell(y)\,\dd y
+  &=\int_0^x\bigl(\hat u(y,y)+u(0,0)\bigr)\ell(y)\,\dd y\\
+  &=\int_0^x\hat u(y,y)\,\ell(y)\,\dd y+u(0,0)\int_0^x\ell(y)\,\dd y
+   =\hat b_1(x)+u(0,0)\cdot1=b_1(x).
+\end{align*}
+If $u(0,0)=0$, then $\hat u=u$ by Lemma~\ref{lem:ext-norm} and
+$b_1=b^u_1+0$.
+\end{proof}
+
+\begin{lemma}[\lean{Unnormalized.firstPriceDev\_eq}]
+\label{lem:ext-dev}
+$\Pi(x,z)=\hat\Pi(x,z)$ for all reals $x,z$.
+\end{lemma}
+
+\begin{proof}
+The integrands agree at every $y$:
+$u(x,y)-b_1(z)=\bigl(\hat u(x,y)+u(0,0)\bigr)-\bigl(\hat b_1(z)+u(0,0)\bigr)
+=\hat u(x,y)-\hat b_1(z)$.
+\end{proof}
+
+\begin{lemma}[\lean{Unnormalized.firstPricePayment\_eq}, \lean{Unnormalized.secondPricePayment\_eq}]
+\label{lem:ext-pay}
+For every real $x$, $m^{\mathrm I}(x)=\hat m^{\mathrm I}(x)+u(0,0)\,G(x\mid x)$; and for
+$x\in[0,w]$, $m^{\mathrm{II}}(x)=\hat m^{\mathrm{II}}(x)+u(0,0)\,G(x\mid x)$.
+\end{lemma}
+
+\begin{proof}
+First: $m^{\mathrm I}(x)=(\hat b_1(x)+u(0,0))\,G(x\mid x)$; expand. Second: for $x\in[0,w]$,
+$g(\cdot\mid x)$ and $y\mapsto\hat u(y,y)g(y\mid x)$ are continuous on $[0,x]$, hence
+integrable, and $\int_0^xg(y\mid x)\,\dd y=H(x,x)/M(x)=G(x\mid x)$
+(\lean{SignalDensity.integral\_condPdf}). So
+\begin{align*}
+  m^{\mathrm{II}}(x)
+  &=\int_0^x\bigl(\hat u(y,y)+u(0,0)\bigr)g(y\mid x)\,\dd y\\
+  &=\int_0^x\hat u(y,y)\,g(y\mid x)\,\dd y+u(0,0)\int_0^xg(y\mid x)\,\dd y
+   =\hat m^{\mathrm{II}}(x)+u(0,0)\,G(x\mid x). \qedhere
+\end{align*}
+\end{proof}
+
+\begin{lemma}[\lean{Unnormalized.firstPriceRevenue\_eq}, \lean{Unnormalized.secondPriceRevenue\_eq}]
+\label{lem:ext-rev}
+Let $\Gamma=\int_0^wG(x\mid x)\,f(x)\,\dd x$, the ex ante probability of winning. Then
+$R^{\mathrm{II}}=\hat R^{\mathrm{II}}+u(0,0)\,\Gamma$, and under affiliation
+$R^{\mathrm I}=\hat R^{\mathrm I}+u(0,0)\,\Gamma$.
+\end{lemma}
+
+\begin{proof}
+Multiply the identities of Lemma~\ref{lem:ext-pay} by $f(x)$ and integrate over $[0,w]$. The
+integral splits because each summand is a function continuous on $[0,w]$ times the continuous
+$f$: $x\mapsto G(x\mid x)=H(x,x)/M(x)$ is continuous with $M>0$; $\hat m^{\mathrm{II}}$ is
+continuous (companion document); and $\hat m^{\mathrm I}$ is continuous under affiliation,
+which is why the first-price identity carries that hypothesis.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:ext-urank}]
+(1) By Lemma~\ref{lem:ext-dev}, $\Pi(x,z)=\hat\Pi(x,z)\le\hat\Pi(x,x)=\Pi(x,x)$, the inequality
+being the companion document's deviation bound for the value $\hat u$
+(\lean{SymmetricAuction.firstPriceDev\_le}). (2) By Lemma~\ref{lem:ext-pay} both sides exceed
+$\hat m^{\mathrm I}(x)$ and $\hat m^{\mathrm{II}}(x)$ by the same $u(0,0)\,G(x\mid x)$, and
+$\hat m^{\mathrm I}(x)\le\hat m^{\mathrm{II}}(x)$
+(\lean{SymmetricAuction.firstPricePayment\_le\_secondPricePayment}). (3) Likewise with
+Lemma~\ref{lem:ext-rev} and \lean{SymmetricAuction.firstPriceRevenue\_le\_secondPriceRevenue}.
+\end{proof}
+
+\begin{lemma}[Shifting everything; \lean{Unnormalized.firstPricePayoff\_add}]
+\label{lem:ext-shift}
+For every rival strategy $b$, every $x$ and every $\beta$, with $a=u(0,0)$,
+\[
+  U_{b+a}(x,\beta+a)=\hat U_b(x,\beta),
+\]
+where $b+a$ is the strategy $y\mapsto b(y)+a$.
+\end{lemma}
+
+\begin{proof}
+The win sets agree: $b(y)+a<\beta+a$ if and only if $b(y)<\beta$. The integrands agree:
+$u(x,y)-(\beta+a)=\hat u(x,y)-\beta$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:ext-ueq}]
+By Lemma~\ref{lem:ext-norm}, $\hat u$ is a value strictly increasing in the own signal, so the
+companion document's equilibrium theorem (\lean{SymmetricAuction.isEquilibrium\_firstPrice})
+gives $\hat U_{\hat b_1}(x,\gamma)\le\hat U_{\hat b_1}(x,\hat b_1(x))$ for every $x\in[0,w]$ and
+every real $\gamma$. Since $b_1=\hat b_1+a$, Lemma~\ref{lem:ext-shift} with $\gamma=\beta-a$
+gives
+\[
+  U_{b_1}(x,\beta)=U_{\hat b_1+a}\bigl(x,(\beta-a)+a\bigr)=\hat U_{\hat b_1}(x,\beta-a)
+  \le\hat U_{\hat b_1}\bigl(x,\hat b_1(x)\bigr)=U_{b_1}\bigl(x,b_1(x)\bigr). \qedhere
+\]
+\end{proof}
+
+\begin{example}[Not part of the Lean development]
+\label{ex:ext-shift}
+For the density $h(x,y)=1+xy$ on $[0,1]^2$ and the value $u(x,y)=x+1$, the normalization is
+$\hat u(x,y)=x$, the private value of the example of Section~\ref{sec:ext-numbers}. So
+$b_1(x)=\hat b_1(x)+1$, and at the top signal $b_1(1)=\tfrac{2\sqrt6}{9}+1$ by
+Theorem~\ref{thm:ext-closed}(4) below.
+\end{example}
+
+%----------------------------------------------------------------------------------------
+\subsection{Numbers proved as theorems}
+\label{sec:ext-numbers}
+
+The companion document computes several numbers of its examples by hand. The following are
+Lean theorems. Every number in this subsection is either the statement of the Lean theorem
+cited next to it or a step of its proof, shown in full; numbers derived only here are labelled
+as such.
+
+\subsubsection*{First-best gains in uniform bilateral trade}
+
+\begin{definition}[Uniform bilateral trade; \lean{BilateralTrade.Uniform.U},
+\lean{BilateralTrade.env}, \lean{BilateralTrade.tradeRule}, \lean{BilateralTrade.gains}]
+\label{def:ext-bt}
+$U$ is the value distribution on $[0,1]$ with density $1$; its law is Lebesgue measure on
+$[0,1]$, and $\int\varphi\,\dd U=\int_0^1\varphi(u)\,\dd u$ for every $\varphi$
+(\lean{ValueDistribution.integral\_uniform\_law}). In the bilateral trade environment with
+seller (agent $0$) and buyer (agent $1$) both of distribution $U$, the type box is
+$\Theta=[0,1]^2$ and the prior is $\pi=U\otimes U$. A trade rule is any map
+$p\colon\R^2\to[0,1]$, and its expected gains from trade are
+$G(p)=\int(\theta_1-\theta_0)\,p(\theta)\,\pi(\dd\theta)$. For a real $\alpha$, the rule
+$p^\alpha$ is $1$ where $C_U(\alpha,\theta_0)\le V_U(\alpha,\theta_1)$ and $0$ elsewhere, with
+the virtual cost $C_U(\alpha,c)=c+\alpha L_U(c)$ and the virtual value
+$V_U(\alpha,v)=v-\alpha H_U(v)$ of the companion document. The mechanism $M^*$
+(\lean{BilateralTrade.Uniform.linearMechanism}) is the direct mechanism of the linear
+equilibrium of the Chatterjee--Samuelson double auction.
+\end{definition}
+
+The companion document proves $G(p_{M^*})=9/64$ (\lean{BilateralTrade.Uniform.gains\_linearMechanism})
+and $G(p_M)\le9/64$ for every BIC, IR and BB mechanism $M$
+(\lean{BilateralTrade.Uniform.gains\_le}).
+
+\begin{theorem}[First best and the share realized by the second best; in
+\lean{BilateralTrade.Uniform}: \lean{gains\_tradeRule\_zero}, \lean{gains\_le\_one\_sixth},
+\lean{gains\_linearMechanism\_div}, \lean{gains\_le\_mul\_firstBest}]
+\label{thm:ext-fb}
+Let seller and buyer both have the distribution $U$.
+\begin{enumerate}
+\item $G(p^0)=\tfrac16$, and $G(p)\le\tfrac16$ for every trade rule $p\colon\R^2\to[0,1]$,
+  measurable or not.
+\item $G(p_{M^*})/G(p^0)=\tfrac{27}{32}$, and $G(p_M)\le\tfrac{27}{32}\,G(p^0)$ for every BIC,
+  IR and BB mechanism $M$.
+\end{enumerate}
+\end{theorem}
+
+\begin{lemma}[\lean{tradeRule\_zero\_eq\_one\_iff}, \lean{sub\_mul\_tradeRule\_zero}]
+\label{lem:ext-p0}
+For $\theta\in\Theta$, $p^0(\theta)=1$ if and only if $\theta_0\le\theta_1$, and
+$(\theta_1-\theta_0)\,p^0(\theta)=\max(\theta_1-\theta_0,0)$.
+\end{lemma}
+
+\begin{proof}
+At $\alpha=0$, $C_U(0,\theta_0)=\theta_0+0\cdot L_U(\theta_0)=\theta_0$ and
+$V_U(0,\theta_1)=\theta_1-0\cdot H_U(\theta_1)=\theta_1$, so $p^0(\theta)=1$ exactly when
+$\theta_0\le\theta_1$. If $\theta_0\le\theta_1$, the product is
+$(\theta_1-\theta_0)\cdot1=\max(\theta_1-\theta_0,0)$; otherwise $p^0(\theta)=0$ and the
+product is $0=\max(\theta_1-\theta_0,0)$ since $\theta_1-\theta_0<0$.
+\end{proof}
+
+\begin{lemma}[\lean{integral\_max\_sub}, \lean{integral\_max\_sub\_prior},
+\lean{integral\_max\_sub\_prior\_eq}]
+\label{lem:ext-sixth}
+For $v\in[0,1]$, $\int_0^1\max(v-c,0)\,\dd c=v^2/2$, and
+\[
+  \int\max(\theta_1-\theta_0,0)\,\pi(\dd\theta)=\int_0^1\!\!\int_0^1\max(v-c,0)\,\dd c\,\dd v
+  =\frac16 .
+\]
+\end{lemma}
+
+\begin{proof}
+Split $[0,1]$ at $v$. On $[0,v]$ the integrand is $v-c$; on $[v,1]$ it is $0$. So
+\[
+  \int_0^1\max(v-c,0)\,\dd c=\int_0^v(v-c)\,\dd c+0=v\cdot v-\frac{v^2}{2}=\frac{v^2}{2}.
+\]
+The function $\phi(\theta)=\max(\theta_1-\theta_0,0)$ is measurable and bounded by $1$ on
+$\Theta$, hence integrable. Integrating first over the seller's coordinate
+(\lean{integral\_interim} at the buyer: $\int\phi\dd\pi=\int(\mathcal I_1\phi)(v)\,U(\dd v)$,
+and $(\mathcal I_1\phi)(v)=\int\max(v-c,0)\,U(\dd c)$) and writing both $U$-integrals as
+integrals over $[0,1]$ gives the iterated integral. By the first part,
+\[
+  \int_0^1\frac{v^2}{2}\,\dd v=\frac12\cdot\frac{1^3}{3}=\frac16 . \qedhere
+\]
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:ext-fb}]
+(1) $\pi(\Theta)=1$, so by Lemma~\ref{lem:ext-p0} the integrand of $G(p^0)$ equals
+$\max(\theta_1-\theta_0,0)$ almost everywhere, and $G(p^0)=\tfrac16$ by
+Lemma~\ref{lem:ext-sixth}. For any $p$: if $\theta\mapsto(\theta_1-\theta_0)p(\theta)$ is not
+integrable, $G(p)=0\le\tfrac16$ by convention (i). Otherwise, since $0\le p(\theta)\le1$,
+\[
+  (\theta_1-\theta_0)\,p(\theta)\le
+  \begin{cases}(\theta_1-\theta_0)\cdot1=\max(\theta_1-\theta_0,0),&\theta_1-\theta_0\ge0,\\
+  0=\max(\theta_1-\theta_0,0),&\theta_1-\theta_0<0,\end{cases}
+\]
+and integrating gives $G(p)\le\tfrac16$. (2) With $G(p_{M^*})=\tfrac9{64}$,
+\[
+  \frac{G(p_{M^*})}{G(p^0)}=\frac{9/64}{1/6}=\frac{9\cdot6}{64}=\frac{54}{64}=\frac{27}{32},
+  \qquad
+  G(p_M)\le\frac9{64}=\frac{27}{32}\cdot\frac16=\frac{27}{32}\,G(p^0). \qedhere
+\]
+\end{proof}
+
+\subsubsection*{Efficient provision of a public good with uniform values}
+
+\begin{definition}[\lean{PublicGood.provisionProb}, \lean{PublicGood.thresholdRule}]
+\label{def:ext-pg}
+In the public-good environment of the companion document with $n$ agents whose values are
+independent with distribution $U$, the provision probability of a rule $\rho$ is
+$P(\rho)=\int\rho\,\dd U^{\otimes n}$, and the threshold rule for a total cost $C$ is
+$\rho^*_C(\theta)=1$ if $C\le\sum_i\theta_i$ and $0$ otherwise; it provides the good exactly
+when that is efficient.
+\end{definition}
+
+\begin{theorem}[In \lean{PublicGood.Uniform}: \lean{integral\_sq}, \lean{variance\_id},
+\lean{one\_sub\_le\_provisionProb\_thresholdRule}, \lean{provisionProb\_thresholdRule\_hundred},
+\lean{provisionProb\_thresholdRule\_hundred\_gt}]
+\label{thm:ext-pg}
+$\int v^2\,U(\dd v)=\tfrac13$ and $\Var_U(v)=\tfrac1{12}$. If $0<n$ and $c<\tfrac12$, then
+\[
+  1-\frac{1}{12\,n\,(\tfrac12-c)^2}\le P(\rho^*_{nc}).
+\]
+For $n=100$ and $c=\tfrac14$: $\tfrac{74}{75}\le P(\rho^*_{25})$ and
+$\tfrac{98}{100}<P(\rho^*_{25})$.
+\end{theorem}
+
+\begin{proof}
+$\int_0^1v^2\,\dd v=\tfrac13$, and the mean of $U$ is $\tfrac12$
+(\lean{PublicGood.Uniform.mean\_eq}); the identity $\Var(X)=\E[X^2]-(\E X)^2$, valid as $v$ is
+bounded on $[0,1]$, gives $\Var_U(v)=\tfrac13-\tfrac14=\tfrac1{12}$. By the companion
+document, $P(\rho^*_C)=U^{\otimes n}\{C\le\sum_i\theta_i\}$
+(\lean{PublicGood.provisionProb\_thresholdRule}), and Chebyshev's inequality for the sum of $n$
+independent values of mean $m=\tfrac12$ and variance $\Var_U(v)=\tfrac1{12}$
+(\lean{PublicGood.one\_sub\_le\_measureReal\_sum\_ge}) gives, for $0<n$ and $c<m$,
+\[
+  P(\rho^*_{nc})\ge1-\frac{\Var_U(v)}{n(m-c)^2}=1-\frac{1/12}{n(\tfrac12-c)^2}
+  =1-\frac{1}{12\,n\,(\tfrac12-c)^2}.
+\]
+At $n=100$, $c=\tfrac14$: $12\cdot100\cdot(\tfrac14)^2=\tfrac{1200}{16}=75$, so the bound is
+$1-\tfrac1{75}=\tfrac{74}{75}$, and $\tfrac{98}{100}<\tfrac{74}{75}$ because
+$98\cdot75=7350<7400=74\cdot100$.
+\end{proof}
+
+By the companion document's uniform free-rider bound, every BIC, IR mechanism that covers the
+cost $25$ has $P(\rho)\le1/(3\cdot100\cdot(\tfrac14)^2)$
+(\lean{PublicGood.Uniform.provisionProb\_le}), and
+$3\cdot100\cdot(\tfrac14)^2=\tfrac{300}{16}$, so the bound is $\tfrac{16}{300}=\tfrac4{75}$
+(the value $\tfrac4{75}$ is a Lean \lean{example} in
+\texttt{Examples/UniformPublicGood.lean}). So efficient provision has
+probability above $98\%$ while every such mechanism provides the good with probability at most
+$\tfrac4{75}$.
+
+\subsubsection*{Closed forms in the affiliated example}
+
+The example of the companion document has the signal density $h(x,y)=1+xy$ on $[0,1]^2$
+(\lean{SymmetricAuction.Example.density}; $w=1$, strictly affiliated,
+\lean{density\_isStrictlyAffiliated}) and the private value $v(x,y)=x$
+(\lean{SymmetricAuction.Example.value}). Write $s(t)=\sqrt{2+t^2}$.
+
+\begin{theorem}[In \lean{SymmetricAuction.Example}]
+\label{thm:ext-closed}
+\begin{enumerate}
+\item (\lean{cum\_eq}, \lean{marginal\_eq}) $H(x,y)=y+xy^2/2$ and $M(x)=1+x/2$.
+\item (\lean{diagHazard\_eq}) $\sigma(t)=(1+t^2)/(t+t^3/2)$ for every real $t$.
+\item (\lean{integral\_diagHazard}, \lean{exp\_neg\_integral\_diagHazard}) For $0<y\le x$,
+  \[
+    \int_y^x\sigma(t)\,\dd t=\log\bigl(x\,s(x)\bigr)-\log\bigl(y\,s(y)\bigr),\qquad
+    L(y\mid x)=\exp\Bigl(-\int_y^x\sigma\Bigr)=\frac{y\,s(y)}{x\,s(x)} .
+  \]
+\item (\lean{integral\_two\_mul\_div\_sqrt}, \lean{firstPriceBid\_eq}, \lean{firstPriceBid\_one})
+  For $x\in(0,1]$,
+  \[
+    b_1(x)=x-\frac{(2+x^2)\,s(x)-2\sqrt2}{3\,x\,s(x)},\qquad b_1(1)=\frac{2\sqrt6}{9}.
+  \]
+\item (\lean{secondPricePayment\_eq}, \lean{secondPricePayment\_one},
+  \lean{firstPriceBid\_one\_lt}) For every real $x$,
+  $m^{\mathrm{II}}(x)=(x^2/2+x^4/3)/(1+x/2)$; $m^{\mathrm{II}}(1)=\tfrac59$, and
+  $b_1(1)<\tfrac59$.
+\item (\lean{mass\_eq}, \lean{secondPriceRevenue\_eq}) $\mu_h=\tfrac54$ and
+  $R^{\mathrm{II}}=\tfrac{14}{75}$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(1) $H(x,y)=\int_0^y(1+xt)\,\dd t=y+x\,\frac{y^2}{2}$ and $M(x)=H(x,1)=1+\frac x2$.
+
+(2) $\sigma(t)=\dfrac{h(t,t)}{H(t,t)}=\dfrac{1+t^2}{t+t\cdot t^2/2}=\dfrac{1+t^2}{t+t^3/2}$; at
+$t=0$ both sides are a division by $0$, hence $0$ by convention (iv).
+
+(3) For $t>0$, $\log(t\,s(t))=\log t+\tfrac12\log(2+t^2)$ has derivative
+\[
+  \frac1t+\frac{t}{2+t^2}=\frac{2+t^2+t^2}{t(2+t^2)}=\frac{2(1+t^2)}{2t+t^3}
+  =\frac{1+t^2}{t+t^3/2}=\sigma(t),
+\]
+which is continuous on $[y,x]\subseteq(0,\infty)$; the fundamental theorem of calculus gives
+the integral, and
+$\exp\bigl(-(\log(x\,s(x))-\log(y\,s(y)))\bigr)=\dfrac{y\,s(y)}{x\,s(x)}$.
+
+(4) Since $y+y^3/2=y\,(2+y^2)/2=y\,s(y)^2/2$, item (2) gives
+$\sigma(y)=2(1+y^2)/(y\,s(y)^2)$ for $y>0$. For $0<y\le x$ the integrand of the defining formula
+$b_1(x)=\int_0^xv(y,y)\,\sigma(y)\exp(-\int_y^x\sigma)\,\dd y$
+(\lean{SymmetricAuction.firstPriceBid\_eq}) is then, by item (3),
+\begin{align*}
+  v(y,y)\,\sigma(y)\,L(y\mid x)
+  &=y\cdot\frac{2(1+y^2)}{y\,s(y)^2}\cdot\frac{y\,s(y)}{x\,s(x)}
+   =\frac{2y(1+y^2)}{s(y)}\cdot\frac{1}{x\,s(x)} .
+\end{align*}
+The function $\Phi(y)=\tfrac23s(y)^3-2s(y)$ has $s'(y)=y/s(y)$ and
+\[
+  \Phi'(y)=2s(y)^2\cdot\frac{y}{s(y)}-\frac{2y}{s(y)}
+  =\frac{2y\bigl(s(y)^2-1\bigr)}{s(y)}=\frac{2y(1+y^2)}{s(y)},
+\]
+for every real $y$, and $\Phi(0)=\tfrac23\cdot2\sqrt2-2\sqrt2=-\tfrac23\sqrt2$. Hence
+\[
+  \int_0^x\frac{2y(1+y^2)}{s(y)}\,\dd y=\Phi(x)-\Phi(0)
+  =\tfrac23(2+x^2)\,s(x)-2s(x)+\tfrac23\sqrt2,
+\]
+and, the point $y=0$ being null,
+\[
+  b_1(x)=\frac{\tfrac23(2+x^2)s(x)-2s(x)+\tfrac23\sqrt2}{x\,s(x)}
+  =\frac{2(2+x^2)s(x)-6s(x)+2\sqrt2}{3x\,s(x)} .
+\]
+With $2+x^2=s(x)^2$ and $x^2=s(x)^2-2$,
+\begin{align*}
+  x-\frac{(2+x^2)s(x)-2\sqrt2}{3x\,s(x)}
+  &=\frac{3x^2s(x)-s(x)^3+2\sqrt2}{3x\,s(x)}
+   =\frac{3(s(x)^2-2)s(x)-s(x)^3+2\sqrt2}{3x\,s(x)}\\
+  &=\frac{2s(x)^3-6s(x)+2\sqrt2}{3x\,s(x)},
+\end{align*}
+which is the same. At $x=1$, $s(1)=\sqrt3$ and
+\[
+  b_1(1)=1-\frac{3\sqrt3-2\sqrt2}{3\sqrt3}=\frac{2\sqrt2}{3\sqrt3}
+  =\frac{2\sqrt2\,\sqrt3}{3\cdot3}=\frac{2\sqrt6}{9}.
+\]
+
+(5) $m^{\mathrm{II}}(x)=\int_0^xy\,\frac{1+xy}{M(x)}\,\dd y$ and
+$\int_0^x(y+xy^2)\,\dd y=\frac{x^2}2+x\cdot\frac{x^3}3=\frac{x^2}2+\frac{x^4}3$, so
+$m^{\mathrm{II}}(x)=(x^2/2+x^4/3)/(1+x/2)$. At $x=1$:
+$\bigl(\tfrac12+\tfrac13\bigr)/\tfrac32=\tfrac56\cdot\tfrac23=\tfrac59$. Since
+$6<\tfrac{25}4$, $\sqrt6<\tfrac52$, so $b_1(1)=\tfrac{2\sqrt6}9<\tfrac{2}{9}\cdot\tfrac52=\tfrac59$.
+
+(6) $\mu_h=\int_0^1\bigl(1+\tfrac x2\bigr)\dd x=1+\tfrac14=\tfrac54$, so
+$f(x)=\tfrac45\bigl(1+\tfrac x2\bigr)$. For $x\in[0,1]$, $1+x/2>0$ cancels:
+\[
+  m^{\mathrm{II}}(x)\,f(x)=\frac{x^2/2+x^4/3}{1+x/2}\cdot\frac{1+x/2}{5/4}
+  =\frac45\cdot\frac{x^2}2+\frac45\cdot\frac{x^4}3,
+\]
+and
+\[
+  R^{\mathrm{II}}=\frac45\cdot\frac{1}{2}\cdot\frac13+\frac45\cdot\frac13\cdot\frac15
+  =\frac45\Bigl(\frac16+\frac1{15}\Bigr)=\frac45\cdot\frac{7}{30}=\frac{28}{150}=\frac{14}{75}.
+  \qedhere
+\]
+\end{proof}
+
+At the top signal a first-price bidder wins with probability
+$G(1\mid1)=H(1,1)/M(1)=\tfrac32/\tfrac32=1$ by item (1), so
+$m^{\mathrm I}(1)=b_1(1)$, and item~(5) compares the two payments of the highest type. As
+decimals (derived here, not part of the Lean development),
+$\tfrac{2\sqrt6}{9}=0.5443\ldots$ and $\tfrac59=0.5555\ldots$. The first-price revenue
+$R^{\mathrm I}$ of this example is not computed in Lean; the strict inequality
+$R^{\mathrm I}<R^{\mathrm{II}}$ is (\lean{SymmetricAuction.Example.firstPriceRevenue\_lt\_secondPriceRevenue}).
+
+%----------------------------------------------------------------------------------------
+\subsection{Differences from the literature}
+\label{sec:ext-diff}
+
+\begin{enumerate}
+\item \emph{Proposition 5.6} (Krishna, \emph{Auction Theory}, Chapter~5). The textbook
+  construction of a balanced mechanism spreads expected externalities over the other agents and
+  so needs at least two agents. Theorems~\ref{thm:ext-56}--\ref{thm:ext-56-fin} hold for every
+  finite set of agents, one or none included; for at most one agent the zero-payment mechanism
+  replaces the expected-externality mechanism. As in the companion document, incentive
+  compatibility and individual rationality are required at every type of the interval, and
+  type laws are arbitrary probability measures on intervals.
+\item \emph{Partnerships} (Cramton, Gibbons and Klemperer, \emph{Econometrica} 55, 1987,
+  Theorem~1). The paper assumes a density. Theorem~\ref{thm:ext-part} allows any probability law
+  on a compact interval, atoms included, and a single partner. The worst-off valuation is the
+  quantile $v_i^\circ$ rather than a solution of $G(v)=r_i$, which need not exist with atoms
+  (Example~\ref{ex:ext-atoms}); without atoms and with at least two partners the two agree
+  (Theorem~\ref{thm:ext-part-atomless}). The condition is written in the distribution function;
+  the paper's form with integrals against $\dd G$ is not stated for general laws. The theorem is
+  about mechanisms of the general environment; the trading-mechanism form of the companion
+  document is proved only in the density case.
+\item \emph{First-price auction} (Milgrom and Weber, 1982; Krishna, Chapter~6). The normalization
+  $v(0,0)=0$ of the companion document is dropped. Affiliation and, for the equilibrium, strict
+  monotonicity in the own signal remain hypotheses; the reduced form with one rival strategy is
+  kept. The formula of Theorem~\ref{thm:ext-ubid} is proved for $x\in(0,w]$, with
+  $b_1(0)=u(0,0)$ separately.
+\item \emph{Numbers.} Section~\ref{sec:ext-numbers} proves the numbers $\tfrac16$,
+  $\tfrac{27}{32}$, $\tfrac1{12}$, $\tfrac{74}{75}$, $\tfrac{2\sqrt6}9$, $\tfrac59$ and
+  $\tfrac{14}{75}$. The decimal values quoted, the first-price revenue of the affiliated example,
+  and the computations of Examples~\ref{ex:ext-one}, \ref{ex:ext-atoms} and~\ref{ex:ext-shift}
+  are not part of the Lean development.
+\end{enumerate}

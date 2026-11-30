@@ -1,0 +1,371 @@
+\documentclass[11pt]{article}
+
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{amsthm}
+\usepackage{mathtools}
+\usepackage[hmargin=0.9in,vmargin=0.85in]{geometry}
+\usepackage{hyperref}
+
+\hypersetup{colorlinks=true, linkcolor=black, citecolor=black, urlcolor=black}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{example}{Example}
+\renewcommand{\theexample}{\Alph{example}}
+\theoremstyle{remark}
+\newtheorem*{remark}{Remark}
+
+% Lean names, set in typewriter type; they may break after a dot or an underscore.
+\makeatletter
+\newcommand{\lean}[1]{\texttt{\expandafter\lean@scan\detokenize{#1}\@nil}}
+\def\lean@scan#1{\ifx\@nil#1\else#1\if\string_#1\allowbreak\fi
+  \if.#1\allowbreak\fi\if/#1\allowbreak\fi\expandafter\lean@scan\fi}
+\makeatother
+% The Lean name of a numbered statement, on a line of its own below the statement.
+\newcommand{\leanref}[1]{\par\smallskip\noindent{\small\upshape\raggedright Lean: #1.\par}}
+\emergencystretch=3em
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\one}{\mathbf{1}}
+\newcommand{\VCG}{\mathrm{VCG}}
+\newcommand{\lo}{\underline{t}}
+\newcommand{\hi}{\overline{t}}
+\newcommand{\Wbar}{\overline{W}}
+\newcommand{\upd}[2]{\theta^{#1\to #2}}
+
+\title{When does the generalized VCG mechanism maximize each agent's payment?\\
+A remark on ties}
+\author{Michael Park}
+\date{November 2026}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+The generalized VCG mechanism collects the largest total expected payment among efficient,
+Bayesian incentive compatible and interim individually rational mechanisms, and the largest
+payment from each agent when ties among efficient alternatives almost surely do not change
+the agents' values. When ties do matter, the generalized VCG mechanism of an efficient rule
+$k$ collects the most from agent $i$ if and only if $k$ gives $i$ the largest expected value
+among measurable efficient rules; if two efficient rules give some agent different expected
+values, no such mechanism maximizes every agent's payment. Two examples are worked out. All
+statements are proved in Lean~4 with mathlib; Lean names are given in typewriter type,
+relative to the namespace \lean{Auctions}.
+\end{abstract}
+
+\section{The setting}
+
+There is a finite set $I$ of agents. Agent $i$ has a real type in the interval
+$T_i=[\lo_i,\hi_i]$, drawn from a probability measure $\mu_i$ on $\R$ with
+$\mu_i(T_i)=1$. No density is assumed: $\mu_i$ may have atoms and need not have full
+support. Types are independent, so the prior on type profiles $\theta=(\theta_i)_{i\in I}$
+is the product measure $P=\bigotimes_{i}\mu_i$, and the type box $T=\prod_i T_i$ has
+probability one. The alternatives form a measurable space $A$, not necessarily finite.
+Agent $i$ of type $t$ values alternative $x$ at $v_i(x,t)=q_i(x)\,t+c_i(x)$, affine in
+the own type, with $q_i$ and $c_i$ measurable and bounded; the outside option is
+worth $0$. Welfare is $W(x,\theta)=\sum_i v_i(x,\theta_i)$ and maximal welfare is
+$W^*(\theta)=\sup_{x\in A}W(x,\theta)$. An allocation rule $k$ is \emph{efficient} if
+$W(x,\theta)\le W(k(\theta),\theta)$ for every $\theta\in T$ and every $x\in A$.
+(Lean: \lean{Environment}, \lean{Environment.IsEfficient}.)
+
+For a profile $\theta$, an agent $i$ and a number $s$, write $\upd{i}{s}$ for the profile
+$\theta$ with the $i$-th coordinate replaced by $s$. A \emph{mechanism} $M=(\alpha,p)$
+consists of a measurable allocation rule $\alpha$ and measurable payments $p_i$ that are
+integrable for $P$, also when the agent's own report is fixed at a type of $T_i$. The
+interim utility of agent $i$ of type $t$ who reports $s$ is
+\[
+  U_i(t,s)=\E\bigl[v_i(\alpha(\upd{i}{s}),t)-p_i(\upd{i}{s})\bigr],
+\]
+the expectation being for $P$. The mechanism is \emph{efficient} if $\alpha$ is,
+\emph{Bayesian incentive compatible} if $U_i(t,s)\le U_i(t,t)$ for all $i$ and all
+$t,s\in T_i$, and \emph{interim individually rational} if $U_i(t,t)\ge0$ for all $i$ and
+all $t\in T_i$. Both constraints are imposed at every type of the interval, also outside
+the support of $\mu_i$. The expected payment of agent $i$ is $\pi_i(M)=\E[p_i(\theta)]$.
+(Lean: \lean{Mechanism}, \lean{Mechanism.IsBIC}, \lean{Mechanism.IsIR},
+\lean{Mechanism.expectedPayment}.) Below, ``admissible'' means
+efficient, Bayesian incentive compatible and interim individually rational.
+
+The interim welfare of agent $i$ at $s$ is $w_i(s)=\E[W^*(\upd{i}{s})]$. It is continuous
+in $s$, so it attains its least value $m_i$ on $T_i$ at some \emph{worst-off type}
+$s_i^*\in T_i$. Let $\Wbar=\E[W^*(\theta)]$ be expected maximal welfare and
+$S=\sum_{i\in I}m_i-(|I|-1)\,\Wbar$ the \emph{VCG surplus} (\lean{Environment.worstOffType}, \lean{Environment.vcgSurplus}).
+
+For a measurable efficient rule $k$, the \emph{generalized VCG mechanism} $\VCG_k$ chooses
+$k(\theta)$ and charges
+\[
+  p_i^k(\theta)=W^*\bigl(\upd{i}{s_i^*}\bigr)-\sum_{j\ne i}v_j(k(\theta),\theta_j).
+\]
+It is efficient, incentive compatible in dominant strategies (hence Bayesian incentive
+compatible) and interim individually rational, so it is admissible
+(\lean{Environment.generalizedVCG}, \lean{Environment.generalizedVCG_isDSIC},
+\lean{Environment.generalizedVCG_isBIC}, \lean{Environment.generalizedVCG_isIR}).
+
+\section{The known bounds}
+
+The following facts are standard (see, e.g., \cite{krishna,kp,williams}); they are stated
+here for the setting above, as they are proved in Lean.
+
+\begin{lemma}\label{lem:bound}
+If $M=(\alpha,p)$ is admissible, then for every agent $i$
+\[
+  \pi_i(M)\le\E\bigl[v_i(\alpha(\theta),\theta_i)\bigr]-\Wbar+m_i.
+\]
+\leanref{\lean{Mechanism.expectedPayment_le}}
+\end{lemma}
+
+\begin{proof}[Sketch]
+By payoff equivalence there is a constant $C_i$ with $U_i(t,t)=w_i(t)+C_i$ for every
+$t\in T_i$ (\lean{Mechanism.exists_truthfulUtility_eq_interimWelfare_add}; the argument
+works at every type and uses no density). Individual rationality at the types of $T_i$
+gives $C_i\ge-m_i$. Taking expectations, $\E[U_i(\theta_i,\theta_i)]=
+\E[v_i(\alpha(\theta),\theta_i)]-\pi_i(M)$ and $\E[w_i(\theta_i)]=\Wbar$.
+\end{proof}
+
+\begin{lemma}\label{lem:vcg}
+For a measurable efficient rule $k$ and every agent $i$,
+\[
+  \pi_i(\VCG_k)=m_i-\Wbar+\E\bigl[v_i(k(\theta),\theta_i)\bigr].
+\]
+\leanref{\lean{Environment.expectedPayment_generalizedVCG}}
+\end{lemma}
+
+So $\VCG_k$ attains the bound of Lemma~\ref{lem:bound}. Summed over the agents, the
+expected values give $\E[W(\alpha(\theta),\theta)]=\Wbar$ for every efficient $\alpha$.
+
+\begin{theorem}\label{thm:total}
+For every admissible mechanism $M$ and every measurable efficient rule $k$,
+\[
+  \sum_i\pi_i(M)\le S=\sum_i\pi_i(\VCG_k).
+\]
+In particular the total expected payment of $\VCG_k$ does not depend on the efficient
+rule $k$.
+\leanref{\lean{Mechanism.sum_expectedPayment_le_vcgSurplus}, \lean{Environment.sum_expectedPayment_generalizedVCG}}
+\end{theorem}
+
+The agent-by-agent comparison needs a condition. Say that \emph{efficient values are almost
+surely unique for agent $i$} if for $P$-almost every $\theta$, any two alternatives $x$, $y$
+with $W(x,\theta)=W(y,\theta)=W^*(\theta)$ satisfy $v_i(x,\theta_i)=v_i(y,\theta_i)$
+(\lean{Environment.HasUniqueEfficientValue}). This holds in particular when the efficient
+alternative is almost surely unique.
+
+\begin{theorem}\label{thm:unique}
+Let $k$ be a measurable efficient rule, and suppose that efficient values are almost surely
+unique for every agent. Then $\VCG_k$ is admissible and $\pi_i(M)\le\pi_i(\VCG_k)$ for
+every admissible mechanism $M$ and every agent $i$.
+\leanref{\lean{Environment.generalizedVCG_maximizes_expectedPayment_of_hasUniqueEfficientValue}}
+\end{theorem}
+
+\begin{proof}[Sketch]
+Both $\alpha(\theta)$ and $k(\theta)$ maximize welfare on $T$, so agent $i$'s values under
+them agree almost surely; compare Lemmas~\ref{lem:bound} and~\ref{lem:vcg}.
+\end{proof}
+
+For the allocation of a single object, with $A=I$ and $v_i(x,t)=t$ if $x=i$ and $0$
+otherwise, two agents tie with probability zero when the type laws have no atoms, so the
+hypothesis holds and Theorem~\ref{thm:unique} applies
+(\lean{Environment.hasUniqueEfficientValue_singleObject},
+\lean{Environment.singleObject_generalizedVCG_maximizes_expectedPayment}).
+Without any hypothesis on ties, Lemmas~\ref{lem:bound} and~\ref{lem:vcg} still give the
+agent-by-agent bound against $\VCG_k$ for every admissible mechanism whose expected value for
+agent $i$ is at most that under $k$
+(\lean{Environment.expectedPayment_le_generalizedVCG_of_integral_le}), in particular for
+every admissible mechanism with allocation rule $k$
+(\lean{Mechanism.expectedPayment_le_generalizedVCG}).
+
+\section{When ties matter}
+
+\begin{lemma}\label{lem:sub}
+For measurable efficient rules $k$, $k'$ and every agent $i$,
+\[
+  \pi_i(\VCG_k)-\pi_i(\VCG_{k'})
+  =\E\bigl[v_i(k(\theta),\theta_i)\bigr]-\E\bigl[v_i(k'(\theta),\theta_i)\bigr].
+\]
+\leanref{\lean{Environment.expectedPayment_generalizedVCG_sub}}
+\end{lemma}
+
+\begin{proof}
+Subtract the two instances of Lemma~\ref{lem:vcg}; the terms $m_i-\Wbar$ cancel.
+\end{proof}
+
+\begin{theorem}\label{thm:iff}
+Let $k$ be a measurable efficient rule and $i$ an agent. The following are equivalent.
+\begin{enumerate}
+  \item[(a)] $\pi_i(M)\le\pi_i(\VCG_k)$ for every admissible mechanism $M$.
+  \item[(b)] $\E[v_i(k'(\theta),\theta_i)]\le\E[v_i(k(\theta),\theta_i)]$ for every
+  measurable efficient rule $k'$.
+\end{enumerate}
+\leanref{\lean{Environment.forall_expectedPayment_le_generalizedVCG_iff}}
+\end{theorem}
+
+\begin{proof}
+(b)$\Rightarrow$(a). Let $M=(\alpha,p)$ be admissible. Its allocation rule $\alpha$ is
+measurable and efficient, so (b) with $k'=\alpha$ and Lemmas~\ref{lem:bound}
+and~\ref{lem:vcg} give
+$\pi_i(M)\le\E[v_i(\alpha(\theta),\theta_i)]-\Wbar+m_i
+\le\E[v_i(k(\theta),\theta_i)]-\Wbar+m_i=\pi_i(\VCG_k)$.
+
+(a)$\Rightarrow$(b). Let $k'$ be measurable and efficient. The mechanism $\VCG_{k'}$ is
+admissible, so (a) gives $\pi_i(\VCG_{k'})\le\pi_i(\VCG_k)$, which is (b) by
+Lemma~\ref{lem:sub}.
+\end{proof}
+
+\begin{corollary}\label{cor:none}
+Suppose there are measurable efficient rules $k$, $k'$ and an agent $i$ with
+$\E[v_i(k'(\theta),\theta_i)]<\E[v_i(k(\theta),\theta_i)]$. Then there is no admissible mechanism $V$ such that $\pi_j(M)\le\pi_j(V)$ for every
+admissible mechanism $M$ and every agent $j$.
+\leanref{\lean{Environment.not_exists_forall_expectedPayment_le_of_integral_lt}}
+\end{corollary}
+
+\begin{proof}
+Let $V$ be such a mechanism. With $M=\VCG_{k'}$, $\pi_j(\VCG_{k'})\le\pi_j(V)$ for every
+$j$, while $\sum_j\pi_j(V)\le S=\sum_j\pi_j(\VCG_{k'})$ by Theorem~\ref{thm:total}; so
+$\pi_j(V)=\pi_j(\VCG_{k'})$ for every $j$. With $M=\VCG_k$ and Lemma~\ref{lem:sub},
+$\pi_i(V)\ge\pi_i(\VCG_k)>\pi_i(\VCG_{k'})=\pi_i(V)$, a contradiction.
+\end{proof}
+
+Under the hypothesis of Corollary~\ref{cor:none} efficient values are not almost surely
+unique for agent $i$ (\lean{Environment.not_hasUniqueEfficientValue_of_integral_lt}), in
+agreement with Theorem~\ref{thm:unique}; the corollary shows that the hypothesis of that
+theorem cannot simply be dropped.
+
+\section{Two examples}
+
+\begin{example}[A single object, a point-mass type law]\label{ex:A}
+Two bidders, $I=\{0,1\}$, compete for one object: $A=\{0,1\}$, where $x$ is the bidder who
+gets it, and $v_i(x,t)=t$ if $x=i$ and $0$ otherwise. Each type interval is $[0,1]$ and
+each type law is the point mass $\delta_1$, so both values equal $1$ with probability one
+(\lean{TiedAuction.env}). Then $W(x,\theta)=\theta_x$, and the prior is the point mass at
+the profile $(1,1)$, so every expectation is the value of the integrand at $(1,1)$
+(\lean{TiedAuction.integral_prior}).
+
+\emph{Two efficient rules.} Let $k_0(\theta)=0$ if $\theta_1\le\theta_0$ and $1$ otherwise
+(the higher report wins, ties to bidder $0$), and $k_1(\theta)=1$ if $\theta_0\le\theta_1$
+and $0$ otherwise (ties to bidder $1$). Both are measurable and efficient
+(\lean{TiedAuction.isEfficient_favorFirst}, \lean{TiedAuction.isEfficient_favorSecond}). At
+$(1,1)$, $k_0$ gives the object to bidder $0$ and $k_1$ to bidder $1$, so
+$\E[v_i(k_0(\theta),\theta_i)]=\one[i=0]$ and $\E[v_i(k_1(\theta),\theta_i)]=\one[i=1]$
+(\lean{TiedAuction.integral_value_favorFirst}, \lean{TiedAuction.integral_value_favorSecond}).
+
+\emph{Welfare.} $W^*(\theta)=\max(\theta_0,\theta_1)$
+(\lean{TiedAuction.maxWelfare_env}), so $\Wbar=W^*(1,1)=1$
+(\lean{TiedAuction.expectedMaxWelfare_env}). For $s\in[0,1]$ the interim welfare of
+bidder $0$ is $w_0(s)=W^*(s,1)=\max(s,1)=1$, and likewise $w_1(s)=W^*(1,s)=1$
+(\lean{TiedAuction.interimWelfare_env}). Hence $m_0=m_1=1$
+(\lean{TiedAuction.minInterimWelfare_env}), every type of $[0,1]$ is worst-off, and
+$S=1+1-(2-1)\cdot1=1$ (\lean{TiedAuction.vcgSurplus_env}).
+
+\emph{The generalized VCG payments.} By Lemma~\ref{lem:vcg},
+$\pi_i(\VCG_{k_0})=1-1+\one[i=0]$ and $\pi_i(\VCG_{k_1})=1-1+\one[i=1]$: the first
+mechanism collects $(1,0)$ from the two bidders and the second collects $(0,1)$
+(\lean{TiedAuction.expectedPayment_generalizedVCG_favorFirst},
+\lean{TiedAuction.expectedPayment_generalizedVCG_favorSecond}). Both totals equal $S=1$.
+
+\emph{An explicit witness.} Since every type is worst-off, the basis $s^*$ chosen in the
+definition of $\VCG_{k_0}$ is not explicit. The second-price auction with ties to bidder $0$
+is the VCG mechanism of $k_0$ with the explicit basis $(0,0)$
+(\lean{TiedAuction.secondPrice}). On $T$, where $\max(0,\theta_1)=\theta_1$ and
+$\max(\theta_0,0)=\theta_0$, its payments are
+\begin{align*}
+  p_0(\theta)&=W^*(0,\theta_1)-v_1(k_0(\theta),\theta_1)=
+  \begin{cases}\theta_1&\text{if }\theta_1\le\theta_0,\\0&\text{otherwise,}\end{cases}\\
+  p_1(\theta)&=W^*(\theta_0,0)-v_0(k_0(\theta),\theta_0)=
+  \begin{cases}0&\text{if }\theta_1\le\theta_0,\\\theta_0&\text{otherwise}\end{cases}
+\end{align*}
+(\lean{TiedAuction.payment_secondPrice_zero}, \lean{TiedAuction.payment_secondPrice_one}).
+It is efficient and incentive compatible in dominant strategies, and it is interim
+individually rational because the basis $0$ minimizes the constant interim welfare
+(\lean{TiedAuction.secondPrice_isIR}). At $(1,1)$ bidder $0$ wins and pays $1$, and bidder
+$1$ pays $0$, so it collects $(1,0)$ (\lean{TiedAuction.expectedPayment_secondPrice}).
+
+\emph{Conclusions.} The second-price auction is admissible and collects
+$1>0=\pi_0(\VCG_{k_1})$ from bidder $0$
+(\lean{TiedAuction.expectedPayment_generalizedVCG_lt_secondPrice},
+\lean{TiedAuction.exists_expectedPayment_generalizedVCG_lt}). Since $\E[v_0(k_1(\theta),\theta_0)]=0<1=
+\E[v_0(k_0(\theta),\theta_0)]$, Corollary~\ref{cor:none} applies: no admissible mechanism
+maximizes the expected payments of both bidders
+(\lean{TiedAuction.not_exists_forall_expectedPayment_le}), and efficient values are not
+almost surely unique for bidder $0$ (\lean{TiedAuction.not_hasUniqueEfficientValue}).
+\end{example}
+
+\begin{example}[Every alternative is efficient]\label{ex:B}
+Let $I$ be a finite set of at least two agents, $A=I$, and let agent $i$ of type $t$ value
+alternative $x$ at $v_i(x,t)=t+\one[x=i]$, so $q_i\equiv1$ and $c_i(x)=\one[x=i]$: every agent likes one alternative, the agent's
+favorite, by $1$ more than the others. The type laws $\mu_i$ on $[\lo_i,\hi_i]$ are
+arbitrary (\lean{Environment.favorite}, \lean{Environment.favorite_value}). Write
+$\bar t_i=\E[\theta_i]$ for the mean type.
+
+\emph{Welfare.} For every alternative, $W(x,\theta)=\sum_j\theta_j+1$
+(\lean{Environment.favorite_welfare}), so every allocation rule is efficient
+(\lean{Environment.isEfficient_favorite}) and $W^*(\theta)=\sum_j\theta_j+1$
+(\lean{Environment.favorite_maxWelfare}). Hence $\Wbar=\sum_j\bar t_j+1$ and
+$w_i(s)=s+\sum_{j\ne i}\bar t_j+1=s-\bar t_i+\Wbar$
+(\lean{Environment.favorite_interimWelfare}), which is least at the lowest type:
+$m_i=\lo_i-\bar t_i+\Wbar$ (\lean{Environment.favorite_minInterimWelfare}).
+
+\emph{Payments.} Under the constant rule $k\equiv x$, agent $i$ expects the value
+$\bar t_i+\one[x=i]$ (\lean{Environment.integral_value_favorite_const}). By
+Lemma~\ref{lem:vcg},
+\[
+  \pi_i(\VCG_x)=\bigl(\lo_i-\bar t_i+\Wbar\bigr)-\Wbar+\bar t_i+\one[x=i]
+  =\lo_i+\one[x=i]
+\]
+(\lean{Environment.expectedPayment_generalizedVCG_favorite}). The total
+$\sum_i\lo_i+1$ does not depend on $x$, as Theorem~\ref{thm:total} requires. For two
+agents $i\ne j$ the constant rules $i$ and $j$ give agent $i$ the expected values
+$\bar t_i+1$ and $\bar t_i$, so Corollary~\ref{cor:none} applies: whatever the type laws, no
+admissible mechanism maximizes every agent's expected payment
+(\lean{Environment.not_exists_forall_expectedPayment_le_favorite}).
+
+\emph{Densities do not help.} With two agents whose types are uniform on $[0,1]$, so that
+the type laws have continuous positive densities, the payments are
+$\pi_i(\VCG_x)=\one[x=i]$ (\lean{TiedAuction.expectedPayment_generalizedVCG_favoriteUniform}):
+$\VCG_0$ collects $1$ from agent $0$, against $0$ under $\VCG_1$
+(\lean{TiedAuction.exists_expectedPayment_generalizedVCG_lt_favoriteUniform}). Here every profile
+is a tie. Written as the vector of the agent's values for the alternatives, as in
+\cite{kp}, the types of agent $i$ form the segment $\{t\,\one+e_i: t\in[\lo_i,\hi_i]\}$
+of $\R^{A}$ ($\one$ the vector of ones, $e_i$ the $i$-th unit vector), a set of lower
+dimension than the number of alternatives.
+\end{example}
+
+\section{Relation to the literature}
+
+The agent-by-agent statement is, as we read it, made for the allocation of a single object
+with type distributions that have densities \cite[Proposition~5.5]{krishna}. There two
+bidders tie with probability zero, the efficient value of every bidder is almost surely
+unique, and Theorem~\ref{thm:unique} gives the statement, more generally for atomless type laws.
+Nothing in this note contradicts it. The remark concerns the extensions of the statement to
+type laws with atoms, as in Example~\ref{ex:A}, and to several alternatives, as in
+Example~\ref{ex:B}, where ties can have positive probability even when the types have
+continuous positive densities. In both cases the bound on total payments
+(Theorem~\ref{thm:total}) and the agent-by-agent bound for mechanisms with the same
+allocation rule survive unchanged; what fails is the agent-by-agent comparison across
+different efficient rules, and Theorem~\ref{thm:iff} says exactly when it holds. Krishna
+and Perry \cite{kp} treat several alternatives with multidimensional types that have
+densities; how their statement and their treatment of ties read in the printed text, and
+the exact wording of Krishna's proposition, remain to be checked against the printed
+sources. The observation is elementary once the expected payments are written as in
+Lemma~\ref{lem:vcg}, and no claim of novelty is made for it.
+
+\medskip\noindent\emph{Formalization.} All results above are proved in Lean~4 with mathlib,
+with no unproved step and only the standard axioms, in the files \lean{KrishnaPerry},
+\lean{SingleObject}, \lean{Ties} and \lean{Favorite} of \lean{Auctions/Mechanism/} and
+\lean{TiedAuction}, \lean{TiedAuctionPayments} of \lean{Auctions/Examples/} at
+\url{https://github.com/AsianJeff2/auctions-lean-proof}.
+
+{\small
+\begin{thebibliography}{9}
+\bibitem{krishna}
+V.~Krishna, \emph{Auction Theory}, 2nd edition, Academic Press, 2010, Section~5.3.
+\bibitem{kp}
+V.~Krishna and M.~Perry, \emph{Efficient mechanism design}, working paper, 1998.
+\bibitem{williams}
+S.~R.~Williams, A characterization of efficient, Bayesian incentive compatible mechanisms,
+\emph{Economic Theory} 14 (1999), 155--180.
+\end{thebibliography}
+}
+
+\end{document}

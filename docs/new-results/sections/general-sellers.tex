@@ -1,0 +1,1199 @@
+\section{The certificate without regularity and the lower bound for all pairs}
+\label{sec:gen}
+
+This section explains the Lean proof of three theorems. The first,
+\lean{BT.Discrete.hasGeneralCertificate}, is the discrete certificate property of
+Section~\ref{sec:cert} with two changes: the seller's masses need not be weakly regular, and the
+trade rule may trade between a buyer and sellers at or above the buyer's index. The second,
+\lean{BT.Discrete.hasCertificate\_of\_nonneg}, is the conclusion of the certificate property
+(Definition~\ref{def:cert-prop}) for every nonnegative, finitely supported $f$ with $f_0>0$, with
+no weak regularity. The third, \lean{BT.half\_firstBest\_le\_secondBest}, combines the first with a
+version of the reduction of Section~\ref{sec:red} and gives the bound
+\[
+  \tfrac12\,\mathrm{FB}(S,B)\le\mathrm{SB}(S,B)
+\]
+of Liu, Qin, Ren and Wang \cite{lqrw} \emph{for every seller $S$ and every buyer $B$ of the
+library's class}: value distributions whose density is continuous and positive on a compact
+interval (Definition~\ref{def:cert-vd}). No regularity is assumed of either trader.
+Distributions without such densities, in particular distributions with atoms, are not covered;
+the paper states the bound for every pair of distributions on $[0,1]$.
+
+The Lean files are \lean{Auctions/HalfEfficiency/Discrete/General.lean}, the files
+\lean{General.lean}, \lean{CumCost.lean}, \lean{Hull.lean}, \lean{ChainCost.lean},
+\lean{Blocks.lean}, \lean{Envelope.lean}, \lean{IronedRow.lean}, \lean{FineScheme.lean},
+\lean{FineMass.lean}, \lean{FineComparison.lean}, \lean{ConvexMinorant.lean} and
+\lean{CertificateAll.lean} of the folder \lean{Auctions/HalfEfficiency/Certificate/}, and
+\lean{Auctions/HalfEfficiency/LowerBoundGeneral.lean} and
+\lean{Auctions/HalfEfficiency/LowerBoundAll.lean}. The file \texttt{blueprint/general-certificate.md}
+lists the chain of lemmas. Lean names are relative to the namespace
+\lean{Auctions.BilateralTrade.Discrete}, except that names beginning with \lean{BT.} are relative
+to \lean{Auctions}, with \lean{BT.} standing for \lean{BilateralTrade.}.
+
+\paragraph{The route.} The case of a weakly regular seller enters once, as a black box: the
+existence of a mass solution (Proposition~\ref{prop:cert-exists}). For a seller with arbitrary
+nonnegative masses $f$ and a multiplier $\alpha>0$, the Lean proof proceeds in five steps.
+\begin{enumerate}
+\item It takes the points $(C_f(u),\Lambda_f(u))$, $1\le u\le N$: the mass of the seller indices
+  below $u$ against the virtual cost of serving all of them. Gift wrapping selects the vertices of
+  their lower hull, and the polygon $\Phi_f$ through these vertices is written as a sum of hinge
+  functions, which makes it convex, continuous and nonnegative by inspection.
+\item The \emph{ironed row} of mass $m$ serves the indices between two consecutive hull vertices
+  with one common probability, filling these blocks from the bottom; it serves the mass $m$ at the
+  virtual cost $\Phi_f(m)$.
+\item On the grid refined $L$ times, an implicit scheme defines a \emph{fine seller} $\tilde f$
+  without holes whose cumulative virtual costs lie on or above the graph of $L\Phi_f$. The convexity
+  of $\Phi_f$ makes $\tilde f$ weakly regular, so $\tilde f$ has a mass solution $\mu$.
+\item Read at the fine buyers $Lb$, the masses $m_b=\mu_{Lb}$ satisfy the row inequalities of $f$
+  with the cost $\Phi_f$ once $L$ is large: the fine first best exceeds $L$ times the coarse one up to
+  a bounded error, and the fine buyers below the first coarse buyer leave a slack that pays for it.
+\item The rule that serves buyer $b$ with the ironed row of mass $m_b$ may trade with sellers at or
+  above $b$. Its contribution to the Lagrangian is evaluated with a row function $\bar H$ that
+  allows such trade; afterwards the rule is cut to the triangle $s<b$, which does not lower
+  $\bar H$.
+\end{enumerate}
+The proof uses finite sums, the maximum of a continuous function on a compact interval in the
+scheme, and the choice of one large $L$; it takes no limit.
+
+\subsection{Setting and definitions}
+\label{sec:gen-setting}
+
+We use the discrete model and the notation of Section~\ref{sec:cert}: for $f:\mathbb N\to\R$,
+$C(s)=C_f(s)=\sum_{t<s}f_t$, and, for a real $\alpha$, the quantities $K_f(s)$, $A_f(b)$,
+$\tau_f(m,s)$ and $R_f(b,m)$ of Definition~\ref{def:cert-row}, the row slack $\Delta_f(m;b)$ and the
+mass solutions of Definition~\ref{def:cert-ms}, and the row function $H^{\alpha,\beta}_f(b;x)$ of
+Definition~\ref{def:cert-H}. For the decomposition of the Lagrangian we use the quantities
+$\mathrm{tail}_g$, $\mathcal G_N$, $\mathcal V_N$ and $\mathcal F_N$ of
+Definition~\ref{def:red-discrete}. In this section an \emph{index of zero mass} below the top of the
+support is called a \emph{hole}.
+
+\begin{definition}[Cumulative virtual cost, \lean{cumCost}]
+\label{def:gen-cumcost}
+For $\alpha\in\R$, $f:\mathbb N\to\R$ and $s\in\mathbb N$,
+\[
+  \Lambda_f(s)=\sum_{t<s}K_f(t)=\sum_{t<s}\bigl((1+\alpha)\,t\,f_t+\alpha\,C(t)\bigr).
+\]
+\end{definition}
+
+$\Lambda_f(s)$ is the virtual cost of serving every seller index below $s$ in full. A hole $t$ adds
+its rent term $\alpha C(t)$ to the cost and nothing to the mass. We have $\Lambda_f(0)=0$
+(\lean{cumCost\_zero}), $\Lambda_f(s+1)=\Lambda_f(s)+K_f(s)$ (\lean{cumCost\_succ}),
+$\Lambda_f(1)=0$ because $K_f(0)=0$ (\lean{cumCost\_one}), and if $\alpha\ge0$ and $f\ge0$ then
+$\Lambda_f$ is nondecreasing and nonnegative (\lean{cumCost\_mono}, \lean{cumCost\_nonneg}).
+
+\begin{definition}[Traded mass and the general row function, \lean{tradedMass},
+\lean{tradedVirtualCost}, \lean{HFull}]
+\label{def:gen-HFull}
+For $N\in\mathbb N$, $f:\mathbb N\to\R$, a rule $x:\mathbb N\times\mathbb N\to\R$ and a buyer
+index $b$, the \emph{traded mass} is $M_N(x;b)=\sum_{s<N}f_s\,x(s,b)$, and the traded virtual cost is
+$\sum_{s<N}x(s,b)\,K_f(s)$. For reals $\alpha,\beta$ the \emph{general row function} is
+\[
+  \bar H^{\alpha,\beta}_{f,N}(b;x)=(1+\alpha)\,b\,M_N(x;b)-\alpha\sum_{b'<b}M_N(x;b')
+  -\sum_{s<N}x(s,b)\,K_f(s)-\beta\sum_{s<b}f_s\,(b-s).
+\]
+\end{definition}
+
+The traded virtual cost is written without division: seller $s$ contributes $x(s,b)f_s\varphi_s$
+for the discrete virtual cost $\varphi_s=(1+\alpha)s+\alpha C(s)/f_s$ when $f_s\ne0$, and the rent
+$x(s,b)\,\alpha C(s)$ when $f_s=0$. All sums over sellers run over $s<N$, including the sellers at
+or above $b$. The last sum is $A_f(b)$ by Lemma~\ref{lem:cert-area}. Splitting
+$(1+\alpha)\,b\,f_s-K_f(s)=(1+\alpha)f_s(b-s)-\alpha C(s)$ gives (\lean{HFull\_eq})
+\begin{equation}
+\label{eq:gen-HFull}
+\begin{aligned}
+  \bar H^{\alpha,\beta}_{f,N}(b;x)={}&(1+\alpha)\sum_{s<N}x(s,b)\,f_s\,(b-s)
+  -\beta\sum_{s<b}f_s\,(b-s)\\
+  &-\alpha\sum_{s<N}x(s,b)\,C(s)-\alpha\sum_{b'<b}M_N(x;b'),
+\end{aligned}
+\end{equation}
+which is~\eqref{eq:cert-Heq} with the sums over sellers extended to all $s<N$.
+
+\begin{definition}[The general certificate property, \lean{HasGeneralCertificate}]
+\label{def:gen-prop}
+The general certificate property is the proposition: for every real $\alpha\ge0$, every
+$N\in\mathbb N$ and every $f:\mathbb N\to\R$ with $f_s\ge0$ for all $s$, $f_0>0$ and $f_s=0$ for all
+$s\ge N$, there is $x:\mathbb N\times\mathbb N\to\R$ such that
+\begin{enumerate}
+  \item $x(s,b)\in[0,1]$ for all $s,b$;
+  \item $b\mapsto x(s,b)$ is nondecreasing for every $s$;
+  \item $s\mapsto x(s,b)$ is nonincreasing for every $b$;
+  \item $x(s,0)=0$ for every $s$;
+  \item $\bar H^{\alpha,1/2}_{f,N}(b;x)\ge0$ for every $b\in\mathbb N$.
+\end{enumerate}
+\end{definition}
+
+Compared with Definition~\ref{def:cert-prop}, weak regularity is not assumed, the support is
+bounded by an explicit $N$, condition~4 replaces ``$x(s,b)=0$ whenever $b\le s$'', and the row
+function is $\bar H$.
+
+\begin{definition}[The cut rule, \lean{cutRule}]
+\label{def:gen-cut}
+For a rule $x$ and $N\in\mathbb N$, $x^{N}(s,b)=x(s,b)$ if $s<b$ and $s<N$, and $x^N(s,b)=0$
+otherwise.
+\end{definition}
+
+\subsection{The headline theorems}
+\label{sec:gen-headline}
+
+\begin{theorem}[The general certificate, \lean{BT.Discrete.hasGeneralCertificate}]
+\label{thm:gen-cert}
+The general certificate property (Definition~\ref{def:gen-prop}) holds.
+\end{theorem}
+
+\begin{theorem}[The certificate without regularity, \lean{BT.Discrete.hasCertificate\_of\_nonneg}]
+\label{thm:gen-cert-nonneg}
+Let $\alpha\ge0$ and let $f:\mathbb N\to\R$ satisfy $f_s\ge0$ for all $s$, $f_0>0$, and have
+finite support. Then there is a rule $x$ with the five properties of
+Definition~\ref{def:cert-prop}: values in $[0,1]$, nondecreasing in $b$, nonincreasing in $s$,
+$x(s,b)=0$ whenever $b\le s$, and $H^{\alpha,1/2}_f(b;x)\ge0$ for every $b$.
+\end{theorem}
+
+\begin{theorem}[Reduction for all pairs,
+\lean{BT.half\_firstBest\_le\_secondBest\_of\_hasGeneralCertificate}]
+\label{thm:gen-red}
+If \lean{HasGeneralCertificate} holds, then $\tfrac12\mathrm{FB}(S,B)\le\mathrm{SB}(S,B)$ for all
+value distributions $S$ and $B$.
+\end{theorem}
+
+The same reduction with the hypothesis written as the conclusion of
+Theorem~\ref{thm:gen-cert-nonneg} for every $\alpha\ge0$ and every such $f$ is
+\lean{BT.half\_firstBest\_le\_secondBest\_of\_forall\_certificate}; it follows from
+Theorem~\ref{thm:gen-red} and Proposition~\ref{prop:gen-iff} below.
+
+\begin{theorem}[The lower bound for all pairs, \lean{BT.half\_firstBest\_le\_secondBest}]
+\label{thm:gen-lower}
+For every seller distribution $S$ and every buyer distribution $B$,
+\[
+  \tfrac12\,\mathrm{FB}(S,B)\le\mathrm{SB}(S,B).
+\]
+\end{theorem}
+
+\begin{proof}
+Theorem~\ref{thm:gen-red}, with its hypothesis given by Theorem~\ref{thm:gen-cert}.
+\end{proof}
+
+Theorem~\ref{thm:gen-lower} contains Theorem~\ref{thm:cert-lower} and the bound for a buyer with
+nondecreasing virtual value of Section~\ref{sec:mirror}; the Lean proofs of those two do not use
+it. Section~\ref{sec:gen-diag} treats rules that trade at or above the diagonal,
+Section~\ref{sec:gen-reduction} proves Theorem~\ref{thm:gen-red}, and
+Sections~\ref{sec:gen-cumcost}--\ref{sec:gen-assembly} prove Theorem~\ref{thm:gen-cert}.
+
+\subsection{Rules that trade at or above the diagonal}
+\label{sec:gen-diag}
+
+The results of this subsection are in \lean{Discrete/General.lean} and
+\lean{Certificate/General.lean}; none of them assumes regularity.
+
+\begin{theorem}[Buyer-wise decomposition for arbitrary rules,
+\lean{dGains\_add\_mul\_dSurplus\_sub\_eq\_sum\_HFull}]
+\label{thm:gen-decomp}
+For all $N$, $f,g:\mathbb N\to\R$, $\alpha,\beta\in\R$ and every rule $x$,
+\[
+  \mathcal G_N(x)+\alpha\,\mathcal V_N(x)-\beta\,\mathcal F_N
+  =\sum_{b<N}g(b)\,\bar H^{\alpha,\beta}_{f,N}(b;x).
+\]
+\end{theorem}
+
+\begin{proof}
+Exchanging the order of summation in the definitions gives, with no hypothesis on $x$
+(\lean{dGains\_eq\_sum}, \lean{dSurplus\_eq\_sum}),
+\begin{align*}
+  \mathcal G_N(x)&=\sum_{b<N}g(b)\sum_{s<N}x(s,b)\,f_s\,(b-s),\\
+  \mathcal V_N(x)&=\mathcal G_N(x)-\sum_{s<N}\sum_{b<N}x(s,b)\,f_s\,\mathrm{tail}_g(b)
+    -\sum_{b<N}g(b)\sum_{s<N}x(s,b)\,C(s).
+\end{align*}
+The buyer's rent is a sum over the rows (\lean{sum\_mul\_sum\_tradedMass\_eq}): by
+Lemma~\ref{lem:red-exchange}(3),
+\[
+  \sum_{b<N}g(b)\sum_{b'<b}M_N(x;b')=\sum_{b'<N}M_N(x;b')\sum_{b'<b<N}g(b)
+  =\sum_{s<N}\sum_{b'<N}x(s,b')\,f_s\,\mathrm{tail}_g(b').
+\]
+By Lemma~\ref{lem:red-triangle}, $\mathcal F_N=\sum_{b<N}g(b)\sum_{s<b}f_s(b-s)$ with no hypothesis
+on $x$. Multiplying~\eqref{eq:gen-HFull} by $g(b)$ and summing over $b<N$
+(\lean{sum\_mul\_HFull\_eq}) gives four terms, which are $(1+\alpha)\mathcal G_N(x)$,
+$-\beta\mathcal F_N$, $-\alpha$ times the seller's rent and $-\alpha$ times the buyer's rent; their
+sum is $\mathcal G_N(x)+\alpha\mathcal V_N(x)-\beta\mathcal F_N$.
+\end{proof}
+
+\begin{lemma}[\lean{half\_dFirstBest\_le\_of\_HFull}]
+\label{lem:gen-half}
+If $g(b)\ge0$ for all $b$ and $\bar H^{\alpha,1/2}_{f,N}(b;x)\ge0$ for every $b<N$, then
+$\mathcal F_N/2\le\mathcal G_N(x)+\alpha\,\mathcal V_N(x)$. No hypothesis on $x$ is needed.
+\end{lemma}
+
+\begin{proof}
+Theorem~\ref{thm:gen-decomp} at $\beta=\tfrac12$: the right side is a sum of products of
+nonnegative numbers.
+\end{proof}
+
+\begin{lemma}[Comparison with $H$, \lean{HFull\_eq\_H}, \lean{HFull\_le\_HFull}]
+\label{lem:gen-HFull-H}
+\leavevmode
+\begin{enumerate}
+\item If $x(s,b)=0$ whenever $b\le s$, then $\bar H^{\alpha,\beta}_{f,N}(b;x)=H^{\alpha,\beta}_f(b;x)$
+  for every $b\le N$.
+\item Let $N\le M$, $f\ge0$ with $f_s=0$ for $s\ge N$, $x\ge0$ and $\alpha\ge0$. Then
+  $\bar H^{\alpha,\beta}_{f,M}(b;x)\le\bar H^{\alpha,\beta}_{f,N}(b;x)$ for every $b$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(1) In~\eqref{eq:gen-HFull} the summands with $b\le s<N$ vanish, and so do those of $M_N(x;b')$ with
+$s\ge b'$; as $b'<b\le N$, what remains is~\eqref{eq:cert-Heq}. (2) The indices $N\le s<M$ carry no
+mass, so the traded masses and the first sum of~\eqref{eq:gen-HFull} do not change; they only add
+$\alpha\,x(s,b)\,C(s)\ge0$ to the subtracted rent.
+\end{proof}
+
+The second part shows that $\bar H$ depends on $N$ and not only on the support of $f$: in the
+discrete virtual surplus the seller's rent is charged at every index below $N$.
+
+\begin{lemma}[Cutting a rule, \lean{cutRule\_mem\_Icc}, \lean{cutRule\_of\_le},
+\lean{monotone\_cutRule}, \lean{antitone\_cutRule}, \lean{HFull\_cutRule\_eq\_H},
+\lean{HFull\_le\_HFull\_cutRule}]
+\label{lem:gen-cut}
+Let $x\ge0$.
+\begin{enumerate}
+\item If $x$ takes values in $[0,1]$, so does $x^N$; and $x^N(s,b)=0$ whenever $b\le s$.
+\item If $b\mapsto x(s,b)$ is nondecreasing for every $s$, so is $b\mapsto x^N(s,b)$; if
+  $s\mapsto x(s,b)$ is nonincreasing for every $b$, so is $s\mapsto x^N(s,b)$.
+\item $\bar H^{\alpha,\beta}_{f,N}(b;x^N)=H^{\alpha,\beta}_f(b;x^N)$ for every $b$, with no
+  hypothesis.
+\item If $f\ge0$ and $\alpha\ge0$, then $\bar H^{\alpha,\beta}_{f,N}(b;x)\le\bar
+  H^{\alpha,\beta}_{f,N}(b;x^N)$ for every $b$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(1) and (2) by cases on the two conditions $s<b$, $s<N$, using $x\ge0$ for the comparisons with the
+value $0$. (3) Both sums over sellers vanish outside $\{s<b,\ s<N\}$
+(\lean{sum\_range\_eq\_sum\_range\_of\_vanish}), so the sums over $s<N$ and over $s<b$ agree, also
+when $b>N$. (4) By~\eqref{eq:gen-HFull}, a trade with a seller $s\ge b$ contributes
+$x(s,b)\bigl((1+\alpha)f_s(b-s)-\alpha C(s)\bigr)\le0$ to the row of $b$, and a trade at $(s,b')$
+with $s\ge b'$ contributes $-\alpha f_s x(s,b')\le0$ to every row $b>b'$. Cutting removes these
+nonpositive terms.
+\end{proof}
+
+\begin{proposition}[\lean{hasGeneralCertificate\_iff}]
+\label{prop:gen-iff}
+\lean{HasGeneralCertificate} holds if and only if the conclusion of
+Theorem~\ref{thm:gen-cert-nonneg} holds for every $\alpha\ge0$ and every nonnegative, finitely
+supported $f$ with $f_0>0$.
+\end{proposition}
+
+\begin{proof}
+A finite support is bounded: $f_s=0$ for $s\ge N$ for some $N$, and conversely
+(\lean{exists\_vanish\_of\_finite\_support}, \lean{finite\_support\_of\_vanish}). From left to
+right, take the rule $x$ of \lean{HasGeneralCertificate} and cut it: by Lemma~\ref{lem:gen-cut},
+$x^N$ has the first four properties of Definition~\ref{def:cert-prop}, and
+$H^{\alpha,1/2}_f(b;x^N)=\bar H^{\alpha,1/2}_{f,N}(b;x^N)\ge\bar H^{\alpha,1/2}_{f,N}(b;x)\ge0$.
+From right to left (\lean{HFull\_nonneg\_of\_H\_nonneg}): a rule with $x(s,b)=0$ for $b\le s$ has
+$x(s,0)=0$; for $b\le N$, $\bar H=H\ge0$ by Lemma~\ref{lem:gen-HFull-H}(1); for $b>N$, by
+Lemma~\ref{lem:gen-HFull-H}(2) with $M=b$ and then part (1) at $b\le b$,
+$\bar H^{\alpha,\beta}_{f,N}(b;x)\ge\bar H^{\alpha,\beta}_{f,b}(b;x)=H^{\alpha,\beta}_f(b;x)\ge0$.
+\end{proof}
+
+The same argument shows that the certificate of Section~\ref{sec:cert} satisfies the general
+inequality: for weakly regular $f$ the rule of Theorem~\ref{thm:cert-cert} has
+$\bar H^{\alpha,1/2}_{f,N}(b;x)\ge0$ for every $b$
+(\lean{exists\_HFull\_nonneg\_of\_isWeaklyRegular}). At $\alpha=0$ every nonnegative $f$ is weakly
+regular (\lean{isWeaklyRegular\_zero}), so the case $\alpha=0$ of \lean{HasGeneralCertificate} holds
+(\lean{exists\_HFull\_nonneg\_zero}); the rule is the one of Lemma~\ref{lem:cert-zero}.
+
+\subsection{The reduction for all pairs}
+\label{sec:gen-reduction}
+
+The reduction of Section~\ref{sec:red} used the seller's regularity once, to make the cell masses
+$f_n$ weakly regular (Lemma~\ref{lem:red-regular}). Theorem~\ref{thm:gen-red} follows the same
+chain without that step. Two of its lemmas apply as they stand: the estimates of
+Lemmas~\ref{lem:red-gains} and~\ref{lem:red-surplus} only ask that $x$ take values in $[0,1]$ and
+vanish at the buyer cell $0$, so they hold for rules that trade at or above the diagonal. The
+decomposition of Theorem~\ref{thm:red-decomp} is replaced by Theorem~\ref{thm:gen-decomp}. The
+notation is that of Definition~\ref{def:red-grid}: a grid with $n$ cells on $[a_S,b_S]$, mesh
+$\varepsilon_n$, points $t_k$, cell masses $f_n,g_n$ and step rules $p_x$.
+
+\begin{lemma}[\lean{BT.half\_firstBest\_sub\_le\_lagrangian\_stepRule\_of\_HFull}]
+\label{lem:gen-chain}
+Let $1\le n\le N$, $b_B<t_{N+1}$, $\kappa\ge0$, and let $x$ take values in $[0,1]$ with $x(s,0)=0$
+for every $s$ and $\bar H^{\kappa,1/2}_{f_n,N}(b;x)\ge0$ for every $b$. Then
+\[
+  \frac{\mathrm{FB}}{2}-\varepsilon_n\le G(p_x)+\kappa\,\mathrm{VS}(p_x).
+\]
+\end{lemma}
+
+\begin{proof}
+As for Lemma~\ref{lem:red-chain}, with Lemma~\ref{lem:gen-half} (applicable because $g_n\ge0$) in
+place of Lemma~\ref{lem:red-half}: $\varepsilon_n\mathcal G_N(x)\le G(p_x)$ and
+$\kappa\varepsilon_n\mathcal V_N(x)\le\kappa\mathrm{VS}(p_x)$ by
+Lemmas~\ref{lem:red-gains} and~\ref{lem:red-surplus}; $\mathcal F_N/2\le\mathcal G_N(x)+\kappa
+\mathcal V_N(x)$ by Lemma~\ref{lem:gen-half}; and $\mathrm{FB}/2-\varepsilon_n\le\varepsilon_n
+\mathcal F_N/2$ by Lemma~\ref{lem:red-fb}.
+\end{proof}
+
+\begin{lemma}[\lean{BT.exists\_lagrangian\_ge\_of\_hasGeneralCertificate}]
+\label{lem:gen-exists}
+Assume the general certificate property. For all value distributions $S,B$, every $\kappa\ge0$ and every
+$\eta>0$ there is a measurable interim monotone trade rule $p$ with
+$\mathrm{FB}/2-\eta\le G(p)+\kappa\,\mathrm{VS}(p)$.
+\end{lemma}
+
+\begin{proof}
+By Lemma~\ref{lem:red-gridpts} choose $1\le n\le N$ with $\varepsilon_n<\eta$ and $b_B<t_{N+1}$.
+The cell masses $f_n$ are nonnegative, $f_n(0)>0$, and $f_n(s)=0$ for $s\ge n$, hence for $s\ge N$
+(Lemma~\ref{lem:red-masses}). \lean{HasGeneralCertificate} at $\alpha=\kappa$, $N$ and $f=f_n$
+gives a rule $x$; its step rule $p_x$ is measurable and interim monotone
+(Lemma~\ref{lem:red-step}, which uses only the monotonicity of $x$ in both indices), and
+Lemma~\ref{lem:gen-chain} gives
+$\mathrm{FB}/2-\eta<\mathrm{FB}/2-\varepsilon_n\le G(p_x)+\kappa\mathrm{VS}(p_x)$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:gen-red}]
+Part~2 of Theorem~\ref{thm:red-strong} with $c=\mathrm{FB}/2$; its hypothesis is
+Lemma~\ref{lem:gen-exists}.
+\end{proof}
+
+\subsection{The cumulative virtual cost}
+\label{sec:gen-cumcost}
+
+From here to Section~\ref{sec:gen-assembly} the subject is the proof of Theorem~\ref{thm:gen-cert}.
+The file \lean{CumCost.lean} collects four identities. No regularity of $f$ is assumed.
+
+\begin{lemma}[\lean{cumCost\_succ\_eq}, \lean{sum\_mul\_eq}]
+\label{lem:gen-cumcost}
+For all $\alpha$, $f$ and $s,b\in\mathbb N$,
+\[
+  \Lambda_f(s+1)=(1+\alpha)\,s\,C(s+1)-A_f(s),\qquad
+  \sum_{t<b}t\,f_t=b\,C(b)-A_f(b).
+\]
+\end{lemma}
+
+\begin{proof}
+The first by induction on $s$. At $s=0$ both sides are $0$. For the step, with
+$C(s+2)=C(s+1)+f_{s+1}$ and $A_f(s+1)=A_f(s)+C(s+1)$,
+\begin{align*}
+  &(1+\alpha)(s+1)C(s+2)-A_f(s+1)-\bigl((1+\alpha)sC(s+1)-A_f(s)\bigr)\\
+  &\qquad=(1+\alpha)(s+1)f_{s+1}+(1+\alpha)C(s+1)-C(s+1)=K_f(s+1).
+\end{align*}
+The second is Lemma~\ref{lem:cert-area}, $\sum_{t<b}f_t(b-t)=A_f(b)$, rearranged.
+\end{proof}
+
+So serving every seller index up to $s$ costs $(1+\alpha)s$ per unit of the mass $C(s+1)$ minus
+$A_f(s)$. By the second identity at $b=i+1$ and $A_f(i+1)=A_f(i)+C(i+1)$,
+\begin{equation}
+\label{eq:gen-cost-upto}
+  i\,C(i+1)-A_f(i)=\sum_{t\le i}t\,f_t,
+\end{equation}
+the cost, measured by the index, of the seller indices up to $i$.
+
+\begin{lemma}[\lean{rowCost\_eq\_cumCost}, \lean{cum\_eq\_of\_gap}, \lean{cumArea\_eq\_of\_gap}]
+\label{lem:gen-gap}
+Let $f\ge0$.
+\begin{enumerate}
+\item If $f_s>0$ for every $s<k$ and $C(k)\le m$, then $R_f(k,m)=\Lambda_f(k)$.
+\item If $a\le b$ and $f_t=0$ for $a\le t<b$, then $C(b)=C(a)$ and $A_f(b)=A_f(a)+(b-a)\,C(a)$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(1) For $s<k$, $f_s>0$ and $C(s+1)\le C(k)\le m$, so $\tau_f(m,s)=1$ by
+Lemma~\ref{lem:cert-shape}(2); hence $R_f(k,m)=\sum_{s<k}K_f(s)=\Lambda_f(k)$. (2) Induction on
+$b$: each index of the gap adds $0$ to $C$ and $C(a)$ to $A_f$.
+\end{proof}
+
+\subsection{The lower hull by gift wrapping}
+\label{sec:gen-hull}
+
+The file \lean{Hull.lean} works with abstract points. Let $x,y:\mathbb N\to\R$ with $x$
+nondecreasing and let $M\ge1$; the points are $(x_u,y_u)$ for $1\le u\le M$. Slopes are compared
+in cross-multiplied form, so no division occurs: ``$v$ has slope at most that of $u$ from $a$''
+means $(y_v-y_a)(x_u-x_a)\le(y_u-y_a)(x_v-x_a)$, used only when $x_u-x_a$ and $x_v-x_a$ are
+positive.
+
+\begin{definition}[\lean{hullCand}, \lean{hullMin}, \lean{hullNext}, \lean{hullVertex},
+\lean{hullLen}]
+\label{def:gen-hull}
+For $a\in\mathbb N$ the \emph{candidates} are the indices $u$ with $a<u\le M$ and $x_a<x_u$, and
+the \emph{minimizers} are the candidates $u$ with
+$(y_u-y_a)(x_v-x_a)\le(y_v-y_a)(x_u-x_a)$ for every candidate $v$. The \emph{next vertex}
+$\mathrm{nx}(a)$ is the largest minimizer, or $a$ itself when there is no candidate (in Lean,
+the maximum of $a$ and the supremum of the minimizers). The \emph{vertices} are
+$u_0=1$ and $u_{i+1}=\mathrm{nx}(u_i)$, and $\rho$ is the least $i$ with $x_M\le x_{u_i}$.
+\end{definition}
+
+\begin{lemma}[One step: \lean{hullMin\_nonempty}, \lean{hullNext\_mem}, \lean{lt\_hullNext},
+\lean{hullNext\_slope\_le}, \lean{slope\_le\_trans}, \lean{hullNext\_slope\_lt}]
+\label{lem:gen-hull-step}
+Suppose $a$ has a candidate, and let $w=\mathrm{nx}(a)$.
+\begin{enumerate}
+\item $w$ is a minimizer; in particular $a<w$ and $x_a<x_w$, and every candidate $v$ satisfies
+  $(y_w-y_a)(x_v-x_a)\le(y_v-y_a)(x_w-x_a)$: it lies on or above the line through $a$ and $w$.
+\item Every candidate $v>w$ lies strictly above that line:
+  $(y_w-y_a)(x_v-x_a)<(y_v-y_a)(x_w-x_a)$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(1) The slope $(y_u-y_a)/(x_u-x_a)$ has a minimizer on the finite nonempty set of candidates, and
+since the denominators are positive the minimality is the cross-multiplied inequality. The largest
+element of the nonempty finite set of minimizers is a minimizer, and it exceeds $a$. (2) Suppose
+$(y_v-y_a)(x_w-x_a)\le(y_w-y_a)(x_v-x_a)$. For positive $q,s,u$, the inequalities $ps\le rq$ and
+$ru\le ts$ give $pu\le tq$ (transitivity of slopes); applied with the minimality of $w$, every
+candidate lies on or above the line through $a$ and $v$, so $v$ is a minimizer, and $v\le w$ because
+$w$ is the largest one.
+\end{proof}
+
+\begin{lemma}[The chain: \lean{hullVertex\_le}, \lean{exists\_le\_apply\_hullVertex},
+\lean{hullVertex\_lt\_succ}, \lean{apply\_hullVertex\_lt\_succ}, \lean{apply\_hullVertex\_hullLen},
+\lean{apply\_hullVertex\_of\_le}, \lean{hullVertex\_above}, \lean{hullVertex\_slope\_lt}]
+\label{lem:gen-hull-chain}
+Write $X_i=x_{u_i}$ and $Y_i=y_{u_i}$.
+\begin{enumerate}
+\item $1\le u_i\le M$ for every $i$, and $\rho$ is finite.
+\item For $i<\rho$: $u_i<u_{i+1}$ and $X_i<X_{i+1}$. Moreover $X_\rho=x_M$, and $X_i=x_M$ for every
+  $i\ge\rho$.
+\item For $i<\rho$, every $u$ with $u_i<u\le M$ and $X_i<x_u$ lies on or above the line through
+  the vertices $i$ and $i+1$: $(Y_{i+1}-Y_i)(x_u-X_i)\le(y_u-Y_i)(X_{i+1}-X_i)$.
+\item For $i+1<\rho$ the slopes increase strictly:
+  $(Y_{i+1}-Y_i)(X_{i+2}-X_{i+1})<(Y_{i+2}-Y_{i+1})(X_{i+1}-X_i)$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(1) $\mathrm{nx}(a)\le M$ for $a\le M$. If $X_i<x_M$ for all $i$, then $M$ is a candidate at every
+vertex, so $u_{i+1}>u_i$ by Lemma~\ref{lem:gen-hull-step}(1), and $u_i\ge i+1$; at $i=M$ this
+contradicts $u_M\le M$. (2) For $i<\rho$, $X_i<x_M$, so $M$ is a candidate at $u_i$, and
+Lemma~\ref{lem:gen-hull-step}(1) applies. $X_\rho\ge x_M$ by the definition of $\rho$ and
+$X_\rho\le x_M$ because $u_\rho\le M$ and $x$ is nondecreasing; for $i\ge\rho$ the same squeeze
+holds. (3) $u$ is a candidate at $u_i$, and $u_{i+1}=\mathrm{nx}(u_i)$; use
+Lemma~\ref{lem:gen-hull-step}(1). (4) By (2), $u_{i+2}$ is a candidate at $u_i$ beyond $u_{i+1}$,
+so Lemma~\ref{lem:gen-hull-step}(2) gives
+$(Y_{i+1}-Y_i)(X_{i+2}-X_i)<(Y_{i+2}-Y_i)(X_{i+1}-X_i)$. Write $X_{i+2}-X_i$ and $Y_{i+2}-Y_i$ as
+sums of two consecutive differences and cancel $(Y_{i+1}-Y_i)(X_{i+1}-X_i)$.
+\end{proof}
+
+\subsection{The polygon of a chain, and blocks}
+\label{sec:gen-chain}
+
+\begin{definition}[\lean{chainSlope}, \lean{chainCost}, \lean{chainMass}]
+\label{def:gen-chain}
+For $V,Y:\mathbb N\to\R$ and $r\in\mathbb N$ let $\sigma_0=0$,
+$\sigma_{i+1}=(Y_{i+1}-Y_i)/(V_{i+1}-V_i)$,
+\[
+  P_{V,Y,r}(m)=\sum_{i<r}(\sigma_{i+1}-\sigma_i)\,\max(m-V_i,0)\qquad(m\in\R),
+\]
+and let $\delta V$ be the sequence of increments: $(\delta V)_0=V_0$ and
+$(\delta V)_{i+1}=V_{i+1}-V_i$.
+\end{definition}
+
+Telescoping gives $C_{\delta V}(i+1)=V_i$ (\lean{cum\_chainMass}). When
+$V_0<V_1<\dots<V_r$, $Y_0=0$ and the slopes are nonnegative and nondecreasing, $P_{V,Y,r}$ is the
+convex polygon through the points $(V_i,Y_i)$, $i\le r$, that vanishes up to $V_0$ and continues the
+last piece linearly.
+
+\begin{lemma}[\lean{chainCost\_nonneg}, \lean{chainCost\_eq\_zero}, \lean{continuous\_chainCost},
+\lean{convexOn\_chainCost}, \lean{chainCost\_eq\_of\_mem}, \lean{chainCost\_apply}]
+\label{lem:gen-poly}
+\leavevmode
+\begin{enumerate}
+\item $P_{V,Y,r}$ is continuous. If $\sigma_i\le\sigma_{i+1}$ for $i<r$, it is nonnegative and
+  convex on $\R$. If $V_0\le V_i$ for $i<r$, it vanishes for $m\le V_0$.
+\item Let $V_i<V_{i+1}$ for $i<r$ and $Y_0=0$. For $j<r$ and $V_j\le m\le V_{j+1}$,
+  $P_{V,Y,r}(m)=Y_j+\sigma_{j+1}(m-V_j)$; in particular $P_{V,Y,r}(V_j)=Y_j$ for $j\le r$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(1) A sum of nonnegative multiples of the continuous convex hinges $m\mapsto\max(m-V_i,0)$. If
+$m\le V_0\le V_i$ every hinge vanishes. (2) $V$ is nondecreasing on $\{0,\dots,r\}$
+(\lean{chain\_mono}). For $i\le j$, $V_i\le m$ and the hinge is $m-V_i$; for $j<i<r$,
+$m\le V_{j+1}\le V_i$ and the hinge is $0$. By induction on $j$ (\lean{sum\_chainSlope\_mul\_sub}),
+when consecutive $V_i$ differ,
+\[
+  \sum_{i\le j}(\sigma_{i+1}-\sigma_i)(m-V_i)=Y_j-Y_0+\sigma_{j+1}(m-V_j),
+\]
+since $\sigma_{j+1}(V_{j+1}-V_j)=Y_{j+1}-Y_j$. The value at $V_j$ is this formula at the left end
+of the piece $j$, or at the right end of the piece $r-1$ when $j=r$.
+\end{proof}
+
+\begin{lemma}[Threshold rows of the increments, \lean{thresholdRow\_chainMass\_mul},
+\lean{sum\_thresholdRow\_chainMass}]
+\label{lem:gen-poly-row}
+Let $V_i<V_{i+1}$ for $i<r$. For every $i<r$ and every $m$,
+\[
+  \tau_{\delta V}(m,i+1)\,(Y_{i+1}-Y_i)=\sigma_{i+1}\bigl(\max(m-V_i,0)-\max(m-V_{i+1},0)\bigr),
+\]
+and if $m\le V_r$, then $\sum_{i<r}\tau_{\delta V}(m,i+1)\,(Y_{i+1}-Y_i)=P_{V,Y,r}(m)$.
+\end{lemma}
+
+\begin{proof}
+Since $C_{\delta V}(i+1)=V_i$ and $(\delta V)_{i+1}=V_{i+1}-V_i>0$, the threshold row is the clamp
+of $(m-V_i)/(V_{i+1}-V_i)$ to $[0,1]$, and $Y_{i+1}-Y_i=\sigma_{i+1}(V_{i+1}-V_i)$. The three cases
+$m\le V_i$, $V_i\le m\le V_{i+1}$ and $V_{i+1}\le m$ give $0$, $\sigma_{i+1}(m-V_i)$ and
+$\sigma_{i+1}(V_{i+1}-V_i)$ on both sides. For the sum, write $h_i=\max(m-V_i,0)$; summation by
+parts, by induction on $r$, gives
+$\sum_{i<r}\sigma_{i+1}(h_i-h_{i+1})+\sigma_rh_r=\sum_{i<r}(\sigma_{i+1}-\sigma_i)h_i$, and
+$h_r=0$ because $m\le V_r$.
+\end{proof}
+
+\begin{definition}[Blocks, \lean{blockIndex}]
+\label{def:gen-blocks}
+Let $k:\mathbb N\to\mathbb N$ with $k_i<k_{i+1}$ for $i<r$. The \emph{block index} of
+$s\in\mathbb N$ is the number of $i\le r$ with $k_i\le s$; we write it $\mathrm{bl}(s)$.
+\end{definition}
+
+The chain cuts $\mathbb N$ into the blocks $[0,k_0)$, $[k_0,k_1)$, \dots, $[k_{r-1},k_r)$ and
+$[k_r,\infty)$, numbered $0,1,\dots,r+1$. The block index is nondecreasing and at most $r+1$
+(\lean{blockIndex\_mono}, \lean{blockIndex\_le}).
+
+\begin{lemma}[\lean{blockIndex\_of\_lt}, \lean{blockIndex\_of\_mem}, \lean{blockIndex\_of\_le},
+\lean{sum\_blockIndex\_range}, \lean{sum\_blockIndex}]
+\label{lem:gen-blocks}
+\leavevmode
+\begin{enumerate}
+\item $\mathrm{bl}(s)=0$ for $s<k_0$, $\mathrm{bl}(s)=i+1$ for $k_i\le s<k_{i+1}$ with $i<r$, and
+  $\mathrm{bl}(s)=r+1$ for $s\ge k_r$.
+\item Let $k_r\le N$, $\tau,h:\mathbb N\to\R$, and $\mathcal S(n)=\sum_{s<n}h(s)$. Then
+  \[
+    \sum_{s<N}\tau(\mathrm{bl}(s))\,h(s)=\tau(0)\,\mathcal S(k_0)
+    +\sum_{i<r}\tau(i+1)\bigl(\mathcal S(k_{i+1})-\mathcal S(k_i)\bigr)
+    +\tau(r+1)\bigl(\mathcal S(N)-\mathcal S(k_r)\bigr).
+  \]
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(1) The chain is nondecreasing on $\{0,\dots,r\}$ (\lean{chain\_le\_chain}), so the indices $i\le r$
+with $k_i\le s$ form an initial segment, whose length is read off. (2) The same identity with $N$
+replaced by $k_j$, $j\le r$, and without the last term, by induction on $j$, splitting the range
+at $k_j$; then split $[0,N)$ at $k_r$, where the block index is $r+1$.
+\end{proof}
+
+\subsection{The lower hull polygon of a seller}
+\label{sec:gen-envelope}
+
+In this subsection and the next, $f\ge0$, $f_0>0$ and $f_s=0$ for $s\ge N$; then $N\ge1$
+(\lean{one\_le\_of\_vanish}) and $C$ is nondecreasing. Apply Section~\ref{sec:gen-hull} to the
+points $x_u=C(u)$, $y_u=\Lambda_f(u)$ with $M=N$.
+
+\begin{definition}[\lean{envVertex}, \lean{envLen}, \lean{envCum}, \lean{envCumCost},
+\lean{envCost}]
+\label{def:gen-env}
+The \emph{hull vertices} of $f$ are the indices $u_i$ of Definition~\ref{def:gen-hull}, and $\rho$
+is their number of pieces. Their abscissae and ordinates are $V_i=C(u_i)$ and $Y_i=\Lambda_f(u_i)$,
+and the \emph{lower hull polygon} of $f$ is
+\[
+  \Phi_f=P_{V,Y,\rho}.
+\]
+\end{definition}
+
+The vertex $0$ is $u_0=1$, the lowest seller alone, so $V_0=f_0$ and $Y_0=\Lambda_f(1)=0$
+(\lean{envVertex\_zero}, \lean{envCum\_zero}, \lean{envCumCost\_zero}). By
+Lemma~\ref{lem:gen-hull-chain}, $1\le u_i\le N$, $u_i<u_{i+1}$ and $V_i<V_{i+1}$ for $i<\rho$, $V$ is
+nondecreasing with values at most $C(N)$, and $V_i=C(N)$ for $i\ge\rho$ (\lean{envVertex\_le},
+\lean{envVertex\_lt\_succ}, \lean{envCum\_lt\_succ}, \lean{envCum\_mono}, \lean{envCum\_le},
+\lean{envCum\_envLen}, \lean{envCum\_of\_le}). Indices of zero mass between two vertices, and above
+the last one, do not change the abscissa but add their rent to the ordinate; so only the points of
+indices of positive mass matter for the lower hull. What is proved about $\Phi_f$ is listed in the
+next two lemmas; that it is the greatest convex function below the points is not shown, and is not
+used.
+
+\begin{lemma}[\lean{envSlope\_mono}, \lean{convexOn\_envCost}, \lean{continuous\_envCost},
+\lean{envCost\_nonneg}, \lean{envCost\_eq\_zero}]
+\label{lem:gen-env}
+If $\alpha\ge0$, the slopes of $\Phi_f$ satisfy $\sigma_i\le\sigma_{i+1}$ for $i<\rho$, and
+$\Phi_f$ is convex on $\R$ and nonnegative. $\Phi_f$ is continuous, and $\Phi_f(m)=0$ for
+$m\le f_0$.
+\end{lemma}
+
+\begin{proof}
+$\sigma_0=0\le\sigma_1$, a quotient of $Y_1-Y_0\ge0$ ($\Lambda_f$ is nondecreasing) by
+$V_1-V_0>0$. For $i\ge1$, divide Lemma~\ref{lem:gen-hull-chain}(4) by the positive differences of
+abscissae. The rest is Lemma~\ref{lem:gen-poly}(1), with $V_0=f_0\le V_i$.
+\end{proof}
+
+\begin{lemma}[The polygon lies below the cost points, \lean{exists\_envVertex\_lt\_le},
+\lean{envCost\_le}]
+\label{lem:gen-env-le}
+For every seller index $i$ with $f_i>0$,
+\[
+  \Phi_f\bigl(C(i+1)\bigr)\le\Lambda_f(i+1).
+\]
+\end{lemma}
+
+\begin{proof}
+For $i=0$ both sides are $0$: $C(1)=f_0$ and $\Lambda_f(1)=0$. Let $i\ge1$. The last vertex has
+abscissa $C(N)$, and $C(i+1)=C(i)+f_i>C(i)$, so $C(N)\ge C(i+1)$ and some vertex is at least $i+1$;
+let $u_{j+1}$ be the first one. Then $j<\rho$, $u_j<i+1\le u_{j+1}$, and
+$V_j\le C(i)<C(i+1)\le V_{j+1}$. By Lemma~\ref{lem:gen-poly}(2),
+$\Phi_f(C(i+1))=Y_j+\sigma_{j+1}(C(i+1)-V_j)$. Since $f_i\ne0$, $i<N$, so $u=i+1$ satisfies
+$u_j<u\le N$ and $V_j<C(u)$; Lemma~\ref{lem:gen-hull-chain}(3), divided by $V_{j+1}-V_j>0$, gives
+$\sigma_{j+1}(C(i+1)-V_j)\le\Lambda_f(i+1)-Y_j$.
+\end{proof}
+
+\subsection{Ironed rows}
+\label{sec:gen-ironed}
+
+The hull vertices $u_0<u_1<\dots<u_\rho$ cut the seller indices into blocks
+(Definition~\ref{def:gen-blocks} with $k=u$ and $r=\rho$): the lowest seller alone, the indices
+from one vertex up to the next, and the indices from the last vertex on.
+
+\begin{definition}[\lean{pooledMass}, \lean{ironedRow}]
+\label{def:gen-ironed}
+The \emph{block masses} are $\bar f=\delta V$: $\bar f_0=f_0$, $\bar f_{j+1}=V_{j+1}-V_j$
+(\lean{pooledMass\_zero}, \lean{pooledMass\_succ}). The \emph{ironed row} of mass $m$ is
+\[
+  \bar\tau(m,s)=\tau_{\bar f}\bigl(m,\mathrm{bl}(s)\bigr).
+\]
+\end{definition}
+
+Seller $s$ trades with the probability that the threshold row of the block masses gives to the
+block of $s$. All indices of a block, holes included, are served with the same probability; the
+block $\rho+1$ has mass $\bar f_{\rho+1}=0$ and is not served.
+
+\begin{lemma}[\lean{cum\_pooledMass}, \lean{pooledMass\_nonneg},
+\lean{pooledMass\_pos\_of\_pos\_succ}, \lean{ironedRow\_mem\_Icc}, \lean{ironedRow\_mono},
+\lean{ironedRow\_antitone}, \lean{ironedRow\_zero}]
+\label{lem:gen-ironed-shape}
+$C_{\bar f}(j+1)=V_j$; $\bar f\ge0$; and $\bar f_{j+1}>0$ implies $\bar f_j>0$. The ironed row takes
+values in $[0,1]$, is nondecreasing in $m$ and nonincreasing in $s$, and $\bar\tau(0,s)=0$.
+\end{lemma}
+
+\begin{proof}
+The first three: $\bar f_{j+1}>0$ forces $j<\rho$, since $V_j=V_{j+1}=C(N)$ for $j\ge\rho$; then
+$\bar f_j>0$ by $V_{j-1}<V_j$ if $j\ge1$, and $\bar f_0=f_0>0$. The block masses have no holes, so
+by Lemma~\ref{lem:cert-shape} the threshold row $\tau_{\bar f}(m,\cdot)$ is nonincreasing, and the
+block index is nondecreasing. Monotonicity in $m$ and the range are Lemma~\ref{lem:cert-shape}(1);
+$\tau_{\bar f}(0,j)=0$ because $0\le C_{\bar f}(j)$.
+\end{proof}
+
+\begin{proposition}[Mass and cost of an ironed row, \lean{sum\_mul\_ironedRow},
+\lean{sum\_ironedRow\_mul\_costMass}]
+\label{prop:gen-ironed}
+For $m\le C(N)$,
+\[
+  \sum_{s<N}\bar\tau(m,s)\,K_f(s)=\Phi_f(m),
+\]
+and if also $m\ge0$, then $\sum_{s<N}f_s\,\bar\tau(m,s)=m$.
+\end{proposition}
+
+\begin{proof}
+Apply Lemma~\ref{lem:gen-blocks}(2) with $k=u$, $r=\rho$ and $\tau=\tau_{\bar f}(m,\cdot)$
+(the chain $u$ is strictly increasing below $\rho$ and $u_\rho\le N$).
+
+\emph{Mass.} With $h=f$, $\mathcal S=C$. The first block has $C(u_0)=C(1)=\bar f_0$, the block
+$i+1$ has $C(u_{i+1})-C(u_i)=\bar f_{i+1}$, and the last factor is $C(N)-V_\rho=0$. The sum is
+$\sum_{j\le\rho}\bar f_j\,\tau_{\bar f}(m,j)=\min(m,C_{\bar f}(\rho+1))=\min(m,C(N))=m$ by
+Lemma~\ref{lem:cert-serve}.
+
+\emph{Cost.} With $h=K_f$, $\mathcal S=\Lambda_f$. The first block costs $\Lambda_f(1)=0$. The last
+term has the factor $\tau_{\bar f}(m,\rho+1)=0$, because $\bar f_{\rho+1}=0$; the factor
+$\Lambda_f(N)-\Lambda_f(u_\rho)$, which collects the rents of the top indices of zero mass, need not
+vanish. The middle sum is $\sum_{i<\rho}\tau_{\bar f}(m,i+1)(Y_{i+1}-Y_i)=P_{V,Y,\rho}(m)$ by
+Lemma~\ref{lem:gen-poly-row}, since $m\le C(N)=V_\rho$.
+\end{proof}
+
+So the ironed row of mass $m$ serves exactly the mass $m$, at the virtual cost $\Phi_f(m)$. By
+Lemma~\ref{lem:gen-env-le}, at the mass $C(i+1)$ of the indices up to a seller $i$ of positive mass
+this cost is at most $\Lambda_f(i+1)$, the virtual cost of serving all these indices in full; the
+worked example of Section~\ref{sec:gen-example} shows a mass at which the ironed row is cheaper than
+the threshold row of $f$.
+
+\subsection{The fine scheme}
+\label{sec:gen-scheme}
+
+The file \lean{FineScheme.lean} uses no seller. Fix $\alpha>0$, reals $c,T$ and
+$\Gamma:\R\to\R$ (written $\Theta$ in Lean).
+
+\begin{definition}[Fine cost, \lean{IsFineCost}]
+\label{def:gen-finecost}
+$\Gamma$ is a \emph{fine cost} for $(c,T)$ if $0<c\le T$, and $\Gamma$ is convex, continuous and
+nonnegative on $[0,T]$ and vanishes on $[0,c]$.
+\end{definition}
+
+\begin{definition}[The scheme, \lean{fineCum}, \lean{fineArea}, \lean{fineDefect}]
+\label{def:gen-scheme}
+Let $q_0=c$ and, for $j\in\mathbb N$,
+\[
+  \mathcal A_j=\sum_{i<j}q_i,\qquad
+  \gamma_j(q)=(1+\alpha)\,j\,q-\Gamma(q)-\mathcal A_j,\qquad
+  q_{j+1}=\sup\bigl\{q\in[q_j,T]:\gamma_{j+1}(q)\ge0\bigr\}.
+\]
+\end{definition}
+
+In Lean the recursion runs on the pair $(q_j,\sum_{i\le j}q_i)$ (\lean{fineState},
+\lean{fineState\_snd}), and \lean{fineCum\_succ} restates it as above. The supremum is
+\lean{sSup}, so the definition needs no proof; that the set is nonempty and bounded, so that the
+supremum is a maximum, is part of Lemma~\ref{lem:gen-scheme-inv}. Since $\mathcal A_{j+1}=\mathcal
+A_j+q_j$ (\lean{fineArea\_succ}),
+\begin{equation}
+\label{eq:gen-defect-succ}
+  \gamma_{j+1}(q)=\gamma_j(q)+(1+\alpha)\,q-q_j\qquad(\text{\lean{fineDefect\_succ}}).
+\end{equation}
+The numbers $q_j$ will be the cumulative masses of a seller on a grid, and $\gamma_j$ the
+\emph{defect} at the index $j$: by Lemma~\ref{lem:gen-fine} below, $\gamma_j(q_j)$ is the amount
+by which the cumulative virtual cost of that seller's indices up to $j$ exceeds $\Gamma(q_j)$. The scheme takes each
+$q_{j+1}$ as large as the condition $\gamma_{j+1}(q_{j+1})\ge0$ allows; it is implicit, since
+$q_{j+1}$ enters $\gamma_{j+1}$ through $\Gamma$.
+
+\begin{lemma}[The invariant, \lean{continuousOn\_fineDefect}, \lean{fineCum\_succ\_mem},
+\lean{fineDefect\_succ\_neg}, \lean{fineCum\_inv}]
+\label{lem:gen-scheme-inv}
+Let $\Gamma$ be a fine cost for $(c,T)$. For every $j$: $c\le q_j\le T$, $\gamma_j(q_j)\ge0$, and
+$\gamma_j(q)\le0$ for $q_j<q\le T$. Moreover the supremum defining $q_{j+1}$ is attained,
+$q_j\le q_{j+1}$, and $\gamma_{j+1}<0$ on $(q_{j+1},T]$.
+\end{lemma}
+
+\begin{proof}
+Induction on $j$. At $j=0$, $q_0=c$ and $\gamma_0=-\Gamma$, which is $0$ at $c$ and $\le0$ on
+$[0,T]$. For the step, assume $c\le q_j\le T$ and $\gamma_j(q_j)\ge0$. By~\eqref{eq:gen-defect-succ},
+$\gamma_{j+1}(q_j)=\gamma_j(q_j)+\alpha q_j\ge0$, so $q_j$ belongs to the set
+$\{q\in[q_j,T]:\gamma_{j+1}(q)\ge0\}$. As $\gamma_{j+1}$ is continuous on $[0,T]$ and
+$[q_j,T]\subseteq[0,T]$, the set is closed and bounded, hence compact, and contains its supremum
+$q_{j+1}$; so $q_j\le q_{j+1}\le T$ and $\gamma_{j+1}(q_{j+1})\ge0$. A point $q\in(q_{j+1},T]$ with
+$\gamma_{j+1}(q)\ge0$ would belong to the set and exceed its supremum.
+\end{proof}
+
+Consequences: $c\le q_j\le T$, $\gamma_j(q_j)\ge0$, $j\mapsto q_j$ is nondecreasing, and once
+$q_J=T$ we have $q_j=T$ for every $j\ge J$ (\lean{le\_fineCum}, \lean{fineCum\_le},
+\lean{fineDefect\_fineCum\_nonneg}, \lean{fineCum\_mono}, \lean{fineCum\_eq\_of\_le}).
+
+\begin{lemma}[\lean{concaveOn\_fineDefect}, \lean{exists\_pos\_of\_concaveOn}]
+\label{lem:gen-concave}
+Each $\gamma_j$ is concave on $[0,T]$. If $g$ is concave on $[a,b]$, $a<b$ and $g(a)>0$, then
+$g(q)>0$ for some $q\in(a,b]$.
+\end{lemma}
+
+\begin{proof}
+$\gamma_j$ is an affine function minus the convex $\Gamma$. For the second claim take $q=b$ if
+$g(b)>0$. Otherwise put $t=g(a)/(2(g(a)-g(b)))\in(0,\tfrac12]$ and $q=(1-t)a+tb\in(a,b]$; concavity
+gives $g(q)\ge(1-t)g(a)+tg(b)=g(a)-t(g(a)-g(b))=g(a)/2>0$.
+\end{proof}
+
+\begin{lemma}[The scheme moves, \lean{fineDefect\_fineCum\_eq\_zero}, \lean{fineCum\_lt\_succ},
+\lean{fineDefect\_succ\_nonneg}, \lean{fineDefect\_succ\_le}, \lean{exists\_fineCum\_eq}]
+\label{lem:gen-scheme}
+Let $\Gamma$ be a fine cost for $(c,T)$, and let $q_j<T$.
+\begin{enumerate}
+\item $\gamma_j(q_j)=0$.
+\item $q_j<q_{j+1}$, and $\gamma_{j+1}\ge0$ on $[q_j,q_{j+1}]$.
+\item $\gamma_{j+1}(q)\le(1+\alpha)q-q_j$ for every $q\in[q_j,T]$.
+\end{enumerate}
+Moreover $q_J=T$ for some $J$.
+\end{lemma}
+
+\begin{proof}
+(1) If $\gamma_j(q_j)>0$, Lemma~\ref{lem:gen-concave} on $[q_j,T]$ gives a point of $(q_j,T]$ where
+$\gamma_j>0$, against Lemma~\ref{lem:gen-scheme-inv}. (2) $\gamma_{j+1}(q_j)=\gamma_j(q_j)+\alpha
+q_j\ge\alpha c>0$, so $\gamma_{j+1}>0$ somewhere in $(q_j,T]$ by Lemma~\ref{lem:gen-concave}; if
+$q_{j+1}=q_j$ this contradicts $\gamma_{j+1}<0$ on $(q_{j+1},T]$. On $[q_j,q_{j+1}]$ the concave
+$\gamma_{j+1}$ is nonnegative at both ends, hence everywhere. (3) By~\eqref{eq:gen-defect-succ},
+since $\gamma_j\le0$ on $[q_j,T]$ by (1) and Lemma~\ref{lem:gen-scheme-inv}. For the last claim,
+suppose $q_j<T$ for all $j$. Then $\gamma_j(T)\le0$, that is $(1+\alpha)jT\le\Gamma(T)+\mathcal A_j$,
+and $\mathcal A_j\le jT$; so $\alpha Tj\le\Gamma(T)$ for every $j$, which fails for large $j$ as
+$\alpha T>0$.
+\end{proof}
+
+So the sequence increases strictly until it reaches $T$, which it does after finitely many steps,
+and stays at $T$; no stopping index enters the definitions.
+
+\subsection{The fine seller}
+\label{sec:gen-fine}
+
+\begin{definition}[\lean{fineMass}]
+\label{def:gen-fine}
+The \emph{fine seller} has the masses $\tilde f_0=c$ and $\tilde f_{j+1}=q_{j+1}-q_j$.
+\end{definition}
+
+Then $C_{\tilde f}(j+1)=q_j$ and $A_{\tilde f}(j)=\mathcal A_j$ (\lean{cum\_fineMass},
+\lean{cumArea\_fineMass}). If $\Gamma$ is a fine cost for $(c,T)$, then $\tilde f\ge0$,
+$C_{\tilde f}(k)\le T$ for every $k$, $\tilde f_s=0$ for all $s>J$ for some $J$, and $\tilde f$ has
+no hole below the index at which the scheme reaches $T$: if $q_k<T$ then $\tilde f_s>0$ for all
+$s\le k+1$ (\lean{fineMass\_nonneg}, \lean{cum\_fineMass\_le}, \lean{exists\_fineMass\_eq\_zero},
+\lean{fineMass\_pos\_of\_lt}).
+
+\begin{lemma}[\lean{cumCost\_fineMass}, \lean{costMass\_fineMass\_succ}]
+\label{lem:gen-fine}
+For every $j$, with no hypothesis on $\Gamma$,
+\[
+  \Lambda_{\tilde f}(j+1)=\Gamma(q_j)+\gamma_j(q_j),\qquad
+  K_{\tilde f}(j+1)=\Gamma(q_{j+1})+\gamma_{j+1}(q_{j+1})-\Gamma(q_j)-\gamma_j(q_j).
+\]
+\end{lemma}
+
+\begin{proof}
+By Lemma~\ref{lem:gen-cumcost},
+$\Lambda_{\tilde f}(j+1)=(1+\alpha)\,j\,q_j-\mathcal A_j=\Gamma(q_j)+\gamma_j(q_j)$ by the definition
+of $\gamma_j$. The second identity is the difference of two instances of the first.
+\end{proof}
+
+So the points $(C_{\tilde f}(j+1),\Lambda_{\tilde f}(j+1))=(q_j,\Gamma(q_j)+\gamma_j(q_j))$ of the
+fine seller lie on or above the graph of $\Gamma$, and on it while $q_j<T$
+(Lemma~\ref{lem:gen-scheme}(1)).
+
+\begin{proposition}[The fine seller is weakly regular, \lean{convex\_chord\_step},
+\lean{isWeaklyRegular\_fineMass}]
+\label{prop:gen-fine-wr}
+If $\Gamma$ is a fine cost for $(c,T)$, then $\tilde f$ is weakly regular at $\alpha$.
+\end{proposition}
+
+\begin{proof}
+We check $K_{\tilde f}(s)\tilde f_{s+1}\le K_{\tilde f}(s+1)\tilde f_s$
+(Definition~\ref{def:cert-wr}). At $s=0$ the left side is $0$ and the right side is $\ge0$. At $s=j+1$
+with $q_{j+1}=T$, the next mass $\tilde f_{j+2}=q_{j+2}-q_{j+1}$ is $0$. Otherwise $q_j<q_{j+1}<T$, so
+$a=q_j<b=q_{j+1}<d=q_{j+2}\le T$ by Lemma~\ref{lem:gen-scheme}(2), $\gamma_j(a)=\gamma_{j+1}(b)=0$,
+and with $\delta=\gamma_{j+2}(d)\ge0$ Lemma~\ref{lem:gen-fine} gives $K_{\tilde f}(j+1)=\Gamma(b)
+-\Gamma(a)$ and $K_{\tilde f}(j+2)=\Gamma(d)+\delta-\Gamma(b)$. The claim is
+\[
+  \bigl(\Gamma(b)-\Gamma(a)\bigr)(d-b)\le\bigl(\Gamma(d)+\delta-\Gamma(b)\bigr)(b-a),
+\]
+which follows from the inequality of slopes of the convex $\Gamma$ on $0\le a<b<d\le T$,
+cross-multiplied, and $\delta(b-a)\ge0$.
+\end{proof}
+
+\begin{proposition}[Row costs dominate the fine cost, \lean{le\_rowCost\_fineMass\_step},
+\lean{le\_rowCost\_fineMass\_piece}, \lean{le\_rowCost\_fineMass}]
+\label{prop:gen-fine-row}
+Let $\Gamma$ be a fine cost for $(c,T)$. For every $k$ and every $m$ with $0\le m\le C_{\tilde
+f}(k)$,
+\[
+  \Gamma(m)\le R_{\tilde f}(k,m).
+\]
+\end{proposition}
+
+\begin{proof}
+\emph{One piece.} Let $q_k<m\le q_{k+1}$. Then $q_k<T$, so $q_k<q_{k+1}$, and
+$\theta=(m-q_k)/(q_{k+1}-q_k)\in(0,1]$ is the threshold row $\tau_{\tilde f}(m,k+1)$, as
+$C_{\tilde f}(k+1)=q_k$ and $\tilde f_{k+1}=q_{k+1}-q_k$. By Lemma~\ref{lem:gen-fine},
+Lemma~\ref{lem:gen-scheme}(1) at $k$ and $\gamma_{k+1}(q_{k+1})\ge0$, $K_{\tilde f}(k+1)\ge\Gamma(q_{k+1})
+-\Gamma(q_k)$. With $m=(1-\theta)q_k+\theta q_{k+1}$, convexity gives
+\[
+  \Gamma(m)\le\Gamma(q_k)+\theta\bigl(\Gamma(q_{k+1})-\Gamma(q_k)\bigr)
+  \le\Gamma(q_k)+\tau_{\tilde f}(m,k+1)\,K_{\tilde f}(k+1).
+\]
+The sellers $s\le k$ have positive mass and $C_{\tilde f}(k+1)=q_k\le m$, so by
+Lemma~\ref{lem:gen-gap}(1) they cost $\Lambda_{\tilde f}(k+1)=\Gamma(q_k)+\gamma_k(q_k)=\Gamma(q_k)$.
+Hence $\Gamma(m)\le R_{\tilde f}(k+2,m)$.
+
+\emph{Induction on $k$.} At $k=0$, $m=0$ and $\Gamma(0)=0=R_{\tilde f}(0,0)$. For the step from $k$ to
+$k+1$: if $m\le C_{\tilde f}(k)$, then $R_{\tilde f}(k+1,m)\ge R_{\tilde f}(k,m)$, as all terms are
+nonnegative, and the induction hypothesis applies. If $C_{\tilde f}(k)<m\le C_{\tilde f}(k+1)$ and
+$k=0$, then $m\in(0,c]$ and $\Gamma(m)=0\le R_{\tilde f}(1,m)$. If $k=k'+1$, then $q_{k'}<m\le
+q_{k'+1}$ and the previous paragraph gives $\Gamma(m)\le R_{\tilde f}(k'+2,m)=R_{\tilde f}(k+1,m)$.
+\end{proof}
+
+\subsection{The first-best comparison}
+\label{sec:gen-compare}
+
+In this subsection $f\ge0$, $f_s=0$ for $s\ge N$, $\alpha>0$, $L\in\mathbb N$ (the mesh factor, written $K$ in Lean), and the fine scheme
+is run with $c=f_0$, $T=C(N)$ and a fine cost $\Gamma$ for $(f_0,C(N))$ that satisfies
+\begin{equation}
+\label{eq:gen-hyp-gamma}
+  \Gamma\bigl(C(i+1)\bigr)\le L\,\Lambda_f(i+1)\qquad\text{for every $i$ with $f_i>0$}.
+\end{equation}
+The fine index $j$ stands for the cost $j/L$: the grid is refined $L$ times. The comparison is
+stated through the expression $j\,x-\mathcal A_j$; its supremum over $j$ is the cost, in fine units,
+of supplying the mass $x$ from the lowest types of the fine seller, but this supremum is never
+formed.
+
+\begin{lemma}[\lean{mul\_sub\_sum\_le}, \lean{exists\_fineCum\_lt\_le}, \lean{mul\_cum\_sub\_le\_sum}]
+\label{lem:gen-compare-leaves}
+\leavevmode
+\begin{enumerate}
+\item If $q$ is nondecreasing, $q_i\le x$ for $i<j_0$ and $x\le q_{j_0}$, then
+  $jx-\sum_{i<j}q_i\le j_0x-\sum_{i<j_0}q_i$ for every $j$.
+\item Every $x\in(c,T]$ lies in a piece: $q_j<x\le q_{j+1}$ for some $j$.
+\item If $a\le b$ and every $t\in[a,b)$ with $f_t>0$ has $j\le Lt$, then
+  $j\bigl(C(b)-C(a)\bigr)\le L\bigl(\sum_{t<b}tf_t-\sum_{t<a}tf_t\bigr)$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(1) The increments of $j\mapsto jx-\sum_{i<j}q_i$ are $x-q_j$: nonnegative before $j_0$,
+nonpositive from $j_0$ on. (2) Some $q_J=T\ge x$ (Lemma~\ref{lem:gen-scheme}); take the least such
+$J$, which is not $0$ because $q_0=c<x$, and $j=J-1$. (3) Term by term over $t\in[a,b)$: the term is
+$0$ if $f_t=0$, and $jf_t\le Ltf_t$ otherwise.
+\end{proof}
+
+\begin{lemma}[\lean{fine\_le\_of\_mul\_le}, \lean{exists\_prev\_pos\_seller},
+\lean{fine\_le\_of\_gap}]
+\label{lem:gen-compare-steps}
+Write $\mathrm{E}=(1+\alpha)\,C(N)$.
+\begin{enumerate}
+\item Let $f_i>0$, $q_j<C(i+1)\le q_{j+1}$ and $Li\le j+1$. Then
+  \[
+    (j+1)\,C(i+1)-\mathcal A_{j+1}\le L\bigl(i\,C(i+1)-A_f(i)\bigr)+\mathrm E.
+  \]
+\item If $f_0>0$ and $J<Li$, there is $i'<i$ with $f_{i'}>0$, $Li'\le J$, and $J<Lt$ for every
+  $t\in(i',i]$ with $f_t>0$.
+\item Let $i'<i$, let every $t\in(i',i]$ with $f_t>0$ satisfy $j\le Lt$, and let $\mathcal A$ and
+  $\varepsilon$ be reals. If $j\,C(i'+1)-\mathcal A\le L(i'\,C(i'+1)-A_f(i'))+\varepsilon$, then
+  $j\,C(i+1)-\mathcal A\le L(i\,C(i+1)-A_f(i))+\varepsilon$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(1) Let $x=C(i+1)$; then $c\le q_j<x\le q_{j+1}\le T$, so $q_j<T$, and
+Lemma~\ref{lem:gen-scheme}(3) gives $\gamma_{j+1}(x)\le(1+\alpha)x-q_j\le\mathrm E$, that is
+\[
+  (1+\alpha)(j+1)x-\Gamma(x)-\mathcal A_{j+1}\le\mathrm E.
+\]
+By~\eqref{eq:gen-hyp-gamma} and Lemma~\ref{lem:gen-cumcost},
+$\Gamma(x)\le L\Lambda_f(i+1)=L\bigl((1+\alpha)ix-A_f(i)\bigr)$. Hence
+\[
+  (j+1)x-\mathcal A_{j+1}\le\mathrm E+L\bigl(ix-A_f(i)\bigr)+\alpha x\bigl(Li-(j+1)\bigr),
+\]
+and the last term is $\le0$. (2) Take the greatest $t\le i$ with $f_t>0$ and $Lt\le J$; $t=0$
+qualifies, and $t=i$ does not. (3) By~\eqref{eq:gen-cost-upto}, the difference of the two right
+sides is $L\sum_{i'<t\le i}tf_t$, and the difference of the two left sides is
+$j(C(i+1)-C(i'+1))$; compare them by Lemma~\ref{lem:gen-compare-leaves}(3) with $a=i'+1$,
+$b=i+1$.
+\end{proof}
+
+\begin{proposition}[The cost comparison, \lean{fine\_legendre\_le\_piece},
+\lean{fine\_legendre\_le}]
+\label{prop:gen-legendre}
+For every seller index $i$ with $f_i>0$ and every fine index $j$,
+\[
+  j\,C(i+1)-\mathcal A_j\le L\bigl(i\,C(i+1)-A_f(i)\bigr)+(1+\alpha)\,C(N).
+\]
+\end{proposition}
+
+\begin{proof}
+Strong induction on $i$, for all $j$ at once. For $i=0$: $C(1)=f_0=q_0$, so
+Lemma~\ref{lem:gen-compare-leaves}(1) with $j_0=0$ bounds the left side by $0$, and the right side
+is $(1+\alpha)C(N)\ge0$. Let $i\ge1$. Then $x=C(i+1)\in(c,T]$, since $f_i>0$; take $j_0$ with
+$q_{j_0}<x\le q_{j_0+1}$ (Lemma~\ref{lem:gen-compare-leaves}(2)). By
+Lemma~\ref{lem:gen-compare-leaves}(1), $jx-\mathcal A_j\le(j_0+1)x-\mathcal A_{j_0+1}$, so it suffices
+to prove the claim at $j=j_0+1$. If $Li\le j_0+1$, this is Lemma~\ref{lem:gen-compare-steps}(1).
+Otherwise Lemma~\ref{lem:gen-compare-steps}(2) with $J=j_0+1$ gives $i'<i$ with $f_{i'}>0$ and $J<Lt$
+for the sellers of positive mass in $(i',i]$; the induction hypothesis at $i'$ and
+Lemma~\ref{lem:gen-compare-steps}(3) give the claim.
+\end{proof}
+
+By~\eqref{eq:gen-cost-upto}, the proposition says that the fine seller supplies the mass of the
+seller indices up to $i$ at a cost at most $L$ times their cost, plus the error
+$(1+\alpha)C(N)$, which does not depend on $L$.
+
+\begin{proposition}[First-best comparison, \lean{mul\_cumArea\_sub\_le\_fineArea}]
+\label{cor:gen-fb}
+For every $b\in\mathbb N$,
+\[
+  L\,A_f(b)-(1+\alpha)\,C(N)\le\mathcal A_{Lb}=A_{\tilde f}(Lb).
+\]
+\end{proposition}
+
+\begin{proof}
+For $b=0$ both area terms are $0$. For $b\ge1$, let $i$ be the greatest $t\le b-1$ with $f_t>0$
+($t=0$ qualifies). The indices in $(i,b)$ have zero mass, so by Lemma~\ref{lem:gen-gap}(2),
+$C(b)=C(i+1)$ and $A_f(b)=A_f(i)+(b-i)\,C(i+1)$. Proposition~\ref{prop:gen-legendre} at $i$ and
+$j=Lb$ reads $Lb\,C(i+1)-\mathcal A_{Lb}\le L(i\,C(i+1)-A_f(i))+(1+\alpha)C(N)$, which rearranges to
+the claim.
+\end{proof}
+
+\subsection{Coarse buyers}
+\label{sec:gen-coarse}
+
+\begin{lemma}[\lean{isFineCost\_mul}, \lean{mul\_sum\_add\_le\_sum\_range\_mul},
+\lean{IsMassSolution.le\_mul\_apply\_one}]
+\label{lem:gen-coarse-leaves}
+\leavevmode
+\begin{enumerate}
+\item If $0<c\le T$ and $\Phi$ is convex, continuous and nonnegative on $[0,T]$ and zero on
+  $[0,c]$, then $L\Phi$ is a fine cost for $(c,T)$ for every $L\in\mathbb N$.
+\item If $\mu$ is nondecreasing, $\mu_0=0$, $L\ge1$ and $b\ge1$, then
+  $L\sum_{j<b}\mu_{Lj}+(L-1)\,\mu_1\le\sum_{k<Lb}\mu_k$.
+\item If $\mu$ is a mass solution for $f$ at $\alpha$, then $f_0/2\le(1+\alpha)\mu_1$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(1) By the definition. (2) Induction on $b$. At $b=1$, $\sum_{k<L}\mu_k\ge(L-1)\mu_1$, as $\mu_0=0$
+and $\mu_k\ge\mu_1$ for $k\ge1$, while $L\mu_0=0$. The step adds $L\mu_{Lb}$ on the left and the $L$
+terms $\mu_{Lb+k}\ge\mu_{Lb}$, $k<L$, on the right. (3) The row slack at $b=1$ is
+$(1+\alpha)\mu_1-R_f(1,\mu_1)-\alpha\mu_0-\tfrac12A_f(1)$, with $R_f(1,\mu_1)=\tau_f(\mu_1,0)K_f(0)=0$,
+$\mu_0=0$ and $A_f(1)=f_0$.
+\end{proof}
+
+\begin{proposition}[The coarse rows, \lean{coarse\_slack\_nonneg}]
+\label{prop:gen-coarse}
+Let $\alpha>0$, $f\ge0$ with $f_s=0$ for $s\ge N$, let $\Phi$ satisfy $\Phi(C(i+1))\le\Lambda_f(i+1)$
+for every $i$ with $f_i>0$, let $L\ge1$ be such that $L\Phi$ is a fine cost for $(f_0,C(N))$ and
+\begin{equation}
+\label{eq:gen-mesh}
+  (1+\alpha)^2\,C(N)\le\alpha\,(L-1)\,f_0 ,
+\end{equation}
+and let $\mu$ be a mass solution at $\alpha$ for the fine seller $\tilde f$ of $\Gamma=L\Phi$. Then for
+every $b$,
+\[
+  0\le(1+\alpha)\,b\,\mu_{Lb}-\Phi(\mu_{Lb})-\alpha\sum_{j<b}\mu_{Lj}-\tfrac12A_f(b).
+\]
+\end{proposition}
+
+\begin{proof}
+For $b=0$ the right side is $-\Phi(\mu_0)=-\Phi(0)=0$. Let $b\ge1$ and let $D$ be $L$ times the
+right side. The row slack of $\mu$ for $\tilde f$ at the fine buyer $Lb$ is nonnegative:
+\[
+  \Delta_{\tilde f}(\mu;Lb)=(1+\alpha)\,Lb\,\mu_{Lb}-R_{\tilde f}(Lb,\mu_{Lb})-\alpha\sum_{k<Lb}\mu_k
+  -\tfrac12\mathcal A_{Lb}\ge0 ,
+\]
+using $A_{\tilde f}(Lb)=\mathcal A_{Lb}$. Subtracting,
+\[
+  D-\Delta_{\tilde f}(\mu;Lb)=\bigl(R_{\tilde f}(Lb,\mu_{Lb})-L\Phi(\mu_{Lb})\bigr)
+  +\alpha\Bigl(\sum_{k<Lb}\mu_k-L\sum_{j<b}\mu_{Lj}\Bigr)
+  +\tfrac12\bigl(\mathcal A_{Lb}-L\,A_f(b)\bigr).
+\]
+The first bracket is $\ge0$ by Proposition~\ref{prop:gen-fine-row}, as $0\le\mu_{Lb}\le
+C_{\tilde f}(Lb)$. The second is $\ge\alpha(L-1)\mu_1$ by Lemma~\ref{lem:gen-coarse-leaves}(2), and
+$\alpha(L-1)\mu_1\ge\alpha(L-1)f_0/(2(1+\alpha))$ by Lemma~\ref{lem:gen-coarse-leaves}(3), as
+$\tilde f_0=f_0$. The third is $\ge-\tfrac12(1+\alpha)C(N)$ by Proposition~\ref{cor:gen-fb}, whose
+hypothesis~\eqref{eq:gen-hyp-gamma} is the hypothesis on $\Phi$ multiplied by $L$. By~\eqref{eq:gen-mesh},
+$\alpha(L-1)f_0/(2(1+\alpha))\ge\tfrac12(1+\alpha)C(N)$, so $D\ge\Delta_{\tilde f}(\mu;Lb)\ge0$;
+divide by $L>0$.
+\end{proof}
+
+The rent paid to the $L-1$ fine buyers between the coarse buyers $0$ and $1$ is the slack
+$\alpha(L-1)\mu_1$, which grows with $L$, while the error of the first-best comparison does not.
+
+\begin{proposition}[Mass sequences for a convex minorant, \lean{exists\_masses\_of\_convex\_minorant}]
+\label{prop:gen-minorant}
+Let $\alpha>0$, $f\ge0$, $f_0>0$ and $f_s=0$ for $s\ge N$. Let $\Phi$ be convex, continuous and
+nonnegative on $[0,C(N)]$, zero on $[0,f_0]$, with $\Phi(C(i+1))\le\Lambda_f(i+1)$ for every $i$ with
+$f_i>0$. Then there is a nondecreasing $m:\mathbb N\to\R$ with $m_0=0$, $m_b\in[0,C(N)]$ and
+\[
+  0\le(1+\alpha)\,b\,m_b-\Phi(m_b)-\alpha\sum_{j<b}m_j-\tfrac12A_f(b)\qquad\text{for every }b.
+\]
+No regularity of $f$ is assumed.
+\end{proposition}
+
+\begin{proof}
+Choose $L\in\mathbb N$, $L\ge1$, with~\eqref{eq:gen-mesh}. As $0<f_0\le C(N)$, $L\Phi$ is a fine cost
+for $(f_0,C(N))$ (Lemma~\ref{lem:gen-coarse-leaves}(1)). Its fine seller $\tilde f$ is nonnegative,
+has $\tilde f_0=f_0>0$ and finite support, and is weakly regular
+(Proposition~\ref{prop:gen-fine-wr}); by Proposition~\ref{prop:cert-exists} it has a mass solution
+$\mu$ at $\alpha$. Put $m_b=\mu_{Lb}$. It is nondecreasing, $m_0=\mu_0=0$, and
+$0\le\mu_{Lb}\le C_{\tilde f}(Lb)\le C(N)$; Proposition~\ref{prop:gen-coarse} gives the inequality.
+\end{proof}
+
+\subsection{The certificate}
+\label{sec:gen-assembly}
+
+\begin{definition}[The ironed rule, \lean{ironedRule}]
+\label{def:gen-ironed-rule}
+For $m:\mathbb N\to\R$, the \emph{ironed rule} of $m$ is $x(s,b)=\bar\tau(m_b,s)$: the row of buyer
+$b$ is the ironed row of mass $m_b$.
+\end{definition}
+
+\begin{lemma}[The row identity for ironed rules, \lean{HFull\_ironedRule}]
+\label{lem:gen-HFull-ironed}
+Let $f\ge0$, $N\ge1$, and $m_b\in[0,C(N)]$ for every $b$. For every $\beta$ and every $b$, the
+ironed rule $x$ of $m$ satisfies
+\[
+  \bar H^{\alpha,\beta}_{f,N}(b;x)=(1+\alpha)\,b\,m_b-\Phi_f(m_b)-\alpha\sum_{j<b}m_j-\beta\,A_f(b).
+\]
+No monotonicity of $m$ and no regularity of $f$ is needed.
+\end{lemma}
+
+\begin{proof}
+By Proposition~\ref{prop:gen-ironed}, $M_N(x;b')=m_{b'}$ for every $b'$ and
+$\sum_{s<N}x(s,b)K_f(s)=\Phi_f(m_b)$; the last term of Definition~\ref{def:gen-HFull} is
+$\beta A_f(b)$ by Lemma~\ref{lem:cert-area}.
+\end{proof}
+
+This is where $\bar H$ is needed: an ironed row serves all indices of a block with one
+probability, so it trades with sellers at or above $b$ as soon as it serves a block that contains
+such an index, even when $m_b\le C(b)$ (Example~\ref{ex:gen-hull}); $\bar H$ evaluates such a row
+exactly, by its served mass and its cost.
+
+\begin{proposition}[\lean{exists\_HFull\_nonneg}]
+\label{prop:gen-pos}
+Let $\alpha>0$, $f\ge0$, $f_0>0$ and $f_s=0$ for $s\ge N$. Then there is a rule with the five
+properties of Definition~\ref{def:gen-prop}.
+\end{proposition}
+
+\begin{proof}
+By Lemmas~\ref{lem:gen-env} and~\ref{lem:gen-env-le}, $\Phi_f$ satisfies the hypotheses of
+Proposition~\ref{prop:gen-minorant}; let $m$ be the sequence it gives, and $x$ its ironed rule. By
+Lemma~\ref{lem:gen-ironed-shape}, $x$ takes values in $[0,1]$, is nonincreasing in $s$, is
+nondecreasing in $b$ (as $m$ is nondecreasing and $\bar\tau$ is nondecreasing in the mass), and
+$x(s,0)=\bar\tau(0,s)=0$. By Lemma~\ref{lem:gen-HFull-ironed} at $\beta=\tfrac12$,
+$\bar H^{\alpha,1/2}_{f,N}(b;x)$ is the right side of Proposition~\ref{prop:gen-minorant} with
+$\Phi=\Phi_f$, which is nonnegative.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:gen-cert}]
+Let $\alpha\ge0$ and $N,f$ be as in Definition~\ref{def:gen-prop}. If $\alpha=0$, use
+\lean{exists\_HFull\_nonneg\_zero} (Section~\ref{sec:gen-diag}); its rule vanishes for $b\le s$, in
+particular at $b=0$. If $\alpha>0$, use Proposition~\ref{prop:gen-pos}.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:gen-cert-nonneg}]
+Theorem~\ref{thm:gen-cert} and Proposition~\ref{prop:gen-iff}.
+\end{proof}
+
+With Theorem~\ref{thm:gen-red} this completes the proof of Theorem~\ref{thm:gen-lower}.
+
+\subsection{A worked example}
+\label{sec:gen-example}
+
+\begin{example}[A seller that is not weakly regular]
+\label{ex:gen-hull}
+This example is not part of the Lean development; every number is derived here. Let $\alpha=1$,
+$f=(4,1,8,0,0,\dots)$ and $N=3$. Then $C(0),\dots,C(3)=0,4,5,13$ and $K_f(s)=2sf_s+C(s)$:
+\[
+  K_f(0)=0,\qquad K_f(1)=2+4=6,\qquad K_f(2)=32+5=37 .
+\]
+Weak regularity fails at $s=1$: $K_f(1)f_2=48>37=K_f(2)f_1$. The cumulative costs are
+$\Lambda_f(1)=0$, $\Lambda_f(2)=6$, $\Lambda_f(3)=43$, in line with Lemma~\ref{lem:gen-cumcost}:
+$A_f(1)=4$, $A_f(2)=9$, $2\cdot1\cdot5-4=6$ and $2\cdot2\cdot13-9=43$. The points
+$(C(u),\Lambda_f(u))$, $u=1,2,3$, are $(4,0)$, $(5,6)$ and $(13,43)$.
+
+From $u_0=1$ the candidates are $u=2$ and $u=3$. Cross-multiplied, $(43-0)(5-4)=43\le54=(6-0)(13-4)$,
+so $u=3$ has the least slope ($43/9<6$) and $u_1=3$. Its abscissa is $C(3)=C(N)$, so $\rho=1$, and
+\[
+  \Phi_f(m)=\tfrac{43}{9}\max(m-4,0).
+\]
+Lemma~\ref{lem:gen-env-le} holds at the three sellers: $\Phi_f(4)=0\le0$, $\Phi_f(5)=\tfrac{43}9\le6$
+and $\Phi_f(13)=43\le43$.
+
+The blocks are $\{0\}$, $\{1,2\}$ and $\{3,4,\dots\}$, with block masses $\bar f=(4,9,0,\dots)$. For
+$4\le m\le13$ the ironed row is $\bar\tau(m,0)=1$ and $\bar\tau(m,1)=\bar\tau(m,2)=(m-4)/9$; it
+serves $4+(1+8)(m-4)/9=m$ at the cost $(6+37)(m-4)/9=\Phi_f(m)$, as
+Proposition~\ref{prop:gen-ironed} says. At $m=5$ the threshold row of $f$ serves the sellers $0$
+and $1$ in full and costs $R_f(3,5)=K_f(0)+K_f(1)=6$, while the ironed row costs
+$\tfrac{43}{9}<6$: it serves the seller $2$, whose discrete virtual cost $37/8$ is lower than the
+virtual cost $6$ of the seller $1$, together with the seller $1$.
+
+The ironed row of every mass $m>4$ trades with the seller $2$. So if the masses of a rule have
+$4<m_2\le5=C(2)$, its row at the buyer index $b=2$ trades at the diagonal $s=b$, although
+$m_2\le C(2)$; the rule is evaluated with $\bar H$ and cut afterwards.
+\end{example}
+
+\subsection{Differences from the literature}
+\label{sec:gen-diff}
+
+\begin{itemize}
+  \item \emph{Scope.} Theorem~\ref{thm:gen-lower} is the bound of Liu, Qin, Ren and Wang
+  \cite{lqrw} for the library's class of distributions: continuous densities, positive on a
+  compact interval. Their statement for every pair of distributions on $[0,1]$, atoms included,
+  is not formalized.
+  \item \emph{Where regularity is removed.} The paper's reduction of a general seller to a regular
+  one (its ironing lemma) is not formalized. The Lean proof removes regularity on the discrete side:
+  the certificate for a general seller is obtained from the certificate for a weakly regular fine
+  seller (Proposition~\ref{prop:cert-exists}), which is used as a black box.
+  \item \emph{Rows above the diagonal.} The ironed rule may trade with sellers at or above the
+  buyer. With $\bar H$ the row function of an ironed rule is the row inequality of its masses by
+  definition (Lemma~\ref{lem:gen-HFull-ironed}), and the rule is cut to the triangle afterwards
+  (Proposition~\ref{prop:gen-iff}). No truncation of the masses is used.
+  \item \emph{The polygon is defined by its vertices.} Gift wrapping gives the vertices by a
+  recursion with a finite minimization at each step, and the polygon is a sum of hinge functions.
+  That it is the greatest convex function below the cost points is not proved; the Lean
+  docstrings call it the lower hull polygon.
+  \item \emph{No normalization.} All statements carry a general $f_0>0$; the mesh condition is
+  $(1+\alpha)^2C(N)\le\alpha(L-1)f_0$.
+  \item \emph{The first-best comparison avoids the cost function of the fine seller.}
+  Proposition~\ref{prop:gen-legendre} is stated for every fine index $j$; its supremum over $j$ is
+  the least cost of the mass $C(i+1)$ for the fine seller, which is never formed, and
+  Proposition~\ref{cor:gen-fb} is the case $j=Lb$.
+  \item \emph{The scheme is defined for all indices.} After it reaches $T$ the supremum in the
+  recursion is $T$ again, so no stopping index enters the definitions; termination
+  (Lemma~\ref{lem:gen-scheme}) is used only for the finite support of the fine seller and to
+  locate a mass in a piece of the scheme.
+\end{itemize}

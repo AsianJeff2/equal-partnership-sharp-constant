@@ -1,0 +1,194 @@
+\section{Dissolving a partnership}
+\label{sec:pd-model}
+
+% Local notation for Sections pd-model to pd-open.
+\providecommand{\Ex}{\mathbb{E}}
+\providecommand{\Mr}[1]{\mathcal{M}_{#1}}
+\providecommand{\UB}{\mathrm{UB}}
+
+Two partners own shares $r$ and $1-r$ of one indivisible asset and want to dissolve the
+partnership: one of them is to end up with the whole asset (or, as risk-neutral partners are
+indifferent between the two, each with an expected share of it). Each partner's value for the asset
+is private. When $r=1$ partner~1 owns everything and the problem is bilateral trade, for which
+no mechanism that is Bayesian incentive compatible, individually rational and budget balanced
+attains the first best in general \citep{MS83}, and the second best recovers at least half of
+the first-best gains \citep[for distributions on a bounded interval]{LQRW26}. When $r=\frac12$ and the two values are
+identically distributed the first best is attainable \citep{CGK87}. This part of the paper
+studies the worst case of the ratio of second-best to first-best gains as a function of the
+share $r$.
+
+\subsection{Instances and mechanisms}
+\label{sec:pd-mech}
+
+Partner~1 owns the share $r\in[0,1]$ of the asset and partner~2 owns $1-r$; we write $r_1=r$
+and $r_2=1-r$. The value $v_i$ of partner~$i$ for the whole asset is drawn from a distribution
+function $F_i$ on $\R$ with bounded support; $v_1$ and $v_2$ are independent, each partner
+knows his own value, and the type space $S_i$ of partner~$i$ is the support of $F_i$ (the
+smallest closed set of full measure). No other assumption is made: atoms and gaps in the
+support are allowed. An \emph{instance} is a pair $I=(F_1,F_2)$. We restrict attention to
+bounded supports because the bilateral-trade theorem that we cite (hypothesis (H) in
+Section~\ref{sec:pd-twolots}) is stated for distributions on a bounded interval. Every result
+below that does not use (H) holds, with the same proof, for distributions with finite means.
+Partners are risk neutral with quasi-linear utility: a partner who ends up with the asset with
+probability $z$, or equivalently with the expected share $z$ of it, and receives the amount
+$t$ of money obtains $z\,v_i+t$, and the status quo gives him $r_i v_i$.
+
+\begin{definition}[Dissolution mechanism]
+\label{def:pd-mech}
+A (direct) \emph{dissolution mechanism} $(y,t)=(y,t_1,t_2)$ consists of measurable functions on
+$S_1\times S_2$: $y(v)\in[0,1]$ is partner~1's final expected share of the asset at the
+reported profile $v=(v_1,v_2)$ (for instance the probability that he ends up owning the whole
+asset), and $t_i(v)\in\R$ is the money received by
+partner~$i$ (a negative amount is a payment). We write $y_1=y$ and $y_2=1-y$. The payments are
+integrable with respect to $F_1\otimes F_2$, and the payment $t_i$ remains $F_j$-integrable
+when partner~$i$'s report is frozen at any $w\in S_i$ ($j$ denotes the other partner).
+\end{definition}
+
+For a function $h$ on $S_1\times S_2$ we write $h(w,v_j)$ for its value at the profile at
+which partner~$i$ reports $w$ and partner~$j$ reports $v_j$. The interim allocation and payment of partner~$i$ at the report $w\in S_i$ are
+$Y_i(w)=\Ex[y_i(w,v_j)]$ and $T_i(w)=\Ex[t_i(w,v_j)]$, the expectation being over
+$v_j\sim F_j$. The net utility, relative to the status quo, of type $v_i$ reporting $w$, and
+the interim utility of truthful reporting, are
+\[
+  u_i(w\mid v_i)=v_i\,Y_i(w)+T_i(w)-r_i v_i,\qquad U_i(v_i)=u_i(v_i\mid v_i).
+\]
+The mechanism is
+\begin{itemize}
+  \item \emph{Bayesian incentive compatible} (BIC) if $U_i(v_i)\ge u_i(w\mid v_i)$ for
+    $i=1,2$ and all $v_i,w\in S_i$;
+  \item \emph{interim individually rational} (IIR) if $U_i(v_i)\ge0$ for $i=1,2$ and all
+    $v_i\in S_i$: no type expects to lose relative to keeping his share;
+  \item \emph{budget balanced} (BB) if $t_1(v)+t_2(v)=0$ for all $v\in S_1\times S_2$. The
+    \emph{weak ex ante} form of the budget constraint is $\Ex[t_1+t_2]\le0$.
+\end{itemize}
+We write $\Mr{r}(I)$ for the set of mechanisms that are BIC, IIR and BB at share $r$. The
+\emph{status quo mechanism}, $y\equiv r$ and $t\equiv0$, gives every type the net utility $0$
+and so belongs to $\Mr{r}(I)$.
+
+\subsection{Gains, first best and second best}
+\label{sec:pd-bench}
+
+The expected gains of an allocation rule $y$ at share $r$ are the increase in the expected
+total value of the asset,
+\[
+  G_r(y)=\Ex\bigl[y_1v_1+y_2v_2\bigr]-\Ex\bigl[r v_1+(1-r)v_2\bigr]
+  =\Ex\bigl[(y-r)(v_1-v_2)\bigr],
+\]
+which is finite because the values are integrable. Let
+$\varphi_r(z)=(1-r)\,z^{+}+r\,z^{-}$ with $z^{-}=\max(-z,0)$. For $y\in[0,1]$ we have
+$(y-r)(v_1-v_2)\le\varphi_r(v_1-v_2)$, with equality when $y=\ind\{v_1\ge v_2\}$: if
+$v_1\ge v_2$ the left side is largest at $y=1$, where it equals $(1-r)(v_1-v_2)$, and if
+$v_1<v_2$ it is largest at $y=0$, where it equals $r(v_2-v_1)$. Hence the \emph{first best}
+is
+\begin{equation}
+\label{eq:pd-fb}
+  \FB_r=\sup_y G_r(y)=\Ex\bigl[\varphi_r(v_1-v_2)\bigr]
+  =r\,\Ex\pos{v_2-v_1}+(1-r)\,\Ex\pos{v_1-v_2},
+\end{equation}
+which also equals $\Ex[\max(v_1,v_2)]-\Ex[rv_1+(1-r)v_2]$. The \emph{second best} and the
+quantity studied in this part of the paper are
+\[
+  \SB_r=\sup\bigl\{G_r(y):\ (y,t)\in\Mr{r}(I)\bigr\},\qquad
+  \rho(r)=\inf\Bigl\{\frac{\SB_r(I)}{\FB_r(I)}:\ I\ \text{an instance with}\ \FB_r(I)>0\Bigr\}.
+\]
+The status quo mechanism gives $\SB_r\ge0$, and $\SB_r\le\FB_r$, so $0\le\rho(r)\le1$.
+The machine-checked results of Part~II concern the class $\Dcal$ of
+Definition~\ref{def:vd}: laws with a continuous density that is positive on a compact
+interval. For this class we write
+\[
+  \rho_{\Dcal}(r)=\inf\Bigl\{\frac{\SB_r(I)}{\FB_r(I)}:\ I=(F_1,F_2)\ \text{with both laws in}\
+  \Dcal,\ \FB_r(I)>0\Bigr\}.
+\]
+Every such pair is an instance, so $\rho(r)\le\rho_{\Dcal}(r)$.
+
+For every mechanism, Fubini's theorem and independence give
+$\Ex[U_1(v_1)]+\Ex[U_2(v_2)]=\Ex[(y-r)v_1+((1-y)-(1-r))v_2]+\Ex[t_1+t_2]$, that is,
+\begin{equation}
+\label{eq:pd-budget}
+  \Ex[U_1(v_1)]+\Ex[U_2(v_2)]=G_r(y)+\Ex[t_1+t_2].
+\end{equation}
+Under budget balance the expected net utilities add up to the gains; under the weak ex ante
+form they add up to at most the gains.
+
+\begin{lemma}[Budget]
+\label{lem:pd-budget}
+Let $(y,t)$ be BIC and IIR at share $r$ with $\Ex[t_1+t_2]\le0$. Then there is a mechanism
+$(y,t')\in\Mr{r}(I)$ with the same allocation rule $y$, hence the same gains. Consequently
+$\SB_r$ is unchanged if budget balance is replaced by its weak ex ante form.
+\end{lemma}
+
+\begin{proof}
+Let $e=-\Ex[t_1+t_2]\ge0$ and define
+\[
+  t_1'(v)=T_1(v_1)-T_2(v_2)+\Ex[T_2(v_2)]+e,\qquad t_2'(v)=-t_1'(v).
+\]
+By Fubini's theorem $T_i$ is measurable and $\Ex|T_i(v_i)|\le\Ex|t_i(v)|<\infty$, so $t'$
+is well defined and
+satisfies the integrability conditions of Definition~\ref{def:pd-mech}. Its interim payments are
+$T_1'(w)=T_1(w)-\Ex[T_2]+\Ex[T_2]+e=T_1(w)+e$ and
+$T_2'(w)=T_2(w)-\Ex[T_1]-\Ex[T_2]-e=T_2(w)$, because $\Ex[T_1]+\Ex[T_2]=\Ex[t_1+t_2]=-e$.
+So $u_1'(w\mid v_1)=u_1(w\mid v_1)+e$ and $u_2'(w\mid v_2)=u_2(w\mid v_2)$ for all types and
+reports: adding a constant to all of partner~1's net utilities preserves BIC, and since
+$e\ge0$ it preserves IIR. Budget balance holds by construction.
+\end{proof}
+
+\subsection{Bilateral trade and mixtures}
+\label{sec:pd-bilateral}
+
+For an ordered pair $(i,j)$ of partners, a \emph{bilateral mechanism with seller $i$ and buyer
+$j$} is a pair of measurable functions $\xi(v)\in[0,1]$, the probability that the seller's asset
+passes to the buyer, and $p(v)\in\R$, the payment from the buyer to the seller, with the
+integrability conditions of Definition~\ref{def:pd-mech}. With
+$\Xi_k(w)=\Ex[\xi(w,v_l)]$ and $P_k(w)=\Ex[p(w,v_l)]$ for the report $w$ of partner $k$ and the
+other partner $l$, the seller of value $v_i$ who reports $w$ obtains $P_i(w)-\Xi_i(w)\,v_i$
+relative to keeping the asset, and the buyer of value $v_j$ who reports $w$ obtains
+$v_j \Xi_j(w)-P_j(w)$. The mechanism is feasible if it is BIC and both interim utilities are
+nonnegative at every type; it is budget balanced by construction. We write
+\[
+  \SB(i\to j)=\sup\Ex\bigl[\xi\,(v_j-v_i)\bigr],\qquad \FB(i\to j)=\Ex\pos{v_j-v_i},
+\]
+the supremum being over feasible bilateral mechanisms with seller~$i$ and buyer~$j$.
+
+\begin{lemma}[The endpoints are bilateral trade]
+\label{lem:pd-endpoints}
+The map $(\xi,p)\mapsto(y,t_1,t_2)=(1-\xi,\,p,\,-p)$ is a bijection from the feasible bilateral
+mechanisms with seller~$1$ and buyer~$2$ onto $\Mr{1}(I)$, and $G_1(1-\xi)=\Ex[\xi(v_2-v_1)]$.
+Hence $\SB_1=\SB(1\to2)$ and $\FB_1=\FB(1\to2)$; likewise, through $(y,t_1,t_2)=(\xi,-p,p)$,
+$\SB_0=\SB(2\to1)$ and $\FB_0=\FB(2\to1)$. In particular, by~\eqref{eq:pd-fb},
+\begin{equation}
+\label{eq:pd-fb-affine}
+  \FB_r=r\,\FB_1+(1-r)\,\FB_0\qquad(0\le r\le1).
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+At $r=1$, with $y=1-\xi$, $t_1=p$ and $t_2=-p$: $u_1(w\mid v_1)=v_1(1-\Xi_1(w))+P_1(w)-v_1
+=P_1(w)-\Xi_1(w)\,v_1$, the seller's utility, and $u_2(w\mid v_2)=v_2\Xi_2(w)-P_2(w)$, the
+buyer's utility (partner~2 owns nothing at $r=1$). The constraints BIC and IIR are therefore the
+same on both sides, budget balance of $(y,t)$ is the statement $t_2=-t_1$, and every
+$(y,t)\in\Mr{1}(I)$ arises from $(\xi,p)=(1-y,t_1)$. The gains are
+$G_1(y)=\Ex[(y-1)(v_1-v_2)]=\Ex[\xi(v_2-v_1)]$, and $\FB_1=\Ex\pos{v_2-v_1}$
+by~\eqref{eq:pd-fb}. The case $r=0$ is the same with the roles of the partners exchanged:
+$u_1(w\mid v_1)=v_1\Xi_1(w)-P_1(w)$ and $u_2(w\mid v_2)=v_2(1-\Xi_2(w))+P_2(w)-v_2
+=P_2(w)-\Xi_2(w)\,v_2$.
+\end{proof}
+
+\begin{lemma}[Mixing]
+\label{lem:pd-mixing}
+Let $M'=(y',t')\in\Mr{r'}(I)$, $M''=(y'',t'')\in\Mr{r''}(I)$ and $a\in[0,1]$, and put
+$r=ar'+(1-a)r''$. Then $M=aM'+(1-a)M''$, that is $y=ay'+(1-a)y''$ and
+$t_i=at_i'+(1-a)t_i''$, belongs to $\Mr{r}(I)$, and $G_r(y)=a\,G_{r'}(y')+(1-a)\,G_{r''}(y'')$.
+\end{lemma}
+
+\begin{proof}
+The interim quantities $Y_i$ and $T_i$ are linear in the mechanism, and the shares satisfy
+$r_i=ar_i'+(1-a)r_i''$ for $i=1,2$. Hence, for every type $v_i$ and report $w$,
+$u_i(w\mid v_i)=a\,u_i'(w\mid v_i)+(1-a)\,u_i''(w\mid v_i)$, where $u'$ and $u''$ are the net
+utilities under $M'$ at share $r'$ and under $M''$ at share $r''$. A convex combination of the
+BIC inequalities of $M'$ and $M''$ is the BIC inequality of $M$, and the same holds for IIR;
+$t_1+t_2=0$ is preserved, and so are the integrability conditions. Finally
+$G_r(y)=\Ex[(y-r)(v_1-v_2)]$ is linear in the pair $(y,r)$.
+\end{proof}
+
+The lemma rests on the linearity of the status quo payoff $r_iv_i$ in the share, that is, on
+risk neutrality and on a partner's stake being worth his share times his value.

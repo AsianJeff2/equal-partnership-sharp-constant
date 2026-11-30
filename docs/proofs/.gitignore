@@ -1,0 +1,8 @@
+main.pdf
+main.log
+*.aux
+*.out
+*.toc
+*.xdv
+*.fls
+*.fdb_latexmk

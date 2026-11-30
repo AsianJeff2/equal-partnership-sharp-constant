@@ -1,0 +1,199 @@
+\section{Introduction}
+\label{sec:intro}
+
+Two partners jointly own an asset. Each knows privately what the asset is worth to him, and
+the partnership is to be dissolved: one of them should end up with the asset and
+compensate the other. \citet{CGK87} showed that the initial ownership structure decides
+whether this can be done efficiently. If the partners hold equal shares and their values are
+drawn from the same distribution, an incentive compatible, individually rational and budget
+balanced mechanism always gives the asset to the partner who values it more. If one partner
+owns everything, the problem is the bilateral trade problem of \citet{MS83}, and efficient
+trade is impossible when both values have positive densities on overlapping intervals.
+
+This paper asks how much is lost in between, in the worst case. Fix the share $r\in[0,1]$ of
+the first partner. For a pair of independent value distributions let $\mathrm{FB}_r$ be the
+expected gains from reallocating the asset efficiently and $\mathrm{SB}_r$ the largest
+expected gains that a Bayesian incentive compatible, interim individually rational and budget
+balanced mechanism can achieve. We study
+\[
+  \rho(r) \;=\; \inf_{(F_1,F_2)} \frac{\mathrm{SB}_r}{\mathrm{FB}_r},
+\]
+the share of the first-best gains that the second best is guaranteed to capture when nothing
+is assumed about the distributions beyond independence and bounded supports. The value at the endpoints has been settled recently:
+\citet{LQRW26} show that $\rho(1)=\rho(0)=1/2$, that is, second-best bilateral trade always
+realizes at least half of the first-best gains from trade, and no larger constant is valid.
+To our knowledge the function $\rho$ has not been studied at interior
+shares.\footnote{The literature on partnerships characterizes the ownership structures at which
+the first best is attainable and describes second-best mechanisms for given distributions (see
+the related literature below); we found no paper that bounds the ratio of second-best to
+first-best gains uniformly over distributions at interior shares. \citet{BD14} study
+reallocation mechanisms; as we understand it, their approximation guarantees concern the
+optimal welfare, the total value of the asset, rather than the gains from reallocation.}
+
+\paragraph{Results on partnerships.}
+Our results are of three kinds.
+
+\emph{Structure.} For every pair of distributions the second-best value $\mathrm{SB}_r$ is a
+concave function of the share, because mechanisms for two ownership structures can be mixed
+into a mechanism for the intermediate one (Theorem~\ref{thm:pd-shape}); this uses that a
+partner's status quo payoff, his share times his value, is linear in the share. Concavity in
+the ownership structure is known in related settings \citep[Theorem~2(i)]{LW19}. Exchanging the
+names of the partners shows that $\rho$ is symmetric about $1/2$, and concavity makes $\rho$
+quasi-concave: the worst-case guarantee is largest at equal shares and is nonincreasing as
+ownership becomes more concentrated. A first consequence is that the bilateral bound extends
+to every ownership structure: $\rho(r)\ge 1/2$ for all $r$ (Theorem~\ref{thm:pd-twolots}).
+The mechanism behind it treats the two partners' holdings as two separate lots and runs one
+bilateral trade on each.
+
+\emph{A lower bound above one half.} For every pair of distributions there is a share at
+which the first best is attainable, namely a share at which a common price splits both
+distributions in the right proportions, so that both partners' worst-off types coincide
+(Proposition~\ref{prop:pd-quantile} and Lemma~\ref{lem:pd-estar}). This is known in closely
+related forms: for distributions with densities, such ownership structures and their
+characterization by equal worst-off types appear in \citet{Che06}, \citet{Schweizer06},
+\citet[Example~3]{SW11}, \citet{FS12} and, for $n$ partners, \citet[Corollary~2]{LW19}, and
+\citet[Corollary~1]{SW11} show for general distributions that the first best is attainable when
+each partner's share is his expected efficient allocation. We include a short proof in the
+present notation, covering atoms. Concavity then interpolates between such a share and the endpoints, and at the endpoints a
+single posted price already secures a definite fraction of the gains. Optimizing over the
+unknown common-quantile share gives our main bound (Theorem~\ref{thm:pd-uniform}): with
+$R=\max\{r,1-r\}$,
+\[
+  \rho(r)\;\ge\;\frac{2\sqrt{1-R}}{1+\sqrt{1-R}} \qquad\text{for every } r\in[0,1].
+\]
+In particular equal shares guarantee $\rho(1/2)\ge 2\sqrt2-2\approx 0.828$ of the first-best
+gains for arbitrary, possibly very different, distributions. This bound uses no result on
+bilateral trade; it exceeds $1/2$ exactly for $1/9<r<8/9$. For $R\ge 3/4$ the bilateral
+theorem improves it to $\rho(r)\ge 1/(2R)$. Together with the bilateral theorem,
+$\rho(r)>1/2$ for every interior share, so the bilateral case is the unique worst ownership
+structure.
+
+\emph{An upper bound and a conjecture.} Equal shares do not restore efficiency when
+distributions differ. We exhibit a two-parameter family of distributions, compute its second
+best in closed form by a duality argument, and obtain an upper bound $B$ on $\rho$
+(Theorem~\ref{thm:pd-family}); at equal shares $\rho(1/2)\le 0.968580$. The same family
+shows that $\limsup_{r\to1}\rho(r)\le 1/2$; with the bilateral theorem, $\rho(r)\to 1/2$ as
+$r\to1$ and $\rho$ is continuous at the endpoints. A
+numerical search, by linear programming over discretized distributions, found no pair of
+distributions below this bound, and we conjecture that $\rho(r)=B(\min\{r,1-r\})$
+(Conjecture~\ref{conj:pd-K1}). The gap between $0.828$ and $0.969$ at equal shares is open.
+
+\paragraph{Machine-checked results.}
+The second part of the paper reports a formalization in the Lean~4 proof assistant, on top of
+the mathlib library, for independent values with continuous densities that are positive on
+compact intervals (the class $\Dcal$ of Definition~\ref{def:vd}). For this class it contains
+the definition of the two benchmarks and the Myerson--Satterthwaite characterization of
+feasible trade rules; the tightness of the constant $1/2$ (Theorem~\ref{thm:tight}); the lower
+bound $\mathrm{SB}\ge\mathrm{FB}/2$ whenever the seller's virtual cost is nondecreasing
+(Theorem~\ref{thm:lower}) and, through a mirror symmetry of bilateral trade that has no
+numbered statement here, whenever the buyer's virtual value is nondecreasing
+(Section~\ref{sec:formal}); and the extension of the lower bound to all pairs in $\Dcal$, by a
+reduction of an arbitrary seller to a regular one that stays on integer grids, refining the
+grid rather than moving the support (Section~\ref{sec:general};
+\lean{BilateralTrade.half_firstBest_le_secondBest}). Together with the tightness theorem this
+gives a formal proof that $1/2$ is the largest constant $c$ with
+$\mathrm{SB}\ge c\,\mathrm{FB}$ for all pairs in $\Dcal$. The formal proof does not follow the
+available arguments, all of which are recent preprints. Its core is an elementary proof of the
+discrete statement to which the bound reduces: an induction on the size of the seller's
+support that uses only finite sums and a single-crossing argument
+(Theorem~\ref{thm:certificate}); the reduction to that statement uses measure theory and a
+separation argument in the plane.
+
+For Part~I, let $\rho_{\Dcal}(r)$ be the worst-case ratio over pairs of distributions in
+$\Dcal$ (Section~\ref{sec:pd-bench}). Since these pairs are among the instances over which
+$\rho$ is taken, $\rho\le\rho_{\Dcal}$. For every pair in $\Dcal$ and every share, the following
+inequalities are machine checked: the two-lot bound (Theorem~\ref{thm:pd-twolots}), which
+with the formal bilateral bound gives $\mathrm{SB}_r\ge\mathrm{FB}_r/2$; the concavity of
+$\mathrm{SB}_r$ in the share; the existence of a share at which the first best is attainable;
+the uniform bound $\mathrm{SB}_r\ge\frac{2\sqrt{1-R}}{1+\sqrt{1-R}}\,\mathrm{FB}_r$, with
+$\mathrm{SB}_{1/2}\ge(2\sqrt2-2)\,\mathrm{FB}_{1/2}$ at equal shares; and
+$\mathrm{SB}_r\ge\mathrm{FB}_r/(2R)$ for $R\ge3/4$. Taking infima, they give
+$\rho_{\Dcal}(r)\ge L(r)$ for every $r$, where $L$ is the lower bound of
+Theorem~\ref{thm:pd-uniform}, and, with the formal tightness theorem,
+$\rho_{\Dcal}(0)=\rho_{\Dcal}(1)=1/2$; the function $\rho_{\Dcal}$ itself is not defined in the
+formal development. The statements about $\rho$ are not machine checked: they need the cited
+bilateral theorem for distributions with atoms, and the family behind the upper bound $B$ has
+atoms, so $B$ is an upper bound on $\rho$ only. Table~\ref{tab:ledger} summarizes, and
+Section~\ref{sec:formal} states exactly which results of the paper are machine checked and
+which are not.
+
+\paragraph{Related literature.}
+\citet{MS83} prove the impossibility of efficient bilateral trade and characterize the
+second best under a regularity condition. \citet{CGK87} characterize the ownership
+structures that admit efficient dissolution when values are identically distributed. For
+distributions that need not be identical, the existence of ownership structures that admit
+efficient dissolution, and their characterization by equal worst-off types, appear in closely
+related forms in \citet{Che06}, \citet{Schweizer06}, \citet{SW11} and \citet{FS12};
+\citet{Neeman99} studies how property rights affect the efficiency of voluntary bargaining under
+asymmetric information. \citet{LW19} study the optimal ownership structure and second-best
+dissolution mechanisms at arbitrary shares, and show that their objective, which may put
+weight on revenue, is concave in the ownership structure (their Theorem~2(i)); \citet{SW16}
+study how property rights affect the efficiency of bargaining.
+A literature in economics and computer science measures the efficiency loss in bilateral
+trade by worst-case ratios to the first best, of the gains from trade or of the welfare
+achieved by a given mechanism or by the second best: see \citet{BD14,BD21}, \citet{BM16},
+\citet{BCWZ17}, \citet{DMSW22}, \citet{Fei22}, \citet{KPV22} and \citet{CW23} for results preceding the exact
+constant $1/2$ of \citet{LQRW26} for the second best. Extensions to matching markets and to
+multidimensional markets are studied by \citet{BLWZ26}, \citet{LQW26a} and \citet{BCWWX26}; as
+we understand them, \citet{BLWZ26} and \citet{BCWWX26} also give proofs of the lower bound
+$1/2$ for bilateral trade, the latter for finite supports, and \citet{LQW26a} determine exact
+constants for some restricted classes of distributions.
+Formal verification of economic theory is still rare; we are not aware of a previous
+formalization of the Myerson--Satterthwaite theorem or of any bound of this kind.
+
+\paragraph{Organization.}
+Part~I (Sections~\ref{sec:pd-model}--\ref{sec:pd-open}) contains the partnership results:
+the model, the lower bounds, the upper bound, and open problems. Part~II contains the
+bilateral trade theorem and its formal proof: the model and duality, tightness, the reduction
+to a discrete certificate, the certificate for regular sellers, the extension to all sellers,
+and the description of the formalization. Part~II has its own notation, set out in
+Section~\ref{sec:model}. Table~\ref{tab:ledger} lists the main results of Part~I, the
+distributions for which each is proved, whether it uses the cited bilateral theorem, and
+whether it is machine checked.
+
+\begin{table}[htbp]
+\centering
+\caption{The results of Part~I. ``All'' means all pairs of independent distributions with
+bounded supports, atoms allowed; $\Dcal$ is the class of Definition~\ref{def:vd}. ``Uses (H)''
+means that the proof uses the cited bilateral theorem (Section~\ref{sec:pd-twolots}). An entry
+for $\rho_{\Dcal}$ means that the corresponding inequality is machine checked for each pair in
+$\Dcal$; $\rho_{\Dcal}$ itself is not defined formally.}
+\label{tab:ledger}
+\footnotesize
+\renewcommand{\arraystretch}{1.1}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}X
+  >{\raggedright\arraybackslash}p{0.13\textwidth}>{\raggedright\arraybackslash}p{0.09\textwidth}
+  >{\raggedright\arraybackslash}p{0.27\textwidth}@{}}
+\toprule
+Result & Distributions & Uses (H)? & Machine checked?\\
+\midrule
+$\SB_r$ concave in $r$, $\FB_r$ affine (Thm.~\ref{thm:pd-shape}(a)) & all & no & yes, for
+  pairs in $\Dcal$\\
+$\rho$ symmetric and quasi-concave (Thm.~\ref{thm:pd-shape}(b),(c)) & all & no & no; the
+  exchange of names is, for pairs in $\Dcal$\\
+Two-lot bound $\SB_r\ge r\,\SB_1+(1-r)\,\SB_0$ (Thm.~\ref{thm:pd-twolots}) & all & no & yes,
+  for pairs in $\Dcal$\\
+$\rho(r)\ge\frac12$ (Thm.~\ref{thm:pd-twolots}) & all & yes & $\rho_{\Dcal}(r)\ge\frac12$,
+  with Cor.~\ref{cor:lower-all} in place of (H)\\
+First best at a common quantile; common-quantile shares exist
+  (Prop.~\ref{prop:pd-quantile}, Lemma~\ref{lem:pd-estar}) & all & no & yes, for pairs in
+  $\Dcal$\\
+The budget test is necessary (Prop.~\ref{prop:pd-necessity}) & interval supports & no & no\\
+Interpolation (Thm.~\ref{thm:pd-interp}) & all & ratio form & no\\
+$\rho(r)\ge\Lambda_0(R)$, so $\rho(\frac12)\ge2\sqrt2-2$ (Thm.~\ref{thm:pd-uniform}(a))
+  & all & no & $\rho_{\Dcal}(r)\ge\Lambda_0(R)$\\
+$\rho(r)\ge\frac1{2R}$ if $R\ge\frac34$; $\rho(r)>\frac12$ for $0<r<1$
+  (Thm.~\ref{thm:pd-uniform}(b), Cor.~\ref{cor:pd-uniform}(b)) & all & yes
+  & $\rho_{\Dcal}(r)\ge\frac1{2R}$ if $R\ge\frac34$, with Cor.~\ref{cor:lower-all} in place
+  of (H)\\
+Closed-form $\SB_q$ of the family; $\rho\le B$, $\rho(\frac12)\le0.968580$
+  (Thm.~\ref{thm:pd-family}, Cor.~\ref{cor:pd-equal}) & the family (atoms) & no & no; the
+  constant is a floating-point evaluation\\
+$\limsup_{r\to1}\rho(r)\le\frac12$ (Cor.~\ref{cor:pd-endpoints}) & the family (atoms) & no
+  & no\\
+$\rho(0)=\rho(1)=\frac12$, continuity at $0$ and $1$ (Cor.~\ref{cor:pd-endpoints}) & all & yes
+  & $\rho_{\Dcal}(0)=\rho_{\Dcal}(1)=\frac12$ (Part~II)\\
+$\rho(r)=B(\min(r,1-r))$ (Conj.~\ref{conj:pd-K1}) & all & -- & no; numerical evidence\\
+\bottomrule
+\end{tabularx}
+\end{table}

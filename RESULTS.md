@@ -1,0 +1,185 @@
+# Results
+
+This file summarizes what the repository proves. Every theorem stated below is given with its
+exact Lean name and file, and is restated in [`Results.lean`](Results.lean), where each
+statement is proved by the library theorem named here. To check the whole summary at once:
+
+```sh
+lake build
+lake env lean Results.lean
+```
+
+The second command compiles only if every statement of this file is proved, and it prints the
+axioms behind each one: `propext`, `Classical.choice` and `Quot.sound`, nothing else.
+`scripts/check.sh` runs the same file as its last step. All Lean names below are in the
+namespace `Auctions` (so `TwoPartner.secondBest` is `Auctions.TwoPartner.secondBest`), and all
+files are under `Auctions/`.
+
+The class of distributions. In the formal statements a value distribution
+(`ValueDistribution`, in `Probability/ValueDistribution.lean`) is a law on a compact interval
+`[lo, hi]`, `lo < hi`, with a continuous density that is positive on the interval. The two
+partners' values (or the seller's and the buyer's) are independent. The paper in
+[`paper/`](paper/) works with more general distributions; see "proved on paper only" below.
+
+## What is new here
+
+New, to the author's knowledge:
+
+- **The worst-case efficiency of partnership dissolution as a function of the ownership shares.**
+  Two partners own shares `r` and `1 - r` of an asset and have private values. The question is
+  what fraction of the first-best gains from reallocation the second best (the best incentive
+  compatible, individually rational, budget balanced mechanism) is guaranteed to capture, for
+  all pairs of value distributions, at a given share `r`. To the author's knowledge this
+  worst-case ratio has not been studied before at interior shares. The uniform lower bound
+  `2 sqrt(1 - R) / (1 + sqrt(1 - R))` with `R = max(r, 1 - r)` (in particular `2 sqrt 2 - 2`,
+  about 0.828, at equal shares), the explicit family of distributions that gives the upper
+  bounds (about 0.968580 at equal shares), and the conjecture that this family is extremal are
+  new. The lower bounds of section (A) are machine checked for the class above.
+- **A machine-checked proof of the one-half theorem for bilateral trade.** To the author's
+  knowledge this is the first machine-checked proof of the theorem that second-best bilateral
+  trade captures at least half of the first-best gains, and of any result of this kind. Its
+  discrete core, an induction on the size of the seller's support together with an ironing step
+  that refines the grid rather than moving the support, differs from the proofs in the
+  literature.
+
+Not new:
+
+- The one-half theorem for bilateral trade is due to Liu, Qin, Ren and Wang (2026), who also
+  show that one half cannot be improved; further proofs of the lower bound are given by Bei, Li,
+  Wu and Zhou (2026) and by Bergemann, Cai, Wang, Wu and Xu (2026, for finite supports). The
+  repository gives a new formal proof of a known theorem, for the class above.
+- Concavity in the ownership structure is known in related settings (Loertscher and Wasser 2019,
+  Theorem 2(i)), and the existence of a share at which the first best is attainable, with its
+  characterization by a common quantile (equal worst-off types), is known in closely related
+  forms (Che 2006; Schweizer 2006; Segal and Whinston 2011; Figueroa and Skreta 2012; Loertscher
+  and Wasser 2019, Corollary 2). They are formalized here because the new bounds are built on
+  them.
+- The results of section (C) are classical theorems of mechanism design, formalized.
+
+## (A) Partnership dissolution with ownership shares `r` and `1 - r`
+
+**The question.** Partner `0` owns the share `r` and partner `1` the share `1 - r`, with values
+of laws `D₀` and `D₁`. The first best `FB_r = TwoPartner.firstBest r D₀ D₁` is the expected
+gain `E[max(v₀, v₁) - (r v₀ + (1 - r) v₁)]` of giving the whole asset to the partner who values
+it most. The second best `SB_r = TwoPartner.secondBest r D₀ D₁` is the supremum of the expected
+gains over Bayesian incentive compatible, interim individually rational, ex post budget balanced
+mechanisms (both in `Partnership/TwoPartner.lean`). The worst-case ratio is
+
+    rho(r) = inf over pairs (D₀, D₁) with FB_r > 0 of SB_r / FB_r.
+
+At `r = 0` and `r = 1` the partnership is bilateral trade, where `rho = 1/2` (section (B)). The
+library proves, for every pair in the class and every share, inequalities `c * FB_r <= SB_r`;
+taking the infimum over the class, they are lower bounds on the worst-case ratio over the class.
+The function `rho` itself is not defined in Lean.
+
+| | Statement (for all pairs `D₀`, `D₁` in the class, `r` in `[0, 1]`, `R = max(r, 1 - r)`) | Lean name | File | `Results.lean` |
+|---|---|---|---|---|
+| A1 | `FB_r = r * FB(D₀ sells to D₁) + (1 - r) * FB(D₁ sells to D₀)` | `TwoPartner.firstBest_eq` | `Partnership/TwoPartner.lean` | `A1_firstBest_eq` |
+| A1 | `SB_r <= FB_r` | `TwoPartner.secondBest_le_firstBest` | `Partnership/TwoPartner.lean` | `A1_secondBest_le_firstBest` |
+| A1 | at `r = 1` and `r = 0` the second best is that of bilateral trade | `TwoPartner.secondBest_one`, `TwoPartner.secondBest_zero` | `Partnership/TwoLot.lean`, `Partnership/Relabel.lean` | `A1_secondBest_one`, `A1_secondBest_zero` |
+| A2 | **uniform lower bound:** `2 sqrt(1 - R) / (1 + sqrt(1 - R)) * FB_r <= SB_r`, using no result on bilateral trade | `TwoPartner.lowerRatio_mul_firstBest_le_secondBest` | `Partnership/UniformBound.lean` | `A2_uniform_lower_bound` |
+| A3 | **equal shares:** `(2 sqrt 2 - 2) * FB_{1/2} <= SB_{1/2}` (about 0.828) | `TwoPartner.sqrt_two_mul_firstBest_le_secondBest` | `Partnership/UniformBound.lean` | `A3_equal_shares` |
+| A4 | **one half at every share:** `FB_r / 2 <= SB_r`, no regularity assumption | `TwoPartner.half_firstBest_le_secondBest` | `Partnership/HalfEfficiency.lean` | `A4_half_every_share` |
+| A5 | **for `R >= 3/4`:** `FB_r / (2R) <= SB_r` | `TwoPartner.firstBest_div_two_mul_max_le_secondBest` | `Partnership/HalfEfficiency.lean` | `A5_one_div_two_R` |
+| A6 | **concavity:** `r ↦ SB_r` is concave on `[0, 1]` | `TwoPartner.concaveOn_secondBest` | `Partnership/Mixing.lean` | `A6_concave` |
+| A6 | symmetry: exchanging the partners maps the share `r` to `1 - r` | `TwoPartner.secondBest_relabel` | `Partnership/Relabel.lean` | `A6_relabel` |
+| A7 | **efficient share:** there are `m` and `r` with `F₁(m) = r`, `F₀(m) = 1 - r`, and `SB_r = FB_r` at that share | `TwoPartner.exists_efficientShare` | `Partnership/EfficientShare.lean` | `A7_efficient_share` |
+| A8 | at every interior share some constant `c > 1/2` gives `c * FB_r <= SB_r` for all pairs: bilateral trade is the unique worst ownership structure within the class | derived in `Results.lean` from A2 and A5 | `Results.lean` | `A8_interior_gt_half` |
+| A9 | at `r = 1` (and, by symmetry, `r = 0`) one half is the largest such constant | derived in `Results.lean` from A1, A4 and B2 | `Results.lean` | `A9_isGreatest_share_one` |
+
+Together: over the class, the worst-case ratio is at least
+`L(r) = max(2 sqrt(1 - R) / (1 + sqrt(1 - R)), 1/2)`, and at least `1/(2R)` when `R >= 3/4`; it
+is strictly above one half at every interior share and equal to one half at the endpoints. The
+uniform bound A2 exceeds one half exactly for `1/9 < r < 8/9`.
+
+How the bounds are proved. A4 runs one bilateral trade on each partner's holding (the two-lot
+mechanism, `TwoPartner.secondBest_ge`, `Partnership/TwoLot.lean`) and uses B1. A2 combines
+concavity (A6) between the efficient share (A7) and the endpoints, where a posted price secures a
+definite fraction of the gains, and optimizes over the unknown efficient share. A5 uses B1 at
+the endpoints in the same interpolation.
+
+**Proved on paper only** (in [`paper/partnership-dissolution.pdf`](paper/partnership-dissolution.pdf),
+not machine checked). These statements are about `rho` over all independent distributions with
+bounded supports, atoms allowed, and they use an explicit family of distributions with atoms.
+
+- An explicit two-parameter family of distributions whose second best is computed in closed
+  form gives an upper bound `B` on `rho` (Theorem 4.2); at equal shares
+  `rho(1/2) <= 0.968580` (Corollary 4.5), so equal shares do not restore efficiency when the
+  distributions differ.
+- The same family gives `limsup rho(r) <= 1/2` as `r` tends to 0 or 1; with the bilateral
+  theorem, `rho(r)` tends to `1/2` at the endpoints and `rho` is continuous there
+  (Corollary 4.6).
+- Conjecture 5.1: `rho(r) = B(min(r, 1 - r))` for every share, in particular
+  `rho(1/2) = 0.9685796697...`; the family is extremal. The evidence is numerical (a search by
+  linear programming over discretized distributions found no pair below the bound). The gap
+  between 0.828 and 0.969 at equal shares is open.
+- The lower bounds of Section 3 of the paper (Theorems 3.1, 3.2, 3.9) are stated there for all
+  distributions; for the class above they are the machine-checked statements A2 to A7.
+
+## (B) Bilateral trade: one half
+
+A seller with cost distribution `S` and a buyer with value distribution `B`. The first best
+`BilateralTrade.firstBest S B` is `E[max(b - s, 0)]`; the second best
+`BilateralTrade.secondBest S B` is the supremum of the gains from trade over Bayesian incentive
+compatible, interim individually rational, ex post budget balanced mechanisms (both in
+`HalfEfficiency/Benchmarks.lean`).
+
+| | Statement | Lean name | File | `Results.lean` |
+|---|---|---|---|---|
+| B1 | **for every pair** `S`, `B` in the class, with no regularity assumption: `FB / 2 <= SB` | `BilateralTrade.half_firstBest_le_secondBest` | `HalfEfficiency/LowerBoundAll.lean` | `B1_half` |
+| B2 | **one half is tight:** for every `ε > 0` there is a pair with densities on `[0, 1]`, `FB > 0` and `SB <= (1/2 + ε) FB` | `BilateralTrade.exists_secondBest_le_mul_firstBest` | `HalfEfficiency/Tightness.lean` | `B2_tight` |
+| B2 | no constant above one half works for all pairs | `BilateralTrade.le_half_of_forall_mul_firstBest_le_secondBest` | `HalfEfficiency/Tightness.lean` | `B2_le_half` |
+| B3 | one half is the largest constant `c` with `c * FB <= SB` for all pairs | derived in `Results.lean` from B1 and B2 | `Results.lean` | `B3_isGreatest` |
+
+The route of the proof of B1: the reduction of the lower bound to a discrete certificate
+(`BilateralTrade.half_firstBest_le_secondBest_of_hasGeneralCertificate`,
+`HalfEfficiency/LowerBoundGeneral.lean`); the certificate for sellers with nondecreasing virtual
+cost, proved by induction on the size of the seller's support
+(`BilateralTrade.Discrete.hasCertificate`, `HalfEfficiency/Certificate/Certificate.lean`); and
+the certificate for all sellers, through an ironing step on a refined grid
+(`BilateralTrade.Discrete.hasGeneralCertificate`,
+`HalfEfficiency/Certificate/CertificateAll.lean`). The tight pair is a smoothed version, with
+continuous positive densities, of the extremal family of Liu, Qin, Ren and Wang. Sections 6 to 11
+of the paper give the proofs in prose and describe the formalization.
+
+## (C) Other results in the library
+
+The repository contains the whole Lean library it was taken from. Its other headline theorems,
+all listed in `AxiomAudit.lean` and described in [`STATUS.md`](STATUS.md) and
+[`docs/how-the-proofs-work.md`](docs/how-the-proofs-work.md), include (the names are checked to
+exist in `Results.lean`, section C):
+
+- Myerson and Satterthwaite, Theorem 1 (implementable trade rules):
+  `BilateralTrade.implementable_iff`, `BilateralTrade/Implementable.lean`.
+- Myerson and Satterthwaite, Theorem 2 (the second-best mechanism exists under regularity):
+  `BilateralTrade.exists_secondBest`, `BilateralTrade/Existence.lean`.
+- Chatterjee and Samuelson with uniform types: the linear equilibrium attains the second best,
+  gains 9/64: `BilateralTrade.Uniform.linearMechanism_isSecondBest`,
+  `BilateralTrade.Uniform.gains_le`, `Examples/UniformDoubleAuction.lean`.
+- Mirror symmetry of bilateral trade: `BilateralTrade.secondBest_mirror`,
+  `BilateralTrade/Mirror.lean`; the one-half bound for sellers with nondecreasing virtual cost
+  by a shorter proof: `BilateralTrade.half_firstBest_le_secondBest_of_monotoneOn`,
+  `HalfEfficiency/LowerBoundRegular.lean`.
+- Cramton, Gibbons and Klemperer, Theorem 1 and Propositions 1 and 2 (efficient dissolution of
+  a partnership with identically distributed values): `Partnership.isDissolvable_iff`,
+  `Partnership.isDissolvable_of_share_eq`, `Partnership.not_isDissolvable_of_share_eq_one`,
+  `Partnership/Main.lean`; the set of dissolvable shares:
+  `ValueDistribution.dissolvableShares_subset_convex_symmetric`,
+  `Partnership/DissolvableSet.lean`; for an arbitrary law of the valuations:
+  `LawPartnership.exists_mechanism_iff`, `Partnership/General.lean`.
+- Krishna, Propositions 5.5 and 5.6 (Krishna and Perry; Williams):
+  `Environment.generalizedVCG_maximizes_expectedPayment`,
+  `Environment.exists_isEfficient_isBIC_isIR_isBudgetBalanced_iff`,
+  `Mechanism/KrishnaPerry.lean`.
+- Mailath and Postlewaite (public goods): the free-rider bound and its limit,
+  `PublicGood.provisionProb_le`, `PublicGood/Bound.lean`, and
+  `PublicGood.tendsto_provisionProb_zero`, `PublicGood/Limit.lean`.
+- Rob (settlement of pollution claims): `Settlement.tendsto_buildProb_zero`,
+  `PublicGood/Settlement/Bound.lean`, and `Settlement.tendsto_gains_div_potentialGains_zero`,
+  `PublicGood/Settlement/WelfareLimit.lean`.
+- Milgrom and Weber (affiliated signals): the first-price equilibrium,
+  `SymmetricAuction.isEquilibrium_firstPrice`, `SymmetricAuction/FirstPriceEquilibrium.lean`;
+  the revenue ranking, `SymmetricAuction.firstPriceRevenue_le_secondPriceRevenue`,
+  `SymmetricAuction/RevenueRanking.lean`, strict under strict affiliation,
+  `SymmetricAuction.firstPriceRevenue_lt_secondPriceRevenue`,
+  `SymmetricAuction/StrictRanking.lean`.

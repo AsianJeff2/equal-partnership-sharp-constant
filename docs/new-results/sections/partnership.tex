@@ -1,0 +1,739 @@
+\section{Dissolving a partnership of two partners with different distributions}
+\label{sec:tp}
+
+Two partners own the shares $r$ and $1-r$ of one asset; partner $0$'s value has the law of a
+value distribution $D_0$ and partner $1$'s the law of $D_1$, independently, and the two
+distributions may differ. This section explains the Lean proofs of the following results, for
+every pair $D_0,D_1$ of the library's class (continuous densities, positive on a compact
+interval) and every $r\in[0,1]$; $\mathrm{FB}_r$ and $\mathrm{SB}_r$ are the first-best and the
+second-best gains of dissolving the partnership.
+\begin{enumerate}
+\item \emph{First-best decomposition and two lots.} $\mathrm{FB}_r$ is $r$ times the first best of
+  bilateral trade in which partner $0$ sells plus $1-r$ times that in which partner $1$ sells; the
+  same combination of the two bilateral second bests is at most $\mathrm{SB}_r$
+  (Theorems~\ref{thm:tp-fb} and~\ref{thm:tp-twolot}). With the bound of Section~\ref{sec:gen} this
+  gives $\tfrac12\mathrm{FB}_r\le\mathrm{SB}_r$ (Theorem~\ref{thm:tp-half}).
+\item \emph{Concavity.} $r\mapsto\mathrm{SB}_r$ is concave on $[0,1]$ (Theorem~\ref{thm:tp-concave}).
+\item \emph{An efficient share.} If $F_1(m)=r$ and $F_0(m)=1-r$ for some $m$, an efficient,
+  Bayesian incentive compatible, interim individually rational, ex post budget balanced mechanism
+  exists, and $\mathrm{SB}_r=\mathrm{FB}_r$; such $m$ and $r$ exist for every pair
+  (Theorems~\ref{thm:tp-quantile} and~\ref{thm:tp-share}).
+\item \emph{Posted prices and a uniform bound.} With $R=\max(r,1-r)$,
+  \[
+    \frac{2\sqrt{1-R}}{1+\sqrt{1-R}}\,\mathrm{FB}_r\le\mathrm{SB}_r ,
+  \]
+  in particular $(2\sqrt2-2)\mathrm{FB}_{1/2}\le\mathrm{SB}_{1/2}$ (Theorem~\ref{thm:tp-uniform}).
+  This bound uses no lower bound for bilateral trade other than the gains of one posted price.
+\item \emph{The constant $1/(2R)$.} If $R\ge\tfrac34$, then
+  $\mathrm{FB}_r/(2R)\le\mathrm{SB}_r$ (Theorem~\ref{thm:tp-2R}).
+\end{enumerate}
+Only lower bounds on $\mathrm{SB}_r$ are treated; the one upper bound used is
+$\mathrm{SB}_r\le\mathrm{FB}_r$. Concavity of the second best in the ownership structure is known
+in related settings \cite{lw}. The existence of an ownership structure at which the first best is
+attainable is known in related settings \cite{sw,fs,lw}.
+
+The Lean files are \lean{TwoPartner.lean}, \lean{TwoLot.lean}, \lean{Relabel.lean},
+\lean{HalfEfficiency.lean}, \lean{Mixing.lean}, \lean{NetGain.lean}, \lean{EfficientRule.lean},
+\lean{EfficientShare.lean} and \lean{UniformBound.lean} of the folder
+\lean{Auctions/Partnership/}, \lean{Auctions/BilateralTrade/PostedPrice.lean} and
+\lean{Auctions/Probability/CdfLine.lean}; the file \texttt{blueprint/partnership-ratio.md} lists the
+chain of lemmas. Lean names are relative to the namespace \lean{Auctions}; \lean{BT.} abbreviates
+\lean{BilateralTrade.} and \lean{VD.} abbreviates \lean{ValueDistribution.}. Names of the
+namespace \lean{TwoPartner} are written in full, since Section~\ref{sec:tt} uses the abbreviation
+\lean{TP.} for another namespace.
+
+\subsection{The model}
+\label{sec:tp-model}
+
+\begin{definition}[The dissolution environment, \lean{TwoPartner.env}]
+\label{def:tp-env}
+Let $r\in\R$ and let $D_0,D_1$ be value distributions with intervals $[a_i,b_i]$, laws $\mu_i$ and
+distribution functions $F_i$. The environment of Definition~\ref{def:ext-env} has the two agents
+$0$ and $1$ (the \emph{partners}), type intervals $T_i=[a_i,b_i]$, laws $\mu_i$, the alternatives
+$x\in[0,1]$ (partner $0$'s final share; partner $1$ keeps $1-x$), and $q_0(x)=x-r$,
+$q_1(x)=r-x$, $c_0=c_1=0$ (\lean{TwoPartner.env\_q\_zero}, \lean{TwoPartner.env\_q\_one}, \lean{TwoPartner.env\_c}).
+\end{definition}
+
+So partner $0$ of value $t$ values the final share $x$, net of the initial share, at $(x-r)t$, and
+partner $1$ at $((1-x)-(1-r))t=(r-x)t$. The prior is $\pi=\mu_0\otimes\mu_1$, the prior of
+bilateral trade with seller $D_0$ and buyer $D_1$, and the type box is the same
+(\lean{TwoPartner.prior\_eq}, \lean{TwoPartner.typeBox\_eq}). Mechanisms, Bayesian incentive compatibility (BIC),
+interim individual rationality (IR) and ex post budget balance (BB) are those of
+Definition~\ref{def:ext-mech}. The library's partnership environment of Section~\ref{sec:ext-part}
+has the same values $(x_i-r_i)t$, but one distribution for all partners and share vectors as
+alternatives; the present environment is its two-partner case with one distribution per partner
+and the share vector $(x,1-x)$ encoded by $x$.
+
+\begin{definition}[\lean{TwoPartner.gains}, \lean{TwoPartner.firstBest}, \lean{TwoPartner.feasibleGains},
+\lean{TwoPartner.secondBest}]
+\label{def:tp-benchmarks}
+For $x:\R^2\to[0,1]$ the \emph{gains} are
+$G_r(x)=\int\bigl((x(\theta)-r)\theta_0+((1-x(\theta))-(1-r))\theta_1\bigr)\,\pi(\dd\theta)$. The
+\emph{first best} is
+\[
+  \mathrm{FB}_r=\int\bigl(\max(\theta_0,\theta_1)-(r\theta_0+(1-r)\theta_1)\bigr)\,\pi(\dd\theta),
+\]
+the gains of giving the whole asset to the partner with the higher value. $\mathcal G_r$ is the
+set of $G_r(k^M)$ over the mechanisms $M$ that are BIC, IR and BB, and
+$\mathrm{SB}_r=\sup\mathcal G_r$.
+\end{definition}
+
+The bilateral benchmarks of Section~\ref{sec:red} for the two directions of trade are written
+\[
+  \mathrm{FB}_{01}=\mathrm{FB}(D_0,D_1)=\int\max(\theta_1-\theta_0,0)\,\dd\pi,\qquad
+  \mathrm{FB}_{10}=\mathrm{FB}(D_1,D_0),
+\]
+and likewise $\mathrm{SB}_{01}=\mathrm{SB}(D_0,D_1)$ and $\mathrm{SB}_{10}=\mathrm{SB}(D_1,D_0)$,
+with $\mathcal G_{01}$ and $\mathcal G_{10}$ the two sets of attainable gains. In $\mathrm{FB}_{01}$
+partner $0$ is the seller; in $\mathrm{FB}_{10}$ partner $1$ is.
+
+\begin{lemma}[\lean{TwoPartner.firstBest\_nonneg}, \lean{TwoPartner.gains\_le\_firstBest}, \lean{TwoPartner.noTrade},
+\lean{TwoPartner.zero\_mem\_feasibleGains}, \lean{TwoPartner.bddAbove\_feasibleGains}, \lean{TwoPartner.gains\_le\_secondBest},
+\lean{TwoPartner.secondBest\_nonneg}, \lean{TwoPartner.secondBest\_le\_firstBest}]
+\label{lem:tp-basic}
+Let $r\in[0,1]$. Then $\mathrm{FB}_r\ge0$, and $G_r(x)\le\mathrm{FB}_r$ for every $x:\R^2\to[0,1]$.
+The mechanism that keeps the initial shares and makes no transfers is BIC, IR and BB with gains
+$0$. Hence $\mathcal G_r$ is nonempty and bounded above by $\mathrm{FB}_r$, every feasible
+mechanism has gains at most $\mathrm{SB}_r$, and $0\le\mathrm{SB}_r\le\mathrm{FB}_r$.
+\end{lemma}
+
+\begin{proof}
+For $x\in[0,1]$ the integrand of $G_r$ is $x\theta_0+(1-x)\theta_1-(r\theta_0+(1-r)\theta_1)$, which
+is at most that of $\mathrm{FB}_r$; the latter is $\ge0$ because $r\in[0,1]$. If $x$ is not
+integrable, $G_r(x)=0\le\mathrm{FB}_r$ by Lean's convention. Under no trade every utility is $0$.
+\end{proof}
+
+\subsection{First-best decomposition, two lots, and one half at every share}
+\label{sec:tp-twolot}
+
+\begin{theorem}[First-best decomposition, \lean{TwoPartner.firstBest\_eq}]
+\label{thm:tp-fb}
+For every $r\in\R$, $\mathrm{FB}_r=r\,\mathrm{FB}_{01}+(1-r)\,\mathrm{FB}_{10}$.
+\end{theorem}
+
+\begin{proof}
+Pointwise, $\max(a,b)-(ra+(1-r)b)=r\max(b-a,0)+(1-r)\max(a-b,0)$
+(\lean{TwoPartner.firstBest\_integrand\_eq}): if $b\ge a$ both sides are $r(b-a)$, otherwise both are
+$(1-r)(a-b)$. Integrate; both terms are integrable. The first gives $r\,\mathrm{FB}_{01}$. Exchanging
+the coordinates, $(\theta_0,\theta_1)\mapsto(\theta_1,\theta_0)$ (\lean{TwoPartner.swapProfile}), carries
+$\pi$ to the prior of $(D_1,D_0)$ (\lean{TwoPartner.measurePreserving\_swapProfile},
+\lean{TwoPartner.integral\_swapProfile}), so $\int\max(\theta_0-\theta_1,0)\,\dd\pi=\mathrm{FB}_{10}$
+(\lean{TwoPartner.firstBest\_swap}).
+\end{proof}
+
+\begin{definition}[The two-lot mechanism, \lean{TwoPartner.twoLot}]
+\label{def:tp-twolot}
+Let $r\in[0,1]$, let $M$ be a bilateral trade mechanism with seller $D_0$ and buyer $D_1$ (trade
+rule $p$, payments $t_0,t_1$), and let $M'$ be one with seller $D_1$ and buyer $D_0$ (trade rule
+$p'$, payments $t'_0,t'_1$). Write $\sigma$ for the exchange of $0$ and $1$ and
+$\bar\theta=(\theta_1,\theta_0)$. The \emph{two-lot mechanism} runs $M$ on partner $0$'s lot $r$
+and $M'$ on partner $1$'s lot $1-r$: partner $0$'s final share is
+\[
+  k(\theta)=r\bigl(1-p(\theta)\bigr)+(1-r)\,p'(\bar\theta),
+\]
+and partner $i$ pays $r\,t_i(\theta)+(1-r)\,t'_{\sigma(i)}(\bar\theta)$.
+\end{definition}
+
+The share lies in $[0,1]$ (\lean{TwoPartner.twoLot\_mem\_Icc}). In $M'$ partner $0$ is the buyer, agent
+$\sigma(0)=1$, at the profile $\bar\theta$.
+
+\begin{lemma}[\lean{TwoPartner.utility\_twoLot}, \lean{TwoPartner.interimUtility\_twoLot},
+\lean{TwoPartner.truthfulUtility\_twoLot}, \lean{TwoPartner.isBIC\_twoLot}, \lean{TwoPartner.isIR\_twoLot},
+\lean{TwoPartner.isBudgetBalanced\_twoLot}, \lean{TwoPartner.gains\_twoLot}]
+\label{lem:tp-twolot}
+Each partner's ex post utility in the two-lot mechanism is $r$ times the utility in $M$ plus $1-r$
+times the utility in $M'$, in the role the partner has there; the same holds for interim utilities
+at every report of the partner's interval, and for truthful utilities. If $M$ and $M'$ are BIC, IR
+and BB, so is the two-lot mechanism, and its gains are $r\,G(p)+(1-r)\,G'(p')$, where $G$ and $G'$
+are the bilateral gains of the two directions.
+\end{lemma}
+
+\begin{proof}
+For partner $0$ of value $t$, $k(\theta)-r=-r\,p(\theta)+(1-r)\,p'(\bar\theta)$, so the value
+$(k(\theta)-r)t$ is $r$ times the seller's value $-p(\theta)t$ in $M$ plus $1-r$ times the buyer's
+value $p'(\bar\theta)t$ in $M'$; the payment is the same combination. Partner $1$ is symmetric.
+For interim utilities, $\overline{\theta[i\mapsto s]}=\bar\theta[\sigma(i)\mapsto s]$
+(\lean{TwoPartner.swapProfile\_update}) and the exchange carries $\pi$ to the prior of $(D_1,D_0)$, so
+integrating the ex post identity gives the interim one; both summands are integrable because the
+utilities of a mechanism are integrable at every report of the interval
+(\lean{Mechanism.integrable\_utility\_update}). BIC and IR are inequalities between interim
+utilities, preserved by a combination with weights $r,1-r\ge0$; the payments add to $0$ on the
+type box because they do in $M$ and $M'$. The gains: the integrand is
+$(k(\theta)-r)(\theta_0-\theta_1)=r\,p(\theta)(\theta_1-\theta_0)+(1-r)\,p'(\bar\theta)
+(\bar\theta_1-\bar\theta_0)$; both parts are integrable, and the second integrates to $G'(p')$ by the
+exchange of coordinates.
+\end{proof}
+
+\begin{theorem}[Two lots, \lean{TwoPartner.add\_mem\_feasibleGains}, \lean{TwoPartner.secondBest\_ge}]
+\label{thm:tp-twolot}
+Let $r\in[0,1]$. If $g\in\mathcal G_{01}$ and $g'\in\mathcal G_{10}$, then
+$r g+(1-r)g'\in\mathcal G_r$. Consequently
+\[
+  r\,\mathrm{SB}_{01}+(1-r)\,\mathrm{SB}_{10}\le\mathrm{SB}_r .
+\]
+\end{theorem}
+
+\begin{proof}
+The first claim is Lemma~\ref{lem:tp-twolot}. For the second, let $\varepsilon>0$ and choose
+feasible bilateral gains $g>\mathrm{SB}_{01}-\varepsilon$ and $g'>\mathrm{SB}_{10}-\varepsilon$.
+Then $r\,\mathrm{SB}_{01}+(1-r)\,\mathrm{SB}_{10}-\varepsilon\le rg+(1-r)g'\le\mathrm{SB}_r$, and
+$\varepsilon$ is arbitrary.
+\end{proof}
+
+\begin{proposition}[One owner, exchanged partners: \lean{TwoPartner.ofOne}, \lean{TwoPartner.feasibleGains\_one\_subset},
+\lean{TwoPartner.secondBest\_one}, \lean{TwoPartner.relabel}, \lean{TwoPartner.feasibleGains\_relabel},
+\lean{TwoPartner.secondBest\_relabel}, \lean{TwoPartner.firstBest\_relabel}, \lean{TwoPartner.secondBest\_zero}]
+\label{prop:tp-ends}
+\leavevmode
+\begin{enumerate}
+\item $\mathrm{SB}_1=\mathrm{SB}_{01}$ and $\mathrm{SB}_0=\mathrm{SB}_{10}$.
+\item Exchanging the partners does not change the benchmarks: the problem with shares $1-r$, $r$
+  and distributions $D_1$, $D_0$ has the same attainable gains, the same second best and the same
+  first best as the problem with shares $r$, $1-r$ and distributions $D_0$, $D_1$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+At $r=1$ a dissolution mechanism is a bilateral trade mechanism with seller $D_0$ and buyer $D_1$
+whose probability of trade is $1-x$, the share partner $0$ gives up, with the same payments
+(\lean{TwoPartner.ofOne}): partner $0$'s value $(x-1)t$ is the seller's value $-(1-x)t$, and partner $1$'s
+value $(1-x)t$ is the buyer's. Utilities, interim utilities and gains are unchanged
+(\lean{TwoPartner.utility\_ofOne}, \lean{TwoPartner.interimUtility\_ofOne}, \lean{TwoPartner.gains\_ofOne}), so
+$\mathcal G_1\subseteq\mathcal G_{01}$ and $\mathrm{SB}_1\le\mathrm{SB}_{01}$; the converse is
+Theorem~\ref{thm:tp-twolot} at $r=1$. For (2), a mechanism $N$ of the first problem becomes one of
+the exchanged problem (\lean{TwoPartner.relabel}): at the profile $\theta$ run $N$ at $\bar\theta$; the new
+partner $0$, who is the old partner $1$, ends with $1-x$, and the new partner $j$ pays what the old
+partner $\sigma(j)$ pays. Ex post and interim utilities and the gains are preserved
+(\lean{TwoPartner.utility\_relabel}, \lean{TwoPartner.interimUtility\_relabel}, \lean{TwoPartner.gains\_relabel}), so are
+BIC, IR and BB, and applying the construction twice gives equality of the attainable gains. The
+first bests agree by Theorem~\ref{thm:tp-fb}. Finally $\mathrm{SB}_0$ is, by (2), the second best of
+the exchanged problem at the share $1$, which is $\mathrm{SB}_{10}$ by the first part.
+\end{proof}
+
+\begin{theorem}[One half at every share, \lean{TwoPartner.half\_firstBest\_le\_secondBest\_of\_bilateral},
+\lean{TwoPartner.half\_firstBest\_le\_secondBest\_of\_monotoneOn}, \lean{TwoPartner.half\_firstBest\_le\_secondBest}]
+\label{thm:tp-half}
+Let $r\in[0,1]$.
+\begin{enumerate}
+\item If $\tfrac12\mathrm{FB}_{01}\le\mathrm{SB}_{01}$ and $\tfrac12\mathrm{FB}_{10}\le
+  \mathrm{SB}_{10}$, then $\tfrac12\mathrm{FB}_r\le\mathrm{SB}_r$.
+\item In particular this holds if both partners' virtual costs $C_{D_0}(1,\cdot)$ and
+  $C_{D_1}(1,\cdot)$ are nondecreasing on their intervals.
+\item For every pair $D_0,D_1$, with no regularity assumption, $\tfrac12\mathrm{FB}_r\le
+  \mathrm{SB}_r$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(1) By Theorems~\ref{thm:tp-fb} and~\ref{thm:tp-twolot},
+$\tfrac12\mathrm{FB}_r=r\cdot\tfrac12\mathrm{FB}_{01}+(1-r)\cdot\tfrac12\mathrm{FB}_{10}\le
+r\,\mathrm{SB}_{01}+(1-r)\,\mathrm{SB}_{10}\le\mathrm{SB}_r$. (2) Each partner is the seller of one of
+the two bilateral problems; apply Theorem~\ref{thm:cert-lower} twice. (3) Apply
+Theorem~\ref{thm:gen-lower} to $(D_0,D_1)$ and to $(D_1,D_0)$.
+\end{proof}
+
+\subsection{Mixing and concavity in the share}
+\label{sec:tp-mix}
+
+\begin{definition}[The mixture, \lean{TwoPartner.mix}]
+\label{def:tp-mix}
+Let $a\in[0,1]$, let $M'$ be a dissolution mechanism for the shares $r'$, $1-r'$ (final share $x'$,
+payments $t'_i$) and $M''$ one for the shares $r''$, $1-r''$ (final share $x''$, payments $t''_i$).
+The \emph{mixture} has the final share $a x'+(1-a)x''$ and the payments $a t'_i+(1-a)t''_i$; it is a
+mechanism for the shares $r=ar'+(1-a)r''$ and $1-r$.
+\end{definition}
+
+The three environments have the same prior and the same type intervals, since these do not depend
+on the share.
+
+\begin{lemma}[\lean{TwoPartner.utility\_mix}, \lean{TwoPartner.interimUtility\_mix}, \lean{TwoPartner.isBIC\_mix},
+\lean{TwoPartner.isIR\_mix}, \lean{TwoPartner.isBudgetBalanced\_mix}, \lean{TwoPartner.gains\_mix},
+\lean{TwoPartner.mix\_mem\_feasibleGains}]
+\label{lem:tp-mix}
+Every ex post and every interim utility of the mixture is $a$ times that in $M'$ plus $1-a$ times that
+in $M''$. If $M'$ and $M''$ are BIC, IR and BB, so is the mixture, and
+$G_r(ax'+(1-a)x'')=a\,G_{r'}(x')+(1-a)\,G_{r''}(x'')$. Hence $a g'+(1-a)g''\in\mathcal G_r$ for
+$g'\in\mathcal G_{r'}$ and $g''\in\mathcal G_{r''}$.
+\end{lemma}
+
+\begin{proof}
+A partner's value $(x-r)t$ or $(r-x)t$ is linear in the pair $(x,r)$, and $(x,r)$ is the
+$(a,1-a)$-combination of $(x',r')$ and $(x'',r'')$; the payments combine in the same way. Interim
+utilities follow by integration, both summands being integrable at every report of the interval.
+The integrand of the gains is linear in $(x,r)$ in the same way; both parts are bounded and
+measurable on the type box, hence integrable.
+\end{proof}
+
+\begin{theorem}[Concavity, \lean{TwoPartner.secondBest\_mix\_le}, \lean{TwoPartner.concaveOn\_secondBest},
+\lean{TwoPartner.firstBest\_mix}, \lean{TwoPartner.secondBest\_interp}]
+\label{thm:tp-concave}
+For all $a,r',r''\in[0,1]$,
+\[
+  a\,\mathrm{SB}_{r'}+(1-a)\,\mathrm{SB}_{r''}\le\mathrm{SB}_{ar'+(1-a)r''},
+\]
+so $r\mapsto\mathrm{SB}_r$ is concave on $[0,1]$, while $r\mapsto\mathrm{FB}_r$ is affine. In the
+three-point form: for $r'\le r\le r''$ in $[0,1]$,
+\[
+  (r''-r)\,\mathrm{SB}_{r'}+(r-r')\,\mathrm{SB}_{r''}\le(r''-r')\,\mathrm{SB}_r .
+\]
+\end{theorem}
+
+\begin{proof}
+The mixed share lies in $[0,1]$. For $\varepsilon>0$ pick $g'\in\mathcal G_{r'}$ and
+$g''\in\mathcal G_{r''}$ within $\varepsilon$ of the two suprema (the sets are nonempty and bounded
+above by Lemma~\ref{lem:tp-basic}); by Lemma~\ref{lem:tp-mix},
+$a\,\mathrm{SB}_{r'}+(1-a)\mathrm{SB}_{r''}-\varepsilon\le ag'+(1-a)g''\le\mathrm{SB}_{ar'+(1-a)r''}$.
+The first best is affine by Theorem~\ref{thm:tp-fb}. For the three-point form: if $r'=r''$ both sides
+are $0$; otherwise $a=(r''-r)/(r''-r')\in[0,1]$ has $ar'+(1-a)r''=r$, and the inequality is the first
+one multiplied by $r''-r'>0$.
+\end{proof}
+
+\subsection{The distribution function and the first-best gain at a pair of values}
+\label{sec:tp-netgain}
+
+\begin{lemma}[\lean{VD.continuous\_cdf}, \lean{VD.integral\_ite\_le}, \lean{VD.integral\_ite\_ge},
+\lean{VD.integrable\_ite\_le}, \lean{VD.integrable\_ite\_ge}, \lean{VD.exists\_cdf\_add\_cdf\_eq\_one}]
+\label{lem:tp-cdf}
+Let $F$ and $G$ be value distributions (with distribution functions written $F$, $G$).
+\begin{enumerate}
+\item $F$ is continuous on $\R$.
+\item $\int\ind\{v\le m\}\,\mu_F(\dd v)=F(m)$ and $\int\ind\{m\le v\}\,\mu_F(\dd v)=1-F(m)$; both
+  indicators are integrable.
+\item There is $m\in\R$ with $F(m)+G(m)=1$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(1) $F(u)=F(\max(a_F,\min(u,b_F)))$ for every $u$, as $F$ is $0$ below $a_F$ and $1$ above $b_F$;
+the clamp is continuous with values in $[a_F,b_F]$, where $F$ is continuous
+(\lean{VD.continuousOn\_cdf}). (2) The integral of an indicator is the measure of the set; for
+$[m,\infty)$ it is $1-F(m)$ because the law has no atoms (\lean{VD.law\_real\_Ici}). (3) $F+G$ is
+continuous, $0$ at $\min(a_F,a_G)$ and $2$ at $\max(b_F,b_G)$; apply the intermediate value
+theorem. No case distinction on the supports is needed.
+\end{proof}
+
+\begin{definition}[\lean{TwoPartner.netGain}]
+\label{def:tp-netgain}
+For $r,a,b\in\R$ let $g_r(a,b)=\max(a,b)-(ra+(1-r)b)$, the first-best gain at the values $a$ of
+partner $0$ and $b$ of partner $1$.
+\end{definition}
+
+So $g_r(a,b)=r\max(b-a,0)+(1-r)\max(a-b,0)$ (\lean{TwoPartner.netGain\_eq}), $g_r\ge0$ for $r\in[0,1]$
+(\lean{TwoPartner.netGain\_nonneg}), and $\mathrm{FB}_r=\int g_r(\theta_0,\theta_1)\,\dd\pi$. For
+$r\in[0,1]$ it is a convex, positively homogeneous function of $a-b$.
+
+\begin{lemma}[\lean{TwoPartner.netGain\_add\_le\_left}, \lean{TwoPartner.netGain\_add\_le\_right},
+\lean{TwoPartner.netGain\_le\_add}]
+\label{lem:tp-netgain}
+Let $r\in[0,1]$ and $a,b,m,s,t\in\R$.
+\begin{enumerate}
+\item $g_r(m,b)+(t-m)\bigl(\ind\{b\le m\}-r\bigr)\le g_r(t,b)$.
+\item $g_r(a,m)+(s-m)\bigl(\ind\{a\le m\}-(1-r)\bigr)\le g_r(a,s)$.
+\item $g_r(a,b)\le g_r(a,m)+g_r(m,b)$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(1) As a function of its first argument, $g_r(\cdot,b)$ is piecewise linear and convex, with slope
+$-r$ below $b$ and $1-r$ above $b$; $\ind\{b\le m\}-r$ is a slope of a supporting line at $m$.
+The four cases of the signs of $t-b$ and $m-b$ check it. (2) The same in the second argument, with
+slopes $-(1-r)$ below $a$ and $r$ above $a$. (3) $\max(b-a,0)\le\max(b-m,0)+\max(m-a,0)$ and the same
+with $a,b$ exchanged; multiply by $r\ge0$ and $1-r\ge0$ and add.
+\end{proof}
+
+\begin{lemma}[\lean{TwoPartner.integrable\_netGain\_left}, \lean{TwoPartner.integrable\_netGain\_right},
+\lean{TwoPartner.integral\_netGain\_le\_left}, \lean{TwoPartner.integral\_netGain\_le\_right}]
+\label{lem:tp-netgain-int}
+Let $F$ be a value distribution. For all $r,t,s$ the functions $v\mapsto g_r(t,v)$ and
+$v\mapsto g_r(v,s)$ are $\mu_F$-integrable. If $F(m)=r$, then
+$\int g_r(m,v)\,\mu_F(\dd v)\le\int g_r(t,v)\,\mu_F(\dd v)$ for every $t$; if $F(m)=1-r$, then
+$\int g_r(v,m)\,\mu_F(\dd v)\le\int g_r(v,s)\,\mu_F(\dd v)$ for every $s$.
+\end{lemma}
+
+\begin{proof}
+The functions are measurable and bounded on $[a_F,b_F]$. In the first case $r=F(m)\in[0,1]$.
+Integrate Lemma~\ref{lem:tp-netgain}(1) in $b=v$: by Lemma~\ref{lem:tp-cdf}(2) the extra term
+integrates to $(t-m)(F(m)-r)=0$. The second case integrates Lemma~\ref{lem:tp-netgain}(2); the extra
+term is $(s-m)(F(m)-(1-r))=0$.
+\end{proof}
+
+So if $F_1(m)=r$, partner $0$'s expected first-best gain $t\mapsto\int g_r(t,v)\,\mu_1(\dd v)$ is
+smallest at $t=m$: there partner $0$ wins the asset under the efficient rule with probability
+$F_1(m)=r$, the share already owned.
+
+\subsection{The efficient rule and an efficient share}
+\label{sec:tp-efficient}
+
+We use the welfare $W$, the maximal welfare $W^*$, the interim welfares $w_i$, their least values
+$\underline w_i$ on $T_i$ and the VCG surplus $S$ of Definition~\ref{def:ext-welfare}, for the
+environment of Definition~\ref{def:tp-env}.
+
+\begin{lemma}[\lean{TwoPartner.welfare\_eq}, \lean{TwoPartner.welfare\_le\_netGain}, \lean{TwoPartner.efficientRule},
+\lean{TwoPartner.measurable\_efficientRule}, \lean{TwoPartner.welfare\_efficientRule}, \lean{TwoPartner.maxWelfare\_eq},
+\lean{TwoPartner.isEfficient\_efficientRule}, \lean{TwoPartner.expectedMaxWelfare\_eq},
+\lean{TwoPartner.gains\_eq\_firstBest\_of\_isEfficient}, \lean{TwoPartner.interimWelfare\_zero},
+\lean{TwoPartner.interimWelfare\_one}, \lean{TwoPartner.vcgSurplus\_eq}]
+\label{lem:tp-welfare}
+Let $r\in[0,1]$.
+\begin{enumerate}
+\item $W(x,\theta)=(x-r)(\theta_0-\theta_1)\le g_r(\theta_0,\theta_1)$ for $x\in[0,1]$, with equality
+  for the \emph{efficient rule} $k^*(\theta)=1$ if $\theta_1\le\theta_0$ and $k^*(\theta)=0$
+  otherwise, which is measurable. Hence $W^*(\theta)=g_r(\theta_0,\theta_1)$, $k^*$ is efficient, and
+  $\int W^*\,\dd\pi=\mathrm{FB}_r$.
+\item Every efficient rule $x$ has $G_r(x)=\mathrm{FB}_r$; no measurability is needed.
+\item $w_0(s)=\int g_r(s,v)\,\mu_1(\dd v)$ and $w_1(s)=\int g_r(v,s)\,\mu_0(\dd v)$ for every $s$.
+\item $S=\underline w_0+\underline w_1-\mathrm{FB}_r$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(1) $W(x,\theta)=(x-r)\theta_0+(r-x)\theta_1$, and $x\theta_0+(1-x)\theta_1\le\max(\theta_0,\theta_1)$.
+(2) On the type box the integrand of $G_r(x)$ is $W(x(\theta),\theta)=W^*(\theta)$, the integrand of
+$\mathrm{FB}_r$; the two integrals agree because the integrands agree almost everywhere. (3) The
+interim expectation of $W^*$ at agent $i$ integrates over the other partner's law
+(\lean{BT.interim\_zero}, \lean{BT.interim\_one}). (4) With two agents, $S=\underline w_0+\underline
+w_1-(2-1)\int W^*\dd\pi$.
+\end{proof}
+
+\begin{proposition}[\lean{TwoPartner.firstBest\_mem\_feasibleGains\_of\_vcgSurplus\_nonneg},
+\lean{TwoPartner.secondBest\_eq\_firstBest\_of\_vcgSurplus\_nonneg}]
+\label{prop:tp-vcg}
+Let $r\in[0,1]$. If $S\ge0$, then $\mathrm{FB}_r\in\mathcal G_r$ and $\mathrm{SB}_r=\mathrm{FB}_r$.
+\end{proposition}
+
+\begin{proof}
+The library's sufficiency part of the Krishna--Perry criterion
+(\lean{Environment.exists\_isEfficient\_isBIC\_isIR\_isBudgetBalanced}; Proposition~5.6 of Krishna
+\cite{krishna}, proved in the companion document) says: with at least two agents, a measurable
+efficient rule and $S\ge0$, there is an efficient mechanism that is BIC, IR and BB, namely the
+expected-externality mechanism with lump-sum adjustments (\lean{Environment.balancedMechanism}).
+Apply it with $k^*$; by Lemma~\ref{lem:tp-welfare}(2) its gains are $\mathrm{FB}_r$. With
+Lemma~\ref{lem:tp-basic}, $\mathrm{FB}_r\le\mathrm{SB}_r\le\mathrm{FB}_r$.
+\end{proof}
+
+\begin{lemma}[\lean{TwoPartner.firstBest\_le\_integral\_netGain\_add},
+\lean{TwoPartner.integral\_netGain\_le\_minInterimWelfare\_zero},
+\lean{TwoPartner.integral\_netGain\_le\_minInterimWelfare\_one}, \lean{TwoPartner.vcgSurplus\_nonneg\_of\_cdf\_eq}]
+\label{lem:tp-surplus}
+Let $m\in\R$.
+\begin{enumerate}
+\item For $r\in[0,1]$, $\mathrm{FB}_r\le\int g_r(v,m)\,\mu_0(\dd v)+\int g_r(m,v)\,\mu_1(\dd v)$.
+\item If $F_1(m)=r$, then $\int g_r(m,v)\,\mu_1(\dd v)\le\underline w_0$; if $F_0(m)=1-r$, then
+  $\int g_r(v,m)\,\mu_0(\dd v)\le\underline w_1$.
+\item If $F_1(m)=r$ and $F_0(m)=1-r$, then $S\ge0$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(1) Integrate Lemma~\ref{lem:tp-netgain}(3) at $(\theta_0,m,\theta_1)$ against $\pi$; the right side
+is a function of $\theta_0$ plus a function of $\theta_1$, whose integral splits
+(\lean{BT.integral\_prior\_add\_eval}). (2) By Lemma~\ref{lem:tp-welfare}(3) and
+Lemma~\ref{lem:tp-netgain-int}, $\int g_r(m,v)\,\mu_1(\dd v)\le w_0(t)$ for every $t$, hence for the
+least value on $T_0$; the second claim is symmetric. (3) $r=F_1(m)\in[0,1]$; by (1) and (2),
+$\mathrm{FB}_r\le\underline w_1+\underline w_0$, and Lemma~\ref{lem:tp-welfare}(4) gives $S\ge0$.
+\end{proof}
+
+\begin{theorem}[First best at a common quantile, \lean{TwoPartner.exists\_isEfficient\_of\_cdf\_eq},
+\lean{TwoPartner.secondBest\_eq\_firstBest\_of\_cdf\_eq}]
+\label{thm:tp-quantile}
+Let partner $0$ own the share $r$ and partner $1$ the share $1-r$. If some $m\in\R$ satisfies
+$F_1(m)=r$ and $F_0(m)=1-r$, then there is an efficient dissolution mechanism that is BIC, IR and
+BB, and $\mathrm{SB}_r=\mathrm{FB}_r$.
+\end{theorem}
+
+\begin{proof}
+Lemma~\ref{lem:tp-surplus}(3), the criterion recalled in the proof of
+Proposition~\ref{prop:tp-vcg} with $k^*$, and Proposition~\ref{prop:tp-vcg}.
+\end{proof}
+
+At such $m$, partner $0$ at the value $m$ expects to win the asset with probability $r$, the share
+already owned, and partner $1$ at the value $m$ with probability $1-r$.
+
+\begin{theorem}[An efficient share for every pair, \lean{TwoPartner.exists\_efficientShare},
+\lean{TwoPartner.exists\_secondBest\_eq\_firstBest}]
+\label{thm:tp-share}
+For all value distributions $D_0,D_1$ there are $m\in\R$ and $r\in[0,1]$ with $F_1(m)=r$,
+$F_0(m)=1-r$ and $\mathrm{SB}_r=\mathrm{FB}_r$.
+\end{theorem}
+
+\begin{proof}
+Lemma~\ref{lem:tp-cdf}(3) gives $m$ with $F_0(m)+F_1(m)=1$; put $r=F_1(m)$ and apply
+Theorem~\ref{thm:tp-quantile}.
+\end{proof}
+
+When the supports do not overlap the share is an endpoint: if $b_0\le a_1$ then
+$\mathrm{SB}_0=\mathrm{FB}_0$, and if $b_1\le a_0$ then $\mathrm{SB}_1=\mathrm{FB}_1$
+(\lean{TwoPartner.secondBest\_zero\_eq\_firstBest\_of\_le}, \lean{TwoPartner.secondBest\_one\_eq\_firstBest\_of\_le});
+the partner with the higher values owns everything. Two unnamed \lean{example}s in
+\lean{EfficientShare.lean} prove $\mathrm{SB}_r=\mathrm{FB}_r$ by Theorem~\ref{thm:tp-quantile}: for
+two partners uniform on $[0,1]$ at $r=\tfrac12$, with the median $m=\tfrac12$; and for $D_0$ uniform
+on $[0,1]$ and $D_1$ uniform on $[0,2]$ at $r=\tfrac13$, with $m=\tfrac23$, where
+$F_1(m)=\tfrac13$ and $F_0(m)=\tfrac23$. In the second the first best is attained when partner $0$,
+whose values are lower, owns the smaller share.
+
+\subsection{Posted prices in bilateral trade}
+\label{sec:tp-posted}
+
+This subsection is in \lean{Auctions/BilateralTrade/PostedPrice.lean}; $S$ and $B$ are a seller
+and a buyer distribution, and $p\in\R$ is a price.
+
+\begin{definition}[\lean{BT.postedRule}, \lean{BT.postedPayment}, \lean{BT.postedPrice}]
+\label{def:tp-posted}
+The \emph{posted-price mechanism} trades exactly when $\theta_0\le p\le\theta_1$, and then the
+buyer pays $p$ to the seller: its trade rule is $\ind\{\theta_0\le p\le\theta_1\}$, the seller pays
+$-p$ and the buyer $p$ times this indicator.
+\end{definition}
+
+\begin{lemma}[\lean{BT.postedPrice\_isDSIC}, \lean{BT.postedPrice\_isIR},
+\lean{BT.postedPrice\_isBudgetBalanced}, \lean{BT.gains\_postedRule\_mem\_feasibleGains},
+\lean{BT.gains\_postedRule\_le\_secondBest}]
+\label{lem:tp-posted}
+The posted-price mechanism is dominant-strategy incentive compatible on the type box
+(\lean{Mechanism.IsDSIC}: at every profile of the type box no agent gains by reporting another type of
+the interval), interim individually rational and ex post budget balanced. Its gains are attainable,
+so they are at most $\mathrm{SB}(S,B)$.
+\end{lemma}
+
+\begin{proof}
+A seller of cost $t$ gets $p-t$ under trade and $0$ otherwise (\lean{BT.utility\_postedPrice\_zero}).
+A report changes only whether trade happens; if $t\le p$ trade is wanted and truthful reporting
+trades whenever any report does, and if $t>p$ truthful reporting never trades. The buyer is
+symmetric. Truthful utilities are integrals of nonnegative functions. The payments cancel.
+Dominant-strategy incentive compatibility implies BIC (\lean{Mechanism.IsDSIC.isBIC}).
+\end{proof}
+
+\begin{proposition}[The gains of a posted price, \lean{BT.integrable\_prior\_add\_eval},
+\lean{BT.integral\_prior\_add\_eval}, \lean{BT.postedRule\_integrand\_eq},
+\lean{BT.integral\_ite\_mul\_max}, \lean{BT.integral\_max\_mul\_ite}, \lean{BT.gains\_postedRule},
+\lean{BT.firstBest\_le\_integral\_add}]
+\label{prop:tp-posted}
+\[
+  G(\ind\{\theta_0\le p\le\theta_1\})
+  =F_S(p)\int\max(v-p,0)\,\mu_B(\dd v)+\bigl(1-F_B(p)\bigr)\int\max(p-s,0)\,\mu_S(\dd s),
+\]
+and
+\[
+  \mathrm{FB}(S,B)\le\int\max(v-p,0)\,\mu_B(\dd v)+\int\max(p-s,0)\,\mu_S(\dd s).
+\]
+\end{proposition}
+
+\begin{proof}
+Pointwise, by four cases,
+$(v-s)\ind\{s\le p\le v\}=\ind\{s\le p\}\max(v-p,0)+\max(p-s,0)\ind\{p\le v\}$. Each product is
+integrable, and by independence (\lean{BT.integral\_prior\_mul}) and Lemma~\ref{lem:tp-cdf}(2) the
+two integrals are $F_S(p)\int\max(v-p,0)\,\dd\mu_B$ and $(1-F_B(p))\int\max(p-s,0)\,\dd\mu_S$. For the
+first best integrate $\max(v-s,0)\le\max(p-s,0)+\max(v-p,0)$; the integral of a function of the cost
+plus a function of the value is the sum of the two integrals against $\mu_S$ and $\mu_B$, when both
+are integrable.
+\end{proof}
+
+\begin{theorem}[A posted-price bound, \lean{BT.mul\_firstBest\_le\_gains\_postedRule},
+\lean{BT.mul\_firstBest\_le\_secondBest\_of\_cdf}]
+\label{thm:tp-posted}
+If $0\le c\le F_S(p)$ and $c\le1-F_B(p)$, then the posted price $p$ has gains at least
+$c\,\mathrm{FB}(S,B)$, and so $c\,\mathrm{FB}(S,B)\le\mathrm{SB}(S,B)$.
+\end{theorem}
+
+\begin{proof}
+The two integrals of Proposition~\ref{prop:tp-posted} are nonnegative, so the gains are at least $c$
+times their sum, which is at least $c\,\mathrm{FB}(S,B)$. Then Lemma~\ref{lem:tp-posted}.
+\end{proof}
+
+\subsection{The uniform bound}
+\label{sec:tp-uniform}
+
+\begin{lemma}[Posted prices at every share, \lean{TwoPartner.mul\_gains\_postedRule\_mem\_feasibleGains},
+\lean{TwoPartner.mul\_firstBest\_le\_secondBest\_one}, \lean{TwoPartner.mul\_firstBest\_le\_secondBest\_zero},
+\lean{TwoPartner.mul\_firstBest\_le\_secondBest\_of\_cdf\_eq},
+\lean{TwoPartner.mul\_firstBest\_swap\_le\_secondBest\_of\_cdf\_eq}]
+\label{lem:tp-posted-share}
+Let $r\in[0,1]$, and let $F_1(m)=p$ and $F_0(m)=1-p$.
+\begin{enumerate}
+\item For every price $q$, $r$ times the bilateral gains of the posted price $q$ with seller $D_0$
+  and buyer $D_1$ belongs to $\mathcal G_r$.
+\item $(1-p)\,\mathrm{FB}_{01}\le\mathrm{SB}_1$ and $p\,\mathrm{FB}_{10}\le\mathrm{SB}_0$.
+\item $(1-p)\,r\,\mathrm{FB}_{01}\le\mathrm{SB}_r$ and $p\,(1-r)\,\mathrm{FB}_{10}\le\mathrm{SB}_r$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(1) Theorem~\ref{thm:tp-twolot} with the posted price and the mechanism that never trades, whose
+gains are $0$. (2) At the price $m$ with seller $D_0$ and buyer $D_1$: $F_{D_0}(m)=1-p$ and
+$1-F_{D_1}(m)=1-p$, so Theorem~\ref{thm:tp-posted} with $c=1-p\ge0$ gives $(1-p)\mathrm{FB}_{01}\le
+\mathrm{SB}_{01}=\mathrm{SB}_1$ (Proposition~\ref{prop:tp-ends}). With seller $D_1$ and buyer $D_0$:
+$F_{D_1}(m)=p$ and $1-F_{D_0}(m)=p$, and $\mathrm{SB}_{10}=\mathrm{SB}_0$. (3) The posted price $m$ has
+bilateral gains at least $(1-p)\mathrm{FB}_{01}$ (Theorem~\ref{thm:tp-posted}); multiply by $r\ge0$
+and use (1). The second claim is the first for the exchanged problem, with distributions $D_1$,
+$D_0$ and shares $1-r$, $r$ (Proposition~\ref{prop:tp-ends}(2)): there the new partner $1$ has the
+distribution function $F_0$, with $F_0(m)=1-p$, and the new partner $0$ has $F_1(m)=p=1-(1-p)$, so
+$p$ is replaced by $1-p$.
+\end{proof}
+
+\begin{definition}[\lean{TwoPartner.lowerRatio}]
+\label{def:tp-ratio}
+For $x\in\R$ let $\lambda(x)=2\sqrt{1-x}\,/\,(1+\sqrt{1-x})$.
+\end{definition}
+
+\begin{lemma}[\lean{TwoPartner.lowerRatio\_nonneg}, \lean{TwoPartner.lowerRatio\_le\_one}, \lean{TwoPartner.lowerRatio\_anti},
+\lean{TwoPartner.lowerRatio\_half}, \lean{TwoPartner.lowerRatio\_mul\_le}]
+\label{lem:tp-ratio}
+$\lambda\ge0$; $\lambda(x)\le1$ for $x\ge0$; $\lambda$ is nonincreasing; $\lambda(\tfrac12)=2\sqrt2-2$.
+For $r\in[0,1]$ and every $p\in\R$, with $s=\sqrt{1-r}$,
+\begin{equation}
+\label{eq:tp-identity}
+  r(1-p)-p(r-p)-\lambda(r)\,r(1-p)=\bigl(p-(1-s)\bigr)^2,
+\end{equation}
+so $\lambda(r)\,r(1-p)\le r(1-p)-p(r-p)$.
+\end{lemma}
+
+\begin{proof}
+With $s=\sqrt{1-x}\ge0$, $\lambda(x)=2s/(1+s)$; for $x\ge0$, $s\le1$ and $2s\le1+s$. For $x\le y$,
+$\sqrt{1-y}\le\sqrt{1-x}$, and $u\mapsto2u/(1+u)$ is nondecreasing on $[0,\infty)$. At $x=\tfrac12$,
+$s=\sqrt{1/2}$, $\sqrt2=2s$ and $(2\sqrt2-2)(1+s)=4s+4s^2-2-2s=2s$ because $s^2=\tfrac12$. For the
+identity: $s^2=1-r$, so $r=(1-s)(1+s)$ and $\lambda(r)\,r=2s(1-s)$; substituting $r=1-s^2$,
+\begin{align*}
+  r(1-p)-p(r-p)-2s(1-s)(1-p)
+  &=(1-s^2)(1-2p)+p^2-2s(1-s)(1-p)\\
+  &=(1-s)^2-2p(1-s)+p^2=\bigl(p-(1-s)\bigr)^2 .\qedhere
+\end{align*}
+\end{proof}
+
+\begin{lemma}[The arithmetic of the bound, \lean{TwoPartner.lowerRatio\_mul\_le\_of\_interp}]
+\label{lem:tp-arith}
+Let $r\in[0,1]$, $p\le r$, $p<1$, $G_0,G_1\ge0$, and let $T,T_1$ be reals with $(1-p)G_1\le T_1$ and
+\[
+  (1-r)\bigl(pG_1+(1-p)G_0\bigr)+(r-p)\,T_1\le(1-p)\,T .
+\]
+Then $\lambda(r)\bigl(rG_1+(1-r)G_0\bigr)\le T$.
+\end{lemma}
+
+\begin{proof}
+Since $r-p\ge0$,
+\[
+  (1-p)T\ge(1-r)(1-p)G_0+\bigl((1-r)p+(r-p)(1-p)\bigr)G_1
+  =(1-r)(1-p)G_0+\bigl(r(1-p)-p(r-p)\bigr)G_1 .
+\]
+By Lemma~\ref{lem:tp-ratio}, the second term is at least $\lambda(r)\,r(1-p)\,G_1$, and the first is at
+least $\lambda(r)(1-r)(1-p)G_0$ because $\lambda(r)\le1$. So $(1-p)T\ge(1-p)\lambda(r)(rG_1+(1-r)G_0)$;
+divide by $1-p>0$.
+\end{proof}
+
+\begin{theorem}[The uniform bound, \lean{TwoPartner.lowerRatio\_mul\_firstBest\_le\_secondBest\_of\_le},
+\lean{TwoPartner.lowerRatio\_max\_mul\_firstBest\_le\_secondBest},
+\lean{TwoPartner.lowerRatio\_mul\_firstBest\_le\_secondBest}, \lean{TwoPartner.sqrt\_two\_mul\_firstBest\_le\_secondBest}]
+\label{thm:tp-uniform}
+For all value distributions $D_0,D_1$ and every $r\in[0,1]$, with $R=\max(r,1-r)$,
+\[
+  \frac{2\sqrt{1-R}}{1+\sqrt{1-R}}\,\mathrm{FB}_r\le\mathrm{SB}_r .
+\]
+In particular $(2\sqrt2-2)\,\mathrm{FB}_{1/2}\le\mathrm{SB}_{1/2}$.
+\end{theorem}
+
+\begin{proof}
+\emph{One side of an efficient share.} Let $F_1(m)=p$, $F_0(m)=1-p$ and $p\le r\le1$; we show
+$\lambda(r)\mathrm{FB}_r\le\mathrm{SB}_r$. If $p=r$, then $\mathrm{SB}_r=\mathrm{FB}_r$
+(Theorem~\ref{thm:tp-quantile}), $\mathrm{FB}_r\ge0$ and $\lambda(r)\le1$. Otherwise $p<r\le1$.
+Concavity (Theorem~\ref{thm:tp-concave}) at $p\le r\le1$ gives
+$(1-r)\mathrm{SB}_p+(r-p)\mathrm{SB}_1\le(1-p)\mathrm{SB}_r$, where
+$\mathrm{SB}_p=\mathrm{FB}_p=p\,\mathrm{FB}_{01}+(1-p)\mathrm{FB}_{10}$ by
+Theorems~\ref{thm:tp-quantile} and~\ref{thm:tp-fb}. With $(1-p)\mathrm{FB}_{01}\le\mathrm{SB}_1$
+(Lemma~\ref{lem:tp-posted-share}(2)), Lemma~\ref{lem:tp-arith} applies with $G_1=\mathrm{FB}_{01}$,
+$G_0=\mathrm{FB}_{10}$, $T_1=\mathrm{SB}_1$, $T=\mathrm{SB}_r$, and Theorem~\ref{thm:tp-fb} turns its
+conclusion into $\lambda(r)\mathrm{FB}_r\le\mathrm{SB}_r$.
+
+\emph{Every share.} Take $m$ and $p$ from Theorem~\ref{thm:tp-share}. If $p\le r$, the previous
+paragraph gives $\lambda(r)\mathrm{FB}_r\le\mathrm{SB}_r$. If $r\le p$, exchange the partners: for
+$(D_1,D_0)$ the point $m$ has the share $1-p\le1-r$, so the previous paragraph at the share $1-r$
+gives $\lambda(1-r)\mathrm{FB}_r\le\mathrm{SB}_r$ by Proposition~\ref{prop:tp-ends}(2). As $r$ and
+$1-r$ are at most $R$ and $\lambda$ is nonincreasing, $\lambda(R)\mathrm{FB}_r\le\mathrm{SB}_r$. At
+$r=\tfrac12$, $R=\tfrac12$ and $\lambda(\tfrac12)=2\sqrt2-2$.
+\end{proof}
+
+The proof uses no lower bound for bilateral trade other than the gains of the posted price $m$.
+Unnamed \lean{example}s in \lean{UniformBound.lean} check $\lambda(0)=1$ and $\lambda(1)=0$; at
+$R=1$, the case of one owner, the bound says only that $\mathrm{SB}_r\ge0$.
+
+\subsection{The constant \texorpdfstring{$1/(2R)$}{1/(2R)} for unequal shares}
+\label{sec:tp-2R}
+
+This subsection uses the bound of Section~\ref{sec:gen} at the endpoint, in addition to the posted
+price.
+
+\begin{lemma}[\lean{TwoPartner.mul\_le\_of\_interp}]
+\label{lem:tp-arith-k}
+Let $r\in[0,1]$, $p\le r$, $p<1$, $G_0,G_1\ge0$, and let $c,k,T,T_1$ be reals with $cG_1\le T_1$,
+\[
+  (1-r)\bigl(pG_1+(1-p)G_0\bigr)+(r-p)\,T_1\le(1-p)\,T ,
+\]
+$k\le1$ and $k\,r(1-p)\le(1-r)p+(r-p)c$. Then $k\bigl(rG_1+(1-r)G_0\bigr)\le T$.
+\end{lemma}
+
+\begin{proof}
+As for Lemma~\ref{lem:tp-arith}: $(1-p)T\ge(1-r)(1-p)G_0+((1-r)p+(r-p)c)G_1\ge k(1-r)(1-p)G_0+k\,r(1-p)
+G_1$; divide by $1-p>0$.
+\end{proof}
+
+\begin{lemma}[\lean{TwoPartner.mul\_firstBest\_le\_secondBest\_of\_le}]
+\label{lem:tp-k}
+Let $F_1(m)=p$, $F_0(m)=1-p$ and $p\le r\le1$. If $k\le1$ and
+$k\,r(1-p)\le(1-r)p+(r-p)\max(\tfrac12,1-p)$, then $k\,\mathrm{FB}_r\le\mathrm{SB}_r$.
+\end{lemma}
+
+\begin{proof}
+If $p=r$, use $\mathrm{SB}_r=\mathrm{FB}_r\ge0$ and $k\le1$. Otherwise proceed as in the proof of
+Theorem~\ref{thm:tp-uniform} with Lemma~\ref{lem:tp-arith-k} and $c=\max(\tfrac12,1-p)$: at the
+share $1$, $\mathrm{SB}_1=\mathrm{SB}_{01}\ge\tfrac12\mathrm{FB}_{01}$ by Theorem~\ref{thm:gen-lower},
+and $\mathrm{SB}_1\ge(1-p)\mathrm{FB}_{01}$ by Lemma~\ref{lem:tp-posted-share}(2); so
+$c\,\mathrm{FB}_{01}\le\mathrm{SB}_1$.
+\end{proof}
+
+\begin{theorem}[The constant $1/(2R)$, \lean{TwoPartner.firstBest\_div\_two\_mul\_max\_le\_secondBest\_of\_le},
+\lean{TwoPartner.firstBest\_div\_two\_mul\_max\_le\_secondBest}]
+\label{thm:tp-2R}
+For all value distributions $D_0,D_1$ and every $r\in[0,1]$ with $R=\max(r,1-r)\ge\tfrac34$,
+\[
+  \frac{\mathrm{FB}_r}{2R}\le\mathrm{SB}_r .
+\]
+\end{theorem}
+
+\begin{proof}
+\emph{One side of an efficient share.} Let $F_1(m)=p$, $F_0(m)=1-p$ and $p\le r\le1$, so $p\in[0,1]$;
+write $c=\max(\tfrac12,1-p)$. We check the hypotheses of Lemma~\ref{lem:tp-k} with $k=1/(2R)$.
+
+If $r\ge\tfrac34$, then $R=r$, $k=1/(2r)\le1$ and $k\,r(1-p)=(1-p)/2$. If $p\ge\tfrac12$, use
+$c\ge\tfrac12$:
+\[
+  (1-r)p+(r-p)\tfrac12-\tfrac{1-p}2=(1-r)\bigl(p-\tfrac12\bigr)\ge0 .
+\]
+If $p\le\tfrac12$, use $c\ge1-p$:
+\[
+  (1-r)p+(r-p)(1-p)-\tfrac{1-p}2=\bigl(\tfrac12-p\bigr)(2r-1-p)\ge0 ,
+\]
+since $2r-1\ge\tfrac12\ge p$.
+
+If $r<\tfrac34$, then $R\ge\tfrac34$ forces $R=1-r$ and $r\le\tfrac14$; $k=1/(2(1-r))\le\tfrac23$, and
+with $c\ge1-p$ and $r(1-p)\ge0$,
+\[
+  (1-r)p+(r-p)(1-p)-\tfrac23\,r(1-p)=\bigl(p-\tfrac{2r}3\bigr)^2+\frac{r(3-4r)}9\ge0 .
+\]
+In each case $k\,r(1-p)\le(1-r)p+(r-p)c$, and Lemma~\ref{lem:tp-k} gives the claim.
+
+\emph{Every share.} Take $m$ and $p$ from Theorem~\ref{thm:tp-share}. If $p\le r$, apply the first
+part. Otherwise apply it to the exchanged problem at the share $1-r$, where the common point $m$ has
+the share $1-p\le1-r$ and the larger share is again $R$, and use Proposition~\ref{prop:tp-ends}(2).
+\end{proof}
+
+\begin{proposition}[\lean{TwoPartner.max\_lowerRatio\_half\_mul\_firstBest\_le\_secondBest}]
+\label{cor:tp-max}
+For every $r\in[0,1]$, with $R=\max(r,1-r)$, $\max\bigl(\lambda(R),\tfrac12\bigr)\,\mathrm{FB}_r\le
+\mathrm{SB}_r$.
+\end{proposition}
+
+\begin{proof}
+$\mathrm{FB}_r\ge0$, so the maximum can be taken after multiplying; use
+Theorems~\ref{thm:tp-uniform} and~\ref{thm:tp-half}.
+\end{proof}
+
+At $R=\tfrac34$ the two constants of Theorems~\ref{thm:tp-uniform} and~\ref{thm:tp-2R} agree:
+$\sqrt{1/4}=\tfrac12$, so $\lambda(\tfrac34)=1/(3/2)=\tfrac23=1/(2\cdot\tfrac34)$; this is an unnamed
+\lean{example} in \lean{Auctions/Partnership/HalfEfficiency.lean}.

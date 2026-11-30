@@ -1,0 +1,196 @@
+\section{Model}
+\label{sec:model}
+
+\subsection{Distributions}
+\label{sec:model-dist}
+
+Part~II uses its own notation, independent of Part~I; in particular $S$ and $B$ denote the
+seller's and the buyer's distributions, $p$ is a trade rule, and $t_i$ is the amount
+\emph{paid} by agent~$i$, whereas in Part~I $t_i$ is the amount received. All results of
+Part~II, and all machine-checked results, concern the following class of distributions.
+
+\begin{definition}[Value distributions]
+\label{def:vd}
+A \emph{value distribution} $D$ consists of an interval $[\ell_D,h_D]$ with $\ell_D<h_D$ and a
+density $f_D:\R\to\R$ that is continuous on $[\ell_D,h_D]$, strictly positive at every point of
+$[\ell_D,h_D]$, and satisfies $\int_{\ell_D}^{h_D}f_D(u)\dd u=1$; the values of $f_D$ outside
+the interval play no role. The law $\mu_D$ of $D$ is the measure with density $f_D$ on
+$[\ell_D,h_D]$ and no mass outside it, and $F_D(u)=\mu_D((-\infty,u])$ is its distribution
+function. We write $\Dcal$ for the set of value distributions.
+\end{definition}
+
+For $D\in\Dcal$, $F_D$ vanishes on $(-\infty,\ell_D]$, equals $1$ on $[h_D,\infty)$, is
+continuous and strictly increasing on $[\ell_D,h_D]$, and has derivative $f_D(u)$ at every
+$u\in(\ell_D,h_D)$; in particular $\mu_D$ has no atoms. The class $\Dcal$ excludes atoms, gaps
+in the support, densities that vanish at a point of the support, discontinuous densities and
+unbounded supports. As we read it, the statement of \citet{LQRW26} concerns arbitrary
+distributions on $[0,1]$; the restriction to $\Dcal$ is the scope of what is formalized so far.
+
+\subsection{Mechanisms}
+\label{sec:model-mech}
+
+The seller's cost $s$ is drawn from $S\in\Dcal$ and the buyer's value $b$ from $B\in\Dcal$,
+independently. The prior is $\pi=\mu_S\otimes\mu_B$ on $\R^2$, and the \emph{type box} is
+$\Theta=[\ell_S,h_S]\times[\ell_B,h_B]$, so $\pi(\Theta)=1$.
+
+A \emph{trade rule} is a function $p:\R^2\to[0,1]$, $p(s,b)$ being the probability of trade
+at the reported profile $(s,b)$. A (direct) \emph{mechanism} $M=(p,t_S,t_B)$ consists of a
+measurable trade rule $p=p_M$ and measurable payments $t_S,t_B:\R^2\to\R$, where $t_i$ is the
+amount paid by agent $i$ (a negative amount is a receipt); the payments are $\pi$-integrable,
+and remain so when the agent's own report is frozen at a type of the agent's
+interval.\footnote{This last condition makes the interim utilities below well defined at
+every type; it holds, for instance, for bounded payments.} The interim utility of a seller of
+cost $s$ who reports $s'$, and of a buyer of value $b$ who reports $b'$, are
+\[
+  U_S(s,s')=\int\bigl(-s\,p(s',b)-t_S(s',b)\bigr)\mu_B(\dd b),\qquad
+  U_B(b,b')=\int\bigl(b\,p(s,b')-t_B(s,b')\bigr)\mu_S(\dd s),
+\]
+and $U_S(s)=U_S(s,s)$, $U_B(b)=U_B(b,b)$. The mechanism is
+\begin{itemize}
+  \item \emph{Bayesian incentive compatible} (BIC) if $U_S(s)\ge U_S(s,s')$ for all
+    $s,s'\in[\ell_S,h_S]$ and $U_B(b)\ge U_B(b,b')$ for all $b,b'\in[\ell_B,h_B]$;
+  \item \emph{interim individually rational} (IIR) if $U_S(s)\ge0$ for every
+    $s\in[\ell_S,h_S]$ and $U_B(b)\ge0$ for every $b\in[\ell_B,h_B]$;
+  \item \emph{budget balanced} (BB) if $t_S(\theta)+t_B(\theta)=0$ for every $\theta\in\Theta$,
+    and \emph{weakly budget balanced} if $t_S(\theta)+t_B(\theta)\ge0$ for every
+    $\theta\in\Theta$.
+\end{itemize}
+A mechanism is \emph{feasible} if it is BIC, IIR and BB.
+
+\subsection{The two benchmarks}
+\label{sec:model-bench}
+
+The expected gains from trade of a trade rule $p$, and the first best, are
+\[
+  G(p)=\int(b-s)\,p(s,b)\,\pi(\dd(s,b)),\qquad
+  \FB=\int\pos{b-s}\,\pi(\dd(s,b))=\mathbb E\bigl[\pos{b-s}\bigr].
+\]
+The \emph{second best} is the supremum of the gains of feasible mechanisms,
+\[
+  \SB=\sup\bigl\{G(p_M):\ M\ \text{is BIC, IIR and BB}\bigr\}.
+\]
+
+\begin{lemma}[The benchmarks]
+\label{lem:bench}
+For all $S,B\in\Dcal$: $G(p)\le\FB$ for every trade rule $p$; the set of gains of feasible
+mechanisms contains $0$ and is bounded above by $\FB$, so $0\le\SB\le\FB$; $\FB>0$ if and only if
+$\ell_S<h_B$; and replacing budget balance by weak budget balance leaves the set of attainable
+gains, hence $\SB$, unchanged.
+\end{lemma}
+
+The first claims follow from $(b-s)p\le\pos{b-s}$ and from the feasibility of the mechanism
+that never trades; the criterion for $\FB>0$ follows from Lemma~\ref{lem:layer} below; the
+last claim follows from Lemma~\ref{lem:ms}, since a weakly budget balanced mechanism has
+$\VS(p)\ge0$ by the identity in part~(a) there. No regularity is needed. Without regularity
+the supremum need not be attained; nothing below uses attainment.
+
+\subsection{Virtual types and the budget constraint}
+\label{sec:model-virtual}
+
+\begin{definition}[Virtual types, \citealp{Myerson81,MS83}]
+\label{def:virtual}
+For $D\in\Dcal$, a real weight $\alpha$ and $u\in[\ell_D,h_D]$, the \emph{virtual cost} and the
+\emph{virtual value} of $D$ at $\alpha$ are
+\[
+  c^\alpha_D(u)=u+\alpha\,\frac{F_D(u)}{f_D(u)},\qquad
+  v^\alpha_D(u)=u-\alpha\,\frac{1-F_D(u)}{f_D(u)}.
+\]
+The \emph{virtual gain} at $\alpha$ is $g_\alpha(s,b)=v^\alpha_B(b)-c^\alpha_S(s)$, and the
+\emph{virtual surplus} of a trade rule is $\VS(p)=\int g_1\,p\dd\pi$. The seller is
+\emph{regular} if $c^1_S$ is nondecreasing on $[\ell_S,h_S]$.
+\end{definition}
+
+Outside the interval the formal definitions evaluate the hazard terms $F_D/f_D$ and
+$(1-F_D)/f_D$ at the nearest point of $[\ell_D,h_D]$; since $\pi(\Theta)=1$ this plays no role.
+The interim probabilities of trade of $p$ are $\bar p_S(s)=\int p(s,b)\,\mu_B(\dd b)$ and
+$\bar p_B(b)=\int p(s,b)\,\mu_S(\dd s)$, and $p$ is \emph{interim monotone} if $\bar p_S$ is
+nonincreasing on $[\ell_S,h_S]$ and $\bar p_B$ is nondecreasing on $[\ell_B,h_B]$.
+
+\begin{lemma}[\citealp{MS83}]
+\label{lem:ms}
+Let $S,B\in\Dcal$.
+\begin{enumerate}[label=(\alph*)]
+  \item If $M$ is BIC, then $U_S(h_S)+U_B(\ell_B)+\int(t_S+t_B)\dd\pi=\VS(p_M)$.
+  \item A measurable trade rule $p$ is the trade rule of a feasible mechanism if and only if
+  $p$ is interim monotone and $\VS(p)\ge0$.
+\end{enumerate}
+Consequently
+\begin{equation}
+\label{eq:sb-program}
+  \SB=\sup\bigl\{G(p):\ p\ \text{measurable and interim monotone},\ \VS(p)\ge0\bigr\}.
+\end{equation}
+\end{lemma}
+
+\begin{proof}[Sketch]
+By incentive compatibility and the envelope argument, $U_S(s)=U_S(h_S)+\int_s^{h_S}\bar p_S$ and
+$U_B(b)=U_B(\ell_B)+\int_{\ell_B}^b\bar p_B$, with $\bar p_S$ nonincreasing and $\bar p_B$
+nondecreasing. Integrating against $\mu_S$ and $\mu_B$ and exchanging the order of integration,
+$\int U_S\dd\mu_S=U_S(h_S)+\int\frac{F_S(s)}{f_S(s)}\bar p_S(s)\,\mu_S(\dd s)$ and
+$\int U_B\dd\mu_B=U_B(\ell_B)+\int\frac{1-F_B(b)}{f_B(b)}\bar p_B(b)\,\mu_B(\dd b)$. Since
+$U_S+U_B+t_S+t_B=(b-s)\,p$ ex post, taking expectations gives (a). For (b), interim
+monotonicity follows from BIC, and $\VS(p)\ge0$ from (a), budget balance and individual
+rationality of the two boundary types; for sufficiency one constructs balanced payments with
+$U_S(h_S)=0$ and $U_B(\ell_B)=\VS(p)$.
+\end{proof}
+
+Part~(a) turns the ex post budget constraint into a single linear inequality on the trade rule:
+under budget balance $\VS(p_M)=U_S(h_S)+U_B(\ell_B)$, the rents left to the two worst types,
+so a BIC mechanism with balanced budget can be made IIR, by a constant transfer between the two
+agents, exactly when $\VS(p_M)\ge0$. This is the
+\emph{virtual-surplus form of the budget constraint} used throughout.
+
+\subsection{The Lagrangian and duality}
+\label{sec:model-duality}
+
+For every $\alpha$, $g_\alpha(s,b)=(1-\alpha)(b-s)+\alpha\,g_1(s,b)$, hence for measurable $p$
+\begin{equation}
+\label{eq:combination}
+  \int g_\alpha\,p\dd\pi=(1-\alpha)\,G(p)+\alpha\,\VS(p).
+\end{equation}
+For a multiplier $\kappa\ge0$ on the constraint $\VS(p)\ge0$ of \eqref{eq:sb-program}, the
+\emph{Lagrangian} of a measurable rule is
+\begin{equation}
+\label{eq:lagrangian}
+  \mathcal L_\kappa(p)=G(p)+\kappa\,\VS(p)=(1+\kappa)\int g_{\kappa/(1+\kappa)}\,p\dd\pi .
+\end{equation}
+So the multiplier $\kappa\in[0,\infty)$ corresponds to the weight $\alpha=\kappa/(1+\kappa)\in
+[0,1)$ of the virtual types. Two duality statements are used, one in each direction.
+
+\begin{theorem}[Weak duality]
+\label{thm:weak-duality}
+For all $S,B\in\Dcal$ and every $\alpha\in[0,1]$,
+\[
+  (1-\alpha)\,\SB\le\int\max\bigl(g_\alpha,0\bigr)\dd\pi .
+\]
+\end{theorem}
+
+\begin{proof}
+For $\alpha=1$ the left side is $0$. Let $\alpha<1$ and let $p$ be measurable, interim monotone,
+with $\VS(p)\ge0$. By \eqref{eq:combination} and $0\le p\le1$,
+\[
+  (1-\alpha)G(p)\le(1-\alpha)G(p)+\alpha\VS(p)=\int g_\alpha\,p\dd\pi
+  \le\int\max(g_\alpha,0)\dd\pi .
+\]
+Take the supremum over such $p$ and use \eqref{eq:sb-program}.
+\end{proof}
+
+\begin{theorem}[Strong duality]
+\label{thm:strong-duality}
+Let $S,B\in\Dcal$.
+\begin{enumerate}[label=(\alph*)]
+  \item If $\ell_S<h_B$, there is $\kappa\ge0$ such that $G(p)+\kappa\,\VS(p)\le\SB$ for every
+  measurable interim monotone trade rule $p$.
+  \item Let $c\in\R$. If for every $\kappa\ge0$ and every $\eta>0$ some measurable interim
+  monotone trade rule $p$ satisfies $c-\eta\le G(p)+\kappa\,\VS(p)$, then $c\le\SB$.
+\end{enumerate}
+\end{theorem}
+
+No regularity of $S$ or $B$ is assumed, and the rules in~(a) need not satisfy $\VS(p)\ge0$;
+the multiplier of~(a) is never computed. Theorem~\ref{thm:strong-duality} is proved in
+Section~\ref{sec:red-duality} by a separation argument in the plane. Weak duality gives the upper
+bound on $\SB$ behind Theorem~\ref{thm:tight} (for every $\varepsilon>0$ some pair in $\Dcal$ has
+$\FB>0$ and $\SB\le(\frac12+\varepsilon)\FB$); part~(b) of strong duality reduces the lower bound
+of Theorem~\ref{thm:lower} ($\SB\ge\frac12\FB$ for every regular seller and every buyer in
+$\Dcal$) to the construction, for each multiplier separately, of one interim monotone rule with
+a large Lagrangian. When both sides are regular and $\ell_B\le h_S$, $\SB$ is attained by a rule
+$\ind\{g_\alpha\ge0\}$ with zero virtual surplus \citep{MS83}; this is not used below.

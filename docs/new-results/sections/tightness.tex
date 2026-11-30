@@ -1,0 +1,1250 @@
+\section{First best, second best, and the tightness of one half}
+\label{sec:tt}
+
+Liu, Qin, Ren and Wang, \emph{Second-Best Bilateral Trade is $1/2$ Efficient}
+(arXiv:2606.03849, 2026), state two results about the gap between the second-best and the
+first-best gains from trade in bilateral trade with independent private values: for every
+pair of distributions the second best is at least half of the first best, and the constant
+$1/2$ cannot be improved. This section explains the Lean proof of the second statement, the
+\emph{tightness} of $1/2$, for the library's class of distributions (continuous positive
+densities on intervals), together with the two benchmarks it is about and a weak-duality
+bound on the second best that holds with no regularity. The first statement, the lower bound
+$\mathrm{SB}\ge\mathrm{FB}/2$, is proved in the library for every pair of distributions of this
+class (Theorem~\ref{thm:gen-lower}), and for sellers whose virtual cost
+$v\mapsto v+F_S(v)/f_S(v)$ is nondecreasing already in Section~\ref{sec:cert}. It is not treated
+in this section.
+
+The proof of tightness given here is not the paper's. The paper computes the second best of an
+extremal family exactly; the Lean proof bounds the second best of a smoothed version of
+that family from above by weak duality at a single multiplier, and bounds its first best from
+below by elementary estimates. The paper's closed forms are not formalized.
+
+The Lean files are \lean{Auctions/HalfEfficiency/\{Benchmarks, FirstBest, DualBound,
+TightFamily, TightEstimates, TightPair, Tightness\}.lean},
+\lean{Auctions/Probability/\{Reflect, CdfTail\}.lean},
+\lean{Auctions/Analysis/PositivePartSq.lean}, \lean{Auctions/Mechanism/WeakBudgetBalance.lean}
+and \lean{Auctions/BilateralTrade/WeakBudgetBalance.lean}. Lean names are relative to the
+namespace \lean{Auctions}; we abbreviate \lean{BilateralTrade.} to \lean{BT.},
+\lean{ValueDistribution.} to \lean{VD.} and \lean{BilateralTrade.TightParams.} to
+\lean{TP.}. The seller is agent $0$ and the buyer agent $1$, as in Lean.
+
+\subsection{Setting and definitions}
+\label{sec:tt-setting}
+
+Two conventions of Lean matter below. (i) The integral of a function that is not integrable
+(for instance, not measurable) is $0$; this is used once, in Lemma~\ref{lem:tt-gains-fb}.
+(ii) For reals $u,w$ the interval integral $\int_u^w h(t)\,\dd t$ is $\int_{(u,w]}h\,\dd t$ if
+$u\le w$ and $-\int_{(w,u]}h\,\dd t$ if $w<u$; so $\int_u^w h=-\int_w^u h$ and
+$\int_u^w h+\int_w^x h=\int_u^x h$ whenever the pieces are integrable.
+
+The model is the Myerson--Satterthwaite model of the library, unchanged. We recall it.
+
+\begin{definition}[Value distributions and the environment, \lean{ValueDistribution}, \lean{BT.env}]
+\label{def:tt-vd}
+A \emph{value distribution} $D$ consists of reals $a_D<b_D$ (\lean{lo}, \lean{hi}) and a
+function $f_D:\R\to\R$ (\lean{pdf}) that is continuous on $[a_D,b_D]$, positive at every point
+of $[a_D,b_D]$, and has $\int_{a_D}^{b_D}f_D=1$; nothing is assumed off $[a_D,b_D]$. Its law is
+$\mu_D(A)=\int_{A\cap[a_D,b_D]}f_D(u)\,\dd u$ (\lean{VD.law}) and its distribution function is
+$F_D(u)=\mu_D((-\infty,u])$ for every real $u$ (\lean{VD.cdf}). For value distributions $S$
+(the seller's cost $\theta_0$) and $B$ (the buyer's value $\theta_1$), the type box is
+$\Theta=[a_S,b_S]\times[a_B,b_B]$ and the prior is $\pi=\mu_S\otimes\mu_B$ on $\R^2$, with
+$\pi(\Theta)=1$. A \emph{trade rule} is any function $p:\R^2\to[0,1]$; its expected gains from
+trade are
+\[
+  G(p)=\int(\theta_1-\theta_0)\,p(\theta)\,\pi(\dd\theta)\qquad(\text{\lean{BT.gains}}).
+\]
+A \emph{mechanism} $M$ has a measurable trade rule $p_M$ and measurable, $\pi$-integrable
+payments $t_0,t_1$ ($t_i$ is what agent $i$ pays), each of which stays $\pi$-integrable when the
+agent's own report is frozen at a type of the agent's interval. It is \emph{incentive compatible}
+(\lean{Mechanism.IsBIC}, Bayesian) and \emph{individually rational} (\lean{Mechanism.IsIR},
+interim) if the interim constraints hold at every type of the agent's interval, and
+\emph{budget balanced} (\lean{Mechanism.IsBudgetBalanced}) if $t_0(\theta)+t_1(\theta)=0$ for
+every $\theta\in\Theta$. We write $U_0(s)$, $U_1(v)$ for the interim utilities of truthful
+types, $P_i=\int t_i\,\dd\pi$ for the expected payments (\lean{Mechanism.expectedPayment}),
+and $\bar p_S(s)=\int p(s,v)\,\mu_B(\dd v)$, $\bar p_B(v)=\int p(s,v)\,\mu_S(\dd s)$ for the
+interim probabilities of trade (\lean{BT.sellerTradeProb}, \lean{BT.buyerTradeProb}).
+\end{definition}
+
+\begin{definition}[Virtual types, \lean{VD.lowerHazard}, \lean{VD.upperHazard}, \lean{VD.virtualCost}, \lean{VD.virtualValue}, \lean{BT.virtualGain}]
+\label{def:tt-virtual}
+For $v\in\R$ let $\bar v=\max(a_D,\min(v,b_D))$ be the nearest point of $[a_D,b_D]$. The hazard
+terms are $L_D(v)=F_D(\bar v)/f_D(\bar v)$ and $H_D(v)=(1-F_D(\bar v))/f_D(\bar v)$, both
+nonnegative; on $[a_D,b_D]$ they are $F_D(v)/f_D(v)$ and $(1-F_D(v))/f_D(v)$
+(\lean{VD.lowerHazard\_of\_mem}, \lean{VD.upperHazard\_of\_mem}). For $\alpha\in\R$ the virtual
+cost and virtual value are $C_D(\alpha,v)=v+\alpha L_D(v)$ and $V_D(\alpha,v)=v-\alpha H_D(v)$.
+The virtual gain at $\alpha$ is $g_\alpha(\theta)=V_B(\alpha,\theta_1)-C_S(\alpha,\theta_0)$,
+the virtual surplus of a trade rule is $\mathrm{VS}(p)=\int g_1\,p\,\dd\pi$
+(\lean{BT.virtualSurplus}), and $p^\alpha=\ind_{\{g_\alpha\ge0\}}$ (\lean{BT.tradeRule}). Since
+$C_S(0,\cdot)$ and $V_B(0,\cdot)$ are the identity, $g_0(\theta)=\theta_1-\theta_0$
+(\lean{BT.virtualGain\_zero}). The seller is \emph{regular} if $C_S(1,\cdot)$ is nondecreasing
+on $[a_S,b_S]$, the buyer if $V_B(1,\cdot)$ is nondecreasing on $[a_B,b_B]$.
+\end{definition}
+
+\begin{definition}[Weak budget balance, \lean{Mechanism.IsWeaklyBudgetBalanced}]
+\label{def:tt-wbb}
+A mechanism is \emph{weakly budget balanced} if $t_0(\theta)+t_1(\theta)\ge0$ for every
+$\theta\in\Theta$: the buyer pays at least what the seller receives
+(\lean{BT.isWeaklyBudgetBalanced\_iff}). The definition is for a general environment, with
+$\sum_i t_i(\theta)\ge0$ on the type box.
+\end{definition}
+
+\begin{definition}[The two benchmarks, \lean{BT.firstBest}, \lean{BT.feasibleGains}, \lean{BT.secondBest}, \lean{BT.weakFeasibleGains}]
+\label{def:tt-benchmarks}
+The \emph{first best} is
+\[
+  \mathrm{FB}=\int\max(\theta_1-\theta_0,0)\,\pi(\dd\theta).
+\]
+The \emph{feasible gains} $\mathcal G$ form the set of numbers $G(p_M)$ over all incentive
+compatible, individually rational, budget balanced mechanisms $M$, and the \emph{second best}
+is $\mathrm{SB}=\sup\mathcal G$ (\lean{sSup}). The set $\mathcal G^{w}$ is defined in the same
+way with weak budget balance in place of budget balance. In Lean, \lean{sSup} of a set that is
+empty or unbounded above is a fixed junk value; Lemma~\ref{lem:tt-sb-basic} shows that
+$\mathcal G$ is nonempty and bounded above, so $\mathrm{SB}$ is a genuine supremum.
+\end{definition}
+
+\begin{definition}[Reflection, \lean{VD.reflect}]
+\label{def:tt-reflect}
+For a value distribution $F$ and $c\in\R$, the reflection $F^{c}$ is the value distribution of
+$c-v$ when $v$ has distribution $F$: $a_{F^c}=c-b_F$, $b_{F^c}=c-a_F$ and $f_{F^c}(u)=f_F(c-u)$.
+Continuity and positivity on $[c-b_F,c-a_F]$ hold because $u\in[c-b_F,c-a_F]$ implies
+$c-u\in[a_F,b_F]$ (the two conditions are equivalent, \lean{VD.mem\_Icc\_reflect\_iff}, which
+is used below), and the substitution $x=c-u$ gives
+\[
+  \int_{c-b_F}^{c-a_F}f_F(c-u)\,\dd u=\int_{c-(c-a_F)}^{c-(c-b_F)}f_F(x)\,\dd x
+  =\int_{a_F}^{b_F}f_F(x)\,\dd x=1 .
+\]
+\end{definition}
+
+\begin{definition}[The tight family, \lean{BT.tightPhi}, \lean{BT.tightCdf}, \lean{BT.tightPdf}]
+\label{def:tt-family}
+For reals $a,\eta,d$ and $s$ let
+\begin{align*}
+  \Phi(s)&=\Bigl(\frac{\eta}{\eta+1-s}\Bigr)^{a},\\
+  \Psi(s)&=\Phi(s)-\Phi(0)\Bigl(\frac{\max(d-s,0)}{d}\Bigr)^{2},\\
+  \psi(s)&=\frac{a\,\Phi(s)}{\eta+1-s}+\Phi(0)\,\frac{2\max(d-s,0)}{d^{2}},
+\end{align*}
+where $x^{a}$ is the real power (\lean{Real.rpow}), used below only for $x>0$. When the
+parameters matter we write $\Phi_{a,\eta}$, $\Psi_{a,\eta,d}$, $\psi_{a,\eta,d}$.
+\end{definition}
+
+Let $a>0$ and $\eta>0$. On $[0,1]$ the function $\Phi$ increases from $\Phi(0)=(\eta/(1+\eta))^a$ to $\Phi(1)=1$; as a
+distribution function it would put an atom of mass $\Phi(0)$ at the cost $0$. Its virtual cost
+at the multiplier $a$ is constant: with $\Phi'(s)=a\Phi(s)/(\eta+1-s)$
+(Lemma~\ref{lem:tt-phi-deriv}),
+\[
+  s+a\,\frac{\Phi(s)}{\Phi'(s)}=s+a\,\frac{\Phi(s)\,(\eta+1-s)}{a\,\Phi(s)}=s+(\eta+1-s)=1+\eta .
+\]
+The function $\Psi$ removes the atom and spreads its mass over $[0,d]$ with the triangular
+density $\Phi(0)\cdot2(d-s)/d^2$, whose total mass is
+\[
+  \Phi(0)\int_0^d\frac{2(d-s)}{d^2}\,\dd s
+  =\Phi(0)\Bigl[-\frac{(d-s)^2}{d^2}\Bigr]_{s=0}^{s=d}
+  =\Phi(0)\Bigl(0-\Bigl(-\frac{d^2}{d^2}\Bigr)\Bigr)=\Phi(0);
+\]
+from $d$ on, $\Psi=\Phi$. (This computation is a motivation and is not part of the Lean
+development; the Lean facts are Lemmas~\ref{lem:tt-phi-basic}--\ref{lem:tt-pdf}.)
+
+\begin{definition}[The tight pair, \lean{BT.TightParams}, \lean{TP.seller}, \lean{TP.buyer}, \lean{TP.ofSq}]
+\label{def:tt-pair}
+A parameter $P$ consists of reals $a,\eta,d$ with $0<a<1$, $\eta>0$ and $0<d<1/2$. Then
+$d<1$ (\lean{TP.d\_lt\_one}) and $d\le1-d$ (\lean{TP.d\_le\_one\_sub}). The seller $S_P$ has
+$a_{S_P}=0$, $b_{S_P}=1$ and density $\psi_{a,\eta,d}$; the three conditions of a value
+distribution are Lemma~\ref{lem:tt-pdf}. The buyer is the reflection $B_P=S_P^{1}$, so the
+buyer's value is $1-s'$ for a cost $s'$ drawn like the seller's; $a_{B_P}=1-1=0$ and
+$b_{B_P}=1-0=1$. The parameter $\mathrm{ofSq}(a,d)$, for $0<a<1$ and $0<d<1/2$, is the one with
+$\eta=d^2$.
+\end{definition}
+
+\begin{proposition}[Results used from the Myerson--Satterthwaite development]
+\label{prop:tt-ms}
+For all value distributions $S,B$:
+\begin{enumerate}
+  \item (\lean{BT.virtualSurplus\_eq}) If $M$ is incentive compatible,
+    $U_0(b_S)+U_1(a_B)+P_0+P_1=\mathrm{VS}(p_M)$. If $M$ is moreover budget balanced,
+    $\mathrm{VS}(p_M)=U_0(b_S)+U_1(a_B)$ (\lean{BT.virtualSurplus\_eq\_of\_isBudgetBalanced}).
+  \item (\lean{BT.isIR\_iff}) An incentive compatible $M$ is individually rational if and only
+    if $U_0(b_S)\ge0$ and $U_1(a_B)\ge0$.
+  \item (\lean{BT.antitoneOn\_sellerTradeProb}, \lean{BT.monotoneOn\_buyerTradeProb}) If $M$ is
+    incentive compatible, $\bar p_S$ (for $p=p_M$) is nonincreasing on $[a_S,b_S]$ and $\bar p_B$
+    is nondecreasing on $[a_B,b_B]$.
+  \item (Theorem~1, \lean{BT.implementable\_iff}) For measurable $p$, there is an incentive
+    compatible, individually rational, budget balanced $M$ with $p_M=p$ if and only if
+    $\bar p_S$ is nonincreasing on $[a_S,b_S]$, $\bar p_B$ is nondecreasing on $[a_B,b_B]$ and
+    $\mathrm{VS}(p)\ge0$; under these conditions
+    \lean{BT.exists\_mechanism\_of\_virtualSurplus\_nonneg} gives such an $M$ that in addition
+    has $U_0(b_S)=0$ and $U_1(a_B)=\mathrm{VS}(p)$.
+  \item (\lean{BT.virtualGain\_eq\_combination}, \lean{BT.integral\_virtualGain\_mul})
+    $g_\alpha(\theta)=(1-\alpha)(\theta_1-\theta_0)+\alpha g_1(\theta)$, and for measurable $p$,
+    $\int g_\alpha\,p\,\dd\pi=(1-\alpha)G(p)+\alpha\,\mathrm{VS}(p)$.
+  \item (Theorem~2, \lean{BT.gains\_le\_of\_virtualSurplus\_eq\_zero}) If $\alpha\in[0,1]$ and
+    $\mathrm{VS}(p^\alpha)=0$, every incentive compatible, individually rational, budget
+    balanced $M$ has $G(p_M)\le G(p^\alpha)$.
+  \item (\lean{BT.exists\_secondBest}) If both sides are regular and $a_B\le b_S$, there are
+    $\alpha\in[0,1]$ and an incentive compatible, individually rational, budget balanced $M$
+    with $p_M=p^\alpha$, $U_0(b_S)=0$, $U_1(a_B)=0$ and $G(p_{M'})\le G(p_M)$ for every
+    incentive compatible, individually rational, budget balanced $M'$.
+  \item (\lean{VD.le\_virtualCost}, \lean{VD.virtualValue\_le}) For $\alpha\ge0$ and every
+    $v$: $v\le C_D(\alpha,v)$ and $V_D(\alpha,v)\le v$.
+  \item (\lean{BT.exists\_abs\_sub\_le}, \lean{BT.exists\_abs\_virtualGain\_le},
+    \lean{Environment.integrable\_of\_abs\_le\_on\_typeBox}) There is a constant bounding
+    $|\theta_1-\theta_0|$ on $\Theta$, and one bounding $|g_\alpha(\theta)|$ for all
+    $\alpha\in[0,1]$ and $\theta\in\Theta$; a measurable function bounded on $\Theta$ is
+    $\pi$-integrable.
+\end{enumerate}
+\end{proposition}
+
+\subsection{The headline theorems}
+\label{sec:tt-headline}
+
+\begin{theorem}[The benchmarks, \lean{BT.secondBest\_nonneg}, \lean{BT.secondBest\_le\_firstBest}]
+\label{thm:tt-sb-le-fb}
+For all value distributions $S,B$: $0\le\mathrm{SB}\le\mathrm{FB}$.
+\end{theorem}
+
+\begin{theorem}[Gains from trade exist, \lean{BT.firstBest\_pos\_iff}]
+\label{thm:tt-fb-pos}
+For all value distributions $S,B$: $\mathrm{FB}>0$ if and only if $a_S<b_B$.
+\end{theorem}
+
+\begin{theorem}[Attainment, \lean{BT.exists\_secondBest\_eq\_gains\_tradeRule}]
+\label{thm:tt-attain}
+If $C_S(1,\cdot)$ is nondecreasing on $[a_S,b_S]$, $V_B(1,\cdot)$ is nondecreasing on
+$[a_B,b_B]$ and $a_B\le b_S$, there is $\alpha\in[0,1]$ with $\mathrm{SB}=G(p^\alpha)$ and
+$\mathrm{VS}(p^\alpha)=0$, and there is an incentive compatible, individually rational, budget
+balanced mechanism $M$ with $p_M=p^\alpha$.
+\end{theorem}
+
+\begin{theorem}[Weak duality, \lean{BT.one\_sub\_mul\_secondBest\_le}]
+\label{thm:tt-duality}
+For all value distributions $S,B$ and every $\alpha\in[0,1]$,
+\[
+  (1-\alpha)\,\mathrm{SB}\le\int\max\bigl(g_\alpha(\theta),0\bigr)\,\pi(\dd\theta).
+\]
+No regularity is assumed.
+\end{theorem}
+
+\begin{theorem}[Weak budget balance, \lean{BT.implementable\_iff\_of\_weak}, \lean{BT.weakFeasibleGains\_eq}]
+\label{thm:tt-weak}
+For measurable $p$, there is an incentive compatible, individually rational, weakly budget
+balanced $M$ with $p_M=p$ if and only if $\bar p_S$ is nonincreasing on $[a_S,b_S]$, $\bar p_B$
+is nondecreasing on $[a_B,b_B]$ and $\mathrm{VS}(p)\ge0$. Moreover $\mathcal G^{w}=\mathcal G$,
+so $\mathrm{SB}=\sup\mathcal G^{w}$.
+\end{theorem}
+
+\begin{theorem}[Tightness, \lean{BT.exists\_secondBest\_le\_mul\_firstBest}]
+\label{thm:tt-tight}
+For every $\varepsilon>0$ there are value distributions $S,B$ with $a_S=0$, $b_S=1$, $a_B=0$,
+$b_B=1$, $\mathrm{FB}>0$ and $\mathrm{SB}\le(1/2+\varepsilon)\,\mathrm{FB}$.
+\end{theorem}
+
+\begin{theorem}[Tightness for weak budget balance, \lean{BT.exists\_forall\_gains\_le\_mul\_firstBest}]
+\label{thm:tt-tight-weak}
+For every $\varepsilon>0$ there are value distributions $S,B$ with $a_S=0$, $b_S=1$, $a_B=0$,
+$b_B=1$ and $\mathrm{FB}>0$, such that every incentive compatible, individually rational, weakly
+budget balanced mechanism $M$ has $G(p_M)\le(1/2+\varepsilon)\,\mathrm{FB}$.
+\end{theorem}
+
+\begin{theorem}[No constant above one half, \lean{BT.le\_half\_of\_forall\_mul\_firstBest\_le\_secondBest}, \lean{BT.le\_half\_of\_forall\_exists\_mul\_firstBest\_le\_gains}]
+\label{thm:tt-le-half}
+Let $c\in\R$. If $c\,\mathrm{FB}\le\mathrm{SB}$ for all value distributions $S,B$, then
+$c\le1/2$. If for all value distributions $S,B$ some incentive compatible, individually
+rational, weakly budget balanced $M$ has $c\,\mathrm{FB}\le G(p_M)$, then $c\le1/2$.
+\end{theorem}
+
+Theorems~\ref{thm:tt-sb-le-fb}, \ref{thm:tt-fb-pos}, \ref{thm:tt-attain},
+\ref{thm:tt-duality}, \ref{thm:tt-tight} and the first half of Theorem~\ref{thm:tt-le-half}
+are the headlines listed in \lean{AxiomAudit.lean}.
+
+\subsection{The proof}
+\label{sec:tt-proof}
+
+The proof has six steps: the benchmarks (\S\ref{sec:tt-bench}), weak budget balance
+(\S\ref{sec:tt-wbb}), the first best as an integral of distribution functions
+(\S\ref{sec:tt-layer}), weak duality (\S\ref{sec:tt-dual}), the tight family
+(\S\ref{sec:tt-reflect}--\S\ref{sec:tt-pair}), and the limit (\S\ref{sec:tt-limit}).
+
+\subsubsection{The benchmarks}
+\label{sec:tt-bench}
+
+\begin{lemma}[\lean{BT.integrable\_max\_sub}, \lean{BT.firstBest\_nonneg}]
+\label{lem:tt-fb-int}
+$\theta\mapsto\max(\theta_1-\theta_0,0)$ is $\pi$-integrable, and $\mathrm{FB}\ge0$.
+\end{lemma}
+
+\begin{proof}
+The function is measurable. On $\Theta$,
+$|\max(\theta_1-\theta_0,0)|=\max(\theta_1-\theta_0,0)\le|\theta_1-\theta_0|\le C$ with the
+constant $C$ of Proposition~\ref{prop:tt-ms}(9), so it is integrable. It is nonnegative, so its
+integral is nonnegative.
+\end{proof}
+
+\begin{lemma}[\lean{BT.gains\_le\_firstBest}]
+\label{lem:tt-gains-fb}
+For every trade rule $p$, measurable or not, $G(p)\le\mathrm{FB}$.
+\end{lemma}
+
+\begin{proof}
+If $\theta\mapsto(\theta_1-\theta_0)p(\theta)$ is not integrable, then $G(p)=0$ by
+convention~(i), and $0\le\mathrm{FB}$ by Lemma~\ref{lem:tt-fb-int}. Otherwise both integrands
+are integrable and it suffices to compare them pointwise. If $\theta_1-\theta_0\ge0$, then
+$(\theta_1-\theta_0)p(\theta)\le\theta_1-\theta_0=\max(\theta_1-\theta_0,0)$ because
+$p(\theta)\le1$. If $\theta_1-\theta_0<0$, then
+$(\theta_1-\theta_0)p(\theta)\le0=\max(\theta_1-\theta_0,0)$ because $p(\theta)\ge0$.
+\end{proof}
+
+\begin{lemma}[\lean{BT.firstBest\_eq\_gains\_tradeRule\_zero}]
+\label{lem:tt-fb-p0}
+$\mathrm{FB}=G(p^0)$.
+\end{lemma}
+
+\begin{proof}
+Since $g_0(\theta)=\theta_1-\theta_0$, $p^0(\theta)=1$ if $\theta_1-\theta_0\ge0$ and $0$
+otherwise. In the first case $(\theta_1-\theta_0)\cdot1=\max(\theta_1-\theta_0,0)$, in the
+second $(\theta_1-\theta_0)\cdot0=0=\max(\theta_1-\theta_0,0)$. The integrands agree at every
+$\theta$.
+\end{proof}
+
+\begin{lemma}[\lean{BT.zero\_mem\_feasibleGains}, \lean{BT.feasibleGains\_nonempty}, \lean{BT.bddAbove\_feasibleGains}, \lean{BT.secondBest\_nonneg}, \lean{BT.secondBest\_le\_firstBest}]
+\label{lem:tt-sb-basic}
+$0\in\mathcal G$; $\mathcal G$ is bounded above by $\mathrm{FB}$; hence $0\le\mathrm{SB}\le\mathrm{FB}$.
+This is Theorem~\ref{thm:tt-sb-le-fb}.
+\end{lemma}
+
+\begin{proof}
+Let $p\equiv0$ (never trade), a measurable rule. Its interim probabilities are
+$\bar p_S(s)=\int0\,\dd\mu_B=0$ and $\bar p_B(v)=0$, constant and hence monotone in both
+directions, and $\mathrm{VS}(p)=\int g_1\cdot0\,\dd\pi=0\ge0$. By
+Proposition~\ref{prop:tt-ms}(4) there is an incentive compatible, individually rational, budget
+balanced $M$ with $p_M=0$, and $G(p_M)=\int(\theta_1-\theta_0)\cdot0\,\dd\pi=0$. So
+$0\in\mathcal G$. Every element of $\mathcal G$ is $G(p_M)\le\mathrm{FB}$ by
+Lemma~\ref{lem:tt-gains-fb}. Hence $0\le\sup\mathcal G=\mathrm{SB}$, and $\mathrm{SB}\le\mathrm{FB}$
+because $\mathrm{FB}$ is an upper bound of the nonempty set $\mathcal G$.
+\end{proof}
+
+\begin{lemma}[\lean{BT.gains\_le\_secondBest}, \lean{BT.secondBest\_le\_of\_forall}, \lean{BT.exists\_secondBest\_sub\_lt}]
+\label{lem:tt-sup}
+(a) An incentive compatible, individually rational, budget balanced $M$ has
+$G(p_M)\le\mathrm{SB}$. (b) If $G(p_M)\le c$ for every such $M$, then $\mathrm{SB}\le c$.
+(c) For every $\varepsilon>0$ some such $M$ has $G(p_M)>\mathrm{SB}-\varepsilon$.
+\end{lemma}
+
+\begin{proof}
+These are the defining properties of the supremum of the nonempty, bounded above set
+$\mathcal G$ (Lemma~\ref{lem:tt-sb-basic}).
+\end{proof}
+
+\begin{lemma}[The second-best program, \lean{BT.feasibleGains\_eq}, \lean{BT.gains\_le\_secondBest\_of\_virtualSurplus\_nonneg}]
+\label{lem:tt-program}
+$\mathcal G$ is the set of $G(p)$ over measurable $p$ with $\bar p_S$ nonincreasing on
+$[a_S,b_S]$, $\bar p_B$ nondecreasing on $[a_B,b_B]$ and $\mathrm{VS}(p)\ge0$. In particular
+every such $p$ has $G(p)\le\mathrm{SB}$.
+\end{lemma}
+
+\begin{proof}
+If $M$ is feasible, $p=p_M$ is measurable and satisfies the three conditions by Theorem~1
+(Proposition~\ref{prop:tt-ms}(4), necessity). Conversely, for $p$ with the three conditions,
+Theorem~1 (sufficiency) gives a feasible $M$ with $p_M=p$, so $G(p)=G(p_M)\in\mathcal G$. The
+last claim follows with Lemma~\ref{lem:tt-sup}(a).
+\end{proof}
+
+\begin{lemma}[\lean{BT.secondBest\_le\_gains\_tradeRule}]
+\label{lem:tt-sb-le-palpha}
+If $\alpha\in[0,1]$ and $\mathrm{VS}(p^\alpha)=0$, then $\mathrm{SB}\le G(p^\alpha)$. No
+regularity is assumed.
+\end{lemma}
+
+\begin{proof}
+By Theorem~2 (Proposition~\ref{prop:tt-ms}(6)) every feasible $M$ has $G(p_M)\le G(p^\alpha)$;
+apply Lemma~\ref{lem:tt-sup}(b).
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:tt-attain}]
+Proposition~\ref{prop:tt-ms}(7) gives $\alpha\in[0,1]$ and a feasible $M$ with $p_M=p^\alpha$,
+$U_0(b_S)=U_1(a_B)=0$, and $G(p_{M'})\le G(p_M)$ for every feasible $M'$. By
+Lemma~\ref{lem:tt-sup}(b), $\mathrm{SB}\le G(p_M)$; by Lemma~\ref{lem:tt-sup}(a),
+$G(p_M)\le\mathrm{SB}$. So $\mathrm{SB}=G(p_M)=G(p^\alpha)$. Since $M$ is incentive compatible
+and budget balanced, Proposition~\ref{prop:tt-ms}(1) gives
+\[
+  \mathrm{VS}(p^\alpha)=\mathrm{VS}(p_M)=U_0(b_S)+U_1(a_B)=0+0=0. \qedhere
+\]
+\end{proof}
+
+The hypothesis $a_B\le b_S$ comes from Proposition~\ref{prop:tt-ms}(7). In the remaining case
+$b_S<a_B$ a posted price in $[b_S,a_B]$ trades with probability one and $\mathrm{SB}=\mathrm{FB}$;
+that case is not stated in Lean.
+
+\begin{lemma}[\lean{BT.firstBest\_eq\_zero\_of\_le}]
+\label{lem:tt-fb-zero}
+If $b_B\le a_S$, then $\mathrm{FB}=0$.
+\end{lemma}
+
+\begin{proof}
+For $\pi$-almost every $\theta$, $\theta\in\Theta$, so
+$\theta_1\le b_B\le a_S\le\theta_0$ and $\max(\theta_1-\theta_0,0)=0$. The integral of a function
+that vanishes almost everywhere is $0$.
+\end{proof}
+
+\subsubsection{Weak budget balance}
+\label{sec:tt-wbb}
+
+\begin{lemma}[\lean{Mechanism.IsBudgetBalanced.isWeaklyBudgetBalanced}, \lean{Mechanism.IsWeaklyBudgetBalanced.sum\_expectedPayment\_nonneg}]
+\label{lem:tt-wbb-basic}
+A budget balanced mechanism is weakly budget balanced. A weakly budget balanced mechanism has
+$P_0+P_1\ge0$.
+\end{lemma}
+
+\begin{proof}
+If $t_0+t_1=0$ on $\Theta$ then $t_0+t_1\ge0$ there. For the second claim, each $t_i$ is
+integrable, so
+\[
+  P_0+P_1=\int t_0\,\dd\pi+\int t_1\,\dd\pi=\int(t_0+t_1)\,\dd\pi\ge0,
+\]
+because $t_0+t_1\ge0$ on $\Theta$ and $\pi(\Theta)=1$, so the integrand is nonnegative almost
+everywhere.
+\end{proof}
+
+\begin{lemma}[\lean{BT.virtualSurplus\_nonneg\_of\_sum\_expectedPayment\_nonneg}, \lean{BT.virtualSurplus\_nonneg\_of\_isWeaklyBudgetBalanced}]
+\label{lem:tt-wbb-vs}
+If $M$ is incentive compatible and individually rational and $P_0+P_1\ge0$, then
+$\mathrm{VS}(p_M)\ge0$. In particular this holds if $M$ is weakly budget balanced.
+\end{lemma}
+
+\begin{proof}
+By Proposition~\ref{prop:tt-ms}(1) and (2),
+$\mathrm{VS}(p_M)=U_0(b_S)+U_1(a_B)+(P_0+P_1)$, a sum of three nonnegative numbers. The second
+claim follows with Lemma~\ref{lem:tt-wbb-basic}.
+\end{proof}
+
+\begin{lemma}[\lean{BT.exists\_isBudgetBalanced\_of\_isWeaklyBudgetBalanced}]
+\label{lem:tt-wbb-bb}
+If $M$ is incentive compatible, individually rational and weakly budget balanced, there is an
+incentive compatible, individually rational, budget balanced $M'$ with $p_{M'}=p_M$.
+\end{lemma}
+
+\begin{proof}
+$p_M$ is measurable; $\bar p_S$ is nonincreasing and $\bar p_B$ nondecreasing by
+Proposition~\ref{prop:tt-ms}(3); $\mathrm{VS}(p_M)\ge0$ by Lemma~\ref{lem:tt-wbb-vs}. Theorem~1
+(sufficiency) gives $M'$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:tt-weak}]
+For the equivalence (\lean{BT.implementable\_iff\_of\_weak}): if $M$ is incentive compatible,
+individually rational and weakly budget balanced with $p_M=p$, the monotonicity comes from
+Proposition~\ref{prop:tt-ms}(3) and $\mathrm{VS}(p)\ge0$ from Lemma~\ref{lem:tt-wbb-vs}.
+Conversely, Theorem~1 gives a budget balanced $M$, which is weakly budget balanced by
+Lemma~\ref{lem:tt-wbb-basic}. For $\mathcal G^w=\mathcal G$: an element $G(p_M)$ of
+$\mathcal G^w$ equals $G(p_{M'})\in\mathcal G$ for the $M'$ of Lemma~\ref{lem:tt-wbb-bb}, and
+$\mathcal G\subseteq\mathcal G^w$ by Lemma~\ref{lem:tt-wbb-basic}. Then
+$\mathrm{SB}=\sup\mathcal G=\sup\mathcal G^w$ (\lean{BT.secondBest\_eq\_sSup\_weakFeasibleGains}).
+\end{proof}
+
+\begin{lemma}[\lean{BT.gains\_le\_secondBest\_of\_isWeaklyBudgetBalanced}]
+\label{lem:tt-wbb-sb}
+An incentive compatible, individually rational, weakly budget balanced $M$ has
+$G(p_M)\le\mathrm{SB}$.
+\end{lemma}
+
+\begin{proof}
+With $M'$ from Lemma~\ref{lem:tt-wbb-bb}, $G(p_M)=G(p_{M'})\le\mathrm{SB}$ by
+Lemma~\ref{lem:tt-sup}(a).
+\end{proof}
+
+\subsubsection{The first best as an integral of distribution functions}
+\label{sec:tt-layer}
+
+In this subsection $F$ is a value distribution with interval $[a,b]$.
+
+\begin{lemma}[\lean{VD.cdf\_of\_le\_lo}, \lean{VD.cdf\_of\_hi\_le}, \lean{VD.cdf\_pos\_of\_lo\_lt}, \lean{VD.cdf\_lt\_one\_of\_lt\_hi}, \lean{VD.measurable\_cdf}, \lean{VD.ae\_le\_hi}, \lean{VD.intervalIntegrable\_cdf}]
+\label{lem:tt-cdf}
+At every real $u$: $F(u)=0$ if $u\le a$; $F(u)=1$ if $b\le u$; $F(u)>0$ if $a<u$; $F(u)<1$ if
+$u<b$. $F$ is measurable and interval integrable between any two points, and $v\le b$ for
+$\mu_F$-almost every $v$.
+\end{lemma}
+
+\begin{proof}
+$F$ is nondecreasing with values in $[0,1]$, $F(a)=0$ and $F(b)=1$. If $u\le a$ then
+$0\le F(u)\le F(a)=0$; if $b\le u$ then $1=F(b)\le F(u)\le1$. If $a<u$: for $u\le b$,
+$F(u)>0$ because $F$ is strictly increasing on $[a,b]$ (the density is positive there), and for
+$u>b$, $F(u)=1>0$. The case $u<b$ is symmetric. A monotone function is measurable and interval
+integrable, and $\mu_F([a,b])=1$.
+\end{proof}
+
+\begin{lemma}[Layer cake, \lean{integral\_max\_eq\_sub\_intervalIntegral\_measureReal}]
+\label{lem:tt-layercake}
+Let $\mu$ be a probability measure, $X$ a measurable real random variable, and $s\le\beta$
+with $X\le\beta$ almost surely. Then
+\[
+  \int\max(s,X)\,\dd\mu=\beta-\int_s^{\beta}\mu(X\le u)\,\dd u .
+\]
+\end{lemma}
+
+\begin{proof}
+Almost surely $s\le\max(s,X)\le\beta$, so $|\max(s,X)|\le\max(|s|,|\beta|)$; hence
+$\max(s,X)$ is integrable, and so is $Y=\beta-\max(s,X)$. Almost surely $0\le Y$ (because
+$\max(s,X)\le\beta$), and everywhere $Y\le\beta-s$ (because $\max(s,X)\ge s$). The layer-cake
+formula for nonnegative variables
+(mathlib's \lean{MeasureTheory.Integrable.integral\_eq\_integral\_Ioc\_meas\_le}) gives
+$\int Y\,\dd\mu=\int_{(0,\beta-s]}\mu(t\le Y)\,\dd t$. For $t\in(0,\beta-s]$ we have
+$s\le\beta-t$, hence
+\[
+  t\le\beta-\max(s,X)\iff\max(s,X)\le\beta-t\iff X\le\beta-t .
+\]
+Substituting $u=\beta-t$,
+\[
+  \int_0^{\beta-s}\mu(X\le\beta-t)\,\dd t=\int_{\beta-(\beta-s)}^{\beta-0}\mu(X\le u)\,\dd u
+  =\int_s^\beta\mu(X\le u)\,\dd u .
+\]
+Since $\int Y\,\dd\mu=\beta-\int\max(s,X)\,\dd\mu$ ($\mu$ is a probability measure), the
+formula follows by rearranging.
+\end{proof}
+
+\begin{lemma}[Expected excess over a threshold, \lean{VD.integral\_max\_sub\_law\_of\_hi\_le}, \lean{VD.integral\_max\_sub\_law\_of\_le}, \lean{VD.intervalIntegral\_one\_sub\_cdf\_of\_hi\_le}, \lean{VD.integral\_max\_sub\_law}]
+\label{lem:tt-excess}
+For all reals $s$ and $K\ge b$,
+\[
+  \int\max(v-s,0)\,\mu_F(\dd v)=\int_s^K\bigl(1-F(t)\bigr)\,\dd t .
+\]
+\end{lemma}
+
+\begin{proof}
+Three facts. (a) If $b\le s$, the left side is $0$, since $v\le b\le s$ almost surely.
+(b) If $b\le u$ and $b\le w$, then $\int_u^w(1-F)=0$, since $F=1$ between $u$ and $w$
+(Lemma~\ref{lem:tt-cdf}). (c) If $s\le b$, the left side is $\int_s^b(1-F)$: the function
+$v\mapsto\max(s,v)$ is integrable (it is bounded by $\max(|s|,|b|)$ almost surely), and
+$\max(v-s,0)=\max(s,v)-s$, so by Lemma~\ref{lem:tt-layercake} with $\beta=b$ and
+$\mu_F(v\le u)=F(u)$,
+\begin{align*}
+  \int\max(v-s,0)\,\mu_F(\dd v)&=\int\max(s,v)\,\mu_F(\dd v)-s
+  =b-\int_s^bF(u)\,\dd u-s\\
+  &=\int_s^b1\,\dd u-\int_s^bF(u)\,\dd u=\int_s^b\bigl(1-F(u)\bigr)\,\dd u .
+\end{align*}
+Now if $s\le b$, (c) and (b) give
+$\int_s^K(1-F)=\int_s^b(1-F)+\int_b^K(1-F)=\int_s^b(1-F)+0$, the left side. If $b\le s$, both
+sides vanish by (a) and (b).
+\end{proof}
+
+\begin{lemma}[\lean{BT.firstBest\_eq\_integral\_integral}]
+\label{lem:tt-fb-iterated}
+$\mathrm{FB}=\int\bigl(\int\max(v-s,0)\,\mu_B(\dd v)\bigr)\mu_S(\dd s)$.
+\end{lemma}
+
+\begin{proof}
+The integrand $f(\theta)=\max(\theta_1-\theta_0,0)$ is measurable and integrable
+(Lemma~\ref{lem:tt-fb-int}). The library's averaging lemma \lean{integral\_interim} (for the
+coordinate $0$ of the product measure $\pi$) writes $\int f\,\dd\pi$ as the $\mu_S$-integral of
+the interim expectation $s\mapsto\int f(s,v)\,\mu_B(\dd v)$ (\lean{BT.interim\_zero}), and
+$f(s,v)=\max(v-s,0)$.
+\end{proof}
+
+\begin{lemma}[\lean{BT.intervalIntegrable\_cdf\_mul}]
+\label{lem:tt-integrand}
+$t\mapsto F_S(t)\bigl(1-F_B(t)\bigr)$ is interval integrable between any two points.
+\end{lemma}
+
+\begin{proof}
+It is measurable (Lemma~\ref{lem:tt-cdf}) and $|F_S(t)(1-F_B(t))|=F_S(t)(1-F_B(t))\le1\cdot1=1$
+because $0\le F_S,F_B\le1$. A bounded measurable function is integrable on bounded intervals.
+\end{proof}
+
+\begin{lemma}[\lean{BT.firstBest\_eq\_integral\_cdf\_max}, \lean{BT.firstBest\_eq\_integral\_cdf}]
+\label{lem:tt-fb-cdf}
+With no assumption on the position of the two intervals,
+\[
+  \mathrm{FB}=\int_{a_S}^{b_B}F_S(t)\bigl(1-F_B(t)\bigr)\,\dd t .
+\]
+\end{lemma}
+
+\begin{proof}
+Let $K=\max(b_S,b_B)$ and $Q(t)=1-F_B(t)$, measurable with $|Q|\le1$. By
+Lemma~\ref{lem:tt-fb-iterated} and Lemma~\ref{lem:tt-excess} for $B$ (with $K\ge b_B$),
+\[
+  \mathrm{FB}=\int\Bigl(\int_s^{K}Q(t)\,\dd t\Bigr)\mu_S(\dd s).
+\]
+The library's lemma on expectations of primitives, \lean{MeasureTheory.integral\_primitive\_right},
+says: if $\mu([\alpha,\beta])=1$ and $Q$ is measurable and bounded on $[\alpha,\beta]$, then
+$\int(\int_s^\beta Q)\,\mu(\dd s)=\int_\alpha^\beta Q(t)\,\mu((-\infty,t))\,\dd t$. Apply it with
+$\mu=\mu_S$, $[\alpha,\beta]=[a_S,K]$ (which contains $[a_S,b_S]$, so has $\mu_S$-mass $1$),
+and use $\mu_S((-\infty,t))=F_S(t)$ (\lean{VD.law\_real\_Iio}; the law has no atoms):
+\[
+  \mathrm{FB}=\int_{a_S}^{K}\bigl(1-F_B(t)\bigr)F_S(t)\,\dd t .
+\]
+This is \lean{BT.firstBest\_eq\_integral\_cdf\_max}. Split at $b_B$, using
+Lemma~\ref{lem:tt-integrand}:
+\[
+  \int_{a_S}^{K}F_S(1-F_B)=\int_{a_S}^{b_B}F_S(1-F_B)+\int_{b_B}^{K}F_S(1-F_B)
+  =\int_{a_S}^{b_B}F_S(1-F_B)+0,
+\]
+because $K\ge b_B$ and $F_B=1$ on $[b_B,K]$ (Lemma~\ref{lem:tt-cdf}). The argument needs no
+case distinction; for instance, if $b_B<a_S$ the right side is minus an integral over
+$(b_B,a_S]$, where $F_S=0$, and both sides are $0$.
+\end{proof}
+
+\begin{lemma}[\lean{BT.integral\_cdf\_mul\_le\_firstBest}]
+\label{lem:tt-fb-sub}
+If $a_S\le c\le e\le b_B$, then $\int_c^eF_S(t)(1-F_B(t))\,\dd t\le\mathrm{FB}$.
+\end{lemma}
+
+\begin{proof}
+By Lemma~\ref{lem:tt-fb-cdf}, $\mathrm{FB}$ is the integral over $[a_S,b_B]\supseteq[c,e]$ of a
+nonnegative integrand ($F_S\ge0$, $F_B\le1$), which is at least its integral over $[c,e]$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:tt-fb-pos}]
+If $a_S<b_B$: for $t\in(a_S,b_B)$, $F_S(t)>0$ and $1-F_B(t)>0$ by Lemma~\ref{lem:tt-cdf}, so the
+integrand of Lemma~\ref{lem:tt-fb-cdf} is positive on the nondegenerate interval
+$(a_S,b_B)$ and its integral is positive. If $b_B\le a_S$, $\mathrm{FB}=0$ by
+Lemma~\ref{lem:tt-fb-zero}, so $\mathrm{FB}>0$ fails.
+\end{proof}
+
+\begin{lemma}[\lean{BT.prior\_real\_setOf\_le\_and\_lt}]
+\label{lem:tt-rect}
+For all reals $x,y$: $\pi\{\theta:\theta_0\le x,\ y<\theta_1\}=F_S(x)\bigl(1-F_B(y)\bigr)$.
+\end{lemma}
+
+\begin{proof}
+The set is the rectangle $(-\infty,x]\times(y,\infty)$, so its product measure is
+$\mu_S((-\infty,x])\,\mu_B((y,\infty))$. The first factor is $F_S(x)$ and the second is
+$1-\mu_B((-\infty,y])=1-F_B(y)$, since $(y,\infty)$ is the complement of $(-\infty,y]$.
+\end{proof}
+
+\subsubsection{Weak duality}
+\label{sec:tt-dual}
+
+In the paper's notation the bound below is weak duality for the Lagrangian
+$\mathrm{GFT}+\lambda\Lambda$ with multiplier $\lambda\ge0$; the library's $\alpha\in[0,1]$
+corresponds to $\alpha=\lambda/(1+\lambda)$.
+
+\begin{lemma}[\lean{BT.integrable\_max\_virtualGain}]
+\label{lem:tt-maxg-int}
+For $\alpha\in[0,1]$, $\theta\mapsto\max(g_\alpha(\theta),0)$ is $\pi$-integrable.
+\end{lemma}
+
+\begin{proof}
+It is measurable and, on $\Theta$, $0\le\max(g_\alpha,0)\le|g_\alpha|\le C$ with the constant of
+Proposition~\ref{prop:tt-ms}(9).
+\end{proof}
+
+\begin{lemma}[Weak duality for one rule, \lean{BT.one\_sub\_mul\_gains\_le\_integral\_max\_of\_virtualSurplus\_nonneg}]
+\label{lem:tt-dual-rule}
+Let $\alpha\in[0,1]$ and let $p$ be measurable with $\mathrm{VS}(p)\ge0$. Then
+$(1-\alpha)G(p)\le\int\max(g_\alpha,0)\,\dd\pi$.
+\end{lemma}
+
+\begin{proof}
+The function $g_\alpha p$ is integrable (bounded on $\Theta$ and measurable). Using
+$\alpha\,\mathrm{VS}(p)\ge0$, Proposition~\ref{prop:tt-ms}(5), and a pointwise bound,
+\begin{align*}
+  (1-\alpha)G(p)&\le(1-\alpha)G(p)+\alpha\,\mathrm{VS}(p)\\
+  &=\int g_\alpha(\theta)\,p(\theta)\,\pi(\dd\theta)\\
+  &\le\int\max\bigl(g_\alpha(\theta),0\bigr)\,\pi(\dd\theta).
+\end{align*}
+The pointwise bound is $g_\alpha p\le\max(g_\alpha,0)$: if $g_\alpha(\theta)\ge0$ then
+$g_\alpha(\theta)p(\theta)\le g_\alpha(\theta)$ since $p(\theta)\le1$; if $g_\alpha(\theta)<0$
+then $g_\alpha(\theta)p(\theta)\le0$ since $p(\theta)\ge0$.
+\end{proof}
+
+\begin{lemma}[\lean{BT.one\_sub\_mul\_gains\_le\_integral\_max}, \lean{BT.one\_sub\_mul\_gains\_le\_integral\_max\_of\_isWeaklyBudgetBalanced}]
+\label{lem:tt-dual-mech}
+For $\alpha\in[0,1]$ and an incentive compatible, individually rational mechanism $M$ that is
+budget balanced, or only weakly budget balanced,
+$(1-\alpha)G(p_M)\le\int\max(g_\alpha,0)\,\dd\pi$.
+\end{lemma}
+
+\begin{proof}
+$p_M$ is measurable, and $\mathrm{VS}(p_M)\ge0$: under budget balance by
+\lean{BT.virtualSurplus\_nonneg} (Proposition~\ref{prop:tt-ms}(1),(2)), under weak budget
+balance by Lemma~\ref{lem:tt-wbb-vs}. Apply Lemma~\ref{lem:tt-dual-rule}.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:tt-duality}]
+If $\alpha=1$ the left side is $0\cdot\mathrm{SB}=0$ and the right side is the integral of a
+nonnegative function. If $\alpha<1$, then $1-\alpha>0$ and Lemma~\ref{lem:tt-dual-mech} gives
+$G(p_M)\le\frac{1}{1-\alpha}\int\max(g_\alpha,0)\,\dd\pi$ for every feasible $M$. By
+Lemma~\ref{lem:tt-sup}(b), $\mathrm{SB}$ obeys the same bound; multiply by $1-\alpha$.
+\end{proof}
+
+\begin{lemma}[\lean{BT.integral\_max\_virtualGain\_le\_prior\_real}]
+\label{lem:tt-dual-set}
+Let $\alpha\in[0,1]$ and $R\subseteq\R^2$ measurable. If $g_\alpha(\theta)\le1$ for every
+$\theta\in\Theta$, and $g_\alpha(\theta)\le0$ for every $\theta\in\Theta\setminus R$, then
+$\int\max(g_\alpha,0)\,\dd\pi\le\pi(R)$.
+\end{lemma}
+
+\begin{proof}
+Write $\pi(R)=\int\ind_R\,\dd\pi$ and compare the integrands on $\Theta$, which has
+probability one. For $\theta\in\Theta\cap R$: $\max(g_\alpha(\theta),0)\le\max(1,0)=1=\ind_R(\theta)$.
+For $\theta\in\Theta\setminus R$: $\max(g_\alpha(\theta),0)=0=\ind_R(\theta)$. Both integrands
+are integrable (Lemma~\ref{lem:tt-maxg-int}), so the integrals compare.
+\end{proof}
+
+\subsubsection{Reflection and the square of a positive part}
+\label{sec:tt-reflect}
+
+\begin{lemma}[\lean{VD.cdf\_reflect}, \lean{VD.upperHazard\_reflect}, \lean{VD.lowerHazard\_reflect}, \lean{VD.virtualValue\_reflect}, \lean{VD.virtualCost\_reflect}]
+\label{lem:tt-reflect}
+Let $F$ be a value distribution, $c\in\R$, and $u\in[c-b_F,c-a_F]$. Then
+\begin{align*}
+  F^c(u)&=1-F(c-u), & H_{F^c}(u)&=L_F(c-u), & L_{F^c}(u)&=H_F(c-u),
+\end{align*}
+and for every $\alpha\in\R$,
+$V_{F^c}(\alpha,u)=c-C_F(\alpha,c-u)$ and $C_{F^c}(\alpha,u)=c-V_F(\alpha,c-u)$.
+\end{lemma}
+
+\begin{proof}
+On the interval the distribution function is the integral of the density from the left end
+(\lean{VD.cdf\_eq\_integral}). With the substitution $x=c-w$, and since $c-u\in[a_F,b_F]$
+(Definition~\ref{def:tt-reflect}),
+\begin{align*}
+  F^c(u)&=\int_{c-b_F}^{u}f_F(c-w)\,\dd w=\int_{c-u}^{c-(c-b_F)}f_F(x)\,\dd x
+  =\int_{c-u}^{b_F}f_F(x)\,\dd x\\
+  &=F(b_F)-F(c-u)=1-F(c-u),
+\end{align*}
+where $F(b_F)-F(c-u)=\int_{c-u}^{b_F}f_F$ is \lean{VD.cdf\_sub\_cdf}. Both $u$ and $c-u$ lie in
+their intervals, so no clamping occurs, and with $f_{F^c}(u)=f_F(c-u)$,
+\[
+  H_{F^c}(u)=\frac{1-F^c(u)}{f_{F^c}(u)}=\frac{1-(1-F(c-u))}{f_F(c-u)}=\frac{F(c-u)}{f_F(c-u)}
+  =L_F(c-u),
+\]
+\[
+  L_{F^c}(u)=\frac{F^c(u)}{f_{F^c}(u)}=\frac{1-F(c-u)}{f_F(c-u)}=H_F(c-u).
+\]
+Hence
+\begin{align*}
+  V_{F^c}(\alpha,u)&=u-\alpha H_{F^c}(u)=u-\alpha L_F(c-u)
+  =c-\bigl((c-u)+\alpha L_F(c-u)\bigr)=c-C_F(\alpha,c-u),\\
+  C_{F^c}(\alpha,u)&=u+\alpha L_{F^c}(u)=u+\alpha H_F(c-u)
+  =c-\bigl((c-u)-\alpha H_F(c-u)\bigr)=c-V_F(\alpha,c-u). \qedhere
+\end{align*}
+\end{proof}
+
+\begin{lemma}[\lean{hasDerivAt\_sq\_max\_zero}, \lean{hasDerivAt\_sq\_max\_sub\_zero}]
+\label{lem:tt-possq}
+The function $y\mapsto(\max(y,0))^2$ is differentiable at every $x\in\R$ with derivative
+$2\max(x,0)$. Hence, for every $d$, $s\mapsto(\max(d-s,0))^2$ has derivative
+$-2\max(d-s,0)$ at every $s$.
+\end{lemma}
+
+\begin{proof}
+If $x>0$ the function equals $y^2$ near $x$, with derivative $2x=2\max(x,0)$. If $x<0$ it
+vanishes near $x$, with derivative $0=2\max(x,0)$. At $x=0$ the value is $0$ and for every
+increment $h$, $|(\max(h,0))^2|\le|h|^2$, which is $o(h)$; so the derivative is $0=2\max(0,0)$.
+For the second claim compose with $s\mapsto d-s$, whose derivative is $-1$:
+the chain rule gives $2\max(d-s,0)\cdot(-1)=-2\max(d-s,0)$.
+\end{proof}
+
+\subsubsection{The functions of the tight family}
+\label{sec:tt-family}
+
+\begin{lemma}[\lean{BT.tightPhi\_pos}, \lean{BT.tightPhi\_one}, \lean{BT.tightPhi\_one\_sub}, \lean{BT.tightCdf\_of\_le}, \lean{BT.tightPdf\_of\_le}, \lean{BT.tightCdf\_zero}]
+\label{lem:tt-phi-basic}
+Let $a,\eta,d,s,t$ be reals.
+(a) If $\eta>0$ and $s<\eta+1$, then $\Phi(s)>0$.
+(b) If $\eta>0$, then $\Phi(1)=1$.
+(c) $\Phi(1-t)=(\eta/(\eta+t))^a$.
+(d) If $d\le s$, then $\Psi(s)=\Phi(s)$ and $\psi(s)=a\Phi(s)/(\eta+1-s)$.
+(e) If $d>0$, then $\Psi(0)=0$.
+\end{lemma}
+
+\begin{proof}
+(a) The base $\eta/(\eta+1-s)$ is positive, and a positive real to a real power is positive.
+(b) $\Phi(1)=(\eta/(\eta+1-1))^a=(\eta/\eta)^a=1^a=1$.
+(c) $\eta+1-(1-t)=\eta+t$.
+(d) $d-s\le0$, so $\max(d-s,0)=0$ and both correction terms vanish.
+(e) $\max(d-0,0)=d$ and $(d/d)^2=1$, so $\Psi(0)=\Phi(0)-\Phi(0)\cdot1=0$.
+\end{proof}
+
+\begin{lemma}[\lean{BT.hasDerivAt\_tightPhi}, \lean{BT.continuousOn\_tightPhi}]
+\label{lem:tt-phi-deriv}
+If $\eta>0$ and $s<\eta+1$, then $\Phi$ is differentiable at $s$ with
+$\Phi'(s)=a\Phi(s)/(\eta+1-s)$. Hence $\Phi$ is continuous on $(-\infty,\eta+1)$.
+\end{lemma}
+
+\begin{proof}
+Let $w(x)=\eta/(\eta+1-x)$, positive near $s$, with $w'(s)=\eta/(\eta+1-s)^2$. By the chain rule
+for $x\mapsto x^a$ at the positive point $w(s)$,
+\begin{align*}
+  \Phi'(s)&=a\,w(s)^{a-1}\,w'(s)=a\,w(s)^{a}\cdot\frac{1}{w(s)}\cdot\frac{\eta}{(\eta+1-s)^2}\\
+  &=a\,\Phi(s)\cdot\frac{\eta+1-s}{\eta}\cdot\frac{\eta}{(\eta+1-s)^2}
+  =\frac{a\,\Phi(s)}{\eta+1-s}. \qedhere
+\end{align*}
+\end{proof}
+
+\begin{lemma}[\lean{BT.hasDerivAt\_tightCdf}]
+\label{lem:tt-cdf-deriv}
+If $\eta>0$ and $s<\eta+1$, then $\Psi$ is differentiable at $s$ with $\Psi'(s)=\psi(s)$. No
+assumption on $d$ is needed.
+\end{lemma}
+
+\begin{proof}
+Write $(\max(d-s,0)/d)^2=(\max(d-s,0))^2/d^2$. By Lemmas~\ref{lem:tt-phi-deriv}
+and~\ref{lem:tt-possq},
+\[
+  \Psi'(s)=\frac{a\Phi(s)}{\eta+1-s}-\Phi(0)\,\frac{-2\max(d-s,0)}{d^2}
+  =\frac{a\Phi(s)}{\eta+1-s}+\Phi(0)\,\frac{2\max(d-s,0)}{d^2}=\psi(s).
+\]
+(For $d=0$, Lean's convention $x/0=0$ makes both correction terms $0$, and the formula still
+holds.)
+\end{proof}
+
+\begin{lemma}[\lean{BT.continuousOn\_tightPdf}, \lean{BT.tightPdf\_pos}, \lean{BT.integral\_tightPdf}, \lean{BT.integral\_tightPdf\_one}]
+\label{lem:tt-pdf}
+Let $\eta>0$.
+(a) $\psi$ is continuous on $[0,1]$.
+(b) If $a>0$, then $\psi(s)>0$ for every $s\in[0,1]$.
+(c) If $d>0$ and $s\in[0,1]$, then $\int_0^s\psi(x)\,\dd x=\Psi(s)$.
+(d) If $0<d\le1$, then $\int_0^1\psi(x)\,\dd x=1$.
+\end{lemma}
+
+\begin{proof}
+(a) On $[0,1]\subseteq(-\infty,\eta+1)$, $\Phi$ is continuous (Lemma~\ref{lem:tt-phi-deriv})
+and $\eta+1-s\ge\eta>0$, so the first term is continuous; the second term is continuous on
+$\R$. (b) The first term is $a\Phi(s)/(\eta+1-s)>0$ by Lemma~\ref{lem:tt-phi-basic}(a); the
+second is $\ge0$ since $\Phi(0)>0$ and $\max(d-s,0)\ge0$, $d^2\ge0$. (c) For $x\in[0,s]$,
+$x\le1<\eta+1$, so $\Psi'(x)=\psi(x)$ (Lemma~\ref{lem:tt-cdf-deriv}), and $\psi$ is integrable
+on $[0,s]$ by (a). The fundamental theorem of calculus and Lemma~\ref{lem:tt-phi-basic}(e) give
+$\int_0^s\psi=\Psi(s)-\Psi(0)=\Psi(s)-0$. (d) By (c) at $s=1$ and
+Lemma~\ref{lem:tt-phi-basic}(d),(b): $\int_0^1\psi=\Psi(1)=\Phi(1)=1$, using $d\le1$.
+\end{proof}
+
+So for a parameter $P$ the seller $S_P$ of Definition~\ref{def:tt-pair} is a value
+distribution: (a) and (b) with $a>0$, $\eta>0$, and (d) with $0<d<1/2\le1$.
+
+\subsubsection{Estimates for the tight family}
+\label{sec:tt-estimates}
+
+Throughout, $\kappa=\eta d/(d+\eta)$.
+
+\begin{lemma}[\lean{BT.sq\_div\_le\_sq\_div\_mul}]
+\label{lem:tt-alg}
+If $\eta>0$, $d>0$ and $t\in[d,1/2]$, then
+\[
+  \frac{\kappa^2}{t}\le\frac{\eta^2}{(\eta+1-t)(\eta+t)} .
+\]
+\end{lemma}
+
+\begin{proof}
+Here $t>0$, $\eta+1-t>0$ and $\kappa>0$. Two inequalities. First, $\kappa(\eta+t)\le\eta t$:
+multiplying by $d+\eta>0$ and then dividing by $\eta>0$,
+\[
+  \eta d(\eta+t)\le\eta t(d+\eta)\iff d(\eta+t)\le t(d+\eta)\iff d\eta+dt\le td+t\eta
+  \iff d\eta\le t\eta,
+\]
+true because $d\le t$ and $\eta>0$. Second, $\kappa(\eta+1-t)\le\eta$: multiplying by
+$(d+\eta)/\eta>0$,
+\[
+  d(\eta+1-t)\le d+\eta\iff d\eta+d-dt\le d+\eta\iff d\eta-dt\le\eta\iff d\eta\le\eta+dt,
+\]
+true because $d\le t\le1/2$ gives $d\eta\le\eta$, and $dt>0$. Multiply the two (all factors
+are positive):
+\[
+  \kappa^2(\eta+t)(\eta+1-t)\le\eta t\cdot\eta=\eta^2t ,
+\]
+and divide by $t(\eta+1-t)(\eta+t)>0$.
+\end{proof}
+
+\begin{lemma}[\lean{BT.rpow\_mul\_rpow\_le\_tightPhi\_mul}]
+\label{lem:tt-pointwise}
+If $a\ge0$, $\eta>0$, $d>0$ and $t\in[d,1/2]$, then
+$\kappa^{2a}\,t^{-a}\le\Phi(t)\,\Phi(1-t)$.
+\end{lemma}
+
+\begin{proof}
+Both sides are $a$-th powers. On the left, with $\kappa,t>0$,
+$\kappa^{2a}t^{-a}=(\kappa^2)^a(1/t)^a=(\kappa^2/t)^a$. On the right, by
+Lemma~\ref{lem:tt-phi-basic}(c),
+\[
+  \Phi(t)\,\Phi(1-t)=\Bigl(\frac{\eta}{\eta+1-t}\Bigr)^a\Bigl(\frac{\eta}{\eta+t}\Bigr)^a
+  =\Bigl(\frac{\eta^2}{(\eta+1-t)(\eta+t)}\Bigr)^a .
+\]
+The bases compare by Lemma~\ref{lem:tt-alg}, and $x\mapsto x^a$ is nondecreasing on
+$[0,\infty)$ for $a\ge0$.
+\end{proof}
+
+\begin{lemma}[\lean{BT.continuousOn\_tightPhi\_mul}, \lean{BT.intervalIntegrable\_tightPhi\_mul}, \lean{BT.integral\_tightPhi\_mul\_eq\_two\_mul}]
+\label{lem:tt-symm}
+Let $\eta>0$ and $\gamma(t)=\Phi(t)\Phi(1-t)$. Then $\gamma$ is continuous on $[0,1]$, hence
+interval integrable between any two points of $[0,1]$, and if $0\le d\le1/2$,
+\[
+  \int_d^{1-d}\gamma(t)\,\dd t=2\int_d^{1/2}\gamma(t)\,\dd t .
+\]
+\end{lemma}
+
+\begin{proof}
+For $t\in[0,1]$ both $t$ and $1-t$ are below $\eta+1$, so $\gamma$ is continuous there
+(Lemma~\ref{lem:tt-phi-deriv}). The points $d$, $1/2$, $1-d$ lie in $[0,1]$. Split at $1/2$.
+Since $\gamma(1-x)=\Phi(1-x)\Phi(x)=\gamma(x)$, the substitution $x\mapsto1-x$ gives
+\[
+  \int_{1/2}^{1-d}\gamma(x)\,\dd x=\int_{1/2}^{1-d}\gamma(1-x)\,\dd x
+  =\int_{1-(1-d)}^{1-1/2}\gamma(x)\,\dd x=\int_d^{1/2}\gamma(x)\,\dd x .
+\]
+So
+$\int_d^{1-d}\gamma=\int_d^{1/2}\gamma+\int_{1/2}^{1-d}\gamma=\int_d^{1/2}\gamma+\int_d^{1/2}\gamma
+=2\int_d^{1/2}\gamma$.
+\end{proof}
+
+\begin{lemma}[First-best integral from below, \lean{BT.le\_integral\_tightPhi\_mul}]
+\label{lem:tt-fb-lower}
+If $0\le a<1$, $\eta>0$ and $0<d\le1/2$, then
+\[
+  2\kappa^{2a}\,\frac{(1/2)^{1-a}-d^{1-a}}{1-a}\le\int_d^{1-d}\Phi(t)\,\Phi(1-t)\,\dd t .
+\]
+\end{lemma}
+
+\begin{proof}
+By Lemma~\ref{lem:tt-symm} the right side is $2\int_d^{1/2}\gamma$. On $[d,1/2]$,
+$\gamma(t)\ge\kappa^{2a}t^{-a}$ (Lemma~\ref{lem:tt-pointwise}); both functions are integrable
+there ($t^{-a}$ because $-a>-1$, $\gamma$ by Lemma~\ref{lem:tt-symm}), so the integrals compare.
+Since $-a\ne-1$, the power rule gives
+\[
+  \int_d^{1/2}\kappa^{2a}t^{-a}\,\dd t=\kappa^{2a}\,\frac{(1/2)^{-a+1}-d^{-a+1}}{-a+1}
+  =\kappa^{2a}\,\frac{(1/2)^{1-a}-d^{1-a}}{1-a}.
+\]
+Multiply by $2>0$.
+\end{proof}
+
+\begin{lemma}[Second-best quantity from above, \lean{BT.tightPhi\_sq\_le}]
+\label{lem:tt-phid}
+Let $0\le a\le1$ and $0<d<1$, and take $\eta=d^2$, so that $\kappa=d^2d/(d+d^2)$. Then
+\[
+  \Phi_{a,d^2}(d)^2\le\Bigl(\frac{1+d}{1-d}\Bigr)^{2}\kappa^{2a}.
+\]
+\end{lemma}
+
+\begin{proof}
+First, $\kappa=d^3/(d(1+d))=d^2/(1+d)$, so
+\[
+  \kappa\cdot\frac{1+d}{1-d}=\frac{d^2}{1+d}\cdot\frac{1+d}{1-d}=\frac{d^2}{1-d}.
+\]
+Next, $d^2+1-d\ge1-d>0$, so
+\[
+  \Phi_{a,d^2}(d)=\Bigl(\frac{d^2}{d^2+1-d}\Bigr)^a,\qquad
+  \frac{d^2}{d^2+1-d}\le\frac{d^2}{1-d}=\kappa\cdot\frac{1+d}{1-d}.
+\]
+Finally $(1+d)/(1-d)\ge1$ and $2a\le2$, so $((1+d)/(1-d))^{2a}\le((1+d)/(1-d))^2$. Hence
+\begin{align*}
+  \Phi_{a,d^2}(d)^2&=\Bigl(\frac{d^2}{d^2+1-d}\Bigr)^{2a}
+  \le\Bigl(\kappa\cdot\frac{1+d}{1-d}\Bigr)^{2a}
+  =\kappa^{2a}\Bigl(\frac{1+d}{1-d}\Bigr)^{2a}\\
+  &\le\kappa^{2a}\Bigl(\frac{1+d}{1-d}\Bigr)^{2}. \qedhere
+\end{align*}
+\end{proof}
+
+No Beta or Gamma function is used: the only integral evaluated in closed form is that of the
+power $t^{-a}$.
+
+\subsubsection{The tight pair}
+\label{sec:tt-pair}
+
+Fix a parameter $P=(a,\eta,d)$ and write $S=S_P$, $B=B_P$.
+
+\begin{lemma}[\lean{TP.mem\_typeBox\_iff}, \lean{TP.cdf\_seller}, \lean{TP.cdf\_seller\_of\_le}]
+\label{lem:tt-pair-cdf}
+The type box is $[0,1]^2$. For $s\in[0,1]$, $F_S(s)=\Psi(s)$; for $s\in[d,1]$, $F_S(s)=\Phi(s)$.
+\end{lemma}
+
+\begin{proof}
+Both intervals are $[0,1]$ (Definition~\ref{def:tt-pair}). For $s\in[0,1]$,
+$F_S(s)=\int_0^s\psi=\Psi(s)$ by Lemma~\ref{lem:tt-pdf}(c). For $s\ge d$,
+$\Psi(s)=\Phi(s)$ by Lemma~\ref{lem:tt-phi-basic}(d).
+\end{proof}
+
+\begin{lemma}[\lean{TP.lowerHazard\_seller}, \lean{TP.virtualCost\_seller}]
+\label{lem:tt-seller-vc}
+For $s\in[d,1]$: $L_S(s)=(\eta+1-s)/a$ and $C_S(a,s)=1+\eta$.
+\end{lemma}
+
+\begin{proof}
+For $s\in[d,1]\subseteq[0,1]$, by Lemmas~\ref{lem:tt-pair-cdf} and~\ref{lem:tt-phi-basic}(d),
+and with $\Phi(s)>0$, $a>0$, $\eta+1-s>0$,
+\begin{align*}
+  L_S(s)&=\frac{F_S(s)}{\psi(s)}=\frac{\Phi(s)}{a\Phi(s)/(\eta+1-s)}=\frac{\eta+1-s}{a},\\
+  C_S(a,s)&=s+a\cdot\frac{\eta+1-s}{a}=s+\eta+1-s=1+\eta. \qedhere
+\end{align*}
+\end{proof}
+
+\begin{lemma}[\lean{TP.cdf\_buyer}, \lean{TP.one\_sub\_cdf\_buyer}, \lean{TP.virtualValue\_buyer}]
+\label{lem:tt-buyer}
+For $v\in[0,1]$: $F_B(v)=1-\Psi(1-v)$. For $v\in[0,1-d]$: $1-F_B(v)=\Phi(1-v)$ and
+$V_B(a,v)=-\eta$.
+\end{lemma}
+
+\begin{proof}
+$B=S^1$, so by Lemma~\ref{lem:tt-reflect} with $c=1$ and Lemma~\ref{lem:tt-pair-cdf}
+($1-v\in[0,1]$), $F_B(v)=1-F_S(1-v)=1-\Psi(1-v)$. If $v\le1-d$ then $1-v\ge d$, so
+$1-F_B(v)=\Psi(1-v)=\Phi(1-v)$. Again by Lemma~\ref{lem:tt-reflect}, and by
+Lemma~\ref{lem:tt-seller-vc} at $1-v\in[d,1]$,
+\[
+  V_B(a,v)=1-C_S(a,1-v)=1-(1+\eta)=-\eta. \qedhere
+\]
+\end{proof}
+
+\begin{lemma}[\lean{TP.virtualGain\_le\_one}, \lean{TP.virtualGain\_nonpos}]
+\label{lem:tt-sign}
+For $\theta\in[0,1]^2$: $g_a(\theta)\le1$; and $g_a(\theta)\le0$ if $d\le\theta_0$ or
+$\theta_1\le1-d$.
+\end{lemma}
+
+\begin{proof}
+Since $a\ge0$, Proposition~\ref{prop:tt-ms}(8) gives $V_B(a,\theta_1)\le\theta_1\le1$ and
+$C_S(a,\theta_0)\ge\theta_0\ge0$, so $g_a(\theta)\le1-0=1$. If $d\le\theta_0$, then
+$C_S(a,\theta_0)=1+\eta$ (Lemma~\ref{lem:tt-seller-vc}) and
+$g_a(\theta)\le\theta_1-(1+\eta)\le1-1-\eta=-\eta<0$. If $\theta_1\le1-d$, then
+$V_B(a,\theta_1)=-\eta$ (Lemma~\ref{lem:tt-buyer}) and
+$g_a(\theta)\le-\eta-\theta_0\le-\eta<0$.
+\end{proof}
+
+So at the multiplier $a$ the seller's virtual cost on $[d,1]$ is above every value of the buyer,
+and the buyer's virtual value on $[0,1-d]$ is below every cost of the seller; the virtual gain
+can be positive only on the corner where the cost is below $d$ and the value above $1-d$.
+
+\subsubsection{The two benchmarks of the tight pair, and the limit}
+\label{sec:tt-limit}
+
+\begin{lemma}[\lean{TP.firstBest\_pos}, \lean{TP.integral\_max\_virtualGain\_le}, \lean{TP.secondBest\_le}]
+\label{lem:tt-pair-sb}
+$\mathrm{FB}>0$, $\int\max(g_a,0)\,\dd\pi\le\Phi(d)^2$, and
+$\mathrm{SB}\le\Phi(d)^2/(1-a)$.
+\end{lemma}
+
+\begin{proof}
+$a_S=0<1=b_B$, so $\mathrm{FB}>0$ by Theorem~\ref{thm:tt-fb-pos}. Let
+$R=\{\theta:\theta_0\le d,\ 1-d<\theta_1\}$, a measurable set. On $[0,1]^2$, $g_a\le1$, and a
+point outside $R$ has $d<\theta_0$ or $\theta_1\le1-d$, so $g_a\le0$ there
+(Lemma~\ref{lem:tt-sign}). Lemma~\ref{lem:tt-dual-set} with $\alpha=a\in[0,1]$, then
+Lemma~\ref{lem:tt-rect}, Lemma~\ref{lem:tt-pair-cdf} at $d\in[d,1]$ and
+Lemma~\ref{lem:tt-buyer} at $1-d\in[0,1-d]$ give
+\[
+  \int\max(g_a,0)\,\dd\pi\le\pi(R)=F_S(d)\bigl(1-F_B(1-d)\bigr)=\Phi(d)\,\Phi\bigl(1-(1-d)\bigr)
+  =\Phi(d)^2 .
+\]
+By Theorem~\ref{thm:tt-duality} at $\alpha=a$, $(1-a)\mathrm{SB}\le\Phi(d)^2$; divide by
+$1-a>0$.
+\end{proof}
+
+No mechanism of the tight pair is computed: the bound comes from one multiplier.
+
+\begin{lemma}[\lean{TP.le\_firstBest}]
+\label{lem:tt-pair-fb}
+$2\kappa^{2a}\,\bigl((1/2)^{1-a}-d^{1-a}\bigr)/(1-a)\le\mathrm{FB}$, with $\kappa=\eta d/(d+\eta)$.
+\end{lemma}
+
+\begin{proof}
+Lemma~\ref{lem:tt-fb-sub} with $c=d$ and $e=1-d$ applies, since $a_S=0\le d\le1-d\le1=b_B$. On
+$[d,1-d]$, $F_S(t)=\Phi(t)$ (Lemma~\ref{lem:tt-pair-cdf}, $t\in[d,1]$) and
+$1-F_B(t)=\Phi(1-t)$ (Lemma~\ref{lem:tt-buyer}, $t\in[0,1-d]$). So
+\[
+  \mathrm{FB}\ge\int_d^{1-d}F_S(t)\bigl(1-F_B(t)\bigr)\,\dd t=\int_d^{1-d}\Phi(t)\,\Phi(1-t)\,\dd t,
+\]
+and Lemma~\ref{lem:tt-fb-lower} (with $0\le a<1$, $\eta>0$, $0<d\le1/2$) bounds the right side
+from below.
+\end{proof}
+
+\begin{lemma}[The ratio, \lean{BT.secondBest\_le\_mul\_firstBest\_ofSq}]
+\label{lem:tt-ratio}
+Let $0<a<1$ and $0<d<1/2$, and let $S,B$ be the pair of $\mathrm{ofSq}(a,d)$ (so $\eta=d^2$).
+Then
+\[
+  \mathrm{SB}\le\frac{\bigl((1+d)/(1-d)\bigr)^2}{2\bigl((1/2)^{1-a}-d^{1-a}\bigr)}\;\mathrm{FB}.
+\]
+\end{lemma}
+
+\begin{proof}
+Let $\kappa=d^2d/(d+d^2)$, $A=((1+d)/(1-d))^2$ and $D=(1/2)^{1-a}-d^{1-a}$. Since $1-a>0$ and
+$0<d<1/2$, $d^{1-a}<(1/2)^{1-a}$, so $D>0$. By Lemma~\ref{lem:tt-pair-sb} and
+Lemma~\ref{lem:tt-phid} (with $0\le a\le1$, $0<d<1$),
+\[
+  \mathrm{SB}\le\frac{\Phi(d)^2}{1-a}\le\frac{A\,\kappa^{2a}}{1-a}.
+\]
+By Lemma~\ref{lem:tt-pair-fb}, $2\kappa^{2a}D/(1-a)\le\mathrm{FB}$. The identity
+\[
+  \frac{A}{2D}\cdot\frac{2\kappa^{2a}D}{1-a}=\frac{A\cdot2\kappa^{2a}D}{2D(1-a)}
+  =\frac{A\,\kappa^{2a}}{1-a}
+\]
+and $A/(2D)\ge0$ give
+\[
+  \mathrm{SB}\le\frac{A\,\kappa^{2a}}{1-a}=\frac{A}{2D}\cdot\frac{2\kappa^{2a}D}{1-a}
+  \le\frac{A}{2D}\,\mathrm{FB}. \qedhere
+\]
+\end{proof}
+
+The factors $\kappa^{2a}$ and $1/(1-a)$ cancel; this is why $\kappa$ was introduced. As
+$d\to0$ the ratio bound tends to $1/(2(1/2)^{1-a})=2^{1-a}/2$, and $2^{1-a}/2\to1/2$ as
+$a\to1$. The Lean proof does not take limits of the second best; it uses the two limits only
+to choose $a$ and then $d$.
+
+\begin{lemma}[\lean{BT.exists\_two\_rpow\_div\_two\_lt}]
+\label{lem:tt-choose-a}
+For every $\varepsilon>0$ there is $a\in(0,1)$ with $2^{1-a}/2<1/2+\varepsilon$.
+\end{lemma}
+
+\begin{proof}
+$z\mapsto2^z$ is continuous with $2^0=1<1+2\varepsilon$, so $2^z<1+2\varepsilon$ for all
+$z>0$ close enough to $0$; pick such a $z\in(0,1)$ and put $a=1-z\in(0,1)$. Then $1-a=z$ and
+$2^{1-a}/2=2^z/2<(1+2\varepsilon)/2=1/2+\varepsilon$.
+\end{proof}
+
+\begin{lemma}[\lean{BT.exists\_ratio\_le}]
+\label{lem:tt-choose-d}
+Let $a\in(0,1)$ and $c>2^{1-a}/2$. There is $d\in(0,1/2)$ with
+\[
+  \frac{\bigl((1+d)/(1-d)\bigr)^2}{2\bigl((1/2)^{1-a}-d^{1-a}\bigr)}\le c .
+\]
+\end{lemma}
+
+\begin{proof}
+Let $z=1-a>0$ and let $r(d)$ be the left side, defined for all real $d$ by the same formula. At
+$d=0$, $0^z=0$ and $(1/2)^z=1/2^z$, so
+\[
+  r(0)=\frac{(1/1)^2}{2\bigl((1/2)^z-0\bigr)}=\frac{1}{2/2^z}=\frac{2^z}{2}=\frac{2^{1-a}}{2}.
+\]
+$r$ is continuous at $0$: $d\mapsto d^z$ is continuous at $0$ because $z>0$, and the
+denominators $1-d$ and $2((1/2)^z-d^z)$ are nonzero at $d=0$ (the latter equals
+$2(1/2)^z>0$). Since $r(0)<c$, $r(d)<c$ for all $d$ close enough to $0$; pick such a
+$d\in(0,1/2)$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:tt-tight}]
+Given $\varepsilon>0$, Lemma~\ref{lem:tt-choose-a} gives $a\in(0,1)$ with
+$2^{1-a}/2<1/2+\varepsilon$, and Lemma~\ref{lem:tt-choose-d} with $c=1/2+\varepsilon$ gives
+$d\in(0,1/2)$ whose ratio bound $r(d)$ is at most $1/2+\varepsilon$. Take the pair of
+$\mathrm{ofSq}(a,d)$. Its intervals are $[0,1]$, $\mathrm{FB}>0$ by Lemma~\ref{lem:tt-pair-sb},
+and by Lemma~\ref{lem:tt-ratio} and $\mathrm{FB}\ge0$,
+$\mathrm{SB}\le r(d)\,\mathrm{FB}\le(1/2+\varepsilon)\,\mathrm{FB}$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:tt-tight-weak}]
+Take the pair of Theorem~\ref{thm:tt-tight}. For a weakly budget balanced feasible $M$,
+Lemma~\ref{lem:tt-wbb-sb} gives $G(p_M)\le\mathrm{SB}\le(1/2+\varepsilon)\,\mathrm{FB}$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:tt-le-half}]
+Suppose $c\,\mathrm{FB}\le\mathrm{SB}$ for all pairs but $c>1/2$. Let
+$\varepsilon=(c-1/2)/2>0$ and take the pair of Theorem~\ref{thm:tt-tight}. Then
+$c\,\mathrm{FB}\le\mathrm{SB}\le(1/2+\varepsilon)\mathrm{FB}$ with $\mathrm{FB}>0$, so
+\[
+  c\le\frac12+\varepsilon=\frac12+\frac{c-1/2}{2}=\frac{c+1/2}{2}<\frac{c+c}{2}=c,
+\]
+a contradiction. For the second statement, the hypothesis gives for every pair a weakly budget
+balanced feasible $M$ with $c\,\mathrm{FB}\le G(p_M)\le\mathrm{SB}$ (Lemma~\ref{lem:tt-wbb-sb}),
+so the first statement applies.
+\end{proof}
+
+\subsection{A worked example}
+\label{sec:tt-example}
+
+\begin{example}[Not part of the Lean development, except where a Lean theorem is cited]
+\label{ex:tt-numbers}
+Take $a=1/2$ and $d=1/100$, so $\eta=d^2=1/10000$. The individual bounds of
+Lemmas~\ref{lem:tt-pair-sb} and~\ref{lem:tt-pair-fb} are the Lean theorems \lean{TP.secondBest\_le}
+and \lean{TP.le\_firstBest} at this parameter; the numbers below are computed on the page.
+
+\emph{Second best from above.} Here $\eta+1-d=\frac{1}{10000}+\frac{99}{100}=\frac{1+9900}{10000}
+=\frac{9901}{10000}$, so $\eta/(\eta+1-d)=1/9901$ and
+\[
+  \Phi(d)^2=\Bigl(\Bigl(\frac{1}{9901}\Bigr)^{1/2}\Bigr)^2=\frac{1}{9901},\qquad
+  \mathrm{SB}\le\frac{\Phi(d)^2}{1-a}=\frac{1/9901}{1/2}=\frac{2}{9901}\approx0.00020200 .
+\]
+
+\emph{First best from below.} Here
+\[
+  \kappa=\frac{\eta d}{d+\eta}=\frac{10^{-4}\cdot10^{-2}}{10^{-2}+10^{-4}}
+  =\frac{10^{-6}}{101\cdot10^{-4}}=\frac{1}{10100},
+\]
+$\kappa^{2a}=\kappa$, $(1/2)^{1/2}=\sqrt2/2$ and $(1/100)^{1/2}=1/10$, so
+\[
+  \mathrm{FB}\ge2\cdot\frac{1}{10100}\cdot\frac{\sqrt2/2-1/10}{1/2}
+  =\frac{4(\sqrt2/2-1/10)}{10100}=\frac{2\sqrt2-2/5}{10100}\approx\frac{2.4284271}{10100}
+  \approx0.00024044,
+\]
+using $\sqrt2\approx1.4142136$. Dividing the two bounds,
+\[
+  \frac{\mathrm{SB}}{\mathrm{FB}}\le\frac{2/9901}{(2\sqrt2-2/5)/10100}
+  =\frac{20200}{9901\,(2\sqrt2-2/5)}=\frac{10100}{9901\,(\sqrt2-1/5)}
+  \approx\frac{10100}{12021.93}\approx0.8401 .
+\]
+
+\emph{The ratio bound of Lemma~\ref{lem:tt-ratio}} (the Lean theorem
+\lean{BT.secondBest\_le\_mul\_firstBest\_ofSq} at $a=1/2$, $d=1/100$) is weaker, because
+Lemma~\ref{lem:tt-phid} gives up a factor: here $(1+d)/(1-d)=101/99$, so
+\[
+  \frac{(101/99)^2}{2(\sqrt2/2-1/10)}=\frac{10201/9801}{\sqrt2-1/5}
+  \approx\frac{1.0408122}{1.2142136}\approx0.8572 .
+\]
+Indeed Lemma~\ref{lem:tt-phid} reads here $\frac{1}{9901}\le\frac{10201}{9801}\cdot\frac{1}{10100}$,
+that is, $9801\cdot10100\le10201\cdot9901$, or $98990100\le101000101$.
+
+\emph{Smaller $d$.} With $a=1/2$ and $d=1/10000$, $(1/10000)^{1/2}=1/100$ and
+$(1+d)/(1-d)=10001/9999$, so the ratio bound is
+\[
+  \frac{(10001/9999)^2}{2(\sqrt2/2-1/100)}=\frac{100020001/99980001}{\sqrt2-1/50}
+  \approx\frac{1.0004001}{1.3942136}\approx0.7175 .
+\]
+Since $0.7175<3/4=1/2+1/4$, this pair witnesses Theorem~\ref{thm:tt-tight} for
+$\varepsilon=1/4$: $\mathrm{SB}\le\frac34\mathrm{FB}$. The limit as $d\to0$ is
+$2^{1/2}/2=\sqrt2/2\approx0.7071$.
+
+\emph{Larger $a$.} For every $d\in(0,1/2)$ the ratio bound $r(d)$ of
+Lemma~\ref{lem:tt-choose-d} exceeds its value $2^{1-a}/2$ at $d=0$: its numerator
+$((1+d)/(1-d))^2$ exceeds $1$, and its denominator satisfies
+$0<2((1/2)^{1-a}-d^{1-a})<2(1/2)^{1-a}$ because $d^{1-a}>0$. So with $a=1/2$ the bound never
+goes below $\sqrt2/2$, and a bound below $0.6$ needs $2^{1-a}/2<0.6$, that is $2^{1-a}<6/5$,
+which forces $a$ close to $1$. With $a=9/10$ the limit is
+$2^{1/10}/2$; since $1.0717^{10}\approx1.99863<2<2.00050\approx1.0718^{10}$, $2^{1/10}$ lies in
+$(1.0717,1.0718)$ and the limit lies in $(1.0717/2,1.0718/2)=(0.53585,0.5359)$. Take
+$d=10^{-10}$. Then $d^{1/10}=1/10$, and
+$2^{-1/10}=1/2^{1/10}\in(1/1.0718,1/1.0717)\subseteq(0.93300,0.93310)$. Also
+$(1+d)/(1-d)=1+2d/(1-d)$ with $0<2d/(1-d)<3\cdot10^{-10}$, so
+$1<((1+d)/(1-d))^2<(1+3\cdot10^{-10})^2=1+6\cdot10^{-10}+9\cdot10^{-20}<1.000000001$. The ratio
+bound
+\[
+  \frac{\bigl((1+d)/(1-d)\bigr)^2}{2\bigl(2^{-1/10}-1/10\bigr)}
+\]
+therefore has denominator in $(2(0.93300-0.1),2(0.93310-0.1))=(1.66600,1.66620)$, and lies
+between $1/1.66620>0.6001$ and $1.000000001/1.66600<0.6003$: even at $d=10^{-10}$ it is still
+just above $0.6$. The convergence in $d$ is slow, because $d^{1-a}$ tends to $0$ slowly when
+$1-a$ is small.
+\end{example}
+
+\subsection{Differences from the literature}
+\label{sec:tt-differences}
+
+\begin{itemize}
+  \item \emph{Class of distributions.} The paper allows every Borel probability distribution on
+    $[0,1]$ for each side. The library's value distributions have a continuous positive density
+    on an interval, hence no atoms, gaps or vanishing densities. Tightness inside a smaller
+    class says that the infimum of $\mathrm{SB}/\mathrm{FB}$ over fewer pairs is at most $1/2$;
+    that this implies tightness in the paper's class is an argument on paper (the pair of
+    Theorem~\ref{thm:tt-tight} already lies on $[0,1]$, and by Theorem~1 the library's second
+    best is the value of the same program), not a Lean statement.
+  \item \emph{The extremal family.} The paper's extremal family has an atom at the cost $0$ and
+    an atom at the value $1$. The pair used here has the same shape away from strips of width
+    $d$ (constant virtual cost $1+\eta$ and virtual value $-\eta$ at the multiplier $a$); each
+    atom is replaced by a triangular density of width $d$, and $\eta=d^2$. It is a smoothed
+    version of the paper's family, not that family.
+  \item \emph{The proof of tightness.} The paper computes the second best of its family
+    exactly. The Lean proof uses weak duality at the single multiplier $\alpha=a$
+    (Theorem~\ref{thm:tt-duality}) and elementary estimates of the first best; no Beta or Gamma
+    function appears. The paper's closed forms are not formalized; this section gives a
+    different proof, for the library's class of distributions, not a formalization of the
+    paper's proof.
+  \item \emph{Multipliers.} The library's weight $\alpha\in[0,1]$ is related to the paper's
+    Lagrange multiplier $\lambda\ge0$ by $\alpha=\lambda/(1+\lambda)$.
+  \item \emph{Constraints.} Incentive compatibility is Bayesian and individual rationality is
+    interim, both at every type of the agent's interval. Budget balance is ex post on the type
+    box; weak budget balance is ex post as well. The paper states tightness for weakly budget
+    balanced mechanisms; Theorem~\ref{thm:tt-tight-weak} and the second half of
+    Theorem~\ref{thm:tt-le-half} are that form, for pairs of densities. In the library both
+    kinds of budget balance give the same set of attainable gains
+    (Theorem~\ref{thm:tt-weak}), and tightness is stated for both
+    (Theorems~\ref{thm:tt-tight} and~\ref{thm:tt-tight-weak}).
+  \item \emph{The second best as a supremum.} $\mathrm{SB}$ is a supremum over direct
+    mechanisms and need not be attained without regularity. Theorem~\ref{thm:tt-attain} gives
+    attainment under regularity of both sides and $a_B\le b_S$; the case $b_S<a_B$ is not
+    stated.
+  \item \emph{What ``tight'' means here.} The Lean results show that the infimum of
+    $\mathrm{SB}/\mathrm{FB}$ over pairs of value distributions with $\mathrm{FB}>0$ is at most
+    $1/2$. With the lower bound $\mathrm{SB}\ge\mathrm{FB}/2$ for every pair of the class
+    (Theorem~\ref{thm:gen-lower}), $\tfrac12$ is therefore the largest constant $c$ with
+    $c\,\mathrm{FB}\le\mathrm{SB}$ for all pairs of the class (Theorem~\ref{thm:tt-le-half}); the
+    two halves of this statement are separate Lean theorems.
+\end{itemize}
