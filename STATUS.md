@@ -198,8 +198,8 @@ standard axioms `propext`, `Classical.choice` and `Quot.sound`.
 - The worst-case ratio itself, as an infimum over all pairs of distributions, and the statements
   about it in the paper (the upper-bound family, which has atoms, the bound
   `rho(1/2) <= 0.968580`, the limit at the endpoints and the conjecture): these are proved on
-  paper only (`paper/`). The library proves the corresponding inequalities for each pair of
-  distributions in its class.
+  paper only (`paper/`). The library proves the lower-bound inequalities `c * FB(r) ≤ SB(r)` for
+  each pair of distributions in its class.
 - For public goods: the second part of Mailath and Postlewaite's Theorem 2 and the first part of
   their Corollary for densities that are not continuous, the second part of their Corollary,
   Rob's Theorems 2 and 3 for a profit per resident at most the mean damage, and his Theorem 4.

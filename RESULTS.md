@@ -113,8 +113,9 @@ bounded supports, atoms allowed, and they use an explicit family of distribution
   `rho(1/2) = 0.9685796697...`; the family is extremal. The evidence is numerical (a search by
   linear programming over discretized distributions found no pair below the bound). The gap
   between 0.828 and 0.969 at equal shares is open.
-- The lower bounds of Section 3 of the paper (Theorems 3.1, 3.2, 3.9) are stated there for all
-  distributions; for the class above they are the machine-checked statements A2 to A7.
+- The lower bounds of Section 3 of the paper (Theorems 3.1, 3.2 and 3.9, with Proposition 3.3 and
+  Lemma 3.5 for the efficient share) are stated there for all distributions; for the class above
+  they are the machine-checked statements A2 to A7.
 
 ## (B) Bilateral trade: one half
 
