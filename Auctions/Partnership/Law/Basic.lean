@@ -42,6 +42,8 @@ definitions of this file are those of `Auctions.Partnership.TwoPartner`.
   `0 ≤ secondBest ≤ firstBest` for `r ∈ [0, 1]`.
 * `LawTwoPartner.firstBest_eq`, `LawTwoPartner.firstBest_mix`: the first best is affine in the
   share.
+* `LawTwoPartner.integrable_gains_integrand`: the integrand of the gains of a measurable
+  reallocation rule is integrable.
 -/
 
 open MeasureTheory Function Set
@@ -164,6 +166,30 @@ theorem integrable_firstBest :
       (prior L₀ L₁) := by
   sorry
 
+/-- The integrand of the gains of a measurable reallocation rule is integrable, for every real
+share: it is `-(x - r) * (v₁ - v₀)` with `|x - r| ≤ 1 + |r|`, and the valuations are bounded on
+the type box. -/
+theorem integrable_gains_integrand {x : (Fin 2 → ℝ) → unitInterval} (hx : Measurable x) :
+    Integrable
+      (fun θ : Fin 2 → ℝ => ((x θ : ℝ) - r) * θ 0 + ((1 - (x θ : ℝ)) - (1 - r)) * θ 1)
+      (prior L₀ L₁) := by
+  have hc : Measurable fun θ => ((x θ : unitInterval) : ℝ) := measurable_subtype_coe.comp hx
+  refine (env r L₀ L₁).integrable_of_abs_le_on_typeBox
+    (B := (1 + |r|) * (max |L₁.lo| |L₁.hi| + max |L₀.lo| |L₀.hi|))
+    (((hc.sub_const r).mul (measurable_pi_apply 0)).add
+      (((measurable_const.sub hc).sub measurable_const).mul (measurable_pi_apply 1)))
+    fun θ hθ => ?_
+  obtain ⟨h0, h1⟩ := mem_typeBox_iff.1 hθ
+  have e : ((x θ : ℝ) - r) * θ 0 + ((1 - (x θ : ℝ)) - (1 - r)) * θ 1 =
+      -((x θ : ℝ) - r) * (θ 1 - θ 0) := by ring
+  have hxr : |(x θ : ℝ) - r| ≤ 1 + |r| :=
+    (abs_sub _ _).trans (by rw [abs_of_nonneg (x θ).2.1]; linarith [(x θ).2.2])
+  have hC : |θ 1 - θ 0| ≤ max |L₁.lo| |L₁.hi| + max |L₀.lo| |L₀.hi| :=
+    (abs_sub _ _).trans
+      (add_le_add (abs_le_max_abs_abs h1.1 h1.2) (abs_le_max_abs_abs h0.1 h0.2))
+  rw [e, abs_mul, abs_neg]
+  exact mul_le_mul hxr hC (abs_nonneg _) (by positivity)
+
 /-- At the share `1` (partner `0` owns everything) the first best is `E[(v₁ - v₀)⁺]`.
 
 Proof sketch.  Unfold `firstBest`; the two integrands agree pointwise
@@ -195,7 +221,9 @@ theorem firstBest_eq :
     firstBest r L₀ L₁ = r * firstBest 1 L₀ L₁ + (1 - r) * firstBest 0 L₀ L₁ := by
   sorry
 
-/-- The first best is affine in the share. -/
+/-- **Headline.**  For arbitrary value laws the first-best gains of dissolving the partnership
+are affine in the share: for all real `a`, `r'`, `r''`,
+`firstBest (a * r' + (1 - a) * r'') = a * firstBest r' + (1 - a) * firstBest r''`. -/
 theorem firstBest_mix (a r' r'' : ℝ) :
     firstBest (a * r' + (1 - a) * r'') L₀ L₁ =
       a * firstBest r' L₀ L₁ + (1 - a) * firstBest r'' L₀ L₁ := by

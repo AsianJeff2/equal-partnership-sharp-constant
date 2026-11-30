@@ -21,7 +21,8 @@ With atoms a quantile is a point `m` with `L.cdfLeft m ≤ r ≤ L.cdf m`.
 
 * `LawTwoPartner.netGain_add_le_left_lt`, `LawTwoPartner.netGain_add_le_right_lt`: the
   supporting lines of `TwoPartner.netGain_add_le_left`, `TwoPartner.netGain_add_le_right` with
-  the left derivative (strict indicator) in place of the right derivative.
+  the left derivative (strict indicator) in place of the right derivative; they hold for every
+  real `r`.
 * `LawTwoPartner.integral_netGain_le_left`, `LawTwoPartner.integral_netGain_le_right`: the
   expected first-best gain is smallest at a quantile.
 -/
@@ -39,29 +40,28 @@ variable {r : ℝ}
 /-! ### Supporting lines with the left derivative -/
 
 /-- The supporting line of `t ↦ netGain r t b` at `m` with the left derivative
-`(if b < m then 1 else 0) - r`.
-
-Proof sketch.  As `TwoPartner.netGain_add_le_left`.  Rewrite with `TwoPartner.netGain_eq`
-(`netGain r a b = r * max (b - a) 0 + (1 - r) * max (a - b) 0`).  If `b < m` the left side is
-`(1 - r) * (t - b)`; for `b ≤ t` the right side equals it, and for `t < b` the right side is
-`r * (b - t) ≥ 0 ≥ (1 - r) * (t - b)`.  If `m ≤ b` the left side is `r * (b - t)`; for `t ≤ b`
-the right side equals it, and for `b < t` the right side is `(1 - r) * (t - b) ≥ 0 ≥ r * (b - t)`.
-In each case `split_ifs`, `max_eq_left`, `max_eq_right` and `nlinarith [hr.1, hr.2]`. -/
-theorem netGain_add_le_left_lt (hr : r ∈ Icc (0 : ℝ) 1) (m t b : ℝ) :
+`(if b < m then 1 else 0) - r`, for every real `r`: the terms in `r` cancel, and the inequality
+is `max m b + (t - m) * (if b < m then 1 else 0) ≤ max t b`. -/
+theorem netGain_add_le_left_lt (r m t b : ℝ) :
     netGain r m b + (t - m) * ((if b < m then 1 else 0) - r) ≤ netGain r t b := by
-  sorry
+  unfold netGain
+  split_ifs with h
+  · rw [max_eq_left h.le]
+    linarith [le_max_left t b]
+  · rw [max_eq_right (not_lt.1 h)]
+    linarith [le_max_right t b]
 
 /-- The supporting line of `s ↦ netGain r a s` at `m` with the left derivative
-`(if a < m then 1 else 0) - (1 - r)`.
-
-Proof sketch.  As `netGain_add_le_left_lt`.  If `a < m` the left side is `r * (s - a)`; for
-`a ≤ s` the right side equals it, and for `s < a` the right side is
-`(1 - r) * (a - s) ≥ 0 ≥ r * (s - a)`.  If `m ≤ a` the left side is `(1 - r) * (a - s)`; for
-`s ≤ a` the right side equals it, and for `a < s` the right side is
-`r * (s - a) ≥ 0 ≥ (1 - r) * (a - s)`. -/
-theorem netGain_add_le_right_lt (hr : r ∈ Icc (0 : ℝ) 1) (m s a : ℝ) :
+`(if a < m then 1 else 0) - (1 - r)`, for every real `r`: the terms in `r` cancel, and the
+inequality is `max a m + (s - m) * (if a < m then 1 else 0) ≤ max a s`. -/
+theorem netGain_add_le_right_lt (r m s a : ℝ) :
     netGain r a m + (s - m) * ((if a < m then 1 else 0) - (1 - r)) ≤ netGain r a s := by
-  sorry
+  unfold netGain
+  split_ifs with h
+  · rw [max_eq_right h.le]
+    linarith [le_max_right a s]
+  · rw [max_eq_left (not_lt.1 h)]
+    linarith [le_max_left a s]
 
 variable (L : ValueLaw)
 
@@ -105,9 +105,10 @@ theorem integral_netGain_add_le_left (hr : r ∈ Icc (0 : ℝ) 1) (m t : ℝ) :
 
 /-- The supporting line of `t ↦ E_L[netGain r t v]` at `m` with slope `L.cdfLeft m - r`.
 
-Proof sketch.  As `integral_netGain_add_le_left`, integrating `netGain_add_le_left_lt hr m t v`
-and using `ValueLaw.integrable_ite_lt`, `ValueLaw.integral_ite_lt`. -/
-theorem integral_netGain_add_le_left_lt (hr : r ∈ Icc (0 : ℝ) 1) (m t : ℝ) :
+Proof sketch.  As `integral_netGain_add_le_left`, integrating `netGain_add_le_left_lt r m t v`
+and using `ValueLaw.integrable_ite_lt`, `ValueLaw.integral_ite_lt`.  No condition on `r` is
+needed. -/
+theorem integral_netGain_add_le_left_lt (r m t : ℝ) :
     ∫ v, netGain r m v ∂L.law + (t - m) * (L.cdfLeft m - r) ≤ ∫ v, netGain r t v ∂L.law := by
   sorry
 
@@ -124,9 +125,9 @@ theorem integral_netGain_add_le_right (hr : r ∈ Icc (0 : ℝ) 1) (m s : ℝ) :
 `L.cdfLeft m - (1 - r)`.
 
 Proof sketch.  As `integral_netGain_add_le_right`, integrating
-`netGain_add_le_right_lt hr m s v` and using `ValueLaw.integrable_ite_lt`,
-`ValueLaw.integral_ite_lt`. -/
-theorem integral_netGain_add_le_right_lt (hr : r ∈ Icc (0 : ℝ) 1) (m s : ℝ) :
+`netGain_add_le_right_lt r m s v` and using `ValueLaw.integrable_ite_lt`,
+`ValueLaw.integral_ite_lt`.  No condition on `r` is needed. -/
+theorem integral_netGain_add_le_right_lt (r m s : ℝ) :
     ∫ v, netGain r v m ∂L.law + (s - m) * (L.cdfLeft m - (1 - r)) ≤
       ∫ v, netGain r v s ∂L.law := by
   sorry
@@ -143,7 +144,7 @@ theorem integral_netGain_le_left {m : ℝ} (h₁ : L.cdfLeft m ≤ r) (h₂ : r 
   rcases le_total m t with h | h
   · have h3 := integral_netGain_add_le_left L hr m t
     nlinarith [mul_nonneg (sub_nonneg.2 h) (sub_nonneg.2 h₂)]
-  · have h3 := integral_netGain_add_le_left_lt L hr m t
+  · have h3 := integral_netGain_add_le_left_lt L r m t
     nlinarith [mul_nonneg (sub_nonneg.2 h) (sub_nonneg.2 h₁)]
 
 /-- If `m` is a `(1 - r)`-quantile of `L`, that is `L.cdfLeft m ≤ 1 - r ≤ L.cdf m`, then the
@@ -155,7 +156,7 @@ theorem integral_netGain_le_right {m : ℝ} (h₁ : L.cdfLeft m ≤ 1 - r) (h₂
   rcases le_total m s with h | h
   · have h3 := integral_netGain_add_le_right L hr m s
     nlinarith [mul_nonneg (sub_nonneg.2 h) (sub_nonneg.2 h₂)]
-  · have h3 := integral_netGain_add_le_right_lt L hr m s
+  · have h3 := integral_netGain_add_le_right_lt L r m s
     nlinarith [mul_nonneg (sub_nonneg.2 h) (sub_nonneg.2 h₁)]
 
 /-- Sanity check: at an atom the two supporting lines differ.  With `r = 1 / 2`, `m = b = 0` and

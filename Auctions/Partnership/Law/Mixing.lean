@@ -128,19 +128,28 @@ theorem isBudgetBalanced_mix (hM' : M'.IsBudgetBalanced) (hM'' : M''.IsBudgetBal
     (mix ha M' M'').IsBudgetBalanced := by
   sorry
 
-/-- The gains of the mixture are the convex combination of the gains, each at its own share.
-
-Proof sketch.  Port of `TwoPartner.gains_mix`.  Unfold `gains`; the three priors are
-`prior L₀ L₁`.  Pointwise, by `coe_mix_alloc` and `ring`, the integrand of the mixture at the
-share `a * r' + (1 - a) * r''` is `a` times the integrand of `M'` at `r'` plus `1 - a` times the
-integrand of `M''` at `r''`.  Both integrands are integrable: measurable
-(`measurable_subtype_coe.comp M'.measurable_alloc`, `measurable_pi_apply`) and bounded on the
-type box (`Environment.integrable_of_abs_le_on_typeBox`, `mem_typeBox_iff`, the share lies in
-`[0, 1]`).  Then `MeasureTheory.integral_add`, `MeasureTheory.integral_const_mul`. -/
+/-- The gains of the mixture are the convex combination of the gains, each at its own share:
+pointwise the integrand of the mixture is the same combination of the two integrands, which are
+integrable by `integrable_gains_integrand`. -/
 theorem gains_mix :
     gains (a * r' + (1 - a) * r'') L₀ L₁ (mix ha M' M'').alloc =
       a * gains r' L₀ L₁ M'.alloc + (1 - a) * gains r'' L₀ L₁ M''.alloc := by
-  sorry
+  have h1 : Integrable (fun θ : Fin 2 → ℝ => a * (((M'.alloc θ : ℝ) - r') * θ 0 +
+      ((1 - (M'.alloc θ : ℝ)) - (1 - r')) * θ 1)) (prior L₀ L₁) :=
+    (integrable_gains_integrand r' L₀ L₁ M'.measurable_alloc).const_mul a
+  have h2 : Integrable (fun θ : Fin 2 → ℝ => (1 - a) * (((M''.alloc θ : ℝ) - r'') * θ 0 +
+      ((1 - (M''.alloc θ : ℝ)) - (1 - r'')) * θ 1)) (prior L₀ L₁) :=
+    (integrable_gains_integrand r'' L₀ L₁ M''.measurable_alloc).const_mul (1 - a)
+  have key : gains (a * r' + (1 - a) * r'') L₀ L₁ (mix ha M' M'').alloc =
+      ∫ θ, (a * (((M'.alloc θ : ℝ) - r') * θ 0 + ((1 - (M'.alloc θ : ℝ)) - (1 - r')) * θ 1) +
+        (1 - a) * (((M''.alloc θ : ℝ) - r'') * θ 0 +
+          ((1 - (M''.alloc θ : ℝ)) - (1 - r'')) * θ 1)) ∂prior L₀ L₁ := by
+    unfold gains
+    refine integral_congr_ae (Filter.Eventually.of_forall fun θ => ?_)
+    simp only [coe_mix_alloc]
+    ring
+  rw [key, integral_add h1 h2, integral_const_mul, integral_const_mul]
+  rfl
 
 end Mix
 
