@@ -144,7 +144,15 @@ coefficient `(11 / 13) ^ 2` (use `betaInt_x₀_ge`).  After these two substituti
 (`have`, then `nlinarith`/`linarith` with the products stated explicitly) the claim is an
 inequality between rational numbers: unfold `x₀`, `k₀`, `norm_num`. -/
 theorem FB_half_ge : (41363675 / 100000000 : ℝ) ≤ FB (1 / 2) x₀ k₀ := by
-  sorry
+  have hP := one_sub_x₀_rpow_le
+  have hB := betaInt_x₀_ge
+  unfold FB meanGap buyerMean revGains
+  rw [x₀_rpow_k₀, x₀_rpow_one_sub]
+  generalize (1 - x₀) ^ (1 - k₀) = P at hP ⊢
+  generalize betaInt x₀ k₀ = B at hB ⊢
+  rw [x₀, k₀]
+  norm_num
+  linarith
 
 /-- **Headline.**  With equal shares, the worst-case ratio of second-best to first-best gains
 over all pairs of value laws is at most `0.968582`. -/
