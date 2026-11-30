@@ -694,7 +694,7 @@ An upper bound on the worst-case ratio from an explicit family of pairs of laws 
 * `Auctions.Partnership.Extremal.FirstBest` — the first best of the family is `FB`.
 * `Auctions.Partnership.Extremal.Main` — `rho q ≤ UB q x k / FB q x k`.
 * `Auctions.Partnership.Extremal.Series`, `Auctions.Partnership.Extremal.Numeric` — a rational
-  lower bound for the incomplete beta integral and `rho (1 / 2) ≤ 0.96859`.
+  lower bound for the incomplete beta integral and `rho (1 / 2) ≤ 0.968582`.
 
 Symmetric auctions with affiliated signals (Milgrom and Weber):
 

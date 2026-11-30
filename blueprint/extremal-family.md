@@ -22,7 +22,7 @@ Result.  For `q ∈ [0, 1]`, `0 < x < 1/2`, `0 < k < 1`:
     μ = 2 (A - k x)/(1 - k) - 1,
     J = 1 - 2x - 2A [(1-x)^(1-k) - x^(1-k)]/(1 - k) + A² ∫_x^(1-x) τ^(-k) (1-τ)^(-k) dτ,
 
-and, at `x₀ = (11/13)^13`, `k₀ = 1/13` (so `A = 11/13`), `rho (1/2) ≤ 0.96859`.
+and, at `x₀ = (11/13)^13`, `k₀ = 1/13` (so `A = 11/13`), `rho (1/2) ≤ 0.968582`.
 
 Notation.  Lean names are relative to the namespace `Auctions`; `Ex.` stands for `Extremal.`,
 `LTP.` for `LawTwoPartner.`.  `y` is partner `0`'s final share, `Q₀(s) = E[y(s, v₁)] - q` and
@@ -131,11 +131,17 @@ otherwise.  So `β = 1{a=1} + 1{b=0} - 1` and `y β ≤ 1{a=1} 1{b=0}` because `
 `E[1{v₀=1} 1{v₁=0} - q (1{v₀=1} + 1{v₁=0} - 1)] = A² - q (2A - 1)`.
 Proof: independence and 2.5.
 
-**Theorem 4.5** (`Ex.gains_le_UB`, `Ex.secondBest_le_UB`).  For `k < 1`, every feasible
-mechanism has `gains ≤ UB`; hence `SB(q) ≤ UB` for `q ∈ [0, 1]`.
+**Theorem 4.5** (`Ex.one_sub_mul_gains_le`, `Ex.gains_le_UB`, `Ex.secondBest_le_UB`).  For
+every feasible mechanism `(1 - k) gains ≤ E[(y - q) β(v₀, v₁)]`; for `k < 1` it has
+`gains ≤ UB`; hence `SB(q) ≤ UB` for `q ∈ [0, 1]`.
 Proof: by 3.1 and 4.2, `(1 - k) gains = E[(y - q)(v₀ - v₁)] - k gains ≤ E[(y - q) β(v₀, v₁)]`
-(the multiplier of the rent inequality is `1/(1 - k)`).  By 4.3 on the type box and 4.4, the
-right side is at most `A² - q (2A - 1)`.  Divide by `1 - k > 0` and take the supremum.
+(the multiplier of the rent inequality is `1/(1 - k)`); this is `Ex.one_sub_mul_gains_le`.  By
+4.3 on the type box and 4.4, the right side is at most `A² - q (2A - 1)`.  Divide by
+`1 - k > 0` and take the supremum.
+Integrability (proved): `Ex.integrable_mul_alloc_sub` (a measurable function bounded on the type
+box, times `y - r`; all laws), `Ex.integrable_atoms`, with `Ex.measurable_buyerWeight`,
+`Ex.measurable_sellerWeight`, `Ex.measurable_buyerAtom`, `Ex.measurable_sellerAtom` and the
+bounds `Ex.abs_buyerWeight_le_one`, … of `Moments.lean`.
 
 ## 5. The first best (`Extremal/FirstBest.lean`)
 
@@ -144,7 +150,8 @@ right side is at most `A² - q (2A - 1)`.  Divide by `1 - k > 0` and take the su
 `FB(1) = E[(v₁ - v₀)⁺] = ∫_a^b F₀ (1 - F₁)`.
 Proof: the layer-cake formula `E[X] = b - ∫_a^b P(X ≤ u) du` for `a ≤ X ≤ b`
 (`integral_eq_sub_intervalIntegral_measureReal`), with `P(max ≤ u) = F₀(u) F₁(u)` by
-independence, and the same formula for `E[v₀]`; `(v₁ - v₀)⁺ = max(v₀, v₁) - v₀`.
+independence (`LTP.prior_real_max_le`, a separate statement), and the same formula for `E[v₀]`;
+`(v₁ - v₀)⁺ = max(v₀, v₁) - v₀`.
 
 **Lemma 5.2** (`LTP.firstBest_zero_eq`, all laws).  `FB(0) = E[v₀] - E[v₁] + FB(1)`.
 Proof: `(a - b)⁺ = (a - b) + (b - a)⁺`.
@@ -155,9 +162,11 @@ Proof: 5.1 with `a = x`, `b = 1`; on `[1 - x, 1]`, `F₁ = 1`; on `[x, 1 - x]` u
 
 **Lemma 5.4** (`Ex.integral_revGains`, `Ex.revGains_pos`).  For `0 < x < 1/2`, `0 < k < 1` the
 integral of 5.3 equals `J` (`revGains`), and it is positive.
-Proof: expand the product; `∫_x^(1-x) τ^(-k) = ∫_x^(1-x) (1-τ)^(-k)
-= [(1-x)^(1-k) - x^(1-k)]/(1 - k)`; the cross term is `A² betaInt`.  The integrand is continuous
-and positive on `(x, 1 - x)`.
+Proof: expand the product (`Ex.revIntegrand_eq`, proved); `∫_x^(1-x) τ^(-k) = ∫_x^(1-x) (1-τ)^(-k)
+= [(1-x)^(1-k) - x^(1-k)]/(1 - k)` (`Ex.integral_rpow_neg`, `Ex.integral_one_sub_rpow_neg`,
+proved); the cross term is `A² betaInt`.  The integrand is continuous and positive on
+`(x, 1 - x)`; the continuity of the pieces on `[x, 1 - x]` is `Ex.continuousOn_rpow_neg`,
+`Ex.continuousOn_one_sub_rpow_neg`, `Ex.continuousOn_betaIntegrand` (`Closed.lean`, proved).
 
 **Lemma 5.5** (`Ex.sq_le_firstBest_zero`).  `FB(0) ≥ A²`.
 Proof: `(v₀ - v₁)⁺ ≥ 1{v₀ = 1} 1{v₁ = 0}`, and the event has probability `A²` (2.5).
@@ -174,11 +183,14 @@ Proof: `FB(q) = q FB(1) + (1 - q) FB(0)` (`LTP.firstBest_eq`), 5.2, 2.5, 5.3, 5.
 Proof: `rho q ≤ SB(q)/FB(q)` for the family (`LTP.rho_le_ratio`, as `FB > 0`), `SB ≤ UB` (4.5)
 and `FB(q) = FB` (5.6); `rho (1 - q) = rho q` (`LTP.rho_one_sub`).
 
-**Definition and Corollary 6.2** (`Ex.params`, `Ex.B`, `Ex.rho_le_B`).  `B(q)` is the infimum
-of `UB/FB` over `0 < x < 1/2`, `0 < k < 1`, and `rho q ≤ B(q)` for `q ∈ [0, 1]`.
-Proof: 6.1 at each parameter point; the set of parameters is not empty.  (The paper takes the
-infimum over the parameters with `alpha ≤ 1` only; the infimum here is over a larger set, so
-it is at most the paper's.)
+**Definition and Corollary 6.2** (`Ex.params`, `Ex.B`, `Ex.rho_le_B`, `Ex.rho_le_B_one_sub`).
+`Ex.B q` is the infimum of `UB/FB` over all `0 < x < 1/2`, `0 < k < 1`, and for `q ∈ [0, 1]`:
+`rho q ≤ Ex.B q` and `rho q ≤ Ex.B (1 - q)`.
+Proof: 6.1 at each parameter point; the set of parameters is not empty; `rho (1 - q) = rho q`.
+`Ex.B` is not the function `B` of the paper: the paper takes the infimum over the parameters
+admissible for `q` (those with `alpha ≤ 1`) only.  The infimum here is over a larger set, so
+`Ex.B q` is at most the paper's `B(q)`, and the two statements give the paper's
+`rho r ≤ B(min(r, 1 - r))`.
 
 ## 7. The numerical bound (`Extremal/Series.lean`, `Extremal/Numeric.lean`)
 
@@ -186,35 +198,46 @@ At `k = 1/13`, `x = (11/13)^13` the quantities `A = 11/13`, `x^(1-k) = (11/13)^1
 `UB(1/2) = 125/312` are rational.  `FB` also contains `(1 - x)^(12/13)` and `betaInt`, which
 are bounded by rational numbers.
 
-**Lemma 7.1** (`Ex.binomCoeff`, `Ex.one_sub_mul_sum_deriv`, `Ex.sum_binomCoeff_le`).  With
+**Lemma 7.1** (`Ex.binomCoeff`, `Ex.one_sub_mul_sum_deriv`, `Ex.hasDerivAt_rpow_mul_sum`,
+`Ex.rpow_mul_sum_le_one`, `Ex.sum_binomCoeff_le`).  With
 `c_j = ∏_(i<j) (k + i)/(i + 1)` and `S_N(u) = ∑_(j≤N) c_j u^j`:
 `(1 - u) S_N'(u) - k S_N(u) = -(N + k) c_N u^N`, and `S_N(u) ≤ (1 - u)^(-k)` for `k ≥ 0`,
 `0 ≤ u < 1`.
 Proof: the identity by induction on `N`, using `(j + 1) c_(j+1) = (k + j) c_j`.  Then
-`F(u) = (1 - u)^k S_N(u)` has derivative `(1 - u)^(k-1) [(1 - u) S_N' - k S_N] ≤ 0` on `[0, 1)`,
-so `F(u) ≤ F(0) = 1`.
+`F(u) = (1 - u)^k S_N(u)` has derivative
+`(1 - u)^(k-1) [(1 - u) S_N' - k S_N] = -(1 - u)^(k-1) (N + k) c_N u^N ≤ 0` on `[0, 1)`
+(`Ex.hasDerivAt_rpow_mul_sum`, for `u < 1`), so `F(u) ≤ F(0) = 1` (`Ex.rpow_mul_sum_le_one`);
+divide by `(1 - u)^k`.
 
-**Lemma 7.2** (`Ex.sum_le_betaIntegrand`, `Ex.betaInt_ge`).  For `0 < x < 1/2`, `k ≥ 0`:
-`4^k ∑_(j≤N) c_j (1 - 2x)^(2j+1)/(2j + 1) ≤ betaInt x k`.
+**Lemma 7.2** (`Ex.sum_le_betaIntegrand`, `Ex.integral_one_sub_two_mul_pow`, `Ex.betaInt_ge`,
+`Ex.sum_binomCoeff_odd_mono`).  For `0 < x < 1/2`, `k ≥ 0`:
+`4^k ∑_(j≤N) c_j (1 - 2x)^(2j+1)/(2j + 1) ≤ betaInt x k`, and the sum on the left is
+nondecreasing in `1 - 2x ≥ 0`.
 Proof: `τ (1 - τ) = (1 - (1 - 2τ)²)/4`, so `τ^(-k) (1-τ)^(-k) = 4^k (1 - u)^(-k)` with
 `u = (1 - 2τ)² ∈ [0, 1)`; apply 7.1 and integrate:
-`∫_x^(1-x) (1 - 2τ)^(2j) dτ = (1 - 2x)^(2j+1)/(2j + 1)`.
+`∫_x^(1-x) (1 - 2τ)^(2j) dτ = (1 - 2x)^(2j+1)/(2j + 1)` (`Ex.integral_one_sub_two_mul_pow`,
+proved).  Monotonicity (proved): `c_j ≥ 0` and the powers are odd.
 
 **Lemma 7.3** (`Ex.x₀_rpow_k₀`, `Ex.x₀_rpow_one_sub`, `Ex.one_sub_x₀_rpow_le`,
-`Ex.le_four_rpow_k₀`, `Ex.UB_half`, `Ex.betaInt_x₀_ge`, `Ex.FB_half_ge`).
-`x₀^(k₀) = 11/13`; `x₀^(1-k₀) = (11/13)^12`; `(1 - x₀)^(12/13) ≤ 0.8943033`;
-`1.1125314 ≤ 4^(1/13)`; `UB(1/2, x₀, k₀) = 125/312`; `betaInt x₀ k₀ ≥ 0.875765`;
-`FB(1/2, x₀, k₀) ≥ 0.413634`.
+`Ex.le_four_rpow_k₀`, `Ex.UB_half`, `Ex.le_one_sub_two_mul_x₀`, `Ex.series_ge`,
+`Ex.betaInt_x₀_ge`, `Ex.FB_half_ge`).
+`x₀^(k₀) = 11/13`; `x₀^(1-k₀) = (11/13)^12`; `(1 - x₀)^(12/13) ≤ 0.89430329`;
+`1.11253147 ≤ 4^(1/13)`; `UB(1/2, x₀, k₀) = 125/312`; `1 - 2x₀ ≥ 0.7720333`;
+`betaInt x₀ k₀ ≥ 0.8757657`; `FB(1/2, x₀, k₀) ≥ 0.41363675`.
 Proof: the two root bounds are comparisons of thirteenth powers of rational numbers
-(`0.8943033^13 ≥ (1 - x₀)^12`, `1.1125314^13 ≤ 4`).  The bound on `betaInt` is 7.2 with `N = 14`
-(with `1 - 2x₀ ≥ 0.7720333`); the truncated sum times `1.1125314` is `0.8757656…`.  In `FB`,
-`(1 - x₀)^(12/13)` has a negative coefficient and `betaInt` a positive one, so the two bounds
-give `FB ≥ 0.4136362…`.  All of these were checked in exact rational arithmetic before being
-stated.
+(`0.89430329^13 ≥ (1 - x₀)^12`, `1.11253147^13 ≤ 4`).  The bound on `betaInt` is 7.2 with
+`N = 16` (seventeen terms; sixteen terms also suffice, fifteen do not), in three steps: replace
+`1 - 2x₀` by its lower bound `0.7720333` (monotonicity, 7.2), replace `4^(1/13)` by
+`1.11253147`, and check the rational inequality `Ex.series_ge`: the truncated sum at `0.7720333`
+times `1.11253147` is `0.87576577…`.  The series is not evaluated at `1 - 2x₀` itself, whose
+powers have very large denominators.  (`Ex.le_one_sub_two_mul_x₀`, `Ex.series_ge` and
+`Ex.betaInt_x₀_ge` are proved from 7.2.)  In `FB`, `(1 - x₀)^(12/13)` has a negative
+coefficient and `betaInt` a positive one, so the two bounds give `FB ≥ 0.41363675…`.  All of
+these were checked in exact rational arithmetic before being stated.
 
-**Theorem 7.4** (`Ex.rho_half_le`).  `rho (1/2) ≤ 0.96859`.
-Proof: 6.1 at `(1/2, x₀, k₀)` and 7.3: `(125/312)/0.413634 = 0.9685882… ≤ 0.96859`.
-(The value of `UB/FB` at this point is `0.9685814…`; the minimum over the parameters reported
+**Theorem 7.4** (`Ex.rho_half_le`).  `rho (1/2) ≤ 0.968582`.
+Proof: 6.1 at `(1/2, x₀, k₀)` and 7.3: `(125/312)/0.41363675 = 0.96858179… ≤ 0.968582`.
+(The value of `UB/FB` at this point is `0.96858144…`; the minimum over the parameters reported
 in the paper is `0.9685796698`.)
 
 ## Dependencies between the files
