@@ -3,6 +3,7 @@ Copyright (c) 2026 Michael Park. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Michael Park
 -/
+import Auctions.Analysis.IntervalRestrict
 import Auctions.Partnership.Law.LayerCake
 import Auctions.Partnership.Law.MedianSplit
 
@@ -103,16 +104,17 @@ theorem integral_one_sub_lowerSel_mul_ite (h₀ : L₀.IsMedian a) {z : ℝ} (hz
       if z < a then 0 else L₀.cdf z - 1 / 2 := by
   sorry
 
-/-- The expected loss in the lower region `{θ 0 < θ 1 ≤ m}` is `∫ z in a..m, (F z - 1/2) * (H m - H z)`.
+/-- The expected loss in the lower region `{θ 0 < θ 1 ≤ m}` is
+`∫ z in a..m, (F z - 1/2) * (H m - H z)`.
 
 Proof sketch.  `integral_mul_mul_max` on `[c, d] = [min L₀.lo L₁.lo, max L₀.hi L₁.hi]`
 (`law_Icc_min_max_left`, `law_Icc_min_max_right`; weights bounded by `1`).  For `z ≤ m` the
 first inner integral is `integral_one_sub_lowerSel_mul_ite`; the second is
 `if z < m then H m - H z else 0` (`ValueLaw.integral_ite_lt_mul_ite_le`, `mul_comm`), and it
-vanishes for `m ≤ z`.  So the integrand in `z` is `(F z - 1/2) * (H m - H z)` on `[a, m)` and
-`0` elsewhere on `[c, d]`; since `c ≤ a ≤ m ≤ d` (`IsMedian.mem_Icc`), split the interval
-integral at `a` and `m` (`intervalIntegral.integral_add_adjacent_intervals`,
-`intervalIntegral.integral_congr_ae`). -/
+vanishes for `m ≤ z`.  So the integrand in `z` is `(F z - 1/2) * (H m - H z)` on `Ioo a m` and
+`0` on `Ioo c a` and on `Ioo m d`; since `c ≤ a ≤ m ≤ d` (`IsMedian.mem_Icc`),
+`intervalIntegral_eq_of_eq_on_Ioo` gives the claim (three pointwise goals, no integrability
+needed). -/
 theorem integral_lossLow (h₀ : L₀.IsMedian a) (h₁ : L₁.IsMedian b) (ham : a ≤ m) (hmb : m ≤ b) :
     ∫ θ, ((1 - L₀.lowerSel a (θ 0)) * (if θ 0 ≤ m then (1 : ℝ) else 0)) *
         (if θ 1 ≤ m then (1 : ℝ) else 0) * max (θ 1 - θ 0) 0 ∂prior L₀ L₁ =
@@ -131,12 +133,14 @@ theorem integral_lowerSel_mul_ite_lt_mul_ite (h₁ : L₁.IsMedian b) {z : ℝ} 
       if z < b then 1 / 2 - L₁.cdf z else 0 := by
   sorry
 
-/-- The expected loss in the upper region `{m < θ 0 < θ 1}` is `∫ z in m..b, (F z - F m) * (1/2 - H z)`.
+/-- The expected loss in the upper region `{m < θ 0 < θ 1}` is
+`∫ z in m..b, (F z - F m) * (1/2 - H z)`.
 
 Proof sketch.  As `integral_lossLow`.  The first inner integral is
 `if m < z then F z - F m else 0` (`ValueLaw.integral_ite_lt_mul_ite_le`); for `m ≤ z` the second
 is `integral_lowerSel_mul_ite_lt_mul_ite`.  The integrand in `z` is
-`(F z - F m) * (1/2 - H z)` on `(m, b)` and `0` elsewhere on `[c, d]`. -/
+`(F z - F m) * (1/2 - H z)` on `Ioo m b` and `0` on `Ioo c m` and on `Ioo b d`; conclude with
+`intervalIntegral_eq_of_eq_on_Ioo` (`c ≤ m ≤ b ≤ d`). -/
 theorem integral_lossHigh (h₀ : L₀.IsMedian a) (h₁ : L₁.IsMedian b) (ham : a ≤ m)
     (hmb : m ≤ b) :
     ∫ θ, (if m < θ 0 then (1 : ℝ) else 0) *
@@ -152,8 +156,8 @@ Proof sketch.  `gains_splitRule_eq_sub`, `integral_lossLow`, `integral_lossHigh`
 `(F z - 1/2) * (H m - H z) = (X z * Y z - splitY L₁ m * X z) / 4` and
 `(F z - F m) * (1/2 - H z) = (X z * Y z - splitX L₀ m * Y z) / 4` (`ring`); integrate with
 `intervalIntegral.integral_sub`, `intervalIntegral.integral_const_mul`,
-`intervalIntegral.integral_div` (monotone functions are interval integrable, products by
-measurability and boundedness) and join `∫ a..m` and `∫ m..b` of `X * Y` with
+`intervalIntegral.integral_div` (the integrands are measurable and bounded, hence interval
+integrable by `intervalIntegrable_of_abs_le`) and join `∫ a..m` and `∫ m..b` of `X * Y` with
 `intervalIntegral.integral_add_adjacent_intervals`. -/
 theorem gains_splitRule (h₀ : L₀.IsMedian a) (h₁ : L₁.IsMedian b) (ham : a ≤ m) (hmb : m ≤ b) :
     gains (1 / 2) L₀ L₁ (splitRule L₀ L₁ a b m) =

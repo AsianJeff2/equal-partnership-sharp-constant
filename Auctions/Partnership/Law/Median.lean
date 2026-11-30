@@ -131,7 +131,8 @@ theorem IsMedian.antitone_lowerSel (h : L.IsMedian a) : Antitone (L.lowerSel a) 
 
 /-- At a median the selector has expectation one half.
 
-Proof sketch.  Pointwise `lowerSel a s = (Iio a).indicator 1 s + atomWeight a * ({a} : Set ℝ).indicator 1 s`
+Proof sketch.  Pointwise
+`lowerSel a s = (Iio a).indicator 1 s + atomWeight a * ({a} : Set ℝ).indicator 1 s`
 (`lt_trichotomy`), so the integral is `L.cdfLeft a + atomWeight a * L.law.real {a}`
 (`integral_add`, `integral_indicator_one`/`integral_indicator`, `integral_const_mul`), and
 `L.law.real {a} = L.cdf a - L.cdfLeft a` (`Iic a = Iio a ∪ {a}`, `measureReal_union`).  If the

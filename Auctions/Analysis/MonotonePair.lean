@@ -10,8 +10,8 @@ import Auctions.Analysis.PrimitiveSubst
 
 `MonotonePair a b X Y M` collects the data of the scalar inequality behind the lower bound
 `7/8` at equal shares: `a < b`, `X` is nondecreasing on `ℝ`, `Y` is nonincreasing on `ℝ`, both
-take values in `[0, 1]` on `(a, b)`, and `Y z * ∫ u in a..z, X u + X z * ∫ u in z..b, Y u ≤ M` at every
-`z ∈ (a, b)`.  With `V z = ∫ u in a..z, X u * Y u` (`MonotonePair.cum`) and `J = V b`, this file
+take values in `[0, 1]` on `(a, b)`, and
+`Y z * ∫ u in a..z, X u + X z * ∫ u in z..b, Y u ≤ M` at every `z ∈ (a, b)`.  With `V z = ∫ u in a..z, X u * Y u` (`MonotonePair.cum`) and `J = V b`, this file
 proves the pointwise consequences used later: `V z * Y z + (J - V z) * X z ≤ M`,
 `4 * V z * (J - V z) * (X z * Y z) ≤ M ^ 2`, and the two weighted bounds near the ends.
 

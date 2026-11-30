@@ -56,7 +56,8 @@ term holds on `(a, z₁)`, then
 Proof sketch.  Integrate `hw` over `a..z₁` (`intervalIntegral.integral_mono_ae_restrict`,
 `intervalIntegral.integral_const`).  The left integral is `integral_comp_primitive_mul` with
 `φ v = M ^ 3 + (J - M) * (M ^ 2 + M * v + v ^ 2) + κ * (M * (J - M - v) ^ 2 / 2)` and
-`Φ v = M ^ 3 * v + (J - M) * (M ^ 2 * v + M * v ^ 2 / 2 + v ^ 3 / 3) - κ * (M * (J - M - v) ^ 3 / 6)`;
+`Φ v = M ^ 3 * v + (J - M) * (M ^ 2 * v + M * v ^ 2 / 2 + v ^ 3 / 3)
+  - κ * (M * (J - M - v) ^ 3 / 6)`;
 evaluate at `V z₁ = M / 2` and `V a = 0` and `ring`. -/
 theorem lowEnd_le {κ z₁ : ℝ} (hz₁ : z₁ ∈ Icc a b) (hv : cum X Y a z₁ = M / 2)
     (hw : ∀ z ∈ Ioo a z₁,

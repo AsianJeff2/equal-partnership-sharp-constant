@@ -32,8 +32,10 @@ shows that for `a < m < b` they are nondecreasing, nonpositive below `m` and non
 
 ## Main statements
 
+* `LawTwoPartner.interimSlope_splitRule_zero`, `LawTwoPartner.interimSlope_splitRule_one`: the
+  interim slopes as expected shares.
 * `LawTwoPartner.interimSlope_splitRule_zero_of_le`, `..._zero_of_lt`, `..._one_of_le`,
-  `..._one_of_lt`: the interim slopes.
+  `..._one_of_lt`: the interim slopes in closed form.
 * `LawTwoPartner.monotone_interimSlope_splitRule_zero`, `..._one`,
   `LawTwoPartner.interimSlope_splitRule_nonpos`, `LawTwoPartner.interimSlope_splitRule_nonneg`.
 -/
@@ -91,12 +93,48 @@ theorem coe_splitRule (h₀ : L₀.IsMedian a) (h₁ : L₁.IsMedian b) (θ : Fi
 
 /-! ### Interim slopes -/
 
+/-- Partner `0`'s interim slope at any report is the expected share minus one half. -/
+theorem interimSlope_splitRule_zero (h₀ : L₀.IsMedian a) (h₁ : L₁.IsMedian b) (s : ℝ) :
+    (env (1 / 2) L₀ L₁).interimSlope (splitRule L₀ L₁ a b m) 0 s =
+      (∫ v, splitShare L₀ L₁ a b m ![s, v] ∂L₁.law) - 1 / 2 := by
+  have hq : Measurable fun θ => (env (1 / 2) L₀ L₁).q 0 (splitRule L₀ L₁ a b m θ) :=
+    ((env (1 / 2) L₀ L₁).measurable_q 0).comp (measurable_splitRule L₀ L₁ a b m)
+  have hm : Measurable fun v : ℝ => splitShare L₀ L₁ a b m ![s, v] :=
+    (measurable_splitShare L₀ L₁ a b m).comp
+      (measurable_pi_iff.2 (Fin.forall_fin_two.2 ⟨measurable_const, measurable_id⟩))
+  have hi : Integrable (fun v : ℝ => splitShare L₀ L₁ a b m ![s, v]) L₁.law :=
+    (integrable_const (1 : ℝ)).mono' hm.aestronglyMeasurable (ae_of_all _ fun v => by
+      rw [Real.norm_eq_abs, abs_le]
+      have h := splitShare_mem m h₀ h₁ ![s, v]
+      exact ⟨by linarith [h.1], h.2⟩)
+  rw [Environment.interimSlope, interim_zero L₀ L₁ (1 / 2) hq s]
+  simp only [env_q_zero, coe_splitRule m h₀ h₁]
+  rw [integral_sub hi (integrable_const _), integral_const]
+  simp
+
+/-- Partner `1`'s interim slope at any report is one half minus partner `0`'s expected share. -/
+theorem interimSlope_splitRule_one (h₀ : L₀.IsMedian a) (h₁ : L₁.IsMedian b) (t : ℝ) :
+    (env (1 / 2) L₀ L₁).interimSlope (splitRule L₀ L₁ a b m) 1 t =
+      1 / 2 - ∫ v, splitShare L₀ L₁ a b m ![v, t] ∂L₀.law := by
+  have hq : Measurable fun θ => (env (1 / 2) L₀ L₁).q 1 (splitRule L₀ L₁ a b m θ) :=
+    ((env (1 / 2) L₀ L₁).measurable_q 1).comp (measurable_splitRule L₀ L₁ a b m)
+  have hm : Measurable fun v : ℝ => splitShare L₀ L₁ a b m ![v, t] :=
+    (measurable_splitShare L₀ L₁ a b m).comp
+      (measurable_pi_iff.2 (Fin.forall_fin_two.2 ⟨measurable_id, measurable_const⟩))
+  have hi : Integrable (fun v : ℝ => splitShare L₀ L₁ a b m ![v, t]) L₀.law :=
+    (integrable_const (1 : ℝ)).mono' hm.aestronglyMeasurable (ae_of_all _ fun v => by
+      rw [Real.norm_eq_abs, abs_le]
+      have h := splitShare_mem m h₀ h₁ ![v, t]
+      exact ⟨by linarith [h.1], h.2⟩)
+  rw [Environment.interimSlope, interim_one L₀ L₁ (1 / 2) hq t]
+  simp only [env_q_one, coe_splitRule m h₀ h₁]
+  rw [integral_sub (integrable_const _) hi, integral_const]
+  simp
+
 /-- Partner `0`'s interim slope at a report `s ≤ m`:
 `H m - ℓ s * (H m - H s) - 1/2`, with `H` the distribution function of `L₁`.
 
-Proof sketch.  `Environment.interimSlope`, `interim_zero L₀ L₁ (1/2)` (measurability from
-`measurable_splitRule` and `(env _ L₀ L₁).measurable_q 0`), `env_q_zero`, `coe_splitRule`.  For
-`s ≤ m`, `splitShare ![s, v] =
+Proof sketch.  `interimSlope_splitRule_zero`.  For `s ≤ m`, `splitShare ![s, v] =
 (if v ≤ s then 1 else 0) + (1 - ℓ s) * ((if v ≤ m then 1 else 0) - (if v ≤ s then 1 else 0))`
 (cases `v ≤ s`, `s < v ≤ m`, `m < v`).  Integrate with `integral_add`, `integral_sub`,
 `integral_const_mul`, `ValueLaw.integrable_ite_le`, `ValueLaw.integral_ite_le`,
@@ -110,7 +148,7 @@ theorem interimSlope_splitRule_zero_of_le (h₀ : L₀.IsMedian a) (h₁ : L₁.
 /-- Partner `0`'s interim slope at a report `s > m`: `0` for `s < b` and `H s - 1/2` for
 `b ≤ s`.
 
-Proof sketch.  As `interimSlope_splitRule_zero_of_le`.  For `m < s`,
+Proof sketch.  `interimSlope_splitRule_zero`.  For `m < s`,
 `splitShare ![s, v] = (if v ≤ s then 1 else 0) + k v - k v * (if v ≤ s then 1 else 0)` with
 `k = L₁.lowerSel b` (cases `v ≤ s`, `s < v`).  The three integrals are `L₁.cdf s`, `1/2`
 (`IsMedian.integral_lowerSel`) and `if s < b then L₁.cdf s else 1/2`
@@ -125,8 +163,7 @@ theorem interimSlope_splitRule_zero_of_lt (h₀ : L₀.IsMedian a) (h₁ : L₁.
 /-- Partner `1`'s interim slope at a report `t ≤ m`: `P(v₀ < t) - 1/2` for `t ≤ a` and `0` for
 `a < t`.
 
-Proof sketch.  `Environment.interimSlope`, `interim_one L₀ L₁ (1/2)`, `env_q_one`,
-`coe_splitRule`.  For `t ≤ m`, `splitShare ![v, t] = 1 - ℓ v * (if v < t then 1 else 0)` (cases
+Proof sketch.  `interimSlope_splitRule_one`.  For `t ≤ m`, `splitShare ![v, t] = 1 - ℓ v * (if v < t then 1 else 0)` (cases
 `t ≤ v`, `v < t`).  The integral of the product is `if t ≤ a then L₀.cdfLeft t else 1/2`
 (`IsMedian.integral_lowerSel_mul_ite_lt`); `split_ifs` and `ring`. -/
 theorem interimSlope_splitRule_one_of_le (h₀ : L₀.IsMedian a) (h₁ : L₁.IsMedian b) {t : ℝ}
@@ -138,7 +175,7 @@ theorem interimSlope_splitRule_one_of_le (h₀ : L₀.IsMedian a) (h₁ : L₁.I
 /-- Partner `1`'s interim slope at a report `t > m`:
 `P(v₀ < t) - 1/2 - k t * (P(v₀ < t) - F m)`, with `F` the distribution function of `L₀`.
 
-Proof sketch.  As `interimSlope_splitRule_one_of_le`.  For `m < t`,
+Proof sketch.  `interimSlope_splitRule_one`.  For `m < t`,
 `splitShare ![v, t] = 1 - (if v < t then 1 else 0)
   + k t * ((if v < t then 1 else 0) - (if v ≤ m then 1 else 0))`
 (cases `t ≤ v`, `m < v < t`, `v ≤ m`).  Integrate with `ValueLaw.integral_ite_lt` and
@@ -151,31 +188,65 @@ theorem interimSlope_splitRule_one_of_lt (h₀ : L₀.IsMedian a) (h₁ : L₁.I
 
 /-! ### Monotonicity and signs -/
 
-/-- Partner `0`'s interim slope is nondecreasing on the real line.
+/-- Partner `0`'s interim slope is nondecreasing on `(-∞, m]`.
 
-Proof sketch.  Let `s ≤ s'` and use the two closed forms.  Both `≤ m`:
+Proof sketch.  Let `s ≤ s' ≤ m` and use `interimSlope_splitRule_zero_of_le` twice:
 `ℓ s * (H m - H s) ≥ ℓ s' * (H m - H s')` because `ℓ` is antitone and nonnegative
 (`IsMedian.antitone_lowerSel`, `IsMedian.lowerSel_mem`) and `H m - H ·` is antitone and
-nonnegative on `(-∞, m]` (`mul_le_mul`).  `s ≤ m < s'`: the left value is at most `H m - 1/2 ≤ 0`
-(`h₁.cdf_le_half hmb`) and the right value is `0` or `H s' - 1/2 ≥ 0` (`h₁.half_le_cdf`).  Both
-`> m`: cases on `s < b`, `s' < b`, with `h₁.half_le_cdf` and `L₁.monotone_cdf`. -/
+nonnegative on `(-∞, m]` (`L₁.monotone_cdf`, `mul_le_mul`). -/
+theorem monotoneOn_interimSlope_splitRule_zero_Iic (h₀ : L₀.IsMedian a) (h₁ : L₁.IsMedian b) :
+    MonotoneOn ((env (1 / 2) L₀ L₁).interimSlope (splitRule L₀ L₁ a b m) 0) (Iic m) := by
+  sorry
+
+/-- For `m < b`, partner `0`'s interim slope is nondecreasing on `[m, ∞)`.
+
+Proof sketch.  Let `m ≤ s ≤ s'`.  If `s = m < s'`: the left value is `H m - 1/2 ≤ 0`
+(`interimSlope_splitRule_zero_of_le le_rfl`, `sub_self`, `mul_zero`, `h₁.cdf_le_half hmb`) and
+the right value is `0` or `H s' - 1/2 ≥ 0` (`interimSlope_splitRule_zero_of_lt`,
+`h₁.half_le_cdf`).  If `m < s`: both values are given by `interimSlope_splitRule_zero_of_lt`;
+cases on `s < b`, `s' < b`, with `h₁.half_le_cdf` and `L₁.monotone_cdf`. -/
+theorem monotoneOn_interimSlope_splitRule_zero_Ici (h₀ : L₀.IsMedian a) (h₁ : L₁.IsMedian b)
+    (hmb : m < b) :
+    MonotoneOn ((env (1 / 2) L₀ L₁).interimSlope (splitRule L₀ L₁ a b m) 0) (Ici m) := by
+  sorry
+
+/-- Partner `0`'s interim slope is nondecreasing on the real line (the hypothesis `a < m` is not
+used). -/
 theorem monotone_interimSlope_splitRule_zero (h₀ : L₀.IsMedian a) (h₁ : L₁.IsMedian b)
-    (ham : a < m) (hmb : m < b) :
-    Monotone ((env (1 / 2) L₀ L₁).interimSlope (splitRule L₀ L₁ a b m) 0) := by
+    (_ham : a < m) (hmb : m < b) :
+    Monotone ((env (1 / 2) L₀ L₁).interimSlope (splitRule L₀ L₁ a b m) 0) :=
+  (monotoneOn_interimSlope_splitRule_zero_Iic m h₀ h₁).Iic_union_Ici
+    (monotoneOn_interimSlope_splitRule_zero_Ici m h₀ h₁ hmb)
+
+/-- Partner `1`'s interim slope is nondecreasing on `(-∞, m]`.
+
+Proof sketch.  Let `t ≤ t' ≤ m` and use `interimSlope_splitRule_one_of_le` twice.  If `t' ≤ a`:
+`L₀.monotone_cdfLeft`.  If `t ≤ a < t'`: `h₀.cdfLeft_le_half`.  If `a < t`: both values are
+`0`. -/
+theorem monotoneOn_interimSlope_splitRule_one_Iic (h₀ : L₀.IsMedian a) (h₁ : L₁.IsMedian b) :
+    MonotoneOn ((env (1 / 2) L₀ L₁).interimSlope (splitRule L₀ L₁ a b m) 1) (Iic m) := by
   sorry
 
-/-- Partner `1`'s interim slope is nondecreasing on the real line.
+/-- For `a < m`, partner `1`'s interim slope is nondecreasing on `[m, ∞)`.
 
-Proof sketch.  Let `t ≤ t'`.  Both `≤ m`: `L₀.cdfLeft` is monotone and at most `1/2` on
-`(-∞, a]` (`h₀.cdfLeft_le_half`).  `t ≤ m < t'`: the left value is `≤ 0`; the right value is
-`(1 - k t') * (F⁻ t' - F m) + (F m - 1/2) ≥ 0` because `F m ≤ F⁻ t'` (`L₀.cdf_le_cdfLeft ht`),
-`k t' ≤ 1` and `1/2 ≤ F m` (`h₀.half_le_cdf ham.le`).  Both `> m`: the same expression is a
-product of the nonnegative nondecreasing functions `1 - k` and `F⁻ - F m` plus a constant
-(`mul_le_mul`). -/
+Proof sketch.  For `m < t` the value is `(1 - k t) * (F⁻ t - F m) + (F m - 1/2)`
+(`interimSlope_splitRule_one_of_lt`, `ring`), with `0 ≤ 1 - k t` (`h₁.lowerSel_mem`),
+`0 ≤ F⁻ t - F m` (`L₀.cdf_le_cdfLeft`) and `1/2 ≤ F m` (`h₀.half_le_cdf ham.le`).  Let
+`m ≤ t ≤ t'`.  If `t = m < t'`: the left value is `0` (`interimSlope_splitRule_one_of_le le_rfl`
+and `a < m`) and the right value is nonnegative.  If `m < t`: `1 - k` and `F⁻ - F m` are
+nonnegative and nondecreasing (`h₁.antitone_lowerSel`, `L₀.monotone_cdfLeft`), `mul_le_mul`. -/
+theorem monotoneOn_interimSlope_splitRule_one_Ici (h₀ : L₀.IsMedian a) (h₁ : L₁.IsMedian b)
+    (ham : a < m) :
+    MonotoneOn ((env (1 / 2) L₀ L₁).interimSlope (splitRule L₀ L₁ a b m) 1) (Ici m) := by
+  sorry
+
+/-- Partner `1`'s interim slope is nondecreasing on the real line (the hypothesis `m < b` is not
+used). -/
 theorem monotone_interimSlope_splitRule_one (h₀ : L₀.IsMedian a) (h₁ : L₁.IsMedian b)
-    (ham : a < m) (hmb : m < b) :
-    Monotone ((env (1 / 2) L₀ L₁).interimSlope (splitRule L₀ L₁ a b m) 1) := by
-  sorry
+    (ham : a < m) (_hmb : m < b) :
+    Monotone ((env (1 / 2) L₀ L₁).interimSlope (splitRule L₀ L₁ a b m) 1) :=
+  (monotoneOn_interimSlope_splitRule_one_Iic m h₀ h₁).Iic_union_Ici
+    (monotoneOn_interimSlope_splitRule_one_Ici m h₀ h₁ ham)
 
 /-- Below the cut both interim slopes are nonpositive.
 
