@@ -24,6 +24,8 @@ individually rational, ex post budget balanced mechanism.
 
 ## Main statements
 
+* `LawTwoPartner.intervalIntegrable_gainDensity`, `LawTwoPartner.intervalIntegrable_rentDensity`
+  and the interval integrability of their pieces.
 * `LawTwoPartner.gains_splitRule_eq_intervalIntegral`,
   `LawTwoPartner.rent_add_rent_eq_intervalIntegral`.
 * `LawTwoPartner.rentDensity_add_of_lt_left`, `LawTwoPartner.rentDensity_add_of_mem_Ioo_left`,
@@ -58,15 +60,102 @@ noncomputable def rentDensity (z : ℝ) : ℝ :=
     (env (1 / 2) L₀ L₁).interimSlope (splitRule L₀ L₁ a b m) 1 z *
       ((if m < z then (1 : ℝ) else 0) - L₁.cdfLeft z)
 
+/-- The first-best density `1/2 * (F (1 - H) + H (1 - F))` is interval integrable on every
+interval. -/
+theorem intervalIntegrable_firstBestDensity (u v : ℝ) :
+    IntervalIntegrable
+      (fun z => 1 / 2 * (L₀.cdf z * (1 - L₁.cdf z) + L₁.cdf z * (1 - L₀.cdf z))) volume u v := by
+  have hF := L₀.monotone_cdf.measurable
+  have hH := L₁.monotone_cdf.measurable
+  refine Auctions.intervalIntegrable_of_abs_le (C := 1) (measurable_const.mul
+    ((hF.mul (measurable_const.sub hH)).add (hH.mul (measurable_const.sub hF))))
+    (fun z => ?_) u v
+  simp only [Pi.mul_apply, Pi.sub_apply, Pi.add_apply]
+  have f0 := L₀.cdf_nonneg z
+  have f1 := L₀.cdf_le_one z
+  have h0 := L₁.cdf_nonneg z
+  have h1 := L₁.cdf_le_one z
+  rw [abs_le]; constructor <;>
+    nlinarith [mul_nonneg f0 (sub_nonneg.2 h1), mul_nonneg h0 (sub_nonneg.2 f1),
+      mul_le_of_le_one_left (sub_nonneg.2 h1) f1, mul_le_of_le_one_left (sub_nonneg.2 f1) h1]
+
+/-- The loss density on `(a, m]` is interval integrable on every interval. -/
+theorem intervalIntegrable_lossLowDensity (u v : ℝ) :
+    IntervalIntegrable
+      (fun z => if a < z ∧ z ≤ m then (L₀.cdf z - 1 / 2) * (L₁.cdf m - L₁.cdf z) else 0)
+      volume u v := by
+  have hF := L₀.monotone_cdf.measurable
+  have hH := L₁.monotone_cdf.measurable
+  refine Auctions.intervalIntegrable_of_abs_le (C := 1) (Measurable.ite measurableSet_Ioc
+    ((hF.sub measurable_const).mul (measurable_const.sub hH)) measurable_const)
+    (fun z => ?_) u v
+  simp only [Pi.mul_apply, Pi.sub_apply]
+  have f0 := L₀.cdf_nonneg z
+  have f1 := L₀.cdf_le_one z
+  have h0 := L₁.cdf_nonneg z
+  have h1 := L₁.cdf_le_one z
+  have h0' := L₁.cdf_nonneg m
+  have h1' := L₁.cdf_le_one m
+  split_ifs
+  · rw [abs_mul]
+    exact (mul_le_of_le_one_left (abs_nonneg _) (abs_le.2 ⟨by linarith, by linarith⟩)).trans
+      (abs_le.2 ⟨by linarith, by linarith⟩)
+  · simp
+
+/-- The loss density on `(m, b]` is interval integrable on every interval. -/
+theorem intervalIntegrable_lossHighDensity (u v : ℝ) :
+    IntervalIntegrable
+      (fun z => if m < z ∧ z ≤ b then (L₀.cdf z - L₀.cdf m) * (1 / 2 - L₁.cdf z) else 0)
+      volume u v := by
+  have hF := L₀.monotone_cdf.measurable
+  have hH := L₁.monotone_cdf.measurable
+  refine Auctions.intervalIntegrable_of_abs_le (C := 1) (Measurable.ite measurableSet_Ioc
+    ((hF.sub measurable_const).mul (measurable_const.sub hH)) measurable_const)
+    (fun z => ?_) u v
+  simp only [Pi.mul_apply, Pi.sub_apply]
+  have f0 := L₀.cdf_nonneg z
+  have f1 := L₀.cdf_le_one z
+  have h0 := L₁.cdf_nonneg z
+  have h1 := L₁.cdf_le_one z
+  have f0' := L₀.cdf_nonneg m
+  have f1' := L₀.cdf_le_one m
+  split_ifs
+  · rw [abs_mul]
+    exact (mul_le_of_le_one_left (abs_nonneg _) (abs_le.2 ⟨by linarith, by linarith⟩)).trans
+      (abs_le.2 ⟨by linarith, by linarith⟩)
+  · simp
+
 /-- The gains density is interval integrable on every interval.
 
-Proof sketch.  `intervalIntegrable_of_abs_le` with the bound `3`: the density is measurable
-(`ValueLaw.monotone_cdf` gives measurability of the distribution functions; `Measurable.ite`
-with `measurableSet_Ioc`, written as `{z | a < z ∧ z ≤ m}`) and each of its three terms is at
-most `1` in absolute value (`L.cdf_nonneg`, `L.cdf_le_one`, `abs_le`, `nlinarith`). -/
+Proof.  Each of its three terms is measurable (`ValueLaw.monotone_cdf`, `Measurable.ite` with
+`measurableSet_Ioc`) and at most `1` in absolute value, hence interval integrable
+(`intervalIntegrable_firstBestDensity`, `intervalIntegrable_lossLowDensity`,
+`intervalIntegrable_lossHighDensity`). -/
 theorem intervalIntegrable_gainDensity (u v : ℝ) :
-    IntervalIntegrable (gainDensity L₀ L₁ a b m) volume u v := by
-  sorry
+    IntervalIntegrable (gainDensity L₀ L₁ a b m) volume u v :=
+  ((intervalIntegrable_firstBestDensity L₀ L₁ u v).sub
+    (intervalIntegrable_lossLowDensity L₀ L₁ a m u v)).sub
+    (intervalIntegrable_lossHighDensity L₀ L₁ b m u v)
+
+/-- Each summand of the rent density, the interim slope of partner `i` times
+`1{m < z} - G z` for a monotone `G` with values in `[0, 1]`, is interval integrable on every
+interval. -/
+theorem intervalIntegrable_interimSlope_mul (i : Fin 2) {G : ℝ → ℝ} (hG : Monotone G)
+    (g0 : ∀ z, 0 ≤ G z) (g1 : ∀ z, G z ≤ 1) (u v : ℝ) :
+    IntervalIntegrable (fun z => (env (1 / 2) L₀ L₁).interimSlope (splitRule L₀ L₁ a b m) i z *
+      ((if m < z then (1 : ℝ) else 0) - G z)) volume u v := by
+  obtain ⟨B, hB⟩ := (env (1 / 2) L₀ L₁).exists_abs_interimSlope_le (splitRule L₀ L₁ a b m) i
+  refine Auctions.intervalIntegrable_of_abs_le (C := B * 1)
+    (((env (1 / 2) L₀ L₁).measurable_interimSlope (measurable_splitRule L₀ L₁ a b m) i).mul
+      ((Measurable.ite measurableSet_Ioi measurable_const measurable_const).sub
+        hG.measurable)) (fun z => ?_) u v
+  simp only [Pi.mul_apply, Pi.sub_apply]
+  rw [abs_mul]
+  refine mul_le_mul (hB z) ?_ (abs_nonneg _) ((abs_nonneg _).trans (hB z))
+  have := g0 z
+  have := g1 z
+  rw [abs_le]
+  split_ifs <;> constructor <;> linarith
 
 /-- The rent density is interval integrable on every interval.
 
@@ -77,8 +166,11 @@ measurable function bounded by `1` in absolute value (`ValueLaw.monotone_cdfLeft
 `intervalIntegrable_of_abs_le` for the product, with `Environment.measurable_interimSlope` and
 `Environment.exists_abs_interimSlope_le`); then `IntervalIntegrable.add`. -/
 theorem intervalIntegrable_rentDensity (u v : ℝ) :
-    IntervalIntegrable (rentDensity L₀ L₁ a b m) volume u v := by
-  sorry
+    IntervalIntegrable (rentDensity L₀ L₁ a b m) volume u v :=
+  (intervalIntegrable_interimSlope_mul L₀ L₁ a b m 0 L₀.monotone_cdfLeft L₀.cdfLeft_nonneg
+    L₀.cdfLeft_le_one u v).add
+    (intervalIntegrable_interimSlope_mul L₀ L₁ a b m 1 L₁.monotone_cdfLeft L₁.cdfLeft_nonneg
+      L₁.cdfLeft_le_one u v)
 
 variable {L₀ L₁ a b m}
 
@@ -95,7 +187,23 @@ theorem gains_splitRule_eq_intervalIntegral (h₀ : L₀.IsMedian a) (h₁ : L�
     (ham : a ≤ m) (hmb : m ≤ b) :
     gains (1 / 2) L₀ L₁ (splitRule L₀ L₁ a b m) =
       ∫ z in (min L₀.lo L₁.lo)..(max L₀.hi L₁.hi), gainDensity L₀ L₁ a b m z := by
-  sorry
+  have hca : min L₀.lo L₁.lo ≤ a := (min_le_left _ _).trans h₀.mem_Icc.1
+  have hcm : min L₀.lo L₁.lo ≤ m := hca.trans ham
+  have hbd : b ≤ max L₀.hi L₁.hi := h₁.mem_Icc.2.trans (le_max_right _ _)
+  have hmd : m ≤ max L₀.hi L₁.hi := hmb.trans hbd
+  rw [gains_splitRule_eq_sub m h₀ h₁, integral_lossLow m h₀ h₁ ham hmb,
+    integral_lossHigh m h₀ h₁ ham hmb,
+    firstBest_half_eq_intervalIntegral L₀ L₁ (law_Icc_min_max_left L₀ L₁)
+      (law_Icc_min_max_right L₀ L₁),
+    ← intervalIntegral_ite_mem_Ioc _ hca ham hmd, ← intervalIntegral_ite_mem_Ioc _ hcm hmb hbd,
+    ← intervalIntegral.integral_const_mul, ← intervalIntegral.integral_sub,
+    ← intervalIntegral.integral_sub]
+  · rfl
+  · exact (intervalIntegrable_firstBestDensity L₀ L₁ _ _).sub
+      (intervalIntegrable_lossLowDensity L₀ L₁ a m _ _)
+  · exact intervalIntegrable_lossHighDensity L₀ L₁ b m _ _
+  · exact intervalIntegrable_firstBestDensity L₀ L₁ _ _
+  · exact intervalIntegrable_lossLowDensity L₀ L₁ a m _ _
 
 /-- Below `a` the gains density exceeds the rent density by `F z * H z`.
 
@@ -209,7 +317,21 @@ theorem rent_add_rent_eq_intervalIntegral (h₀ : L₀.IsMedian a) (h₁ : L₁.
     rent (1 / 2) L₀ L₁ (splitRule L₀ L₁ a b m) m 0 +
         rent (1 / 2) L₀ L₁ (splitRule L₀ L₁ a b m) m 1 =
       ∫ z in (min L₀.lo L₁.lo)..(max L₀.hi L₁.hi), rentDensity L₀ L₁ a b m z := by
-  sorry
+  have hm : m ∈ Icc (min L₀.lo L₁.lo) (max L₀.hi L₁.hi) :=
+    ⟨(min_le_left _ _).trans (h₀.mem_Icc.1.trans ham),
+      hmb.trans (h₁.mem_Icc.2.trans (le_max_right _ _))⟩
+  rw [rent_eq_intervalIntegral_ite (r := 1 / 2) (L₀ := L₀) (L₁ := L₁)
+      (hy := measurable_splitRule L₀ L₁ a b m) (m := m) 0
+      (by simpa using law_Icc_min_max_left L₀ L₁) hm,
+    rent_eq_intervalIntegral_ite (r := 1 / 2) (L₀ := L₀) (L₁ := L₁)
+      (hy := measurable_splitRule L₀ L₁ a b m) (m := m) 1
+      (by simpa using law_Icc_min_max_right L₀ L₁) hm,
+    ← intervalIntegral.integral_add]
+  · rfl
+  · exact intervalIntegrable_interimSlope_mul L₀ L₁ a b m 0 L₀.monotone_cdfLeft
+      L₀.cdfLeft_nonneg L₀.cdfLeft_le_one _ _
+  · exact intervalIntegrable_interimSlope_mul L₀ L₁ a b m 1 L₁.monotone_cdfLeft
+      L₁.cdfLeft_nonneg L₁.cdfLeft_le_one _ _
 
 /-- The two expected rents of the median-split rule with anchor `m` sum to at most its gains.
 
