@@ -1,0 +1,162 @@
+/-
+Copyright (c) 2026 Michael Park. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Michael Park
+-/
+import Auctions.Analysis.PrimitiveSubst
+
+/-!
+# A monotone and an antitone function on an interval: pointwise bounds
+
+`MonotonePair a b X Y M` collects the data of the scalar inequality behind the lower bound
+`7/8` at equal shares: `a < b`, `X` is nondecreasing, `Y` is nonincreasing, both take values in
+`[0, 1]` on `(a, b)`, and `Y z * ∫ u in a..z, X u + X z * ∫ u in z..b, Y u ≤ M` at every
+`z ∈ (a, b)`.  With `V z = ∫ u in a..z, X u * Y u` (`MonotonePair.cum`) and `J = V b`, this file
+proves the pointwise consequences used later: `V z * Y z + (J - V z) * X z ≤ M`,
+`4 * V z * (J - V z) * (X z * Y z) ≤ M ^ 2`, and the two weighted bounds near the ends.
+
+## Main definitions
+
+* `MonotonePair`, `MonotonePair.cum`.
+
+## Main statements
+
+* `MonotonePair.cum_mul_add_le`, `MonotonePair.four_mul_cum_mul_le`.
+* `MonotonePair.lowEnd_weight_le`, `MonotonePair.highEnd_weight_le`.
+-/
+
+open MeasureTheory Set
+
+namespace Auctions
+
+/-- The data of the scalar inequality: a nondecreasing `X` and a nonincreasing `Y` with values in
+`[0, 1]` on `(a, b)`, and a bound `M` for `Y z * ∫ u in a..z, X u + X z * ∫ u in z..b, Y u`. -/
+structure MonotonePair (a b : ℝ) (X Y : ℝ → ℝ) (M : ℝ) : Prop where
+  lt : a < b
+  mono : Monotone X
+  anti : Antitone Y
+  X_mem : ∀ z ∈ Ioo a b, X z ∈ Icc (0 : ℝ) 1
+  Y_mem : ∀ z ∈ Ioo a b, Y z ∈ Icc (0 : ℝ) 1
+  bound : ∀ z ∈ Ioo a b, Y z * (∫ u in a..z, X u) + X z * (∫ u in z..b, Y u) ≤ M
+
+namespace MonotonePair
+
+/-- The cumulative product `V z = ∫ u in a..z, X u * Y u`. -/
+noncomputable def cum (X Y : ℝ → ℝ) (a z : ℝ) : ℝ :=
+  ∫ u in a..z, X u * Y u
+
+variable {a b M : ℝ} {X Y : ℝ → ℝ} (h : MonotonePair a b X Y M)
+
+include h
+
+theorem measurable_mul : Measurable fun z => X z * Y z :=
+  h.mono.measurable.mul h.anti.measurable
+
+/-- The product is interval integrable on every interval.
+
+Proof sketch.  `h.mono.intervalIntegrable` and `h.anti.intervalIntegrable`; a monotone function
+is bounded on `uIcc u v` by its values at the end points, so `IntervalIntegrable.mul_bdd` (or
+`IntervalIntegrable.bdd_mul`) applies with `h.anti.measurable.aestronglyMeasurable`. -/
+theorem intervalIntegrable_mul (u v : ℝ) :
+    IntervalIntegrable (fun z => X z * Y z) volume u v := by
+  sorry
+
+theorem countable_not_continuousAt :
+    {z | ¬ContinuousAt (fun u => X u * Y u) z}.Countable :=
+  countable_not_continuousAt_mul h.mono h.anti
+
+/-- On `[a, b]` the cumulative product lies between `0` and its value at `b`.
+
+Proof sketch.  `monotoneOn_primitive h.intervalIntegrable_mul` (the product is nonnegative on
+`Ioo a b` by `h.X_mem`, `h.Y_mem`, `mul_nonneg`) between `a`, `z` and `b`;
+`cum X Y a a = 0` by `intervalIntegral.integral_same`. -/
+theorem cum_mem {z : ℝ} (hz : z ∈ Icc a b) : cum X Y a z ∈ Icc 0 (cum X Y a b) := by
+  sorry
+
+/-- The cumulative product is at most the integral of `X`, because `Y ≤ 1`.
+
+Proof sketch.  `intervalIntegral.integral_mono_ae_restrict hz.1` (or
+`integral_mono_on_of_le_Ioo`) with `h.intervalIntegrable_mul a z` and
+`h.mono.intervalIntegrable`: for `u ∈ Ioo a z ⊆ Ioo a b`,
+`X u * Y u ≤ X u * 1` (`mul_le_mul_of_nonneg_left (h.Y_mem u _).2 (h.X_mem u _).1`); the end
+points are null. -/
+theorem cum_le_left {z : ℝ} (hz : z ∈ Icc a b) : cum X Y a z ≤ ∫ u in a..z, X u := by
+  sorry
+
+/-- The rest of the cumulative product is at most the integral of `Y` over `[z, b]`, because
+`X ≤ 1`.
+
+Proof sketch.  `cum X Y a b - cum X Y a z = ∫ u in z..b, X u * Y u`
+(`intervalIntegral.integral_interval_sub_left`), then as `cum_le_left` with
+`X u * Y u ≤ 1 * Y u` on `Ioo z b`. -/
+theorem sub_cum_le_right {z : ℝ} (hz : z ∈ Icc a b) :
+    cum X Y a b - cum X Y a z ≤ ∫ u in z..b, Y u := by
+  sorry
+
+/-- The basic pointwise constraint `V z * Y z + (J - V z) * X z ≤ M`. -/
+theorem cum_mul_add_le {z : ℝ} (hz : z ∈ Ioo a b) :
+    cum X Y a z * Y z + (cum X Y a b - cum X Y a z) * X z ≤ M := by
+  have hA := h.cum_le_left (Ioo_subset_Icc_self hz)
+  have hB := h.sub_cum_le_right (Ioo_subset_Icc_self hz)
+  have h1 := mul_le_mul_of_nonneg_left hA (h.Y_mem z hz).1
+  have h2 := mul_le_mul_of_nonneg_left hB (h.X_mem z hz).1
+  have h3 := h.bound z hz
+  linarith
+
+/-- The bound is nonnegative.
+
+Proof sketch.  At the midpoint `z = (a + b) / 2 ∈ Ioo a b`, `cum_mul_add_le` bounds a sum of two
+products of nonnegative numbers (`h.cum_mem`, `h.X_mem`, `h.Y_mem`, `mul_nonneg`). -/
+theorem M_nonneg : 0 ≤ M := by
+  sorry
+
+/-- The middle bound `4 * V * (J - V) * (X * Y) ≤ M ^ 2`.
+
+Proof sketch.  With `p = V z * Y z ≥ 0` and `q = (J - V z) * X z ≥ 0`, `cum_mul_add_le` gives
+`p + q ≤ M`, so `(p + q) ^ 2 ≤ M ^ 2` (`pow_le_pow_left₀`), and `4 * p * q ≤ (p + q) ^ 2`
+(`nlinarith [sq_nonneg (p - q)]`); the left side is `4 * p * q` by `ring`. -/
+theorem four_mul_cum_mul_le {z : ℝ} (hz : z ∈ Ioo a b) :
+    4 * cum X Y a z * (cum X Y a b - cum X Y a z) * (X z * Y z) ≤ M ^ 2 := by
+  sorry
+
+/-- The weighted bound near the lower end: if `V z ≤ M / 2` then
+`(M ^ 3 + (J - M) * (M ^ 2 + M * V + V ^ 2)) * (X * Y) ≤ M ^ 3`.
+
+Proof sketch.  Write `v = V z`, `x = X z`, `y = Y z`, `J = V b`.  From `cum_mul_add_le`,
+`(J - v) * x ≤ M - v * y`, so `(J - v) * (x * y) ≤ M * y - v * y ^ 2 ≤ M - v`, the last step
+because `(1 - y) * (M - v * (1 + y)) ≥ 0` (`v * (1 + y) ≤ 2 * v ≤ M`).  The weight `W` satisfies
+`W * (M - v) = M ^ 3 * (M - v) + (J - M) * (M ^ 3 - v ^ 3) ≤ M ^ 3 * (J - v)` since
+`0 ≤ v` (`h.cum_mem`) and `M ≤ J`.  Hence `W * (M - v) * (x * y) ≤ M ^ 3 * (M - v)`, and
+`M - v ≥ M / 2 > 0` (`le_of_mul_le_mul_right`). -/
+theorem lowEnd_weight_le {z : ℝ} (hz : z ∈ Ioo a b) (hM : 0 < M) (hMJ : M ≤ cum X Y a b)
+    (hv : cum X Y a z ≤ M / 2) :
+    (M ^ 3 + (cum X Y a b - M) * (M ^ 2 + M * cum X Y a z + cum X Y a z ^ 2)) * (X z * Y z) ≤
+      M ^ 3 := by
+  sorry
+
+/-- The weighted bound near the upper end: if `J - M / 2 ≤ V z` then
+`(M ^ 3 + (J - M) * (M ^ 2 + M * (J - V) + (J - V) ^ 2)) * (X * Y) ≤ M ^ 3`.
+
+Proof sketch.  As `lowEnd_weight_le` with `w = J - V z ≤ M / 2` in the role of `v` and the roles
+of `X` and `Y` exchanged: `w * x + V z * y ≤ M` gives `V z * (x * y) ≤ M * x - w * x ^ 2 ≤ M - w`,
+and `W * (M - w) ≤ M ^ 3 * (J - w) = M ^ 3 * V z`. -/
+theorem highEnd_weight_le {z : ℝ} (hz : z ∈ Ioo a b) (hM : 0 < M) (hMJ : M ≤ cum X Y a b)
+    (hv : cum X Y a b - M / 2 ≤ cum X Y a z) :
+    (M ^ 3 + (cum X Y a b - M) *
+        (M ^ 2 + M * (cum X Y a b - cum X Y a z) + (cum X Y a b - cum X Y a z) ^ 2)) *
+      (X z * Y z) ≤ M ^ 3 := by
+  sorry
+
+end MonotonePair
+
+/-- Sanity check: the constant functions `1` on `(0, 1)` form a `MonotonePair` with the bound
+`1`, the value of `z + (1 - z)`. -/
+example : MonotonePair 0 1 (fun _ => 1) (fun _ => 1) 1 where
+  lt := zero_lt_one
+  mono := monotone_const
+  anti := antitone_const
+  X_mem _ _ := ⟨zero_le_one, le_rfl⟩
+  Y_mem _ _ := ⟨zero_le_one, le_rfl⟩
+  bound z _ := by simp
+
+end Auctions
