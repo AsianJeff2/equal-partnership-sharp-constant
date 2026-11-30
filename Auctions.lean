@@ -11,10 +11,15 @@ import Auctions.Affiliation.StochasticOrder
 import Auctions.Analysis.DeviationPayoff
 import Auctions.Analysis.FactorAverage
 import Auctions.Analysis.IntegratingFactor
+import Auctions.Analysis.MonotonePair
+import Auctions.Analysis.MonotonePairBound
+import Auctions.Analysis.MonotonePairRefined
 import Auctions.Analysis.MonotonePrimitive
 import Auctions.Analysis.ParametricPrimitive
 import Auctions.Analysis.PlanarDuality
 import Auctions.Analysis.PositivePartSq
+import Auctions.Analysis.PrimitiveSubst
+import Auctions.Analysis.SevenEighthsCubic
 import Auctions.Analysis.SubgradientSandwich
 import Auctions.BilateralTrade.Basic
 import Auctions.BilateralTrade.Continuity
@@ -110,6 +115,7 @@ import Auctions.Mechanism.Balanced
 import Auctions.Mechanism.Basic
 import Auctions.Mechanism.Envelope
 import Auctions.Mechanism.Environment
+import Auctions.Mechanism.ExAnteBudget
 import Auctions.Mechanism.Favorite
 import Auctions.Mechanism.FewAgents
 import Auctions.Mechanism.Finite
@@ -131,10 +137,16 @@ import Auctions.Partnership.EfficientRule
 import Auctions.Partnership.EfficientShare
 import Auctions.Partnership.General
 import Auctions.Partnership.HalfEfficiency
+import Auctions.Partnership.Law.Anchored
 import Auctions.Partnership.Law.Basic
 import Auctions.Partnership.Law.Density
 import Auctions.Partnership.Law.EfficientRule
 import Auctions.Partnership.Law.EfficientShare
+import Auctions.Partnership.Law.LayerCake
+import Auctions.Partnership.Law.Median
+import Auctions.Partnership.Law.MedianSplit
+import Auctions.Partnership.Law.MedianSplitBudget
+import Auctions.Partnership.Law.MedianSplitGains
 import Auctions.Partnership.Law.Mixing
 import Auctions.Partnership.Law.NetGain
 import Auctions.Partnership.Law.PostedGains
@@ -143,6 +155,7 @@ import Auctions.Partnership.Law.Prior
 import Auctions.Partnership.Law.Quantile
 import Auctions.Partnership.Law.Ratio
 import Auctions.Partnership.Law.Relabel
+import Auctions.Partnership.Law.SevenEighths
 import Auctions.Partnership.Law.UniformBound
 import Auctions.Partnership.Main
 import Auctions.Partnership.Mixing
@@ -671,6 +684,21 @@ Two-person partnerships with arbitrary value laws (atoms allowed; shares `r` and
   `2 * √(1 - R) / (1 + √(1 - R)) * firstBest ≤ secondBest` for all pairs of laws.
 * `Auctions.Partnership.Law.Ratio` — the worst-case ratio `rho r` of second-best to first-best
   gains: bounds, symmetry and quasi-concavity.
+* `Auctions.Mechanism.ExAnteBudget` — two agents: a nonnegative expected sum of payments can be
+  turned into ex post budget balance with the same allocation rule.
+* `Auctions.Partnership.Law.Anchored` — envelope payments with an arbitrary anchor, expected
+  rents, and the resulting feasibility criterion.
+* `Auctions.Partnership.Law.Median`, `Auctions.Partnership.Law.LayerCake` — medians and the
+  lower-half selector of a law; a weighted layer-cake formula for two independent laws.
+* `Auctions.Partnership.Law.MedianSplit`, `Auctions.Partnership.Law.MedianSplitGains`,
+  `Auctions.Partnership.Law.MedianSplitBudget` — the median-split rule at equal shares: interim
+  slopes, gains and feasibility.
+* `Auctions.Analysis.PrimitiveSubst`, `Auctions.Analysis.MonotonePair`,
+  `Auctions.Analysis.MonotonePairRefined`, `Auctions.Analysis.MonotonePairBound`,
+  `Auctions.Analysis.SevenEighthsCubic` — the scalar inequality `7 * J - 8 * M ≤ b - a` for a
+  nondecreasing and a nonincreasing function on `(a, b)`.
+* `Auctions.Partnership.Law.SevenEighths` — with equal shares the second best is at least `7/8`
+  of the first best for all pairs of laws.
 
 Symmetric auctions with affiliated signals (Milgrom and Weber):
 
