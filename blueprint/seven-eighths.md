@@ -19,6 +19,7 @@ value of `[lo, hi]`, and the allocation rule below is defined at every real prof
 | `Partnership/Law/MedianSplit.lean` | the rule, its interim slopes (S5) |
 | `Partnership/Law/MedianSplitGains.lean` | gains of the rule (S6) |
 | `Partnership/Law/MedianSplitBudget.lean` | budget surplus, feasibility (S7) |
+| `Analysis/IntervalRestrict.lean` | bounded measurable functions are interval integrable; restriction of an interval integral to a subinterval (used in S2, S6, S7) |
 | `Analysis/PrimitiveSubst.lean` | substitution along a primitive (S8) |
 | `Analysis/MonotonePair.lean`, `MonotonePairRefined.lean`, `MonotonePairBound.lean`, `SevenEighthsCubic.lean` | the scalar inequality (S9) |
 | `Partnership/Law/SevenEighths.lean` | assembly (S10) |

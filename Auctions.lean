@@ -11,6 +11,7 @@ import Auctions.Affiliation.StochasticOrder
 import Auctions.Analysis.DeviationPayoff
 import Auctions.Analysis.FactorAverage
 import Auctions.Analysis.IntegratingFactor
+import Auctions.Analysis.IntervalRestrict
 import Auctions.Analysis.MonotonePair
 import Auctions.Analysis.MonotonePairBound
 import Auctions.Analysis.MonotonePairRefined
@@ -693,6 +694,8 @@ Two-person partnerships with arbitrary value laws (atoms allowed; shares `r` and
 * `Auctions.Partnership.Law.MedianSplit`, `Auctions.Partnership.Law.MedianSplitGains`,
   `Auctions.Partnership.Law.MedianSplitBudget` — the median-split rule at equal shares: interim
   slopes, gains and feasibility.
+* `Auctions.Analysis.IntervalRestrict` — interval integrals of bounded measurable functions and
+  of functions carried by a subinterval.
 * `Auctions.Analysis.PrimitiveSubst`, `Auctions.Analysis.MonotonePair`,
   `Auctions.Analysis.MonotonePairRefined`, `Auctions.Analysis.MonotonePairBound`,
   `Auctions.Analysis.SevenEighthsCubic` — the scalar inequality `7 * J - 8 * M ≤ b - a` for a
