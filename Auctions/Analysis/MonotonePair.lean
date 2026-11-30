@@ -94,7 +94,27 @@ is bounded on `uIcc u v` by its values at the end points, so `IntervalIntegrable
 `IntervalIntegrable.bdd_mul`) applies with `h.anti.measurable.aestronglyMeasurable`. -/
 theorem intervalIntegrable_mul (u v : ℝ) :
     IntervalIntegrable (fun z => X z * Y z) volume u v := by
-  sorry
+  have hX : IntervalIntegrable X volume u v := h.mono.intervalIntegrable
+  rw [intervalIntegrable_iff] at hX ⊢
+  refine hX.mul_bdd (c := |Y u| + |Y v|) h.anti.measurable.aestronglyMeasurable ?_
+  refine (ae_restrict_iff' measurableSet_uIoc).2 (Filter.Eventually.of_forall fun x hx => ?_)
+  have hx' := uIoc_subset_uIcc hx
+  rw [Real.norm_eq_abs, abs_le]
+  have h1 := le_abs_self (Y u)
+  have h2 := neg_abs_le (Y u)
+  have h3 := le_abs_self (Y v)
+  have h4 := neg_abs_le (Y v)
+  have h5 := abs_nonneg (Y u)
+  have h6 := abs_nonneg (Y v)
+  rcases le_total u v with huv | huv
+  · rw [uIcc_of_le huv] at hx'
+    have := h.anti hx'.1
+    have := h.anti hx'.2
+    constructor <;> linarith
+  · rw [uIcc_of_ge huv] at hx'
+    have := h.anti hx'.1
+    have := h.anti hx'.2
+    constructor <;> linarith
 
 theorem countable_not_continuousAt :
     {z | ¬ContinuousAt (fun u => X u * Y u) z}.Countable :=
@@ -106,7 +126,14 @@ Proof sketch.  `monotoneOn_primitive h.intervalIntegrable_mul` (the product is n
 `Ioo a b` by `h.X_mem`, `h.Y_mem`, `mul_nonneg`) between `a`, `z` and `b`;
 `cum X Y a a = 0` by `intervalIntegral.integral_same`. -/
 theorem cum_mem {z : ℝ} (hz : z ∈ Icc a b) : cum X Y a z ∈ Icc 0 (cum X Y a b) := by
-  sorry
+  have hmono := monotoneOn_primitive (g := fun u => X u * Y u) h.intervalIntegrable_mul
+    (fun u hu => mul_nonneg (h.X_mem u hu).1 (h.Y_mem u hu).1)
+  have ha : a ∈ Icc a b := left_mem_Icc.2 h.lt.le
+  have hb : b ∈ Icc a b := right_mem_Icc.2 h.lt.le
+  have h0 := hmono ha hz hz.1
+  have h1 := hmono hz hb hz.2
+  simp only [intervalIntegral.integral_same] at h0
+  exact ⟨h0, h1⟩
 
 /-- The cumulative product is at most the integral of `X`, because `Y ≤ 1`.
 
@@ -116,7 +143,10 @@ Proof sketch.  `intervalIntegral.integral_mono_ae_restrict hz.1` (or
 `X u * Y u ≤ X u * 1` (`mul_le_mul_of_nonneg_left (h.Y_mem u _).2 (h.X_mem u _).1`); the end
 points are null. -/
 theorem cum_le_left {z : ℝ} (hz : z ∈ Icc a b) : cum X Y a z ≤ ∫ u in a..z, X u := by
-  sorry
+  refine intervalIntegral.integral_mono_on_of_le_Ioo hz.1 (h.intervalIntegrable_mul a z)
+    h.mono.intervalIntegrable fun u hu => ?_
+  have hu' : u ∈ Ioo a b := ⟨hu.1, hu.2.trans_le hz.2⟩
+  simpa using mul_le_mul_of_nonneg_left (h.Y_mem u hu').2 (h.X_mem u hu').1
 
 /-- The rest of the cumulative product is at most the integral of `Y` over `[z, b]`, because
 `X ≤ 1`.
@@ -126,7 +156,13 @@ Proof sketch.  `cum X Y a b - cum X Y a z = ∫ u in z..b, X u * Y u`
 `X u * Y u ≤ 1 * Y u` on `Ioo z b`. -/
 theorem sub_cum_le_right {z : ℝ} (hz : z ∈ Icc a b) :
     cum X Y a b - cum X Y a z ≤ ∫ u in z..b, Y u := by
-  sorry
+  unfold cum
+  rw [intervalIntegral.integral_interval_sub_left (h.intervalIntegrable_mul a b)
+    (h.intervalIntegrable_mul a z)]
+  refine intervalIntegral.integral_mono_on_of_le_Ioo hz.2 (h.intervalIntegrable_mul z b)
+    h.anti.intervalIntegrable fun u hu => ?_
+  have hu' : u ∈ Ioo a b := ⟨hz.1.trans_lt hu.1, hu.2⟩
+  simpa using mul_le_mul_of_nonneg_right (h.X_mem u hu').2 (h.Y_mem u hu').1
 
 /-- The basic pointwise constraint `V z * Y z + (J - V z) * X z ≤ M`. -/
 theorem cum_mul_add_le {z : ℝ} (hz : z ∈ Ioo a b) :
@@ -143,7 +179,11 @@ theorem cum_mul_add_le {z : ℝ} (hz : z ∈ Ioo a b) :
 Proof sketch.  At the midpoint `z = (a + b) / 2 ∈ Ioo a b`, `cum_mul_add_le` bounds a sum of two
 products of nonnegative numbers (`h.cum_mem`, `h.X_mem`, `h.Y_mem`, `mul_nonneg`). -/
 theorem M_nonneg : 0 ≤ M := by
-  sorry
+  have hz : (a + b) / 2 ∈ Ioo a b := ⟨by linarith [h.lt], by linarith [h.lt]⟩
+  have hc := h.cum_mem (Ioo_subset_Icc_self hz)
+  have := h.cum_mul_add_le hz
+  nlinarith [mul_nonneg hc.1 (h.Y_mem _ hz).1,
+    mul_nonneg (sub_nonneg.2 hc.2) (h.X_mem _ hz).1]
 
 /-- The middle bound `4 * V * (J - V) * (X * Y) ≤ M ^ 2`.
 
@@ -152,7 +192,19 @@ Proof sketch.  With `p = V z * Y z ≥ 0` and `q = (J - V z) * X z ≥ 0`, `cum_
 (`nlinarith [sq_nonneg (p - q)]`); the left side is `4 * p * q` by `ring`. -/
 theorem four_mul_cum_mul_le {z : ℝ} (hz : z ∈ Ioo a b) :
     4 * cum X Y a z * (cum X Y a b - cum X Y a z) * (X z * Y z) ≤ M ^ 2 := by
-  sorry
+  have hc := h.cum_mem (Ioo_subset_Icc_self hz)
+  have hp : 0 ≤ cum X Y a z * Y z := mul_nonneg hc.1 (h.Y_mem z hz).1
+  have hq : 0 ≤ (cum X Y a b - cum X Y a z) * X z :=
+    mul_nonneg (sub_nonneg.2 hc.2) (h.X_mem z hz).1
+  have hpq := h.cum_mul_add_le hz
+  have hsq : (cum X Y a z * Y z + (cum X Y a b - cum X Y a z) * X z) ^ 2 ≤ M ^ 2 :=
+    pow_le_pow_left₀ (add_nonneg hp hq) hpq 2
+  have h4 : 4 * (cum X Y a z * Y z) * ((cum X Y a b - cum X Y a z) * X z) ≤
+      (cum X Y a z * Y z + (cum X Y a b - cum X Y a z) * X z) ^ 2 := by
+    nlinarith [sq_nonneg (cum X Y a z * Y z - (cum X Y a b - cum X Y a z) * X z)]
+  calc 4 * cum X Y a z * (cum X Y a b - cum X Y a z) * (X z * Y z)
+      = 4 * (cum X Y a z * Y z) * ((cum X Y a b - cum X Y a z) * X z) := by ring
+    _ ≤ M ^ 2 := h4.trans hsq
 
 /-- The weighted bound near the lower end: if `V z ≤ M / 2` then
 `(M ^ 3 + (J - M) * (M ^ 2 + M * V + V ^ 2)) * (X * Y) ≤ M ^ 3`.
