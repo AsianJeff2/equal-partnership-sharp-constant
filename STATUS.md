@@ -7,7 +7,7 @@ each result lives, and what it does not prove. `RESULTS.md` summarizes the main 
 ## Audit
 
 `scripts/check.sh` builds the library and finds no `sorry`, `admit`, `native_decide` or `axiom`
-declaration; the 141 headline theorems in `AxiomAudit.lean`, all 3807 declarations of the library
+declaration; the 148 headline theorems in `AxiomAudit.lean`, all 4036 declarations of the library
 (checked by `AxiomAuditAll.lean`) and the statements of `Results.lean` depend only on the three
 standard axioms `propext`, `Classical.choice` and `Quot.sound`.
 
@@ -206,9 +206,16 @@ standard axioms `propext`, `Classical.choice` and `Quot.sound`.
   with `FB(r) > 0`, is defined in `Ratio.lean`; for `r` in `[0, 1]` the set of ratios is
   nonempty and lies in `[0, 1]`, and the library proves
   `2 √(1 - R) / (1 + √(1 - R)) ≤ rho r ≤ 1`, `2 √2 - 2 ≤ rho (1/2)`, `rho (1 - r) = rho r` and
-  `min (rho r') (rho r'') ≤ rho (a r' + (1 - a) r'')`. The incentive and participation
-  constraints are imposed at every valuation of each law's interval, also outside its support.
-  Explained in section 10, Step 7, of `docs/how-the-proofs-work.md`. Not formalized for
+  `min (rho r') (rho r'') ≤ rho (a r' + (1 - a) r'')`. At equal shares, `7/8 · FB ≤ SB` for
+  every pair of laws, so `7/8 ≤ rho (1/2)`
+  (`LawTwoPartner.seven_eighths_mul_firstBest_le_secondBest`,
+  `LawTwoPartner.seven_eighths_le_rho_half`, `SevenEighths.lean`), through a rule that is
+  efficient outside two squares of the value plane determined by the two medians and a cut;
+  supporting results: from a nonnegative expected surplus to ex post budget balance for two
+  agents (`Auctions/Mechanism/ExAnteBudget.lean`) and an inequality for a monotone and an
+  antitone function on an interval (`Auctions/Analysis/MonotonePair*.lean`). The incentive and
+  participation constraints are imposed at every valuation of each law's interval, also
+  outside its support. Explained in section 10, Steps 7 and 8, of `docs/how-the-proofs-work.md`. Not formalized for
   arbitrary laws: the bounds that use the bilateral one-half theorem (`FB(r) / 2 ≤ SB(r)` and
   `FB(r) / (2R) ≤ SB(r)`).
 

@@ -199,7 +199,8 @@ proves `FB(r) / 2 ≤ SB(r)` at every share for every pair, and `FB(r) / (2R) �
 `R ≥ 3/4` (section 10). Concavity, the efficient shares, posted prices and the uniform bound
 also hold for arbitrary laws of the two values on compact intervals, atoms and gaps allowed,
 and the library defines the worst-case ratio `rho(r)` over all such pairs and proves
-`2 √(1 - R) / (1 + √(1 - R)) ≤ rho(r) ≤ 1` (section 10, Step 7).
+`2 √(1 - R) / (1 + √(1 - R)) ≤ rho(r) ≤ 1`; at equal shares it proves `7/8 · FB ≤ SB` for
+every pair of laws, so `rho(1/2) ≥ 7/8` (section 10, Steps 7 and 8).
 
 ## 2. The model in Lean
 
@@ -2491,15 +2492,56 @@ participation constraints are imposed at every valuation of each law's interval.
   `min (rho r') (rho r'') ≤ rho (a r' + (1 - a) r'')` for `a`, `r'`, `r''` in `[0, 1]`
   (from concavity of `SB` and affinity of `FB`).
 
+### Step 8. Seven eighths at equal shares (`Mechanism/ExAnteBudget.lean`, `Partnership/Law/Anchored.lean`, `Median.lean`, `LayerCake.lean`, `MedianSplit.lean`, `MedianSplitGains.lean`, `MedianSplitBudget.lean`, `SevenEighths.lean`, `Analysis/PrimitiveSubst.lean`, `MonotonePair.lean`, `MonotonePairRefined.lean`, `MonotonePairBound.lean`)
+
+For every pair of laws, `7/8 · FB(1/2) ≤ SB(1/2)`
+(`LawTwoPartner.seven_eighths_mul_firstBest_le_secondBest`), hence `7/8 ≤ rho (1/2)`
+(`LawTwoPartner.seven_eighths_le_rho_half`).
+
+- From an expected surplus to ex post balance (`ExAnteBudget.lean`). For two agents, a
+  mechanism that is Bayesian incentive compatible and interim individually rational and whose
+  expected payments sum to a nonnegative number can be replaced by one with the same allocation
+  that is also ex post budget balanced
+  (`Mechanism.exists_isBIC_isIR_isBudgetBalanced_of_sum_expectedPayment_nonneg`): each agent
+  pays the difference of the two interim expected payments, and agent `0` is credited with the
+  expected surplus.
+- Anchored payments (`Anchored.lean`). For an allocation rule whose interim slopes are
+  nondecreasing, envelope payments with a common zero-utility anchor give an incentive
+  compatible and individually rational mechanism; when its expected payments sum to a
+  nonnegative number its gains are feasible (`LawTwoPartner.gains_mem_feasibleGains_of_anchored`).
+- Medians and the first best (`Median.lean`, `LayerCake.lean`). Every law has a median, with
+  atom weights at the median that split its mass in two halves; the first best at equal shares
+  is written as an integral of the two distribution functions.
+- The median-split rule (`MedianSplit.lean`, `MedianSplitGains.lean`,
+  `MedianSplitBudget.lean`). If the medians `a` of `L₀` and `b` of `L₁` are equal, the efficient
+  rule is feasible. Otherwise, say `a < b`, choose a cut `m` between them. Outside the two squares
+  `(a, m]²` and `(m, b)²` of the value plane the rule is efficient; inside them the whole asset
+  goes to partner `0`, the partner with the lower median (at the medians themselves, atoms are
+  split by their weights). Its interim slopes are nondecreasing,
+  nonpositive below `m` and nonnegative above `m`, so `m` is a common zero-utility anchor; its
+  gains are `FB - (J - K(m)) / 4`, with `X = 2 F₀ - 1`, `Y = 1 - 2 F₁` and `J`, `K` as below
+  (`LawTwoPartner.gains_splitRule`), and its expected budget surplus is nonnegative, so it is
+  feasible (`LawTwoPartner.splitRule_gains_mem_feasibleGains`).
+- The scalar inequality (`PrimitiveSubst.lean`, `MonotonePair*.lean`). Let `a < b`, `X`
+  nondecreasing and `Y` nonincreasing, both with values in `[0, 1]` on `(a, b)`, and suppose
+  `K(z) = Y(z) · ∫ₐᶻ X + X(z) · ∫ᶻᵇ Y ≤ M` for every `z` in `(a, b)` (`MonotonePair a b X Y M`).
+  Then `7 J - 8 M ≤ b - a` with `J = ∫ₐᵇ X · Y` (`MonotonePair.seven_mul_sub_eight_mul_le`). The
+  proof splits `[a, b]` into three pieces by the values of the cumulative integral, integrates
+  pointwise bounds on each piece by a change of variables along the cumulative integral, and
+  finishes with two cubic polynomial inequalities on `[0, 1]`.
+- Conclusion (`SevenEighths.lean`). With `M = J - 4 (FB - SB)`, the scalar inequality gives
+  `32 (FB - SB) ≤ (b - a) + J`, and `(b - a) + J ≤ 4 FB`, so `FB - SB ≤ FB / 8`. If `b < a`
+  the partners are exchanged.
+
 ## 11. What "machine-checked" means here
 
 - Every definition and every step above, except the steps marked as informal or as not
   proved, is written in Lean 4 and checked by Lean's kernel. `lake build` re-checks all of
   it.
 - The library contains no `sorry` (Lean's placeholder for a missing proof) and declares
-  no axioms. `AxiomAudit.lean` prints the axioms each of the 141 headline theorems depends
+  no axioms. `AxiomAudit.lean` prints the axioms each of the 148 headline theorems depends
   on; they are the three standard ones (`propext`, `Classical.choice`, `Quot.sound`).
-  `AxiomAuditAll.lean` checks the same for every declaration of the library, 3807 in all.
+  `AxiomAuditAll.lean` checks the same for every declaration of the library, 4036 in all.
   `scripts/check.sh` runs the build, the scan and both audits.
 - The examples show the hypotheses can be met, so the theorems are not empty: the
   uniform two-partner example is dissolvable with equal shares and not with a single
