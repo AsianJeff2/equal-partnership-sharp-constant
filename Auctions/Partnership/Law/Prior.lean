@@ -51,7 +51,20 @@ the two integrability statements used in `integrable_prior_add_eval`. -/
 theorem integral_prior_add_eval {f g : ℝ → ℝ} (hf : Integrable f L₀.law)
     (hg : Integrable g L₁.law) :
     ∫ θ, (f (θ 0) + g (θ 1)) ∂prior L₀ L₁ = ∫ s, f s ∂L₀.law + ∫ v, g v ∂L₁.law := by
-  sorry
+  have h0 := measurePreserving_eval (env 0 L₀ L₁).μ 0
+  have h1 := measurePreserving_eval (env 0 L₀ L₁).μ 1
+  have e0 : ∫ θ : Fin 2 → ℝ, f (θ 0) ∂prior L₀ L₁ = ∫ s, f s ∂L₀.law := by
+    have h := integral_map h0.measurable.aemeasurable (f := f)
+      (by rw [h0.map_eq]; exact hf.aestronglyMeasurable)
+    rw [h0.map_eq] at h
+    exact h.symm
+  have e1 : ∫ θ : Fin 2 → ℝ, g (θ 1) ∂prior L₀ L₁ = ∫ v, g v ∂L₁.law := by
+    have h := integral_map h1.measurable.aemeasurable (f := g)
+      (by rw [h1.map_eq]; exact hg.aestronglyMeasurable)
+    rw [h1.map_eq] at h
+    exact h.symm
+  rw [← e0, ← e1]
+  exact integral_add (h0.integrable_comp_of_integrable hf) (h1.integrable_comp_of_integrable hg)
 
 /-- Independence: the integral of a product of a function of partner `0`'s valuation and a
 function of partner `1`'s valuation is the product of the integrals.  (No integrability is
@@ -63,7 +76,10 @@ Proof sketch.  Port of `BilateralTrade.integral_prior_mul`:
 `simp only [Fin.prod_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one]` on both sides. -/
 theorem integral_prior_mul (a b : ℝ → ℝ) :
     ∫ θ, a (θ 0) * b (θ 1) ∂prior L₀ L₁ = (∫ s, a s ∂L₀.law) * ∫ v, b v ∂L₁.law := by
-  sorry
+  have h := integral_fintype_prod_eq_prod (ι := Fin 2) (E := fun _ => ℝ) (μ := (env 0 L₀ L₁).μ)
+    (fun i => (![a, b] : Fin 2 → ℝ → ℝ) i)
+  simp only [Fin.prod_univ_two] at h
+  exact h
 
 /-- A product of an integrable function of partner `0`'s valuation and an integrable function of
 partner `1`'s valuation is integrable for the prior.
@@ -75,7 +91,10 @@ Proof sketch.  Port of `BilateralTrade.integrable_prior_mul`:
 theorem integrable_prior_mul {a b : ℝ → ℝ} (ha : Integrable a L₀.law)
     (hb : Integrable b L₁.law) :
     Integrable (fun θ : Fin 2 → ℝ => a (θ 0) * b (θ 1)) (prior L₀ L₁) := by
-  sorry
+  have h := Integrable.fintype_prod_dep (ι := Fin 2) (E := fun _ => ℝ) (μ := (env 0 L₀ L₁).μ)
+    (f := fun i => (![a, b] : Fin 2 → ℝ → ℝ) i) (Fin.forall_fin_two.mpr ⟨ha, hb⟩)
+  simp only [Fin.prod_univ_two] at h
+  exact h
 
 /-! ### Interim expectations -/
 
@@ -89,7 +108,11 @@ measurable (`hf.comp (measurable_pi_iff.2 (Fin.forall_fin_two.2 ⟨measurable_co
 measurable_id⟩))`); `(env r L₀ L₁).μ 1 = L₁.law` by `rfl`. -/
 theorem interim_zero (r : ℝ) {f : (Fin 2 → ℝ) → ℝ} (hf : Measurable f) (s : ℝ) :
     interim (env r L₀ L₁).μ f 0 s = ∫ v, f ![s, v] ∂L₁.law := by
-  sorry
+  have hm : Measurable fun v : ℝ => f ![s, v] :=
+    hf.comp (measurable_pi_iff.2 (Fin.forall_fin_two.2 ⟨measurable_const, measurable_id⟩))
+  have h := (env r L₀ L₁).integral_eval_prior 1 hm
+  simp only [interim_def, BilateralTrade.update_zero]
+  exact h
 
 /-- Partner `1`'s interim expectation at the report `s` is an integral against partner `0`'s
 law.
@@ -98,7 +121,11 @@ Proof sketch.  As `interim_zero`, with `BilateralTrade.update_one` and
 `Environment.integral_eval_prior (env r L₀ L₁) 0`. -/
 theorem interim_one (r : ℝ) {f : (Fin 2 → ℝ) → ℝ} (hf : Measurable f) (s : ℝ) :
     interim (env r L₀ L₁).μ f 1 s = ∫ v, f ![v, s] ∂L₀.law := by
-  sorry
+  have hm : Measurable fun v : ℝ => f ![v, s] :=
+    hf.comp (measurable_pi_iff.2 (Fin.forall_fin_two.2 ⟨measurable_id, measurable_const⟩))
+  have h := (env r L₀ L₁).integral_eval_prior 0 hm
+  simp only [interim_def, BilateralTrade.update_one]
+  exact h
 
 /-! ### Exchanging the two coordinates -/
 
@@ -109,8 +136,9 @@ Proof sketch.  Port of `TwoPartner.measurePreserving_swapProfile`:
 `MeasureTheory.measurePreserving_arrowCongr' _ _ _ _ fun i => by
   fin_cases i <;> exact MeasurePreserving.id _` (unfold `prior` first if needed). -/
 theorem measurePreserving_swapProfile :
-    MeasurePreserving TwoPartner.swapProfile (prior L₀ L₁) (prior L₁ L₀) := by
-  sorry
+    MeasurePreserving TwoPartner.swapProfile (prior L₀ L₁) (prior L₁ L₀) :=
+  measurePreserving_arrowCongr' _ _ _ _ fun i => by
+    fin_cases i <;> exact MeasurePreserving.id _
 
 /-- Integrating a function of the swapped profile for `(L₀, L₁)` is integrating the function for
 `(L₁, L₀)`. -/
