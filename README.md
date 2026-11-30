@@ -4,18 +4,50 @@ Two partners own shares `r` and `1 - r` of an asset and have private values; thi
 studies how much of the first-best gains from reallocating the asset the second best (the best
 incentive compatible, individually rational, budget balanced mechanism) is guaranteed to capture,
 whatever the two value distributions, as a function of the ownership shares. It contains a paper
-on this question and a Lean 4 library, built on mathlib, that machine checks the lower bounds of
-the paper and the theorem that second-best bilateral trade captures at least half of the
-first-best gains, for value distributions with continuous positive densities on compact
-intervals (the Lean statements are named below and in [`RESULTS.md`](RESULTS.md)). A single
-command checks the summary of results in [`RESULTS.md`](RESULTS.md) against the library.
+on this question and a Lean 4 library, built on mathlib. For arbitrary probability laws of the
+two values on compact intervals, atoms allowed, with the incentive and participation constraints
+imposed on the whole interval of each law, the library machine checks that at equal shares this
+worst-case fraction lies between `7/8` and `0.968582`. For value distributions with
+continuous positive densities on compact intervals, it machine checks the lower bounds of the
+paper and the theorem that second-best bilateral trade captures at least half of the first-best
+gains. The Lean statements are named below and in [`RESULTS.md`](RESULTS.md). A single command
+checks the summary of results in [`RESULTS.md`](RESULTS.md) against the library.
 
 ## Main results
 
 With `R = max(r, 1 - r)` the larger share, `FB_r` the first-best and `SB_r` the second-best
-gains at the share `r`, for every pair of value distributions in the class and every
-`r` in `[0, 1]` (all names in the namespace `Auctions.TwoPartner`, all files under
-`Auctions/Partnership/`):
+gains at the share `r`.
+
+**Arbitrary laws.** For two independent values with arbitrary probability laws on compact
+intervals, atoms and gaps allowed, the incentive and participation constraints imposed at every
+valuation of the interval of each law, and `rho r` the worst-case ratio, the infimum of
+`SB_r / FB_r` over all pairs of laws with `FB_r > 0` (names in the namespace
+`Auctions.LawTwoPartner` unless marked, files under `Auctions/Partnership/`):
+
+| Result | Lean name | File |
+|---|---|---|
+| Equal shares, the worst case enclosed: `7/8 <= rho(1/2) <= 0.968582` | `seven_eighths_le_rho_half`, `Auctions.Extremal.rho_half_le` | `Law/SevenEighths.lean`, `Extremal/Numeric.lean` |
+| Equal shares, for every pair of laws: `SB_{1/2} >= (7/8) * FB_{1/2}` | `seven_eighths_mul_firstBest_le_secondBest` | `Law/SevenEighths.lean` |
+| Uniform lower bound: `rho r >= 2 sqrt(1 - R) / (1 + sqrt(1 - R))` for `r` in `[0, 1]`, using no result on bilateral trade | `lowerRatio_le_rho` | `Law/Ratio.lean` |
+| Shape: `rho(1 - r) = rho r`; `rho r <= 1` and quasi-concavity, `min (rho r') (rho r'') <= rho (a r' + (1 - a) r'')`, on `[0, 1]` | `rho_one_sub`, `rho_le_one`, `min_rho_le_rho_mix` | `Law/Ratio.lean` |
+| Upper bound from an explicit family of laws with atoms: `rho q <= UB q x k / FB q x k` for `q` in `[0, 1]`, `0 < x < 1/2`, `0 < k < 1`, hence `rho q <= B q`, the infimum of these bounds | `Auctions.Extremal.rho_le_UB_div_FB`, `Auctions.Extremal.rho_le_B` | `Extremal/Main.lean` |
+
+The lower bound `7/8` comes from a mechanism that is efficient outside two squares of the value
+plane determined by the two medians and a cut point. The upper bound comes from the family of
+the paper: partner `0`'s value has `P(v > t) = (x/t)^k` on `[x, 1)` and an atom of mass `x^k`
+at `1`, and partner `1`'s value has the law of `1 - v`. The library proves by weak duality that
+the second best of the family is at most a closed form `UB q x k`
+(`Auctions.Extremal.secondBest_le_UB`) and computes its first best `FB q x k`
+(`Auctions.Extremal.firstBest_family`); at `x = (11/13)^13`, `k = 1/13` this gives
+`rho(1/2) <= 0.968582` in exact rational arithmetic (the paper's value at numerically optimized
+parameters is 0.968580). Concavity of `SB_r` in the share, the efficient shares and posted
+prices also hold for arbitrary laws (files under `Auctions/Partnership/Law/`). On paper only
+(not machine checked): the sharper value 0.968580, the limit at the endpoints and the conjecture
+that this family is extremal.
+
+**Distributions with continuous positive densities.** For every pair of value distributions with
+continuous densities that are positive on compact intervals and every `r` in `[0, 1]` (all names
+in the namespace `Auctions.TwoPartner`, all files under `Auctions/Partnership/`):
 
 | Result | Lean name | File |
 |---|---|---|
@@ -26,33 +58,10 @@ gains at the share `r`, for every pair of value distributions in the class and e
 | Concavity: `r ↦ SB_r` is concave on `[0, 1]` | `concaveOn_secondBest` | `Mixing.lean` |
 | Efficient share: some share, given by a common quantile of the two distributions, has `SB_r = FB_r` | `exists_efficientShare` | `EfficientShare.lean` |
 
-Concavity, the efficient shares, posted prices and the uniform bound also hold for two arbitrary
-laws of the values on compact intervals, atoms and gaps allowed (namespace
-`Auctions.LawTwoPartner`, files under `Auctions/Partnership/Law/`). There the library defines
-the worst-case ratio `rho r`, the infimum of `SB_r / FB_r` over all pairs of laws with
-`FB_r > 0`, and proves `2 sqrt(1 - R) / (1 + sqrt(1 - R)) <= rho r <= 1` for `r` in `[0, 1]`
-(`lowerRatio_le_rho`, `rho_le_one`), `rho(1/2) >= 2 sqrt 2 - 2` (`sqrt_two_le_rho_half`),
-`rho(1 - r) = rho r` (`rho_one_sub`) and `min (rho r') (rho r'') <= rho (a r' + (1 - a) r'')`
-(`min_rho_le_rho_mix`), all in `Ratio.lean`. At equal shares it also proves
-`SB_{1/2} >= (7/8) * FB_{1/2}` for every pair of laws, hence `rho(1/2) >= 7/8`
-(`seven_eighths_mul_firstBest_le_secondBest`, `seven_eighths_le_rho_half`,
-`SevenEighths.lean`), through a mechanism that is efficient outside two squares of the value
-plane determined by the two medians and a cut point.
-
-Consequently the worst case is strictly above one half at every interior share, and bilateral
-trade (`r = 0` or `r = 1`), where one half is tight, is the unique worst ownership structure in
-the class. In the other direction, for the explicit family of laws with atoms used in the paper
-(namespace `Auctions.Extremal`, files under `Auctions/Partnership/Extremal/`), the library proves
-by weak duality that the second best of the family is at most a closed form `UB q x k`
-(`secondBest_le_UB`), computes the first best `FB q x k` of the family (`firstBest_family`),
-and concludes `rho q <= UB q x k / FB q x k` and `rho (1 - q) <= UB q x k / FB q x k` for every
-share `q` in `[0, 1]` and all parameters `0 < x < 1/2`, `0 < k < 1` (`rho_le_UB_div_FB`,
-`rho_one_sub_le_UB_div_FB`); at `x = (11/13)^13`, `k = 1/13` this gives
-`rho(1/2) <= 0.968582` in exact rational arithmetic (`rho_half_le`; the paper's value at
-numerically optimized parameters is 0.968580). On paper only (not machine checked): the limit
-at the endpoints and the conjecture that this family is extremal. For bilateral trade the
-library proves `FB / 2 <= SB` for every pair in the class
-(`Auctions.BilateralTrade.half_firstBest_le_secondBest`,
+Consequently, within this class, the worst case is strictly above one half at every interior
+share, and bilateral trade (`r = 0` or `r = 1`), where one half is tight, is the unique worst
+ownership structure (`Results.lean`, A8 and A9). For bilateral trade the library proves
+`FB / 2 <= SB` for every pair in the class (`Auctions.BilateralTrade.half_firstBest_le_secondBest`,
 `Auctions/HalfEfficiency/LowerBoundAll.lean`) and that one half cannot be improved
 (`Auctions/HalfEfficiency/Tightness.lean`). [`RESULTS.md`](RESULTS.md) gives the full list, the
 exact statements and the paper's numbering.
@@ -165,8 +174,8 @@ and Section 11):
 
    It builds the library and fails on any `sorry` (in the build output or in the sources),
    `admit`, `native_decide` or `axiom` declaration. It then runs `AxiomAudit.lean`, which prints
-   the axioms behind each of the 148 headline theorems; `AxiomAuditAll.lean`, which checks all
-   4036 declarations of the library; and `Results.lean`. Only the three standard axioms of Lean
+   the axioms behind each of the 153 headline theorems; `AxiomAuditAll.lean`, which checks all
+   4243 declarations of the library; and `Results.lean`. Only the three standard axioms of Lean
    and mathlib, `propext`, `Classical.choice` and `Quot.sound`, appear: no `sorry` and no added
    axiom. The last line of a successful run is `check.sh: all checks passed`. Continuous
    integration on GitHub runs the same check on every push.
@@ -183,9 +192,9 @@ and Section 11):
     best at a share (`TwoPartner.lean`), the two-lot bound (`TwoLot.lean`), exchanging the
     partners (`Relabel.lean`), concavity (`Mixing.lean`), the efficient share
     (`EfficientShare.lean`, `EfficientRule.lean`, `NetGain.lean`), the uniform bound
-    (`UniformBound.lean`), one half and `1/(2R)` (`HalfEfficiency.lean`); arbitrary laws and
-    the worst-case ratio (`Law/`); the extremal family and the upper bounds on the worst-case
-    ratio (`Extremal/`); and the
+    (`UniformBound.lean`), one half and `1/(2R)` (`HalfEfficiency.lean`); arbitrary laws, the
+    worst-case ratio and the bound `7/8` at equal shares (`Law/`); the extremal family and the
+    upper bounds on the worst-case ratio (`Extremal/`); and the
     Cramton–Gibbons–Klemperer theorems, also for arbitrary laws of the valuations
   - `Auctions/HalfEfficiency/` — first-best and second-best gains from trade: the benchmarks,
     the tightness of one half, the reduction of the lower bound to a discrete certificate, the
@@ -210,21 +219,25 @@ and Section 11):
 
 ## Scope and limits
 
-- The class of distributions. The formal statements about bilateral trade, and the two-partner
-  bounds that use them (one half, and `FB_r / (2R)` for `R >= 3/4`), are for independent values
-  whose laws have continuous densities that are positive on a compact interval
-  (`Auctions.ValueDistribution`); atoms, gaps in the support and vanishing densities are not
-  covered there. The one-half theorem of Liu, Qin, Ren and Wang covers every distribution on
-  `[0, 1]`. Concavity, the efficient shares, posted prices, the uniform bound and the worst-case
-  ratio are stated for arbitrary laws on compact intervals (`Auctions.ValueLaw`).
-- The incentive and participation constraints are imposed at every valuation of each law's
-  interval, also outside its support, so `rho` is the worst case for that formulation; its lower
-  bounds also bound the worst case with the constraints imposed on the supports only.
+- The classes of distributions. The worst-case ratio `rho` and its bounds (`7/8 <= rho(1/2)`,
+  `rho(1/2) <= 0.968582`, the uniform lower bound), its symmetry and quasi-concavity, the
+  concavity of the second best, the efficient shares and posted prices are stated for arbitrary
+  probability laws on compact intervals, atoms and gaps allowed (`Auctions.ValueLaw`). The
+  formal statements about bilateral trade, and the two-partner bounds that use them (one half,
+  and `FB_r / (2R)` for `R >= 3/4`), are for independent values whose laws have continuous
+  densities that are positive on a compact interval (`Auctions.ValueDistribution`); atoms, gaps
+  in the support and vanishing densities are not covered there, and these two bounds are not
+  formalized for arbitrary laws. The one-half theorem of Liu, Qin, Ren and Wang covers every
+  distribution on `[0, 1]`.
+- For arbitrary laws the incentive and participation constraints are imposed at every valuation
+  of each law's interval, also outside its support, so `rho` is the worst case for that
+  formulation; its lower bounds also bound the worst case with the constraints imposed on the
+  supports only.
 - The upper bound on `rho` from the extremal family is formalized, with the bound
-  `rho(1/2) <= 0.968582` at one rational parameter point (the paper's 0.968580 is the value
-  at numerically optimized parameters). Not formalized: the limit at the endpoints, the
-  conjecture and the numerical evidence (all in the paper); the statements of the paper for
-  distributions outside the class.
+  `rho(1/2) <= 0.968582` at one rational parameter point. Not formalized: the sharper value
+  0.968580 of the family's bound at numerically optimized parameters, the limit at the
+  endpoints, the conjecture and the numerical evidence (all in the paper); the statements of the
+  paper for distributions outside the two classes above.
 - [`STATUS.md`](STATUS.md) lists what is not formalized for the other results of the library.
 
 ## Origin and attribution

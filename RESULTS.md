@@ -15,11 +15,13 @@ axioms behind each one: `propext`, `Classical.choice` and `Quot.sound`, nothing 
 namespace `Auctions` (so `TwoPartner.secondBest` is `Auctions.TwoPartner.secondBest`), and all
 files are under `Auctions/`.
 
-The class of distributions. In the formal statements a value distribution
+The classes of distributions. In sections (A) and (B) a value distribution
 (`ValueDistribution`, in `Probability/ValueDistribution.lean`) is a law on a compact interval
-`[lo, hi]`, `lo < hi`, with a continuous density that is positive on the interval. The two
-partners' values (or the seller's and the buyer's) are independent. The paper in
-[`paper/`](paper/) works with more general distributions; see "proved on paper only" below.
+`[lo, hi]`, `lo < hi`, with a continuous density that is positive on the interval. In section
+(L) a value law (`ValueLaw`, in `Probability/ValueLaw.lean`) is an arbitrary probability law on a
+compact interval: no density is assumed, and atoms and gaps are allowed. The two partners'
+values (or the seller's and the buyer's) are independent. The paper in [`paper/`](paper/) works
+with more general distributions; see "proved on paper only" below.
 
 ## What is new here
 
@@ -35,7 +37,8 @@ New, to the author's knowledge (the searches behind these claims are listed in
   `2 sqrt(1 - R) / (1 + sqrt(1 - R))` with `R = max(r, 1 - r)` (in particular `2 sqrt 2 - 2`,
   about 0.828, at equal shares), the explicit family of distributions that gives the upper
   bounds (about 0.968580 at equal shares), and the conjecture that this family is extremal are
-  new. The lower bounds of section (A) are machine checked for the class above.
+  new. The lower bounds of section (A) are machine checked for the class above; the upper bound
+  of the family is machine checked with the constant 0.968582 at equal shares (section (L)).
 - **A machine check of the one-half theorem for bilateral trade.** To the author's knowledge,
   the first machine check of the one-half theorem: `BilateralTrade.half_firstBest_le_secondBest`
   (B1) proves that second-best bilateral trade captures at least half of the first-best gains for
@@ -90,7 +93,7 @@ mechanisms (both in `Partnership/TwoPartner.lean`). The worst-case ratio is
 At `r = 0` and `r = 1` the partnership is bilateral trade, where `rho = 1/2` (section (B)). The
 library proves, for every pair in the class and every share, inequalities `c * FB_r <= SB_r`;
 taking the infimum over the class, they are lower bounds on the worst-case ratio over the class.
-The function `rho` itself is not defined in Lean.
+For this class the function `rho` is not defined in Lean; for arbitrary laws it is (section (L)).
 
 | | Statement (for all pairs `D₀`, `D₁` in the class, `r` in `[0, 1]`, `R = max(r, 1 - r)`) | Lean name | File | `Results.lean` |
 |---|---|---|---|---|
@@ -122,21 +125,66 @@ the endpoints in the same interpolation.
 **Proved on paper only** (in [`paper/partnership-dissolution.pdf`](paper/partnership-dissolution.pdf),
 not machine checked). These statements are about `rho` over all independent distributions with
 bounded supports, atoms allowed, and they use an explicit family of distributions with atoms.
+The upper bound that the family gives (Theorem 4.2) is machine checked for arbitrary laws, with
+the constant 0.968582 at equal shares (section (L), L1 and L5). On paper only:
 
-- An explicit two-parameter family of distributions whose second best is computed in closed
-  form gives an upper bound `B` on `rho` (Theorem 4.2); at equal shares
-  `rho(1/2) <= 0.968580` (Corollary 4.5), so equal shares do not restore efficiency when the
-  distributions differ.
+- The sharper value `rho(1/2) <= 0.968580` (Corollary 4.5), the minimum of the family's bound
+  at numerically optimized parameters; the library proves `0.968582` at one rational parameter
+  point.
 - The same family gives `limsup rho(r) <= 1/2` as `r` tends to 0 or 1; with the bilateral
   theorem, `rho(r)` tends to `1/2` at the endpoints and `rho` is continuous there
   (Corollary 4.6).
 - Conjecture 5.1: `rho(r) = B(min(r, 1 - r))` for every share, in particular
   `rho(1/2) = 0.9685796697...`; the family is extremal. The evidence is numerical (a search by
-  linear programming over discretized distributions found no pair below the bound). The gap
-  between 0.828 and 0.969 at equal shares is open.
+  linear programming over discretized distributions found no pair below the bound). The library
+  proves `7/8 <= rho(1/2) <= 0.968582` for arbitrary laws (L1); the exact value is not
+  determined.
 - The lower bounds of Section 3 of the paper (Theorems 3.1, 3.2 and 3.9, with Proposition 3.3 and
   Lemma 3.5 for the efficient share) are stated there for all distributions; for the class above
-  they are the machine-checked statements A2 to A7.
+  they are the machine-checked statements A2 to A7. For arbitrary laws the uniform bound (L2),
+  concavity, the efficient share and posted prices are machine checked as well (see
+  [`STATUS.md`](STATUS.md)); the bounds that use the bilateral one-half theorem (A4, A5) are not.
+
+## (L) Partnership dissolution with arbitrary laws: the worst-case ratio
+
+**The class and the ratio.** The two partners' values are independent, with arbitrary value laws
+`L₀` and `L₁` on compact intervals (atoms and gaps allowed). The first best
+`FB_r = LawTwoPartner.firstBest r L₀ L₁` and the second best
+`SB_r = LawTwoPartner.secondBest r L₀ L₁` are defined as in section (A)
+(`Partnership/Law/Basic.lean`); the incentive and participation constraints are imposed at every
+valuation of the interval of each law, also outside its support. Here the worst-case ratio is
+defined in Lean (`Partnership/Law/Ratio.lean`):
+
+    LawTwoPartner.rho r = inf over pairs (L₀, L₁) of value laws with FB_r > 0 of SB_r / FB_r.
+
+A mechanism that satisfies the constraints on the intervals satisfies them on the supports, so
+every lower bound on `rho` is also a lower bound on the worst case with the constraints imposed
+on the supports only.
+
+| | Statement (`r` in `[0, 1]`, `R = max(r, 1 - r)`, `rho = LawTwoPartner.rho`) | Lean name | File | `Results.lean` |
+|---|---|---|---|---|
+| L1 | **the worst case at equal shares, enclosed:** `7/8 <= rho(1/2) <= 0.968582` | `LawTwoPartner.seven_eighths_le_rho_half`, `Extremal.rho_half_le` | `Partnership/Law/SevenEighths.lean`, `Partnership/Extremal/Numeric.lean` | `L1_rho_half_enclosure` |
+| L1 | pair by pair: `(7/8) * FB_{1/2} <= SB_{1/2}` for every pair of laws | `LawTwoPartner.seven_eighths_mul_firstBest_le_secondBest` | `Partnership/Law/SevenEighths.lean` | `L1_seven_eighths` |
+| L2 | **uniform lower bound:** `2 sqrt(1 - R) / (1 + sqrt(1 - R)) <= rho(r)`; at equal shares `2 sqrt 2 - 2`, about 0.828 | `LawTwoPartner.lowerRatio_le_rho` | `Partnership/Law/Ratio.lean` | `L2_lowerRatio_le_rho` |
+| L3 | symmetry: `rho(1 - r) = rho(r)` for every real `r`; and `rho(r) <= 1` | `LawTwoPartner.rho_one_sub`, `LawTwoPartner.rho_le_one` | `Partnership/Law/Ratio.lean` | `L3_rho_one_sub`, `L3_rho_le_one` |
+| L4 | **quasi-concavity:** `min(rho(r'), rho(r'')) <= rho(a r' + (1 - a) r'')` for `a`, `r'`, `r''` in `[0, 1]` | `LawTwoPartner.min_rho_le_rho_mix` | `Partnership/Law/Ratio.lean` | `L4_quasiconcave` |
+| L5 | **upper bound from the explicit family:** `rho(q) <= B(q)`, the infimum over `0 < x < 1/2`, `0 < k < 1` of the bound `UB(q, x, k) / FB(q, x, k)` that the family gives (`Extremal.B`) | `Extremal.rho_le_B` | `Partnership/Extremal/Main.lean` | `L5_rho_le_B` |
+
+How the bounds are proved. The lower half of L1: if the two laws have a common median, the
+efficient rule is feasible; otherwise the median-split rule, efficient outside two squares of
+the value plane determined by the two medians and a cut point, with envelope payments anchored
+at the cut, is feasible, and an inequality for a nondecreasing and a nonincreasing function on an
+interval bounds its loss by `FB_{1/2} / 8` (`Partnership/Law/MedianSplit*.lean`,
+`Analysis/MonotonePairBound.lean`, `Partnership/Law/SevenEighths.lean`). The upper half of L1
+and L5: in the family, partner `0`'s value has `P(v > t) = (x/t)^k` on `[x, 1)` and an atom of
+mass `x^k` at `1`, and partner `1`'s value is `1 - v` for such a `v`; a rent inequality and weak
+duality bound the second best of the family by `UB(q, x, k)`, its first best `FB(q, x, k)` is
+computed in closed form, and at `x = (11/13)^13`, `k = 1/13` comparisons of rational numbers give
+`0.968582` with no floating-point evaluation (`Partnership/Extremal/`). L2 is the uniform bound
+of section (A), proved for every pair of laws without any result on bilateral trade; L4 follows
+from concavity of the second best and affinity of the first best in the share. The bounds of
+section (A) that use the bilateral one-half theorem (A4, A5, and through them A8 and A9) are not
+machine checked for arbitrary laws.
 
 ## (B) Bilateral trade: one half
 
