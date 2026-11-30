@@ -23,7 +23,8 @@ two cubic inequalities.
 ## Main statements
 
 * `MonotonePair.two_thirds_cube_le`: `2/3 * J ^ 3 ≤ M ^ 2 * (b - a)`.
-* `MonotonePair.lowEnd_le`, `MonotonePair.middle_le`, `MonotonePair.highEnd_le`.
+* `MonotonePair.lowEnd_le`, `MonotonePair.middle_le`, `MonotonePair.highEnd_le`,
+  `MonotonePair.exists_cuts`, `MonotonePair.three_pieces`.
 * `MonotonePair.seven_mul_sub_eight_mul_le`.
 -/
 
@@ -93,31 +94,96 @@ theorem middle_le {z₁ z₂ : ℝ} (hz₁ : a ≤ z₁) (h12 : z₁ ≤ z₂) (
     2 / 3 * cum X Y a b ^ 3 - cum X Y a b * M ^ 2 + M ^ 3 / 3 ≤ M ^ 2 * (z₂ - z₁) := by
   sorry
 
-/-- The scalar inequality when `0 < M ≤ J`.
+/-- The two cut points: for `0 < M ≤ J` there are `z₁ ≤ z₂` in `[a, b]` with `V z₁ = M / 2` and
+`V z₂ = J - M / 2`; then `V ≤ M / 2` on `(a, z₁)` and `J - M / 2 ≤ V` on `(z₂, b)`.
 
-Proof sketch.  `exists_primitive_eq` gives `z₁ ∈ Icc a b` with `V z₁ = M / 2` and then
-`z₂ ∈ Icc z₁ b` with `V z₂ = J - M / 2` (`M / 2 ≤ J - M / 2`).  On `Ioo a z₁` and `Ioo z₂ b`
-the cumulative product is `≤ M / 2`, resp. `≥ J - M / 2`, by `monotoneOn_primitive`.  If
-`3 * M ≤ 2 * J` use `lowEnd_le`, `highEnd_le` with `κ = 1` and `lowEnd_refined_weight_le`,
-`highEnd_refined_weight_le`; otherwise `κ = 0` (`zero_mul`, `add_zero`) with `lowEnd_weight_le`,
-`highEnd_weight_le`.  Add the three pieces (the two end pieces after dividing by `M`, or
-multiply `middle_le` by `M`): `3 * M ^ 2 * (b - a) ≥ 2 * J ^ 3 + J * M ^ 2
-+ κ * ((J - M) ^ 3 - (J - 3/2 * M) ^ 3)`.  Conclude with `hom_cubic_nonneg` (case `κ = 1`:
-eight times the difference is the homogeneous cubic) or `hom_cubic_nonneg_of_le` (case `κ = 0`),
-dividing by `3 * M ^ 2 > 0` (`nlinarith`). -/
-theorem seven_mul_sub_eight_mul_le_of_pos (hM : 0 < M) (hMJ : M ≤ cum X Y a b) :
-    7 * cum X Y a b - 8 * M ≤ b - a := by
+Proof sketch.  `exists_primitive_eq` with `h.intervalIntegrable_mul` gives `z₁ ∈ Icc a b` with
+`V z₁ = M / 2` (`V a = 0 ≤ M / 2 ≤ J`) and then `z₂ ∈ Icc z₁ b` with `V z₂ = J - M / 2`
+(`M / 2 ≤ J - M / 2 ≤ J`).  The two bounds follow from `monotoneOn_primitive` (the product is
+nonnegative on `Ioo a b` by `h.X_mem`, `h.Y_mem`). -/
+theorem exists_cuts (hM : 0 < M) (hMJ : M ≤ cum X Y a b) :
+    ∃ z₁ ∈ Icc a b, ∃ z₂ ∈ Icc z₁ b, cum X Y a z₁ = M / 2 ∧
+      cum X Y a z₂ = cum X Y a b - M / 2 ∧ (∀ z ∈ Ioo a z₁, cum X Y a z ≤ M / 2) ∧
+        ∀ z ∈ Ioo z₂ b, cum X Y a b - M / 2 ≤ cum X Y a z := by
   sorry
 
-/-- **Headline.**  Let `a < b`, let `X` be nondecreasing and `Y` nonincreasing on `ℝ`, both with
-values in `[0, 1]` on `(a, b)`, and let `M` bound `Y z * ∫ u in a..z, X u + X z * ∫ u in z..b, Y u` for all
-`z ∈ (a, b)`.  Then `7 * ∫ u in a..b, X u * Y u - 8 * M ≤ b - a`.
+/-- The three pieces added: if `V z₁ = M / 2`, `V z₂ = J - M / 2` with `a ≤ z₁ ≤ z₂ ≤ b` and the
+weighted bounds with the factor `κ` on the refined term hold on `(a, z₁)` and on `(z₂, b)`, then
+`2 * J ^ 3 + J * M ^ 2 + κ * ((J - M) ^ 3 - (J - 3/2 * M) ^ 3) ≤ 3 * M ^ 2 * (b - a)`.
 
-Proof sketch.  `J ≥ 0` (`h.cum_mem`) and `M ≥ 0` (`h.M_nonneg`).  If `J ≤ M` the left side is
+Proof.  Add `lowEnd_le`, `highEnd_le` and `M` times `middle_le`: the sum of the left sides is
+`M / 3` times the left side of the claim, and the sum of the right sides is `M ^ 3 * (b - a)`. -/
+theorem three_pieces {κ z₁ z₂ : ℝ} (hM : 0 < M) (hz₁ : z₁ ∈ Icc a b) (hz₂ : z₂ ∈ Icc z₁ b)
+    (hv₁ : cum X Y a z₁ = M / 2) (hv₂ : cum X Y a z₂ = cum X Y a b - M / 2)
+    (hw_low : ∀ z ∈ Ioo a z₁,
+      (M ^ 3 + (cum X Y a b - M) * (M ^ 2 + M * cum X Y a z + cum X Y a z ^ 2) +
+        κ * (M * (cum X Y a b - M - cum X Y a z) ^ 2 / 2)) * (X z * Y z) ≤ M ^ 3)
+    (hw_high : ∀ z ∈ Ioo z₂ b,
+      (M ^ 3 + (cum X Y a b - M) *
+          (M ^ 2 + M * (cum X Y a b - cum X Y a z) + (cum X Y a b - cum X Y a z) ^ 2) +
+        κ * (M * (cum X Y a z - M) ^ 2 / 2)) * (X z * Y z) ≤ M ^ 3) :
+    2 * cum X Y a b ^ 3 + cum X Y a b * M ^ 2 +
+        κ * ((cum X Y a b - M) ^ 3 - (cum X Y a b - 3 / 2 * M) ^ 3) ≤
+      3 * M ^ 2 * (b - a) := by
+  have h1 := h.lowEnd_le hz₁ hv₁ hw_low
+  have h2 := h.highEnd_le ⟨hz₁.1.trans hz₂.1, hz₂.2⟩ hv₂ hw_high
+  have h3 := h.middle_le hz₁.1 hz₂.1 hz₂.2 hv₁ hv₂
+  have h4 := mul_le_mul_of_nonneg_left h3 hM.le
+  have hM3 : (0 : ℝ) < M / 3 := by positivity
+  refine le_of_mul_le_mul_left ?_ hM3
+  linarith
+
+/-- The scalar inequality when `0 < M ≤ J`.
+
+Proof.  Take the cut points of `exists_cuts`.  If `3 * M ≤ 2 * J`, `three_pieces` with `κ = 1`
+(`lowEnd_refined_weight_le`, `highEnd_refined_weight_le`) and `seven_mul_sub_le_of_refined`;
+otherwise `three_pieces` with `κ = 0` (`lowEnd_weight_le`, `highEnd_weight_le`) and
+`seven_mul_sub_le_of_plain`. -/
+theorem seven_mul_sub_eight_mul_le_of_pos (hM : 0 < M) (hMJ : M ≤ cum X Y a b) :
+    7 * cum X Y a b - 8 * M ≤ b - a := by
+  obtain ⟨z₁, hz₁, z₂, hz₂, hv₁, hv₂, hlow, hhigh⟩ := h.exists_cuts hM hMJ
+  have hin₁ : ∀ z ∈ Ioo a z₁, z ∈ Ioo a b := fun z hz => ⟨hz.1, hz.2.trans_le hz₁.2⟩
+  have hin₂ : ∀ z ∈ Ioo z₂ b, z ∈ Ioo a b := fun z hz =>
+    ⟨(hz₁.1.trans hz₂.1).trans_lt hz.1, hz.2⟩
+  rcases le_or_gt (3 * M) (2 * cum X Y a b) with h32 | h32
+  · refine seven_mul_sub_le_of_refined hM hMJ ?_
+    have key := h.three_pieces (κ := 1) hM hz₁ hz₂ hv₁ hv₂
+      (fun z hz => by
+        simpa only [one_mul] using h.lowEnd_refined_weight_le (hin₁ z hz) hM h32 (hlow z hz))
+      (fun z hz => by
+        simpa only [one_mul] using h.highEnd_refined_weight_le (hin₂ z hz) hM h32 (hhigh z hz))
+    simpa only [one_mul] using key
+  · refine seven_mul_sub_le_of_plain hM (hM.le.trans hMJ) h32.le ?_
+    have key := h.three_pieces (κ := 0) hM hz₁ hz₂ hv₁ hv₂
+      (fun z hz => by
+        simpa only [zero_mul, add_zero] using h.lowEnd_weight_le (hin₁ z hz) hM hMJ (hlow z hz))
+      (fun z hz => by
+        simpa only [zero_mul, add_zero] using
+          h.highEnd_weight_le (hin₂ z hz) hM hMJ (hhigh z hz))
+    simpa only [zero_mul, add_zero] using key
+
+/-- **Headline.**  Let `a < b`, let `X` be nondecreasing and `Y` nonincreasing on `ℝ`, both with
+values in `[0, 1]` on `(a, b)`, and let `M` bound
+`Y z * ∫ u in a..z, X u + X z * ∫ u in z..b, Y u` for all `z ∈ (a, b)`.  Then
+`7 * ∫ u in a..b, X u * Y u - 8 * M ≤ b - a`.
+
+Proof.  `J ≥ 0` (`h.cum_mem`) and `M ≥ 0` (`h.M_nonneg`).  If `J ≤ M` the left side is
 `≤ 0 < b - a`.  Otherwise `0 < J`, and `M = 0` is excluded by `h.two_thirds_cube_le`
 (`2/3 * J ^ 3 ≤ 0`), so `0 < M` and `seven_mul_sub_eight_mul_le_of_pos` applies. -/
 theorem seven_mul_sub_eight_mul_le : 7 * cum X Y a b - 8 * M ≤ b - a := by
-  sorry
+  have hJ := (h.cum_mem (right_mem_Icc.2 h.lt.le)).1
+  have hM0 := h.M_nonneg
+  have hba := sub_pos.2 h.lt
+  rcases le_or_gt (cum X Y a b) M with hJM | hJM
+  · linarith
+  · have hM : 0 < M := by
+      rcases hM0.eq_or_lt with h0 | h0
+      · have h2 := h.two_thirds_cube_le
+        rw [← h0] at h2
+        have hJ3 : 0 < cum X Y a b ^ 3 := pow_pos (by linarith) 3
+        nlinarith
+      · exact h0
+    exact h.seven_mul_sub_eight_mul_le_of_pos hM hJM.le
 
 end MonotonePair
 
