@@ -86,7 +86,7 @@ the forgone trade in the two regions.
 Proof sketch.  Unfold `splitShare`.  If `θ 1 ≤ θ 0`: `max (θ 1 - θ 0) 0 = 0`,
 `max (θ 0) (θ 1) = θ 0`, `ring`.  Otherwise `max (θ 1 - θ 0) 0 = θ 1 - θ 0` and
 `max (θ 0) (θ 1) = θ 1`; split on `θ 1 ≤ m` (then `θ 0 ≤ m`) and on `m < θ 0` (then `m < θ 1`),
-simplify the conditionals (`if_pos`, `if_neg`) and `ring` in each of the three cases. -/
+simplify the conditionals (`ite_eq_left`, `ite_eq_right`) and `ring` in each of the three cases. -/
 theorem gains_integrand_splitShare (θ : Fin 2 → ℝ) :
     (splitShare L₀ L₁ a b m θ - 1 / 2) * θ 0 +
         ((1 - splitShare L₀ L₁ a b m θ) - (1 - 1 / 2)) * θ 1 =
@@ -163,8 +163,8 @@ theorem integral_one_sub_lowerSel_mul_ite (h₀ : L₀.IsMedian a) {z : ℝ} (hz
         L₀.lowerSel a s * (if s ≤ z then (1 : ℝ) else 0) := by
     funext s
     by_cases hs : s ≤ z
-    · rw [if_pos (hs.trans hz), if_pos hs]; ring
-    · rw [if_neg hs]; ring
+    · rw [ite_eq_left (hs.trans hz), ite_eq_left hs]; ring
+    · rw [ite_eq_right hs]; ring
   have hind : Measurable fun s : ℝ => if s ≤ z then (1 : ℝ) else 0 :=
     Measurable.ite (measurableSet_le measurable_id measurable_const) measurable_const
       measurable_const
@@ -215,13 +215,10 @@ theorem integral_lossLow (h₀ : L₀.IsMedian a) (h₁ : L₁.IsMedian b) (ham 
     ring
   refine intervalIntegral_eq_of_eq_on_Ioo hc ham hd (fun z hz => ?_) (fun z hz => ?_)
     (fun z hz => ?_)
-  · beta_reduce
-    rw [integral_one_sub_lowerSel_mul_ite m h₀ (hz.2.le.trans ham), if_pos hz.2, zero_mul]
-  · beta_reduce
-    rw [integral_one_sub_lowerSel_mul_ite m h₀ hz.2.le, if_neg (not_lt.2 hz.1.le), h2,
-      if_pos hz.2]
-  · beta_reduce
-    rw [h2, if_neg (not_lt.2 hz.1.le), mul_zero]
+  · rw [integral_one_sub_lowerSel_mul_ite m h₀ (hz.2.le.trans ham), ite_eq_left hz.2, zero_mul]
+  · rw [integral_one_sub_lowerSel_mul_ite m h₀ hz.2.le, ite_eq_right (not_lt.2 hz.1.le), h2,
+      ite_eq_left hz.2]
+  · rw [h2, ite_eq_right (not_lt.2 hz.1.le), mul_zero]
 
 /-- The expectation of the selected part of partner `1`'s law on `{z < t}`, for `m ≤ z`.
 
@@ -239,9 +236,9 @@ theorem integral_lowerSel_mul_ite_lt_mul_ite (h₁ : L₁.IsMedian b) {z : ℝ} 
         L₁.lowerSel b t * (if t ≤ z then (1 : ℝ) else 0) := by
     funext t
     by_cases ht : t ≤ z
-    · rw [if_neg (not_lt.2 ht), if_pos ht]; ring
-    · push_neg at ht
-      rw [if_pos ht, if_pos (hz.trans_lt ht), if_neg (not_le.2 ht)]; ring
+    · rw [ite_eq_right (not_lt.2 ht), ite_eq_left ht]; ring
+    · rw [not_le] at ht
+      rw [ite_eq_left ht, ite_eq_left (hz.trans_lt ht), ite_eq_right (not_le.2 ht)]; ring
   have hind : Measurable fun t : ℝ => if t ≤ z then (1 : ℝ) else 0 :=
     Measurable.ite (measurableSet_le measurable_id measurable_const) measurable_const
       measurable_const
@@ -285,14 +282,11 @@ theorem integral_lossHigh (h₀ : L₀.IsMedian a) (h₁ : L₁.IsMedian b) (ham
     (law_Icc_min_max_left L₀ L₁) (law_Icc_min_max_right L₀ L₁)).trans ?_
   refine intervalIntegral_eq_of_eq_on_Ioo hc hmb hd (fun z hz => ?_) (fun z hz => ?_)
     (fun z hz => ?_)
-  · beta_reduce
-    rw [L₀.integral_ite_lt_mul_ite_le, if_neg (not_lt.2 hz.2.le), zero_mul]
-  · beta_reduce
-    rw [L₀.integral_ite_lt_mul_ite_le, if_pos hz.1,
-      integral_lowerSel_mul_ite_lt_mul_ite m h₁ hz.1.le, if_pos hz.2]
-  · beta_reduce
-    rw [integral_lowerSel_mul_ite_lt_mul_ite m h₁ (hmb.trans hz.1.le),
-      if_neg (not_lt.2 hz.1.le), mul_zero]
+  · rw [L₀.integral_ite_lt_mul_ite_le, ite_eq_right (not_lt.2 hz.2.le), zero_mul]
+  · rw [L₀.integral_ite_lt_mul_ite_le, ite_eq_left hz.1,
+      integral_lowerSel_mul_ite_lt_mul_ite m h₁ hz.1.le, ite_eq_left hz.2]
+  · rw [integral_lowerSel_mul_ite_lt_mul_ite m h₁ (hmb.trans hz.1.le),
+      ite_eq_right (not_lt.2 hz.1.le), mul_zero]
 
 /-- **Headline.**  For medians `a` of `L₀` and `b` of `L₁` and a cut `a ≤ m ≤ b`, the gains of
 the median-split rule at equal shares are `firstBest (1/2) L₀ L₁ - (J - K m) / 4`.
@@ -322,7 +316,7 @@ theorem gains_splitRule (h₀ : L₀.IsMedian a) (h₁ : L₁.IsMedian b) (ham :
   have iXY := intervalIntegrable_of_abs_le (f := fun z => splitX L₀ z * splitY L₁ z)
       (hX.mul hY) (C := 1) fun z => by
     rw [abs_mul]
-    exact mul_le_one₀ (hXb z) (abs_nonneg _) (hYb z)
+    nlinarith [hXb z, hYb z, abs_nonneg (splitX L₀ z), abs_nonneg (splitY L₁ z)]
   have e1 : ∫ z in a..m, (L₀.cdf z - 1 / 2) * (L₁.cdf m - L₁.cdf z) =
       ((∫ z in a..m, splitX L₀ z * splitY L₁ z) - splitY L₁ m * ∫ z in a..m, splitX L₀ z) /
         4 := by
