@@ -29,6 +29,11 @@ every instance of this paper. We nevertheless keep (H) as an explicit
 hypothesis, so that it is visible which results use the cited theorem: results that use it
 say so, and statements about $\rho$ that use it assume (H) for every instance.
 
+The following theorem is the two-partner case of the reduction of partnership dissolving to
+bilateral trade of \citet[Section~5.1, Theorem~5.1]{BD21}, there for welfare and
+dominant-strategy mechanisms, here for gains from trade and the second best; its relation to
+their result is discussed after the proof.
+
 \begin{theorem}[Two lots]
 \label{thm:pd-twolots}
 For every instance and every $r\in[0,1]$,
@@ -68,6 +73,46 @@ reports. Thus $y=r(1-\xi_{12})+(1-r)\xi_{21}$, $1-y=r\,\xi_{12}+(1-r)(1-\xi_{21}
 $t_1=r\,p_{12}-(1-r)\,p_{21}=-t_2$. Lemmas~\ref{lem:pd-endpoints} and~\ref{lem:pd-mixing}
 say that this is a valid dissolution mechanism at share $r$. The bound of
 Theorem~\ref{thm:pd-twolots} is not tight in general (Section~\ref{sec:pd-refuted}).
+
+\paragraph{Relation to Blumrosen and Dobzinski.} The construction is due to \citet{BD21}. In
+their Section~5.1, $n$ partners own shares $r_1,\dots,r_n$ of a divisible asset and have linear
+values, and each partner's share is sold to the others by a second-price auction whose reserve
+is the price of a given bilateral mechanism. Their Theorem~5.1 states: ``Let $M$ be some DSIC,
+individually rational, and budget balanced mechanism for bilateral trade that achieves an
+$\alpha$-approximation to the welfare. There is a DSIC, individually-rational and
+budget-balanced mechanism for partnership dissolving which also achieves an
+$\alpha$-approximation to the optimal efficiency.'' Their mechanisms are dominant-strategy
+incentive compatible, and individually rational and budget balanced ex post; the reduction holds
+for all distributions and all shares, and with their posted-price mechanism it gives
+$\alpha=1-1/e$ (their Corollary~5.2). From it they conclude that ``the extreme-ownership
+scenario of the partnership dissolving problem is actually the hardest to solve, and any
+approximation for the first implies the same approximation factor for the latter problem''
+(their Section~1.2). With two partners the auction for a lot has a single bidder, and their
+mechanism is the mechanism $M$ above, with dominant-strategy bilateral mechanisms in the roles of
+$(\xi_{12},p_{12})$ and $(\xi_{21},p_{21})$. Theorem~\ref{thm:pd-twolots} admits Bayesian
+incentive compatible, interim individually rational mechanisms, and so bounds the second best.
+
+The benchmarks differ. Theirs is the optimal welfare, the expected highest value
+$\Ex[\max(v_1,v_2)]$; ours is the gains $\FB_r=\Ex[\max(v_1,v_2)]-\Ex[rv_1+(1-r)v_2]$, which
+subtract the expected value of the status quo, $\Ex[rv_1+(1-r)v_2]$, that every mechanism keeps
+by not reallocating (Section~\ref{sec:pd-bench}). A mechanism with gains $G$ has welfare
+$\Ex[rv_1+(1-r)v_2]+G$. For nonnegative values, as in their model, a guarantee $G\ge c\,\FB_r$
+with $c\le1$ therefore implies the welfare guarantee $\Ex[rv_1+(1-r)v_2]+G\ge
+c\,\Ex[\max(v_1,v_2)]$, but a welfare guarantee $c$ only gives
+$G\ge c\,\FB_r-(1-c)\,\Ex[rv_1+(1-r)v_2]$, which is vacuous when the value of the status quo is
+large relative to $\FB_r$. So no welfare guarantee, in particular not their $1-1/e$, bounds
+$\rho$; and by their Appendix~B.1 no dominant-strategy incentive compatible, individually
+rational and budget balanced mechanism guarantees a constant fraction of the first-best gains
+from trade in bilateral trade, which is why the bounds here rest on the second best and, under
+(H), on the bilateral theorem of \citet{LQRW26}. The construction itself carries over
+unchanged, because both benchmarks are additive over the two lots: by~\eqref{eq:pd-fb-affine}
+the first-best gains at share $r$ are $r\,\FB(1\to2)+(1-r)\,\FB(2\to1)$. So does their
+conclusion that extreme ownership is the hardest case: if $\SB(i\to j)\ge c_{ij}\FB(i\to j)$ for
+every instance, Theorem~\ref{thm:pd-twolots} gives $\SB_r\ge\min(c_{12},c_{21})\,\FB_r$, hence
+$\rho(r)\ge\min(\rho(0),\rho(1))$ for every $r$. Theorem~\ref{thm:pd-shape}(c) below strengthens
+this to monotonicity in the share, and Corollary~\ref{cor:pd-uniform} shows that, for gains,
+$\rho(r)>\frac12$ for $\frac19<r<\frac89$ without (H) and for every $r\in(0,1)$ under (H),
+while $\rho(0)=\rho(1)=\frac12$ by the bilateral theorem (Corollary~\ref{cor:pd-endpoints}).
 
 \subsection{Concavity and symmetry}
 \label{sec:pd-shape}

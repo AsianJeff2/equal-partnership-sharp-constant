@@ -7,8 +7,8 @@ whatever the two value distributions, as a function of the ownership shares. It 
 on this question and a Lean 4 library, built on mathlib, that machine checks the lower bounds of
 the paper and the theorem that second-best bilateral trade captures at least half of the
 first-best gains, for value distributions with continuous positive densities on compact
-intervals. A single command checks the summary of results in [`RESULTS.md`](RESULTS.md) against
-the library.
+intervals (the Lean statements are named below and in [`RESULTS.md`](RESULTS.md)). A single
+command checks the summary of results in [`RESULTS.md`](RESULTS.md) against the library.
 
 ## Main results
 
@@ -38,27 +38,81 @@ exact statements and the paper's numbering.
 
 ## What is new here
 
-New, to the author's knowledge:
+New, to the author's knowledge (the searches behind each claim are listed below):
 
 - The worst-case ratio of second-best to first-best gains as a function of the ownership shares
   has not been studied before at interior shares. The uniform lower bound
   `2 sqrt(1 - R) / (1 + sqrt(1 - R))`, the explicit family of distributions that gives the upper
   bounds, and the conjecture that it is extremal are new.
-- This is the first machine-checked proof of the one-half theorem for bilateral trade, and of any
-  result of this kind. Its discrete core, an induction on the size of the seller's support
-  together with an ironing step that refines the grid, differs from the proofs in the
-  literature.
+- The first machine check of the one-half theorem for bilateral trade:
+  `Auctions.BilateralTrade.half_firstBest_le_secondBest` proves `FB / 2 <= SB` for every seller
+  and buyer distribution with a continuous density that is positive on a compact interval, and
+  `Auctions.BilateralTrade.le_half_of_forall_mul_firstBest_le_secondBest` shows that no larger
+  constant holds for this class. Its discrete core, an induction on the size of the seller's
+  support together with an ironing step that refines the grid, differs from the proofs in the
+  literature (Liu, Qin, Ren and Wang; Bei, Li, Wu and Zhou; Bergemann, Cai, Wang, Wu and Xu, as
+  the author reads them).
 
 Not new:
 
 - The one-half theorem for bilateral trade, and the fact that one half cannot be improved, are
   due to Liu, Qin, Ren and Wang (2026); further proofs of the lower bound are given by Bei, Li,
   Wu and Zhou (2026) and by Bergemann, Cai, Wang, Wu and Xu (2026, for finite supports).
+- The two-lot mechanism behind `SB_r >= FB_r / 2` at every share (`TwoPartner.secondBest_ge`)
+  is the two-partner case of the reduction of partnership dissolving to bilateral trade of
+  Blumrosen and Dobzinski ((Almost) efficient mechanisms for bilateral trading, arXiv:1604.04876,
+  Section 5.1; *Games and Economic Behavior* 130, 2021). Their Theorem 5.1: if a dominant-strategy
+  incentive compatible, individually rational and budget balanced bilateral mechanism achieves
+  an α-approximation to the welfare, there is a partnership mechanism with the same properties
+  that achieves an α-approximation to the optimal efficiency, for `n` partners with linear
+  values, all distributions and all shares (with their posted price, α = 1 - 1/e). From it they
+  conclude that "the extreme-ownership scenario of the partnership dissolving problem is actually
+  the hardest to solve" (their Section 1.2). Their benchmark is welfare, the expected highest
+  value; ours is the gains from trade, which subtract the value of the status quo
+  `E[r v1 + (1 - r) v2]`. For nonnegative values a guarantee for the gains implies the same
+  guarantee for welfare, not conversely, so their bounds say nothing about the ratio studied here, and by their Appendix B.1
+  no dominant-strategy, ex post budget balanced and individually rational mechanism guarantees
+  any constant fraction of the gains in bilateral trade. Their construction and their conclusion
+  carry over to gains and the second best (Theorem 3.1 of the paper and the discussion after it).
+- The Myerson–Satterthwaite impossibility theorem has been formalized in Lean before (all
+  accessed 30 November 2026): for continuous types with atomless laws on compact intervals by
+  Arthur F. Ramos
+  ([Arthur742Ramos/myerson-satterthwaite-lean](https://github.com/Arthur742Ramos/myerson-satterthwaite-lean),
+  described in the Hexagon preprint
+  [hexagon:2610.00001v1](https://hexagonmath.org/2610.00001v1), "A Lean Formalization of
+  Myerson-Satterthwaite Impossibility for Continuous Bilateral Trade"); for continuous positive
+  densities in facebookresearch/atlas-lean
+  ([pull request 9802](https://github.com/facebookresearch/atlas-lean/pull/9802)); and for
+  dominant-strategy mechanisms in the same repository
+  ([pull request 7680](https://github.com/facebookresearch/atlas-lean/pull/7680), deterministic
+  mechanisms; [pull request 10677](https://github.com/facebookresearch/atlas-lean/pull/10677),
+  trade probabilities and net transfers). This library proves the Myerson–Satterthwaite
+  characterization of implementable trade rules (`Auctions.BilateralTrade.implementable_iff`)
+  independently, for its class of distributions.
 - Concavity in the ownership structure is known in related settings (Loertscher and Wasser 2019),
   and the existence of an ownership structure at which the first best is attainable is known in
   closely related forms (Che 2006; Schweizer 2006; Segal and Whinston 2011; Figueroa and Skreta
   2012; Loertscher and Wasser 2019). The paper includes short proofs in its notation, and the
   library formalizes them, because the new bounds are built on them.
+
+Searches behind the novelty claims (all on 30 November 2026; details in the paper, footnote 1
+and Section 11):
+
+- Interior shares: the arXiv API (metadata search for "partnership dissolution", and for
+  "partnership" with "dissolution", "dissolving" or "dissolve"); two web searches combining
+  partnership dissolution with second best, first best, gains from trade, worst-case ratio,
+  approximation and ownership shares; a survey of the literature on second-best and first-best
+  gains in bilateral trade (arXiv queries, web searches, the papers on the constant 1/2); the
+  reading of Section 5 of Blumrosen and Dobzinski. The only guarantees found at interior shares
+  are Blumrosen and Dobzinski's, for welfare.
+- Machine check: GitHub repository search ("Myerson-Satterthwaite lean", "myerson
+  satterthwaite", "bilateral trade lean", "bilateral-trade lean", "gains from trade lean",
+  "second-best bilateral trade"); GitHub code search for Lean files with `secondBest` and
+  `firstBest`; the issues and pull requests of facebookresearch/atlas-lean ("Myerson",
+  "Satterthwaite", "bilateral trade", "gains from trade", "second best"); Hexagon's site search
+  ("Myerson-Satterthwaite"); a file-name scan of gametheoryinlean/EconCSLib; four web searches.
+  None found a formalization of the one-half theorem or of any second-best bound. Private
+  repositories, other proof assistants under other names, and later work are not covered.
 
 ## Building and checking
 
@@ -182,6 +236,9 @@ The results build on the following papers (the full bibliography is in the paper
   *Journal of Economic Theory* 29(2), 265–281.
 - Cramton, P., R. Gibbons and P. Klemperer (1987). Dissolving a partnership efficiently.
   *Econometrica* 55(3), 615–632.
+- Blumrosen, L. and S. Dobzinski (2021). (Almost) efficient mechanisms for bilateral trading.
+  *Games and Economic Behavior* 130, 369–383. Preprint arXiv:1604.04876 (version 3, 2018), whose
+  section and theorem numbers are cited here.
 - Liu, Z., Y. Qin, Z. Ren and Z. Wang (2026). Second-best bilateral trade is 1/2 efficient.
   arXiv:2606.03849.
 - Bei, X., B. Li, W. Wu and S. Zhou (2026). Second-best gains from trade in matching markets.

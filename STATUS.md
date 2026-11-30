@@ -175,8 +175,10 @@ standard axioms `propext`, `Classical.choice` and `Quot.sound`.
   `Auctions/Probability/CdfLine.lean` and `Auctions/BilateralTrade/PostedPrice.lean`;
   blueprint `blueprint/partnership-ratio.md`). Proved: the first best is the share-weighted
   sum of the two bilateral first bests; the second best is at least the share-weighted sum
-  of the two bilateral second bests, so one half holds at every share for every pair of
-  distributions (`TwoPartner.half_firstBest_le_secondBest`, from the bilateral bound for all
+  of the two bilateral second bests (the two-lot mechanism, the two-partner case of the
+  reduction of partnership dissolving to bilateral trade of Blumrosen and Dobzinski,
+  arXiv:1604.04876, Section 5.1, which is stated there for welfare), so one half holds at
+  every share for every pair of distributions (`TwoPartner.half_firstBest_le_secondBest`, from the bilateral bound for all
   pairs; the case of two nondecreasing virtual costs keeps its own proof); mixing feasible
   mechanisms at two shares, so the second best is concave in the share on `[0, 1]`; at a share `r` with `D₁.cdf m = r` and `D₀.cdf m = 1 - r` an
   efficient feasible mechanism exists and the second best equals the first best, and such a

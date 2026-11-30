@@ -93,8 +93,10 @@ numerical evidence suggests that this family is extremal. The second part of the
 reports a formalization in the Lean proof assistant for values with continuous positive
 densities on compact intervals. For this class the following are machine checked: the
 theorem that second-best bilateral trade captures at least half of the first-best gains,
-with a proof that differs from the available ones, and its tightness; and the partnership
-lower bounds above, as inequalities for each pair of distributions in the class. The
+with a proof that, to the author's knowledge, differs from the available ones, and its
+tightness; and the partnership
+lower bounds above, as inequalities for each pair of distributions in the class
+(Section~\ref{sec:formal} names the Lean statements). The
 statements about $\rho$ itself, which ranges over distributions with atoms, are not machine
 checked.
 \end{abstract}
@@ -121,6 +123,27 @@ checked.
 
 \begin{thebibliography}{99}
 
+\bibitem[{atlas-lean}(2026a)]{Atlas7680}
+{atlas-lean} (2026a).
+\newblock Add the dominant-strategy bilateral-trade impossibility.
+\newblock Pull request 7680 to the GitHub repository facebookresearch/atlas-lean, merged
+  26 November 2026, accessed 30 November 2026.
+  \url{https://github.com/facebookresearch/atlas-lean/pull/7680}.
+
+\bibitem[{atlas-lean}(2026b)]{Atlas9802}
+{atlas-lean} (2026b).
+\newblock Prove the {M}yerson--{S}atterthwaite theorem.
+\newblock Pull request 9802 to the GitHub repository facebookresearch/atlas-lean, merged
+  26 November 2026, accessed 30 November 2026.
+  \url{https://github.com/facebookresearch/atlas-lean/pull/9802}.
+
+\bibitem[{atlas-lean}(2026c)]{Atlas10677}
+{atlas-lean} (2026c).
+\newblock Prove bilateral trade impossibility with probabilities and net transfers.
+\newblock Pull request 10677 to the GitHub repository facebookresearch/atlas-lean, merged
+  27 November 2026, accessed 30 November 2026.
+  \url{https://github.com/facebookresearch/atlas-lean/pull/10677}.
+
 \bibitem[Bei et~al.(2026)Bei, Li, Wu, and Zhou]{BLWZ26}
 Bei, X., B.~Li, W.~Wu, and S.~Zhou (2026).
 \newblock Second-best gains from trade in matching markets.
@@ -136,11 +159,14 @@ Blumrosen, L. and S.~Dobzinski (2014).
 \newblock Reallocation mechanisms.
 \newblock In \emph{Proceedings of the Fifteenth ACM Conference on Economics and Computation (EC
   '14)}, p.~617.
+\newblock Preprint arXiv:1404.6786.
 
 \bibitem[Blumrosen and Dobzinski(2021)]{BD21}
 Blumrosen, L. and S.~Dobzinski (2021).
 \newblock (Almost) efficient mechanisms for bilateral trading.
-\newblock \emph{Games and Economic Behavior}~130, 369--383.
+\newblock \emph{Games and Economic Behavior}~130, 369--383. doi:10.1016/j.geb.2021.08.011.
+\newblock Preprint arXiv:1604.04876 (version~3, November 2018); the section, theorem and
+  appendix numbers cited in this paper refer to that version.
 
 \bibitem[Blumrosen and Mizrahi(2016)]{BM16}
 Blumrosen, L. and Y.~Mizrahi (2016).
@@ -249,6 +275,20 @@ Myerson, R.~B. and M.~A. Satterthwaite (1983).
 Neeman, Z. (1999).
 \newblock Property rights and efficiency of voluntary bargaining under asymmetric information.
 \newblock \emph{Review of Economic Studies}~66(3), 679--691.
+
+\bibitem[Ramos(2026)]{Ramos26}
+Ramos, A.~F. (2026).
+\newblock myerson-satterthwaite-lean: {L}ean~4 formalization of the {M}yerson--{S}atterthwaite
+  theorem.
+\newblock GitHub repository, commit f4dae97 of 26 September 2026.
+  \url{https://github.com/Arthur742Ramos/myerson-satterthwaite-lean}. Accessed 30 November 2026.
+
+\bibitem[Ramos et~al.(2026)Ramos, Barros~Hulak, and de~Queiroz]{RHQ26}
+Ramos, A.~F., D.~Barros~Hulak, and R.~J.~G.~B. de~Queiroz (2026).
+\newblock A {L}ean formalization of {M}yerson--{S}atterthwaite impossibility for continuous
+  bilateral trade.
+\newblock Hexagon preprint hexagon:2610.00001v1, 1 October 2026.
+  \url{https://hexagonmath.org/2610.00001v1}. Accessed 30 November 2026.
 
 \bibitem[Schweizer(2006)]{Schweizer06}
 Schweizer, U. (2006).

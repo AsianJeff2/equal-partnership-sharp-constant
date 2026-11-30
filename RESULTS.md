@@ -23,7 +23,8 @@ partners' values (or the seller's and the buyer's) are independent. The paper in
 
 ## What is new here
 
-New, to the author's knowledge:
+New, to the author's knowledge (the searches behind these claims are listed in
+[`README.md`](README.md#what-is-new-here) and in the paper, footnote 1 and Section 11):
 
 - **The worst-case efficiency of partnership dissolution as a function of the ownership shares.**
   Two partners own shares `r` and `1 - r` of an asset and have private values. The question is
@@ -35,12 +36,16 @@ New, to the author's knowledge:
   about 0.828, at equal shares), the explicit family of distributions that gives the upper
   bounds (about 0.968580 at equal shares), and the conjecture that this family is extremal are
   new. The lower bounds of section (A) are machine checked for the class above.
-- **A machine-checked proof of the one-half theorem for bilateral trade.** To the author's
-  knowledge this is the first machine-checked proof of the theorem that second-best bilateral
-  trade captures at least half of the first-best gains, and of any result of this kind. Its
-  discrete core, an induction on the size of the seller's support together with an ironing step
-  that refines the grid rather than moving the support, differs from the proofs in the
-  literature.
+- **A machine check of the one-half theorem for bilateral trade.** To the author's knowledge,
+  the first machine check of the one-half theorem: `BilateralTrade.half_firstBest_le_secondBest`
+  (B1) proves that second-best bilateral trade captures at least half of the first-best gains for
+  every seller and buyer distribution in the class above, and
+  `BilateralTrade.le_half_of_forall_mul_firstBest_le_secondBest` shows that no larger constant
+  holds for this class. The Myerson–Satterthwaite impossibility theorem itself has been
+  formalized in Lean before (see "Not new"). Its discrete core, an induction on the size of the
+  seller's support together with an ironing step that refines the grid rather than moving the
+  support, differs, as the author reads them, from the proofs of Liu, Qin, Ren and Wang, of Bei,
+  Li, Wu and Zhou, and of Bergemann, Cai, Wang, Wu and Xu.
 
 Not new:
 
@@ -48,6 +53,21 @@ Not new:
   show that one half cannot be improved; further proofs of the lower bound are given by Bei, Li,
   Wu and Zhou (2026) and by Bergemann, Cai, Wang, Wu and Xu (2026, for finite supports). The
   repository gives a new formal proof of a known theorem, for the class above.
+- The two-lot mechanism (A4) is the two-partner case of the reduction of partnership dissolving
+  to bilateral trade of Blumrosen and Dobzinski (arXiv:1604.04876, Section 5.1, Theorem 5.1;
+  *Games and Economic Behavior* 130, 2021), who also conclude that extreme ownership is the
+  hardest case. Their mechanisms are dominant-strategy incentive compatible and their benchmark
+  is welfare, the expected highest value; here the mechanisms are Bayesian incentive compatible
+  and the benchmark is the gains from trade, which subtract the value of the status quo. For
+  nonnegative values a guarantee for the gains implies the same guarantee for welfare but not
+  conversely, so their
+  bounds (such as 1 - 1/e) do not bound the ratio studied here; their construction carries over.
+- The Myerson–Satterthwaite impossibility theorem has been formalized in Lean before: for
+  continuous types by A. F. Ramos (github.com/Arthur742Ramos/myerson-satterthwaite-lean, Hexagon
+  preprint hexagon:2610.00001v1), for continuous positive densities in facebookresearch/atlas-lean
+  (pull request 9802), and for dominant-strategy mechanisms in the same repository (pull requests
+  7680 and 10677). This library proves the Myerson–Satterthwaite characterization independently
+  (section (C) below).
 - Concavity in the ownership structure is known in related settings (Loertscher and Wasser 2019,
   Theorem 2(i)), and the existence of a share at which the first best is attainable, with its
   characterization by a common quantile (equal worst-off types), is known in closely related
@@ -93,7 +113,8 @@ is strictly above one half at every interior share and equal to one half at the 
 uniform bound A2 exceeds one half exactly for `1/9 < r < 8/9`.
 
 How the bounds are proved. A4 runs one bilateral trade on each partner's holding (the two-lot
-mechanism, `TwoPartner.secondBest_ge`, `Partnership/TwoLot.lean`) and uses B1. A2 combines
+mechanism, `TwoPartner.secondBest_ge`, `Partnership/TwoLot.lean`; the two-partner case of the
+reduction of Blumrosen and Dobzinski, there for welfare) and uses B1. A2 combines
 concavity (A6) between the efficient share (A7) and the endpoints, where a posted price secures a
 definite fraction of the gains, and optimizes over the unknown efficient share. A5 uses B1 at
 the endpoints in the same interpolation.

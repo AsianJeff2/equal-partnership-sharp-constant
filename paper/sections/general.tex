@@ -21,7 +21,7 @@ one by a bounded amount (Section~\ref{sec:gen-compare}). Its mass solution, read
 $Lb$, solves the coarse problem once $L$ is large, because the fine buyers below the first coarse
 buyer leave a slack that does not shrink with the mesh (Section~\ref{sec:gen-coarse}). A
 truncation and ironed rows give the certificate (Section~\ref{sec:gen-rule}).
-The main results of this section, Theorem~\ref{thm:certificate-all} and Corollary~\ref{cor:lower-all}, are machine checked; Section~\ref{sec:formal} describes how the formal proof differs in presentation.
+The main results of this section, Theorem~\ref{thm:certificate-all} and Corollary~\ref{cor:lower-all}, are machine checked: the first as \lean{BilateralTrade.Discrete.hasGeneralCertificate}, the second, for all pairs in $\Dcal$, as \lean{BilateralTrade.half_firstBest_le_secondBest} (both in the namespace \texttt{Auctions}); Section~\ref{sec:formal} describes how the formal proof differs in presentation.
 
 \paragraph{Conventions.} In Sections~\ref{sec:gen-quantile}--\ref{sec:gen-rule}, $\alpha>0$,
 $z=(1+\alpha)^{-1}$ and $a=1-z$. A \emph{profile} is an $f:\N\to\R$ with $f\ge0$ and $f_0=1$ for

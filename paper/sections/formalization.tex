@@ -83,6 +83,52 @@ threshold rows use the convention only where $f_s=0$, where it gives the intende
 the uniform bound takes square roots only of $1-R\ge0$, and the bound $1/(2R)$ divides only by
 $2R\ge\frac32$.
 
+\paragraph{Other formalizations.} The Myerson--Satterthwaite impossibility theorem has been
+formalized in Lean before this work. The descriptions below are taken from the sources
+themselves, all accessed on 30~November 2026.
+(1) The repository of \citet{Ramos26} (commit \texttt{f4dae97} of 26~September 2026) proves the
+impossibility for continuous types: the buyer's and the seller's types are independent, with
+atomless probability laws supported on compact intervals whose interiors overlap, each law
+giving positive probability to every nonempty open subset of the interior of its interval and
+dominating Lebesgue measure there (no density is required); no mechanism is ex post efficient
+almost surely, Bayesian incentive compatible, interim individually rational and weakly budget
+balanced ex ante. The preprint \citet{RHQ26} describes this formalization. (The one-line
+description of the repository on GitHub, and its README before the last commit, call it a
+discrete-type version; the code and the current README treat continuous types.)
+(2) Pull request~9802 to the repository \texttt{facebookresearch/atlas-lean}
+\citep{Atlas9802}, merged on 26~November 2026, proves the impossibility for independent values
+with continuous positive densities on compact intervals with overlapping interiors: no
+mechanism with a measurable trade probability and a payment from the buyer to the seller (so
+that the budget balances ex post by construction) is Bayesian incentive compatible, interim
+individually rational and ex post efficient.
+(3) Pull requests~7680 and~10677 to the same repository \citep{Atlas7680,Atlas10677}, merged
+on 26 and 27~November 2026, prove a dominant-strategy version for values in $[0,1]$: no
+deterministic mechanism without payments when there is no trade (7680), and no mechanism with a
+trade probability and net transfers (10677), is efficient, dominant-strategy incentive
+compatible, ex post individually rational and weakly budget balanced; the description of 7680
+states that it is not the Bayesian theorem.
+The Myerson--Satterthwaite characterization of Lemma~\ref{lem:ms} is proved in our library
+independently of these developments, and none of them concerns the second best or worst-case
+ratios. To the author's knowledge, \lean{BilateralTrade.half_firstBest_le_secondBest}, the bound
+$\SB\ge\FB/2$ for all $S,B\in\Dcal$, is the first machine check of the one-half theorem. The
+searches behind this claim,
+all on 30~November 2026: the GitHub repository search for ``Myerson-Satterthwaite lean'',
+``myerson satterthwaite'', ``bilateral trade lean'', ``bilateral-trade lean'', ``gains from trade
+lean'' and ``second-best bilateral trade'' (besides \citet{Ramos26} and the repository of this
+paper, it returns two Lean developments on bilateral trade, on the welfare guarantee of
+fixed-price mechanisms and on online learning, neither of which treats the second best); the
+GitHub code search for Lean files containing both \texttt{secondBest} and \texttt{firstBest}
+(one unrelated result; the index did not yet contain the repository of this paper, so its
+coverage of recent repositories is incomplete); a search of the issues and pull requests of
+\texttt{facebookresearch/atlas-lean} for ``Myerson'', ``Satterthwaite'', ``bilateral trade'',
+``gains from trade'' and ``second best'' (the pull requests above; none on the second best); the
+site search of Hexagon for ``Myerson-Satterthwaite'' (one entry, \citet{RHQ26}); a file-name
+scan of the EconCSLib repository (\texttt{gametheoryinlean/EconCSLib}), which contains Myerson's
+optimal auction and the Gibbard--Satterthwaite theorem and nothing on bilateral trade; and four
+web searches combining Lean, formalization, Myerson--Satterthwaite, second best, first best,
+bilateral trade and one half. Formalizations in private repositories, in other proof
+assistants under other names, or posted after that date are not covered by these searches.
+
 \begin{table}[tbp]
 \centering
 \footnotesize

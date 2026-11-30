@@ -22,13 +22,26 @@ the share of the first-best gains that the second best is guaranteed to capture 
 is assumed about the distributions beyond independence and bounded supports. The value at the endpoints has been settled recently:
 \citet{LQRW26} show that $\rho(1)=\rho(0)=1/2$, that is, second-best bilateral trade always
 realizes at least half of the first-best gains from trade, and no larger constant is valid.
-To our knowledge the function $\rho$ has not been studied at interior
+To the author's knowledge the function $\rho$ has not been studied at interior
 shares.\footnote{The literature on partnerships characterizes the ownership structures at which
 the first best is attainable and describes second-best mechanisms for given distributions (see
 the related literature below); we found no paper that bounds the ratio of second-best to
-first-best gains uniformly over distributions at interior shares. \citet{BD14} study
-reallocation mechanisms; as we understand it, their approximation guarantees concern the
-optimal welfare, the total value of the asset, rather than the gains from reallocation.}
+first-best gains uniformly over distributions at interior shares. \citet{BD14} and
+\citet[Section~5.1]{BD21} give approximation guarantees for partnership dissolving at every
+ownership structure, but relative to the optimal welfare, the expected value of the asset to
+the partner who values it most, rather than to the gains from reallocation; see the related
+literature below and Section~\ref{sec:pd-twolots}. The searches behind this claim, all on
+30~November 2026: the arXiv API, a search of the metadata (titles, abstracts and comments) for
+``partnership dissolution'' (one result) and for ``partnership'' together with
+``dissolution'', ``dissolving'' or ``dissolve'' (ten results, of which only \citet{BD14} gives
+approximation guarantees, for welfare); two web searches combining partnership dissolution with
+second best, first best, gains from trade, worst-case ratio, approximation and ownership shares;
+a survey, for this project, of the literature on second-best and first-best gains in bilateral
+trade, by arXiv queries, web searches and reading of the papers on the constant $\frac12$ cited
+below, which found no paper that poses or bounds the ratio at unequal shares; and
+the reading of Section~5 of \citet{BD21}. These searches cover titles, abstracts and the papers
+read; a result stated inside a paper on another topic, as Section~5.1 of \citet{BD21} is, can be
+missed by them.}
 
 \paragraph{Results on partnerships.}
 Our results are of three kinds.
@@ -43,7 +56,9 @@ quasi-concave: the worst-case guarantee is largest at equal shares and is noninc
 ownership becomes more concentrated. A first consequence is that the bilateral bound extends
 to every ownership structure: $\rho(r)\ge 1/2$ for all $r$ (Theorem~\ref{thm:pd-twolots}).
 The mechanism behind it treats the two partners' holdings as two separate lots and runs one
-bilateral trade on each.
+bilateral trade on each. This is the two-partner case of the reduction of partnership
+dissolving to bilateral trade due to \citet[Section~5.1]{BD21}, who state it for welfare and
+dominant-strategy mechanisms; here it is applied to gains from trade and the second best.
 
 \emph{A lower bound above one half.} For every pair of distributions there is a share at
 which the first best is attainable, namely a share at which a common price splits both
@@ -83,17 +98,26 @@ The second part of the paper reports a formalization in the Lean~4 proof assista
 the mathlib library, for independent values with continuous densities that are positive on
 compact intervals (the class $\Dcal$ of Definition~\ref{def:vd}). For this class it contains
 the definition of the two benchmarks and the Myerson--Satterthwaite characterization of
-feasible trade rules; the tightness of the constant $1/2$ (Theorem~\ref{thm:tight}); the lower
-bound $\mathrm{SB}\ge\mathrm{FB}/2$ whenever the seller's virtual cost is nondecreasing
-(Theorem~\ref{thm:lower}) and, through a mirror symmetry of bilateral trade that has no
-numbered statement here, whenever the buyer's virtual value is nondecreasing
-(Section~\ref{sec:formal}); and the extension of the lower bound to all pairs in $\Dcal$, by a
+feasible trade rules (\lean{BilateralTrade.implementable_iff}); the tightness of the constant
+$1/2$ (Theorem~\ref{thm:tight}; \lean{BilateralTrade.exists_secondBest_le_mul_firstBest}); the
+lower bound $\mathrm{SB}\ge\mathrm{FB}/2$ whenever the seller's virtual cost is nondecreasing
+(Theorem~\ref{thm:lower}; \lean{BilateralTrade.half_firstBest_le_secondBest_of_monotoneOn})
+and, through a mirror symmetry of bilateral trade that has no numbered statement here, whenever
+the buyer's virtual value is nondecreasing
+(\lean{BilateralTrade.half_firstBest_le_secondBest_of_monotoneOn_virtualValue};
+Section~\ref{sec:formal}); and the extension of the lower bound to all pairs in $\Dcal$, by a
 reduction of an arbitrary seller to a regular one that stays on integer grids, refining the
 grid rather than moving the support (Section~\ref{sec:general};
 \lean{BilateralTrade.half_firstBest_le_secondBest}). Together with the tightness theorem this
 gives a formal proof that $1/2$ is the largest constant $c$ with
-$\mathrm{SB}\ge c\,\mathrm{FB}$ for all pairs in $\Dcal$. The formal proof does not follow the
-available arguments, all of which are recent preprints. Its core is an elementary proof of the
+$\mathrm{SB}\ge c\,\mathrm{FB}$ for all pairs in $\Dcal$
+(\lean{BilateralTrade.le_half_of_forall_mul_firstBest_le_secondBest}). Lean names are relative
+to the namespace \texttt{Auctions}. To the author's knowledge this is the first machine check of
+the one-half theorem; the Myerson--Satterthwaite impossibility theorem itself has been
+formalized before (see the related literature below, and Section~\ref{sec:formal} for the
+searches behind this claim). To the author's knowledge, from reading \citet{LQRW26},
+\citet{BLWZ26} and \citet{BCWWX26}, the formal proof does not follow the available arguments,
+all of which are recent preprints. Its core is an elementary proof of the
 discrete statement to which the bound reduces: an induction on the size of the seller's
 support that uses only finite sums and a single-crossing argument
 (Theorem~\ref{thm:certificate}); the reduction to that statement uses measure theory and a
@@ -102,12 +126,18 @@ separation argument in the plane.
 For Part~I, let $\rho_{\Dcal}(r)$ be the worst-case ratio over pairs of distributions in
 $\Dcal$ (Section~\ref{sec:pd-bench}). Since these pairs are among the instances over which
 $\rho$ is taken, $\rho\le\rho_{\Dcal}$. For every pair in $\Dcal$ and every share, the following
-inequalities are machine checked: the two-lot bound (Theorem~\ref{thm:pd-twolots}), which
-with the formal bilateral bound gives $\mathrm{SB}_r\ge\mathrm{FB}_r/2$; the concavity of
-$\mathrm{SB}_r$ in the share; the existence of a share at which the first best is attainable;
-the uniform bound $\mathrm{SB}_r\ge\frac{2\sqrt{1-R}}{1+\sqrt{1-R}}\,\mathrm{FB}_r$, with
-$\mathrm{SB}_{1/2}\ge(2\sqrt2-2)\,\mathrm{FB}_{1/2}$ at equal shares; and
-$\mathrm{SB}_r\ge\mathrm{FB}_r/(2R)$ for $R\ge3/4$. Taking infima, they give
+inequalities are machine checked: the two-lot bound (Theorem~\ref{thm:pd-twolots};
+\lean{TwoPartner.secondBest_ge}), which with the formal bilateral bound gives
+$\mathrm{SB}_r\ge\mathrm{FB}_r/2$ (\lean{TwoPartner.half_firstBest_le_secondBest}); the
+concavity of $\mathrm{SB}_r$ in the share (\lean{TwoPartner.concaveOn_secondBest}); the
+existence of a share at which the first best is attainable
+(\lean{TwoPartner.exists_efficientShare}); the uniform bound
+$\mathrm{SB}_r\ge\frac{2\sqrt{1-R}}{1+\sqrt{1-R}}\,\mathrm{FB}_r$
+(\lean{TwoPartner.lowerRatio_mul_firstBest_le_secondBest}), with
+$\mathrm{SB}_{1/2}\ge(2\sqrt2-2)\,\mathrm{FB}_{1/2}$ at equal shares
+(\lean{TwoPartner.sqrt_two_mul_firstBest_le_secondBest}); and
+$\mathrm{SB}_r\ge\mathrm{FB}_r/(2R)$ for $R\ge3/4$
+(\lean{TwoPartner.firstBest_div_two_mul_max_le_secondBest}). Taking infima, they give
 $\rho_{\Dcal}(r)\ge L(r)$ for every $r$, where $L$ is the lower bound of
 Theorem~\ref{thm:pd-uniform}, and, with the formal tightness theorem,
 $\rho_{\Dcal}(0)=\rho_{\Dcal}(1)=1/2$; the function $\rho_{\Dcal}$ itself is not defined in the
@@ -129,6 +159,23 @@ asymmetric information. \citet{LW19} study the optimal ownership structure and s
 dissolution mechanisms at arbitrary shares, and show that their objective, which may put
 weight on revenue, is concave in the ownership structure (their Theorem~2(i)); \citet{SW16}
 study how property rights affect the efficiency of bargaining.
+\citet[Section~5.1]{BD21} reduce partnership dissolving to bilateral trade. For $n$ partners
+with linear values and arbitrary shares, each partner's share is sold to the others by a
+second-price auction whose reserve is the price of a given bilateral mechanism; their
+Theorem~5.1 states that if the bilateral mechanism is dominant-strategy incentive compatible,
+individually rational and budget balanced (ex post) and achieves an $\alpha$-approximation to the
+welfare, then the partnership mechanism has the same properties and achieves an
+$\alpha$-approximation to the optimal efficiency, the expected highest value, for all
+distributions and all shares; with their posted-price mechanism this gives $1-1/e$ (their
+Corollary~5.2). They conclude that ``the extreme-ownership scenario of the partnership
+dissolving problem is actually the hardest to solve'' (their Section~1.2). The two-lot
+mechanism of Theorem~\ref{thm:pd-twolots} is their reduction for two partners, applied to
+Bayesian incentive compatible, interim individually rational mechanisms. Their benchmark is
+welfare, ours is the gains from trade, which subtract the value of the status quo; for
+nonnegative values a guarantee for gains implies the same guarantee for welfare, but not
+conversely, so their bounds say
+nothing about $\rho$, while their argument and their conclusion carry over
+(Section~\ref{sec:pd-twolots}).
 A literature in economics and computer science measures the efficiency loss in bilateral
 trade by worst-case ratios to the first best, of the gains from trade or of the welfare
 achieved by a given mechanism or by the second best: see \citet{BD14,BD21}, \citet{BM16},
@@ -138,8 +185,13 @@ multidimensional markets are studied by \citet{BLWZ26}, \citet{LQW26a} and \cite
 we understand them, \citet{BLWZ26} and \citet{BCWWX26} also give proofs of the lower bound
 $1/2$ for bilateral trade, the latter for finite supports, and \citet{LQW26a} determine exact
 constants for some restricted classes of distributions.
-Formal verification of economic theory is still rare; we are not aware of a previous
-formalization of the Myerson--Satterthwaite theorem or of any bound of this kind.
+Formal verification of economic theory is still rare. The Myerson--Satterthwaite impossibility
+theorem has been formalized in Lean: for continuous types with atomless laws by \citet{Ramos26},
+described in \citet{RHQ26}; for continuous positive densities in the atlas-lean repository
+\citep{Atlas9802}; and, for dominant-strategy mechanisms, in the same repository
+\citep{Atlas7680,Atlas10677}. To the author's knowledge, the formalization reported here is the
+first machine check of the one-half theorem; Section~\ref{sec:formal} describes these
+formalizations and lists the searches behind this claim.
 
 \paragraph{Organization.}
 Part~I (Sections~\ref{sec:pd-model}--\ref{sec:pd-open}) contains the partnership results:
