@@ -76,7 +76,28 @@ theorem integrable_layer {φ ψ : ℝ → ℝ} (hφ : Measurable φ) (hψ : Meas
         φ (p.1 0) * (if p.1 0 ≤ p.2 then (1 : ℝ) else 0) *
           (ψ (p.1 1) * (if p.2 < p.1 1 then (1 : ℝ) else 0)))
       ((prior L₀ L₁).prod (volume.restrict (Ioc c d))) := by
-  sorry
+  have : IsFiniteMeasure (volume.restrict (Ioc c d)) :=
+    isFiniteMeasure_restrict.2 measure_Ioc_lt_top.ne
+  have m0 : Measurable fun p : (Fin 2 → ℝ) × ℝ => p.1 0 :=
+    (measurable_pi_apply 0).comp measurable_fst
+  have m1 : Measurable fun p : (Fin 2 → ℝ) × ℝ => p.1 1 :=
+    (measurable_pi_apply 1).comp measurable_fst
+  have hm : Measurable (fun p : (Fin 2 → ℝ) × ℝ =>
+      φ (p.1 0) * (if p.1 0 ≤ p.2 then (1 : ℝ) else 0) *
+        (ψ (p.1 1) * (if p.2 < p.1 1 then (1 : ℝ) else 0))) :=
+    ((hφ.comp m0).mul (Measurable.ite (measurableSet_le m0 measurable_snd) measurable_const
+      measurable_const)).mul ((hψ.comp m1).mul (Measurable.ite
+        (measurableSet_lt measurable_snd m1) measurable_const measurable_const))
+  refine Integrable.of_bound hm.aestronglyMeasurable (Cφ * Cψ) (ae_of_all _ fun p => ?_)
+  have hCφ : 0 ≤ Cφ := (abs_nonneg _).trans (hφb 0)
+  have a := hφb (p.1 0)
+  have b := hψb (p.1 1)
+  have e1 : |(if p.1 0 ≤ p.2 then (1 : ℝ) else 0)| ≤ 1 := by split_ifs <;> simp
+  have e2 : |(if p.2 < p.1 1 then (1 : ℝ) else 0)| ≤ 1 := by split_ifs <;> simp
+  rw [Real.norm_eq_abs, abs_mul, abs_mul, abs_mul]
+  refine mul_le_mul ?_ ?_ (by positivity) hCφ
+  · simpa using mul_le_mul a e1 (abs_nonneg _) hCφ
+  · simpa using mul_le_mul b e2 (abs_nonneg _) ((abs_nonneg _).trans (hψb 0))
 
 /-- **Weighted layer cake.**  For bounded measurable weights and an interval `[c, d]` carrying
 both laws, `E[φ(v₀) ψ(v₁) (v₁ - v₀)⁺]` is the integral over `z ∈ [c, d]` of
