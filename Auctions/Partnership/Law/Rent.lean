@@ -54,7 +54,24 @@ value integrals add up to the gains: `integral_add` (`Mechanism.integrable_value
 theorem gains_eq_integral_truthfulUtility (hBB : M.IsBudgetBalanced) :
     gains r L₀ L₁ M.alloc =
       ∫ t, M.truthfulUtility 0 t ∂L₀.law + ∫ t, M.truthfulUtility 1 t ∂L₁.law := by
-  sorry
+  have h0 := M.integral_truthfulUtility 0
+  have h1 := M.integral_truthfulUtility 1
+  have hP := hBB.sum_expectedPayment
+  rw [Fin.sum_univ_two] at hP
+  change ∫ t, M.truthfulUtility 0 t ∂L₀.law = _ at h0
+  change ∫ t, M.truthfulUtility 1 t ∂L₁.law = _ at h1
+  rw [h0, h1]
+  have hsum := integral_add (Mechanism.integrable_value_self M 0) (Mechanism.integrable_value_self M 1)
+  have hpt : (fun θ : Fin 2 → ℝ => (env r L₀ L₁).value 0 (M.alloc θ) (θ 0) +
+      (env r L₀ L₁).value 1 (M.alloc θ) (θ 1)) =
+      fun θ => ((M.alloc θ : ℝ) - r) * θ 0 + ((1 - (M.alloc θ : ℝ)) - (1 - r)) * θ 1 := by
+    funext θ
+    simp only [Environment.value_def, env_q_zero, env_q_one, env_c]
+    ring
+  rw [hpt] at hsum
+  unfold gains
+  rw [hsum]
+  linarith
 
 /-- **Rent inequality.**  For a Bayesian incentive compatible, interim individually rational, ex
 post budget balanced mechanism, the gains are at least the integral of partner `0`'s interim
@@ -72,7 +89,18 @@ theorem rent_inequality (hBIC : M.IsBIC) (hIR : M.IsIR) (hBB : M.IsBudgetBalance
     (∫ s in L₀.lo..L₀.hi, (env r L₀ L₁).interimSlope M.alloc 0 s * L₀.law.real (Ici s)) -
         ∫ s in L₁.lo..L₁.hi, (env r L₀ L₁).interimSlope M.alloc 1 s * L₁.law.real (Iio s) ≤
       gains r L₀ L₁ M.alloc := by
-  sorry
+  have h0 := hBIC.integral_truthfulUtility_eq_lo 0
+  have h1 := hBIC.integral_truthfulUtility_eq_hi 1
+  have hIR0 := hIR 0 _ (Environment.lo_mem_typeSet _ 0)
+  have hIR1 := hIR 1 _ (Environment.hi_mem_typeSet _ 1)
+  change ∫ t, M.truthfulUtility 0 t ∂L₀.law = M.truthfulUtility 0 L₀.lo +
+    ∫ s in L₀.lo..L₀.hi, (env r L₀ L₁).interimSlope M.alloc 0 s * L₀.law.real (Ici s) at h0
+  change ∫ t, M.truthfulUtility 1 t ∂L₁.law = M.truthfulUtility 1 L₁.hi -
+    ∫ s in L₁.lo..L₁.hi, (env r L₀ L₁).interimSlope M.alloc 1 s * L₁.law.real (Iio s) at h1
+  change 0 ≤ M.truthfulUtility 0 L₀.lo at hIR0
+  change 0 ≤ M.truthfulUtility 1 L₁.hi at hIR1
+  rw [gains_eq_integral_truthfulUtility M hBB, h0, h1]
+  linarith
 
 /-- A weight of partner `0`'s own valuation times the net share, integrated against the prior,
 is the weight times partner `0`'s interim slope integrated against `L₀`.
@@ -91,7 +119,24 @@ theorem integral_prior_mul_slope_zero {g : ℝ → ℝ} (hg : Measurable g) {C :
     (hC : ∀ s ∈ Icc L₀.lo L₀.hi, |g s| ≤ C) :
     ∫ θ, g (θ 0) * ((M.alloc θ : ℝ) - r) ∂prior L₀ L₁ =
       ∫ s, g s * (env r L₀ L₁).interimSlope M.alloc 0 s ∂L₀.law := by
-  sorry
+  have hF : Measurable fun θ : Fin 2 → ℝ => g (θ 0) * ((M.alloc θ : ℝ) - r) :=
+    (hg.comp (measurable_pi_apply 0)).mul
+      ((measurable_subtype_coe.comp M.measurable_alloc).sub_const _)
+  have hint : Integrable (fun θ : Fin 2 → ℝ => g (θ 0) * ((M.alloc θ : ℝ) - r))
+      (Measure.pi (env r L₀ L₁).μ) := by
+    refine (env r L₀ L₁).integrable_of_abs_le_on_typeBox hF (B := C * (1 + |r|)) fun θ hθ => ?_
+    have h1 := hC _ (mem_typeBox_iff.1 hθ).1
+    have h2 : |(M.alloc θ : ℝ) - r| ≤ 1 + |r| :=
+      (abs_sub _ _).trans (by rw [abs_of_nonneg (M.alloc θ).2.1]; linarith [(M.alloc θ).2.2])
+    rw [abs_mul]
+    exact mul_le_mul h1 h2 (abs_nonneg _) ((abs_nonneg _).trans h1)
+  have htower := integral_interim (env r L₀ L₁).μ hint 0
+  change ∫ θ, _ ∂Measure.pi (env r L₀ L₁).μ = _
+  rw [← htower]
+  change ∫ s, _ ∂L₀.law = _
+  refine integral_congr_ae (Filter.Eventually.of_forall fun s => ?_)
+  simp only [interim_def, Environment.interimSlope, update_self, env_q_zero]
+  rw [integral_const_mul]
 
 /-- A weight of partner `1`'s own valuation times the net share, integrated against the prior,
 is minus the weight times partner `1`'s interim slope integrated against `L₁` (partner `1`'s
@@ -104,7 +149,27 @@ theorem integral_prior_mul_slope_one {g : ℝ → ℝ} (hg : Measurable g) {C : 
     (hC : ∀ s ∈ Icc L₁.lo L₁.hi, |g s| ≤ C) :
     ∫ θ, g (θ 1) * ((M.alloc θ : ℝ) - r) ∂prior L₀ L₁ =
       -∫ s, g s * (env r L₀ L₁).interimSlope M.alloc 1 s ∂L₁.law := by
-  sorry
+  have hF : Measurable fun θ : Fin 2 → ℝ => g (θ 1) * ((M.alloc θ : ℝ) - r) :=
+    (hg.comp (measurable_pi_apply 1)).mul
+      ((measurable_subtype_coe.comp M.measurable_alloc).sub_const _)
+  have hint : Integrable (fun θ : Fin 2 → ℝ => g (θ 1) * ((M.alloc θ : ℝ) - r))
+      (Measure.pi (env r L₀ L₁).μ) := by
+    refine (env r L₀ L₁).integrable_of_abs_le_on_typeBox hF (B := C * (1 + |r|)) fun θ hθ => ?_
+    have h1 := hC _ (mem_typeBox_iff.1 hθ).2
+    have h2 : |(M.alloc θ : ℝ) - r| ≤ 1 + |r| :=
+      (abs_sub _ _).trans (by rw [abs_of_nonneg (M.alloc θ).2.1]; linarith [(M.alloc θ).2.2])
+    rw [abs_mul]
+    exact mul_le_mul h1 h2 (abs_nonneg _) ((abs_nonneg _).trans h1)
+  have htower := integral_interim (env r L₀ L₁).μ hint 1
+  change ∫ θ, _ ∂Measure.pi (env r L₀ L₁).μ = _
+  rw [← htower, ← integral_neg]
+  change ∫ s, _ ∂L₁.law = _
+  refine integral_congr_ae (Filter.Eventually.of_forall fun s => ?_)
+  simp only [interim_def, Environment.interimSlope, update_self, env_q_one]
+  rw [← integral_const_mul, ← integral_neg]
+  congr 1
+  funext θ
+  ring
 
 /-- Sanity check: the interim slope of partner `0` is the interim expectation of the net share
 `x - r`, and that of partner `1` the interim expectation of `r - x`. -/
