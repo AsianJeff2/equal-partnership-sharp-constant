@@ -87,7 +87,10 @@ Proof sketch.  The integrand is `(Iic m).indicator 1`: rewrite it with `Set.indi
 (`measurableSet_Iic`) gives `L.law.real (Iic m)`, which is `L.cdf m` by definition. -/
 theorem integral_ite_le (m : ℝ) :
     ∫ v, (if v ≤ m then (1 : ℝ) else 0) ∂L.law = L.cdf m := by
-  sorry
+  have h : (fun v : ℝ => if v ≤ m then (1 : ℝ) else 0) = (Iic m).indicator 1 := by
+    funext v; simp [Set.indicator_apply]
+  rw [h, integral_indicator_one measurableSet_Iic]
+  rfl
 
 /-- The probability of a valuation strictly below `m` is `cdfLeft m`.
 
@@ -95,7 +98,10 @@ Proof sketch.  As `integral_ite_le` with the set `Iio m` (`measurableSet_Iio`); 
 `L.law.real (Iio m)`, which is `L.cdfLeft m` by definition. -/
 theorem integral_ite_lt (m : ℝ) :
     ∫ v, (if v < m then (1 : ℝ) else 0) ∂L.law = L.cdfLeft m := by
-  sorry
+  have h : (fun v : ℝ => if v < m then (1 : ℝ) else 0) = (Iio m).indicator 1 := by
+    funext v; simp [Set.indicator_apply]
+  rw [h, integral_indicator_one measurableSet_Iio]
+  rfl
 
 /-- The probability of a valuation at least `m` is `1 - cdfLeft m`.
 
@@ -105,7 +111,14 @@ Integrate: `MeasureTheory.integral_sub` with `integrable_const` and `integrable_
 `integral_ite_lt`. -/
 theorem integral_ite_ge (m : ℝ) :
     ∫ v, (if m ≤ v then (1 : ℝ) else 0) ∂L.law = 1 - L.cdfLeft m := by
-  sorry
+  have h : (fun v : ℝ => if m ≤ v then (1 : ℝ) else 0) =
+      fun v => 1 - (if v < m then (1 : ℝ) else 0) := by
+    funext v; by_cases hv : v < m
+    · simp [hv, not_le.2 hv]
+    · simp [hv, not_lt.1 hv]
+  rw [h, integral_sub (integrable_const _) (L.integrable_ite_lt m), integral_const,
+    L.integral_ite_lt m]
+  simp
 
 /-! ### One-sided limits -/
 
@@ -127,7 +140,21 @@ union (`Set.Iio_union_right`, `measureReal_union`), `L.cdf u = L.cdfLeft u + L.l
 Combine.  (Alternatively: `Iio u = ⋃ n, Iic (u - 1 / (n + 1))` and continuity of the measure
 from below, `MeasureTheory.tendsto_measure_iUnion_atTop`.) -/
 theorem tendsto_cdf_nhdsLT (u : ℝ) : Tendsto L.cdf (𝓝[<] u) (𝓝 (L.cdfLeft u)) := by
-  sorry
+  have hfun : L.cdf = ProbabilityTheory.cdf L.law := funext L.cdf_eq_cdf
+  set f := ProbabilityTheory.cdf L.law
+  have hlim : Function.leftLim f u = L.cdfLeft u := by
+    have hs : L.law {u} = ENNReal.ofReal (f u - Function.leftLim f u) := by
+      rw [← StieltjesFunction.measure_singleton, ProbabilityTheory.measure_cdf]
+    have hs' : L.law.real {u} = f u - Function.leftLim f u := by
+      rw [Measure.real, hs, ENNReal.toReal_ofReal
+        (sub_nonneg.2 (f.mono.leftLim_le le_rfl))]
+    have hu : L.cdf u = L.cdfLeft u + L.law.real {u} := by
+      rw [ValueLaw.cdf, cdfLeft, ← Iio_union_right,
+        measureReal_union (by simp) (measurableSet_singleton u)]
+    rw [hfun] at hu
+    linarith
+  rw [hfun, ← hlim]
+  exact f.mono.tendsto_leftLim u
 
 end ValueLaw
 
