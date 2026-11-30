@@ -66,7 +66,12 @@ coordinate. -/
 theorem truthfulUtility_anchored (i : Fin 2) {t : ℝ} (ht : t ∈ (env r L₀ L₁).typeSet i) :
     (anchored r L₀ L₁ hy m).truthfulUtility i t =
       ∫ u in m..t, (env r L₀ L₁).interimSlope y i u := by
-  sorry
+  have h := Mechanism.truthfulUtility_eq_of_interim_payment (anchored r L₀ L₁ hy m) i (c := m)
+    (d := 0) ht (by
+      rw [sub_zero]
+      exact interim_eval (env r L₀ L₁).μ ((env r L₀ L₁).envelopePayment y i m) t)
+  rw [h, add_zero]
+  rfl
 
 /-- Monotone interim slopes on the type intervals make the anchored mechanism Bayesian incentive
 compatible.
@@ -79,7 +84,13 @@ By `truthfulUtility_anchored` it remains to split `∫ u in m..t` at `lo i`:
 theorem anchored_isBIC
     (hmono : ∀ i, MonotoneOn ((env r L₀ L₁).interimSlope y i) ((env r L₀ L₁).typeSet i)) :
     (anchored r L₀ L₁ hy m).IsBIC := by
-  sorry
+  refine Mechanism.isBIC_of_truthfulUtility_eq _ hmono (fun i => (env r L₀ L₁).lo i)
+    (fun i => ∫ u in m..(env r L₀ L₁).lo i, (env r L₀ L₁).interimSlope y i u)
+    (fun i => (env r L₀ L₁).lo_mem_typeSet i) fun i t ht => ?_
+  rw [truthfulUtility_anchored r L₀ L₁ hy m i ht, alloc_anchored,
+    ← intervalIntegral.integral_add_adjacent_intervals
+      ((env r L₀ L₁).intervalIntegrable_interimSlope hy i m ((env r L₀ L₁).lo i))
+      ((env r L₀ L₁).intervalIntegrable_interimSlope hy i ((env r L₀ L₁).lo i) t), add_comm]
 
 /-- If the interim slopes are nonpositive below the anchor and nonnegative above it, the
 anchored mechanism is interim individually rational.
@@ -94,7 +105,14 @@ theorem anchored_isIR
     (hneg : ∀ i u, u < m → (env r L₀ L₁).interimSlope y i u ≤ 0)
     (hpos : ∀ i u, m < u → 0 ≤ (env r L₀ L₁).interimSlope y i u) :
     (anchored r L₀ L₁ hy m).IsIR := by
-  sorry
+  intro i t ht
+  rw [truthfulUtility_anchored r L₀ L₁ hy m i ht]
+  rcases le_total m t with hmt | htm
+  · rw [intervalIntegral.integral_of_le hmt]
+    exact setIntegral_nonneg measurableSet_Ioc fun u hu => hpos i u hu.1
+  · rw [intervalIntegral.integral_symm, intervalIntegral.integral_of_le htm,
+      integral_Ioc_eq_integral_Ioo, neg_nonneg]
+    exact setIntegral_nonpos measurableSet_Ioo fun u hu => hneg i u hu.2
 
 variable (y) in
 /-- The expected rent of partner `i` in the anchored mechanism: the expectation of the integral
