@@ -142,7 +142,56 @@ theorem integral_weight_le
     ∫ θ, (buyerWeight (θ 0) + sellerWeight (θ 1)) * ((M.alloc θ : ℝ) - q)
         ∂prior (buyerLaw hx hx1 hk) (sellerLaw hx hx1 hk) ≤
       k * gains q (buyerLaw hx hx1 hk) (sellerLaw hx hx1 hk) M.alloc := by
-  sorry
+  have hr := rent_inequality M hBIC hIR hBB
+  have e0 : (∫ s in (buyerLaw hx hx1 hk).lo..(buyerLaw hx hx1 hk).hi,
+      (env q (buyerLaw hx hx1 hk) (sellerLaw hx hx1 hk)).interimSlope M.alloc 0 s *
+        (buyerLaw hx hx1 hk).law.real (Ici s)) =
+      ∫ s in x..1, (env q (buyerLaw hx hx1 hk) (sellerLaw hx hx1 hk)).interimSlope M.alloc 0 s *
+        (x / s) ^ k := by
+    change (∫ s in x..1, _ * (buyerMeasure x k).real (Ici s)) = _
+    refine intervalIntegral.integral_congr fun s hs => ?_
+    rw [uIcc_of_le hx1.le] at hs
+    rw [buyerMeasure_real_Ici hx hx1 hk hs]
+  have e1 : (∫ s in (sellerLaw hx hx1 hk).lo..(sellerLaw hx hx1 hk).hi,
+      (env q (buyerLaw hx hx1 hk) (sellerLaw hx hx1 hk)).interimSlope M.alloc 1 s *
+        (sellerLaw hx hx1 hk).law.real (Iio s)) =
+      ∫ s in (0 : ℝ)..(1 - x),
+        (env q (buyerLaw hx hx1 hk) (sellerLaw hx hx1 hk)).interimSlope M.alloc 1 s *
+          (x / (1 - s)) ^ k := by
+    change (∫ s in (0 : ℝ)..(1 - x), _ * (sellerMeasure x k).real (Iio s)) = _
+    have h01 : (0 : ℝ) ≤ 1 - x := by linarith
+    rw [intervalIntegral.integral_of_le h01, intervalIntegral.integral_of_le h01]
+    refine setIntegral_congr_fun measurableSet_Ioc fun s hs => ?_
+    rw [sellerMeasure_real_Iio hx hx1 hk hs]
+  rw [e0, e1, integral_slope_tail_zero hx hx1 hk M] at hr
+  have h1 := integral_slope_tail_one hx hx1 hk M
+  have hbox : ∀ θ ∈ (env q (buyerLaw hx hx1 hk) (sellerLaw hx hx1 hk)).typeBox,
+      θ 0 ∈ Icc x 1 ∧ θ 1 ∈ Icc 0 (1 - x) := fun θ hθ => mem_typeBox_iff.1 hθ
+  have i0 : Integrable (fun θ : Fin 2 → ℝ => buyerWeight (θ 0) * ((M.alloc θ : ℝ) - q))
+      (prior (buyerLaw hx hx1 hk) (sellerLaw hx hx1 hk)) :=
+    integrable_mul_alloc_sub M (measurable_buyerWeight.comp (measurable_pi_apply 0)) (C := 1)
+      fun θ hθ => abs_buyerWeight_le_one (by linarith [(hbox θ hθ).1.1])
+  have i1 : Integrable (fun θ : Fin 2 → ℝ => sellerWeight (θ 1) * ((M.alloc θ : ℝ) - q))
+      (prior (buyerLaw hx hx1 hk) (sellerLaw hx hx1 hk)) :=
+    integrable_mul_alloc_sub M (measurable_sellerWeight.comp (measurable_pi_apply 1)) (C := 1)
+      fun θ hθ => abs_sellerWeight_le_one (by linarith [(hbox θ hθ).2.2])
+  have hsum : (∫ θ, (buyerWeight (θ 0) + sellerWeight (θ 1)) * ((M.alloc θ : ℝ) - q)
+      ∂prior (buyerLaw hx hx1 hk) (sellerLaw hx hx1 hk)) =
+      (∫ θ, buyerWeight (θ 0) * ((M.alloc θ : ℝ) - q)
+        ∂prior (buyerLaw hx hx1 hk) (sellerLaw hx hx1 hk)) +
+      ∫ θ, sellerWeight (θ 1) * ((M.alloc θ : ℝ) - q)
+        ∂prior (buyerLaw hx hx1 hk) (sellerLaw hx hx1 hk) := by
+    rw [← integral_add i0 i1]
+    exact integral_congr_ae (Filter.Eventually.of_forall fun θ => add_mul _ _ _)
+  rw [hsum]
+  set A := ∫ θ, buyerWeight (θ 0) * ((M.alloc θ : ℝ) - q)
+    ∂prior (buyerLaw hx hx1 hk) (sellerLaw hx hx1 hk)
+  set B := ∫ θ, sellerWeight (θ 1) * ((M.alloc θ : ℝ) - q)
+    ∂prior (buyerLaw hx hx1 hk) (sellerLaw hx hx1 hk)
+  have h2 : (1 / k) * (A + B) ≤ gains q (buyerLaw hx hx1 hk) (sellerLaw hx hx1 hk) M.alloc := by
+    linarith
+  calc A + B = k * ((1 / k) * (A + B)) := by field_simp
+    _ ≤ _ := mul_le_mul_of_nonneg_left h2 hk.le
 
 /-- The pointwise bound of `pointwise_le`, as a function of the profile, is integrable for the
 prior of the family. -/
