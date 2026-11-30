@@ -206,6 +206,12 @@ While a headline theorem still depends on an unproved lemma, its line reports
 #print axioms Auctions.LawTwoPartner.rho_le_one
 #print axioms Auctions.LawTwoPartner.rho_one_sub
 #print axioms Auctions.LawTwoPartner.min_rho_le_rho_mix
+-- An upper bound on the worst-case ratio from an explicit family of pairs of laws:
+#print axioms Auctions.Extremal.secondBest_le_UB
+#print axioms Auctions.Extremal.firstBest_family
+#print axioms Auctions.Extremal.rho_le_UB_div_FB
+#print axioms Auctions.Extremal.rho_one_sub_le_UB_div_FB
+#print axioms Auctions.Extremal.rho_half_le
 -- Unconditional ingredients: the buyer-wise decomposition and planar duality:
 #print axioms Auctions.BilateralTrade.Discrete.dGains_add_mul_dSurplus_sub
 #print axioms Auctions.BilateralTrade.Discrete.dGains_add_mul_dSurplus_sub_eq_sum_HFull

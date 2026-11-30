@@ -129,6 +129,15 @@ import Auctions.Partnership.Condition
 import Auctions.Partnership.DissolvableSet
 import Auctions.Partnership.EfficientRule
 import Auctions.Partnership.EfficientShare
+import Auctions.Partnership.Extremal.Cdf
+import Auctions.Partnership.Extremal.Closed
+import Auctions.Partnership.Extremal.Dual
+import Auctions.Partnership.Extremal.FirstBest
+import Auctions.Partnership.Extremal.Law
+import Auctions.Partnership.Extremal.Main
+import Auctions.Partnership.Extremal.Moments
+import Auctions.Partnership.Extremal.Numeric
+import Auctions.Partnership.Extremal.Series
 import Auctions.Partnership.General
 import Auctions.Partnership.HalfEfficiency
 import Auctions.Partnership.Law.Basic
@@ -142,6 +151,7 @@ import Auctions.Partnership.Law.PostedPrice
 import Auctions.Partnership.Law.Prior
 import Auctions.Partnership.Law.Quantile
 import Auctions.Partnership.Law.Ratio
+import Auctions.Partnership.Law.Rent
 import Auctions.Partnership.Law.Relabel
 import Auctions.Partnership.Law.UniformBound
 import Auctions.Partnership.Main
@@ -671,6 +681,20 @@ Two-person partnerships with arbitrary value laws (atoms allowed; shares `r` and
   `2 * √(1 - R) / (1 + √(1 - R)) * firstBest ≤ secondBest` for all pairs of laws.
 * `Auctions.Partnership.Law.Ratio` — the worst-case ratio `rho r` of second-best to first-best
   gains: bounds, symmetry and quasi-concavity.
+
+An upper bound on the worst-case ratio from an explicit family of pairs of laws (partner `0`:
+`P(v > t) = (x / t) ^ k` on `[x, 1)` and an atom at `1`; partner `1`: the law of `1 - v`):
+
+* `Auctions.Partnership.Law.Rent` — the rent inequality for all pairs of laws.
+* `Auctions.Partnership.Extremal.Closed` — the closed forms `UB` and `FB`.
+* `Auctions.Partnership.Extremal.Law`, `Auctions.Partnership.Extremal.Cdf`,
+  `Auctions.Partnership.Extremal.Moments` — the two laws, their distribution functions, means
+  and atoms.
+* `Auctions.Partnership.Extremal.Dual` — the second best of the family is at most `UB`.
+* `Auctions.Partnership.Extremal.FirstBest` — the first best of the family is `FB`.
+* `Auctions.Partnership.Extremal.Main` — `rho q ≤ UB q x k / FB q x k`.
+* `Auctions.Partnership.Extremal.Series`, `Auctions.Partnership.Extremal.Numeric` — a rational
+  lower bound for the incomplete beta integral and `rho (1 / 2) ≤ 0.96859`.
 
 Symmetric auctions with affiliated signals (Milgrom and Weber):
 
