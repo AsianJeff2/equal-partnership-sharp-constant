@@ -174,7 +174,26 @@ integrable as in `Mechanism.integrable_utility_update` (bounded and measurable,
 theorem interimUtility_exAnteBalanced (i : Fin 2) (t : ℝ) {s : ℝ} (hs : s ∈ E.typeSet i) :
     M.exAnteBalanced.interimUtility i t s =
       M.interimUtility i t s + (if i = 0 then ∑ j, M.expectedPayment j else 0) := by
-  sorry
+  have hu : M.exAnteBalanced.utility i t =
+      fun θ => (M.utility i t θ + M.payment i θ) - M.balancedPayment i θ := by
+    funext θ
+    simp only [utility, alloc_exAnteBalanced]
+    change _ - M.balancedPayment i θ = _
+    ring
+  have hsplit : M.exAnteBalanced.interimUtility i t s =
+      M.interimUtility i t s + M.interimPayment i s - interim E.μ (M.balancedPayment i) i s := by
+    rw [interimUtility, hu,
+      interim_sub E.μ (f := fun θ => M.utility i t θ + M.payment i θ)
+        ((M.integrable_utility_update i t hs).add (M.integrable_payment_update i s hs))
+        (M.integrable_balancedPayment_update i s),
+      interim_add E.μ (M.integrable_utility_update i t hs) (M.integrable_payment_update i s hs)]
+    rfl
+  rw [hsplit]
+  fin_cases i
+  · simp only [Fin.zero_eta, Fin.isValue, interim_balancedPayment_zero, ite_true]
+    ring
+  · simp only [Fin.mk_one, Fin.isValue, interim_balancedPayment_one, one_ne_zero, ite_false]
+    ring
 
 variable {M}
 
