@@ -54,7 +54,16 @@ theorem one_sub_mul_sum_deriv (k u : ℝ) (N : ℕ) :
     (1 - u) * ∑ j ∈ Finset.range (N + 1), binomCoeff k j * (j * u ^ (j - 1)) -
         k * ∑ j ∈ Finset.range (N + 1), binomCoeff k j * u ^ j =
       -((N + k) * binomCoeff k N * u ^ N) := by
-  sorry
+  induction N with
+  | zero => simp
+  | succ N ih =>
+    rw [Finset.sum_range_succ, Finset.sum_range_succ (fun j => binomCoeff k j * u ^ j)]
+    have hc : binomCoeff k (N + 1) * ((N : ℝ) + 1) = binomCoeff k N * (k + N) := by
+      rw [binomCoeff_succ]; field_simp
+    have e : N + 1 - 1 = N := by omega
+    rw [e]
+    push_cast
+    linear_combination ih + u ^ N * hc
 
 /-- The derivative of `v ↦ (1 - v) ^ k * S v`, where `S` is a partial sum of the binomial
 series, at a point `v < 1`: it is `-(1 - v) ^ (k - 1) * (N + k) * c N * v ^ N`.
@@ -72,7 +81,19 @@ theorem hasDerivAt_rpow_mul_sum (k : ℝ) (N : ℕ) {v : ℝ} (hv : v < 1) :
     HasDerivAt
       (fun w : ℝ => (1 - w) ^ k * ∑ j ∈ Finset.range (N + 1), binomCoeff k j * w ^ j)
       (-((1 - v) ^ (k - 1) * ((N + k) * binomCoeff k N * v ^ N))) v := by
-  sorry
+  have h1 : HasDerivAt (fun w : ℝ => 1 - w) (-1) v := by
+    simpa using (hasDerivAt_id v).const_sub 1
+  have h2 := h1.rpow_const (p := k) (Or.inl (by linarith))
+  have h3 : HasDerivAt (fun w : ℝ => ∑ j ∈ Finset.range (N + 1), binomCoeff k j * w ^ j)
+      (∑ j ∈ Finset.range (N + 1), binomCoeff k j * (j * v ^ (j - 1))) v := by
+    have := HasDerivAt.fun_sum (u := Finset.range (N + 1))
+      (fun j _ => (hasDerivAt_pow j v).const_mul (binomCoeff k j))
+    simpa using this
+  convert h2.mul h3 using 1
+  have hpos : 0 < 1 - v := by linarith
+  have hk : (1 - v) ^ k = (1 - v) ^ (k - 1) * (1 - v) := by
+    rw [← Real.rpow_add_one hpos.ne']; ring_nf
+  rw [hk]; linear_combination (-(1 - v) ^ (k - 1)) * one_sub_mul_sum_deriv k v N
 
 /-- For `0 ≤ k` and `0 ≤ u < 1`, `(1 - u) ^ k * ∑ j ≤ N, c j * u ^ j ≤ 1`.
 
@@ -84,7 +105,30 @@ on `Ico 0 1` (`antitoneOn_of_deriv_nonpos (convex_Ico 0 1)`, interior `Ioo 0 1` 
 `interior_Ico`), and `F u ≤ F 0 = 1` (`Finset.sum_range_succ'`, `binomCoeff_zero`, `simp`). -/
 theorem rpow_mul_sum_le_one {k u : ℝ} (hk : 0 ≤ k) (hu0 : 0 ≤ u) (hu1 : u < 1) (N : ℕ) :
     (1 - u) ^ k * ∑ j ∈ Finset.range (N + 1), binomCoeff k j * u ^ j ≤ 1 := by
-  sorry
+  set F : ℝ → ℝ := fun w => (1 - w) ^ k * ∑ j ∈ Finset.range (N + 1), binomCoeff k j * w ^ j
+    with hF
+  have hd : ∀ w ∈ Ico (0 : ℝ) 1, HasDerivAt F
+      (-((1 - w) ^ (k - 1) * ((N + k) * binomCoeff k N * w ^ N))) w :=
+    fun w hw => hasDerivAt_rpow_mul_sum k N hw.2
+  have hanti : AntitoneOn F (Ico 0 1) := by
+    refine antitoneOn_of_deriv_nonpos (convex_Ico 0 1)
+      (fun w hw => (hd w hw).continuousAt.continuousWithinAt) ?_ ?_
+    · rw [interior_Ico]
+      exact fun w hw => (hd w (Ioo_subset_Ico_self hw)).differentiableAt.differentiableWithinAt
+    · rw [interior_Ico]
+      intro w hw
+      rw [(hd w (Ioo_subset_Ico_self hw)).deriv, neg_nonpos]
+      have h1 : 0 ≤ (1 - w) ^ (k - 1) := Real.rpow_nonneg (by linarith [hw.2]) _
+      have h2 : 0 ≤ (N + k) * binomCoeff k N * w ^ N :=
+        mul_nonneg (mul_nonneg (by positivity) (binomCoeff_nonneg hk N)) (pow_nonneg hw.1.le _)
+      positivity
+  have h0 : F 0 = 1 := by
+    simp only [hF, sub_zero, Real.one_rpow, one_mul]
+    rw [Finset.sum_range_succ']
+    simp
+  have := hanti ⟨le_refl 0, zero_lt_one⟩ ⟨hu0, hu1⟩ hu0
+  rw [h0] at this
+  exact this
 
 /-- The partial sums of the binomial series of `(1 - u) ^ (-k)` are lower bounds on `[0, 1)`.
 
@@ -93,7 +137,9 @@ Proof sketch.  `rpow_mul_sum_le_one` and division by `(1 - u) ^ k > 0`
 rewriting, or `le_of_mul_le_mul_left` after `mul_inv_cancel₀`. -/
 theorem sum_binomCoeff_le {k u : ℝ} (hk : 0 ≤ k) (hu0 : 0 ≤ u) (hu1 : u < 1) (N : ℕ) :
     ∑ j ∈ Finset.range (N + 1), binomCoeff k j * u ^ j ≤ (1 - u) ^ (-k) := by
-  sorry
+  have hp : 0 < (1 - u) ^ k := Real.rpow_pos_of_pos (by linarith) k
+  rw [Real.rpow_neg (by linarith), inv_eq_one_div, le_div_iff₀ hp, mul_comm]
+  exact rpow_mul_sum_le_one hk hu0 hu1 N
 
 /-- A polynomial lower bound for the integrand of the incomplete beta integral: for
 `0 < τ < 1`,
@@ -108,7 +154,18 @@ Proof sketch.  `τ ^ (-k) * (1 - τ) ^ (-k) = (τ * (1 - τ)) ^ (-k)` (`Real.mul
 theorem sum_le_betaIntegrand {k τ : ℝ} (hk : 0 ≤ k) (hτ0 : 0 < τ) (hτ1 : τ < 1) (N : ℕ) :
     4 ^ k * ∑ j ∈ Finset.range (N + 1), binomCoeff k j * (1 - 2 * τ) ^ (2 * j) ≤
       τ ^ (-k) * (1 - τ) ^ (-k) := by
-  sorry
+  set u := (1 - 2 * τ) ^ 2 with hu
+  have hu0 : 0 ≤ u := sq_nonneg _
+  have hu1 : u < 1 := by rw [hu]; nlinarith
+  have e : τ ^ (-k) * (1 - τ) ^ (-k) = 4 ^ k * (1 - u) ^ (-k) := by
+    rw [← Real.mul_rpow hτ0.le (by linarith)]
+    have : τ * (1 - τ) = (1 - u) / 4 := by rw [hu]; ring
+    rw [this, Real.div_rpow (by linarith) (by norm_num), Real.rpow_neg (by norm_num : (0:ℝ) ≤ 4),
+      div_inv_eq_mul, mul_comm]
+  rw [e]
+  refine mul_le_mul_of_nonneg_left ?_ (by positivity)
+  have := sum_binomCoeff_le hk hu0 hu1 N
+  simpa only [hu, ← pow_mul] using this
 
 /-- `∫ τ in x..(1 - x), (1 - 2 * τ) ^ (2 * j) = (1 - 2 * x) ^ (2 * j + 1) / (2 * j + 1)`. -/
 theorem integral_one_sub_two_mul_pow (x : ℝ) (j : ℕ) :
@@ -135,7 +192,21 @@ integrable by `intervalIntegrable_betaIntegrand`).  The integral of the polynomi
 theorem betaInt_ge {x k : ℝ} (hx : 0 < x) (hx2 : x < 1 / 2) (hk : 0 ≤ k) (N : ℕ) :
     4 ^ k * ∑ j ∈ Finset.range (N + 1),
         binomCoeff k j * (1 - 2 * x) ^ (2 * j + 1) / (2 * j + 1) ≤ betaInt x k := by
-  sorry
+  have hint : ∫ τ in x..(1 - x),
+      4 ^ k * ∑ j ∈ Finset.range (N + 1), binomCoeff k j * (1 - 2 * τ) ^ (2 * j) =
+      4 ^ k * ∑ j ∈ Finset.range (N + 1),
+        binomCoeff k j * (1 - 2 * x) ^ (2 * j + 1) / (2 * j + 1) := by
+    rw [intervalIntegral.integral_const_mul, intervalIntegral.integral_finsetSum]
+    · congr 1
+      refine Finset.sum_congr rfl fun j _ => ?_
+      rw [intervalIntegral.integral_const_mul, integral_one_sub_two_mul_pow, mul_div_assoc]
+    · intro j _
+      exact (Continuous.intervalIntegrable (by fun_prop) _ _)
+  rw [← hint, betaInt]
+  refine intervalIntegral.integral_mono_on (by linarith)
+    (Continuous.intervalIntegrable (by fun_prop) _ _)
+    (intervalIntegrable_betaIntegrand hx hx2.le k) fun τ hτ => ?_
+  exact sum_le_betaIntegrand hk (hx.trans_le hτ.1) (by linarith [hτ.2]) N
 
 /-- The truncated series of `betaInt_ge` is monotone in `1 - 2 * x`: for `0 ≤ k` and
 `0 ≤ u ≤ v`, `∑ j ≤ N, c j * u ^ (2 * j + 1) / (2 * j + 1) ≤
