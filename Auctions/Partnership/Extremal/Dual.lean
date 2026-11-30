@@ -103,7 +103,34 @@ theorem integral_slope_tail_zero
         (x / s) ^ k =
       (1 / k) * ∫ θ, buyerWeight (θ 0) * ((M.alloc θ : ℝ) - q)
         ∂prior (buyerLaw hx hx1 hk) (sellerLaw hx hx1 hk) := by
-  sorry
+  obtain ⟨B, hB⟩ := (env q (buyerLaw hx hx1 hk) (sellerLaw hx hx1 hk)).exists_abs_interimSlope_le
+    M.alloc 0
+  set Q := (env q (buyerLaw hx hx1 hk) (sellerLaw hx hx1 hk)).interimSlope M.alloc 0 with hQ
+  have hQm : Measurable Q :=
+    (env q (buyerLaw hx hx1 hk) (sellerLaw hx hx1 hk)).measurable_interimSlope M.measurable_alloc 0
+  rw [integral_prior_mul_slope_zero M measurable_buyerWeight (C := 1)
+    (fun s hs => abs_buyerWeight_le_one (hx.le.trans hs.1))]
+  have hint : Integrable (fun s => buyerWeight s * Q s) (buyerLaw hx hx1 hk).law := by
+    refine Integrable.of_bound ((measurable_buyerWeight.mul hQm).aestronglyMeasurable) B ?_
+    filter_upwards [(buyerLaw hx hx1 hk).ae_mem_Icc] with s hs
+    rw [Real.norm_eq_abs, abs_mul]
+    have h1 := abs_buyerWeight_le_one (hx.le.trans hs.1)
+    have h2 := hB s
+    nlinarith [abs_nonneg (buyerWeight s), abs_nonneg (Q s)]
+  change _ = (1 / k) * ∫ s, buyerWeight s * Q s ∂buyerMeasure x k
+  rw [integral_buyerMeasure hx hk hint]
+  have hw1 : buyerWeight 1 = 0 := by simp [buyerWeight]
+  rw [hw1, zero_mul, mul_zero, add_zero]
+  rw [intervalIntegral.integral_of_le hx1.le, integral_Ioc_eq_integral_Ioo]
+  have hc : ∫ s in Ioo x 1, buyerWeight s * Q s * density x k s =
+      ∫ s in Ioo x 1, k * (Q s * (x / s) ^ k) := by
+    refine setIntegral_congr_fun measurableSet_Ioo fun s hs => ?_
+    have hs0 : 0 < s := hx.trans hs.1
+    simp only [buyerWeight, hs.2, ite_true, density]
+    rw [Real.rpow_sub_one hs0.ne', Real.rpow_neg hs0.le, Real.div_rpow hx.le hs0.le]
+    field_simp
+  rw [hc, integral_const_mul]
+  field_simp
 
 /-- Partner `1`'s side of the rent inequality as an expectation:
 `-∫ s in 0..(1 - x), Q₁ s * (x / (1 - s)) ^ k = (1 / k) * E[w₁(v₁) * (y - q)]`.
