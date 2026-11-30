@@ -130,7 +130,15 @@ Proof sketch.  `Fin.sum_univ_two`; both integrands are integrable
 `env_q_zero`, `env_q_one`, `env_c`, `ring`). -/
 theorem sum_integral_value :
     ∑ i, ∫ θ, (env r L₀ L₁).value i (y θ) (θ i) ∂prior L₀ L₁ = gains r L₀ L₁ y := by
-  sorry
+  have hint : ∀ i, Integrable (fun θ => (env r L₀ L₁).value i (y θ) (θ i)) (prior L₀ L₁) := by
+    intro i
+    obtain ⟨B, hB⟩ := (env r L₀ L₁).exists_abs_value_le i
+    exact (env r L₀ L₁).integrable_of_abs_le_on_typeBox ((env r L₀ L₁).measurable_value_comp hy i)
+      fun θ hθ => hB (y θ) (θ i) (Environment.mem_typeBox.1 hθ i)
+  rw [Fin.sum_univ_two, ← integral_add (hint 0) (hint 1), gains]
+  refine integral_congr_ae (Filter.Eventually.of_forall fun θ => ?_)
+  simp only [Environment.value_def, env_q_zero, env_q_one, env_c]
+  ring
 
 /-- The expected payment of partner `i` in the anchored mechanism is the expected value minus
 the rent.
@@ -146,7 +154,30 @@ integral is `∫ θ, value i (y θ) (θ i)` by `Environment.integral_eval_prior`
 theorem expectedPayment_anchored (i : Fin 2) :
     (anchored r L₀ L₁ hy m).expectedPayment i =
       ∫ θ, (env r L₀ L₁).value i (y θ) (θ i) ∂prior L₀ L₁ - rent r L₀ L₁ y m i := by
-  sorry
+  set E := env r L₀ L₁
+  have hf : Measurable fun θ => E.value i (y θ) (θ i) := E.measurable_value_comp hy i
+  have hI : Measurable (interim E.μ (fun θ => E.value i (y θ) (θ i)) i) :=
+    measurable_interim E.μ hf i
+  have hP : Measurable fun t => ∫ u in m..t, E.interimSlope y i u :=
+    (intervalIntegral.continuous_primitive (E.intervalIntegrable_interimSlope hy i) m).measurable
+  have hfi : Integrable (fun θ => E.value i (y θ) (θ i)) E.prior := by
+    obtain ⟨B, hB⟩ := E.exists_abs_value_le i
+    exact E.integrable_of_abs_le_on_typeBox hf
+      fun θ hθ => hB (y θ) (θ i) (Environment.mem_typeBox.1 hθ i)
+  have h₁ : Integrable (fun θ => interim E.μ (fun θ => E.value i (y θ) (θ i)) i (θ i)) E.prior := by
+    obtain ⟨B, hB⟩ := E.exists_abs_interim_value_le y i
+    exact E.integrable_of_abs_le_on_typeBox (hI.comp (measurable_pi_apply i))
+      fun θ hθ => hB (θ i) (Environment.mem_typeBox.1 hθ i)
+  have h₂ : Integrable (fun θ => ∫ u in m..θ i, E.interimSlope y i u) E.prior := by
+    obtain ⟨B, hB⟩ := E.exists_abs_integral_interimSlope_le y i m
+    exact E.integrable_of_abs_le_on_typeBox (hP.comp (measurable_pi_apply i))
+      fun θ hθ => hB (θ i) (Environment.mem_typeBox.1 hθ i)
+  change ∫ θ, E.envelopePayment y i m (θ i) ∂E.prior = _
+  simp only [Environment.envelopePayment]
+  rw [integral_sub h₁ h₂, E.integral_eval_prior i hI,
+    integral_interim (μ := E.μ) (show Integrable _ (Measure.pi E.μ) from hfi) i,
+    E.integral_eval_prior i hP]
+  rfl
 
 /-- The expected payments of the anchored mechanism sum to the gains minus the two rents. -/
 theorem sum_expectedPayment_anchored :
