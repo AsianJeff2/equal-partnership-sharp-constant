@@ -108,6 +108,26 @@ theorem intervalIntegrable_gainDensity (u v : ℝ) :
         refine (abs_sub _ _).trans (add_le_add ((abs_sub _ _).trans (add_le_add e1 e2)) e3)
     _ = 3 := by norm_num
 
+/-- Each summand of the rent density, the interim slope of partner `i` times
+`1{m < z} - G z` for a monotone `G` with values in `[0, 1]`, is interval integrable on every
+interval. -/
+theorem intervalIntegrable_interimSlope_mul (i : Fin 2) {G : ℝ → ℝ} (hG : Monotone G)
+    (g0 : ∀ z, 0 ≤ G z) (g1 : ∀ z, G z ≤ 1) (u v : ℝ) :
+    IntervalIntegrable (fun z => (env (1 / 2) L₀ L₁).interimSlope (splitRule L₀ L₁ a b m) i z *
+      ((if m < z then (1 : ℝ) else 0) - G z)) volume u v := by
+  obtain ⟨B, hB⟩ := (env (1 / 2) L₀ L₁).exists_abs_interimSlope_le (splitRule L₀ L₁ a b m) i
+  refine Auctions.intervalIntegrable_of_abs_le (C := B * 1)
+    (((env (1 / 2) L₀ L₁).measurable_interimSlope (measurable_splitRule L₀ L₁ a b m) i).mul
+      ((Measurable.ite measurableSet_Ioi measurable_const measurable_const).sub
+        hG.measurable)) (fun z => ?_) u v
+  simp only [Pi.mul_apply, Pi.sub_apply]
+  rw [abs_mul]
+  refine mul_le_mul (hB z) ?_ (abs_nonneg _) ((abs_nonneg _).trans (hB z))
+  have := g0 z
+  have := g1 z
+  rw [abs_le]
+  split_ifs <;> constructor <;> linarith
+
 /-- The rent density is interval integrable on every interval.
 
 Proof sketch.  Each summand is the product of an interim slope, interval integrable by
@@ -117,26 +137,11 @@ measurable function bounded by `1` in absolute value (`ValueLaw.monotone_cdfLeft
 `intervalIntegrable_of_abs_le` for the product, with `Environment.measurable_interimSlope` and
 `Environment.exists_abs_interimSlope_le`); then `IntervalIntegrable.add`. -/
 theorem intervalIntegrable_rentDensity (u v : ℝ) :
-    IntervalIntegrable (rentDensity L₀ L₁ a b m) volume u v := by
-  have hk := measurable_splitRule L₀ L₁ a b m
-  have key : ∀ (i : Fin 2) (G : ℝ → ℝ), Monotone G → (∀ z, 0 ≤ G z) → (∀ z, G z ≤ 1) →
-      IntervalIntegrable (fun z => (env (1 / 2) L₀ L₁).interimSlope (splitRule L₀ L₁ a b m) i z *
-        ((if m < z then (1 : ℝ) else 0) - G z)) volume u v := by
-    intro i G hG g0 g1
-    obtain ⟨B, hB⟩ := (env (1 / 2) L₀ L₁).exists_abs_interimSlope_le (splitRule L₀ L₁ a b m) i
-    refine Auctions.intervalIntegrable_of_abs_le (C := B * 1)
-      (((env (1 / 2) L₀ L₁).measurable_interimSlope hk i).mul
-        ((Measurable.ite measurableSet_Ioi measurable_const measurable_const).sub
-          hG.measurable)) (fun z => ?_) u v
-    simp only [Pi.mul_apply, Pi.sub_apply]
-    rw [abs_mul]
-    refine mul_le_mul (hB z) ?_ (abs_nonneg _) ((abs_nonneg _).trans (hB z))
-    have := g0 z
-    have := g1 z
-    rw [abs_le]
-    split_ifs <;> constructor <;> linarith
-  exact (key 0 _ L₀.monotone_cdfLeft L₀.cdfLeft_nonneg L₀.cdfLeft_le_one).add
-    (key 1 _ L₁.monotone_cdfLeft L₁.cdfLeft_nonneg L₁.cdfLeft_le_one)
+    IntervalIntegrable (rentDensity L₀ L₁ a b m) volume u v :=
+  (intervalIntegrable_interimSlope_mul L₀ L₁ a b m 0 L₀.monotone_cdfLeft L₀.cdfLeft_nonneg
+    L₀.cdfLeft_le_one u v).add
+    (intervalIntegrable_interimSlope_mul L₀ L₁ a b m 1 L₁.monotone_cdfLeft L₁.cdfLeft_nonneg
+      L₁.cdfLeft_le_one u v)
 
 variable {L₀ L₁ a b m}
 
@@ -267,7 +272,19 @@ theorem rent_add_rent_eq_intervalIntegral (h₀ : L₀.IsMedian a) (h₁ : L₁.
     rent (1 / 2) L₀ L₁ (splitRule L₀ L₁ a b m) m 0 +
         rent (1 / 2) L₀ L₁ (splitRule L₀ L₁ a b m) m 1 =
       ∫ z in (min L₀.lo L₁.lo)..(max L₀.hi L₁.hi), rentDensity L₀ L₁ a b m z := by
-  sorry
+  have hm : m ∈ Icc (min L₀.lo L₁.lo) (max L₀.hi L₁.hi) :=
+    ⟨(min_le_left _ _).trans (h₀.mem_Icc.1.trans ham),
+      hmb.trans (h₁.mem_Icc.2.trans (le_max_right _ _))⟩
+  rw [rent_eq_intervalIntegral_ite (r := 1 / 2) (L₀ := L₀) (L₁ := L₁)
+      (hy := measurable_splitRule L₀ L₁ a b m) (m := m) 0 (by simpa using law_Icc_min_max_left L₀ L₁) hm,
+    rent_eq_intervalIntegral_ite (r := 1 / 2) (L₀ := L₀) (L₁ := L₁)
+      (hy := measurable_splitRule L₀ L₁ a b m) (m := m) 1 (by simpa using law_Icc_min_max_right L₀ L₁) hm,
+    ← intervalIntegral.integral_add]
+  · rfl
+  · exact intervalIntegrable_interimSlope_mul L₀ L₁ a b m 0 L₀.monotone_cdfLeft
+      L₀.cdfLeft_nonneg L₀.cdfLeft_le_one _ _
+  · exact intervalIntegrable_interimSlope_mul L₀ L₁ a b m 1 L₁.monotone_cdfLeft
+      L₁.cdfLeft_nonneg L₁.cdfLeft_le_one _ _
 
 /-- The two expected rents of the median-split rule with anchor `m` sum to at most its gains.
 
