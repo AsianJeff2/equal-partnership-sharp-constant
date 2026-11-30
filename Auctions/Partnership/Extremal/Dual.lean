@@ -150,7 +150,39 @@ theorem integral_slope_tail_one
           (x / (1 - s)) ^ k =
       (1 / k) * ∫ θ, sellerWeight (θ 1) * ((M.alloc θ : ℝ) - q)
         ∂prior (buyerLaw hx hx1 hk) (sellerLaw hx hx1 hk) := by
-  sorry
+  obtain ⟨B, hB⟩ := (env q (buyerLaw hx hx1 hk) (sellerLaw hx hx1 hk)).exists_abs_interimSlope_le
+    M.alloc 1
+  set Q := (env q (buyerLaw hx hx1 hk) (sellerLaw hx hx1 hk)).interimSlope M.alloc 1 with hQ
+  have hQm : Measurable Q :=
+    (env q (buyerLaw hx hx1 hk) (sellerLaw hx hx1 hk)).measurable_interimSlope M.measurable_alloc 1
+  have hle : ∀ s ∈ Icc (sellerLaw hx hx1 hk).lo (sellerLaw hx hx1 hk).hi, s ≤ 1 := fun s hs => by
+    have h := hs.2
+    change s ≤ 1 - x at h
+    linarith
+  rw [integral_prior_mul_slope_one M measurable_sellerWeight (C := 1)
+    (fun s hs => abs_sellerWeight_le_one (hle s hs))]
+  have hint : Integrable (fun s => sellerWeight s * Q s) (sellerLaw hx hx1 hk).law := by
+    refine Integrable.of_bound ((measurable_sellerWeight.mul hQm).aestronglyMeasurable) B ?_
+    filter_upwards [(sellerLaw hx hx1 hk).ae_mem_Icc] with s hs
+    rw [Real.norm_eq_abs, abs_mul]
+    have h1 := abs_sellerWeight_le_one (hle s hs)
+    have h2 := hB s
+    nlinarith [abs_nonneg (sellerWeight s), abs_nonneg (Q s)]
+  change _ = (1 / k) * -∫ s, sellerWeight s * Q s ∂sellerMeasure x k
+  rw [integral_sellerMeasure_eq hx hx1 hk hint]
+  have hw0 : sellerWeight 0 = 0 := by simp [sellerWeight]
+  rw [hw0, zero_mul, mul_zero, add_zero]
+  have h01 : (0 : ℝ) ≤ 1 - x := by linarith
+  rw [intervalIntegral.integral_of_le h01, integral_Ioc_eq_integral_Ioo]
+  have hc : ∫ s in Ioo 0 (1 - x), sellerWeight s * Q s * density x k (1 - s) =
+      ∫ s in Ioo 0 (1 - x), k * (Q s * (x / (1 - s)) ^ k) := by
+    refine setIntegral_congr_fun measurableSet_Ioo fun s hs => ?_
+    have hs0 : 0 < 1 - s := by linarith [hs.2]
+    simp only [sellerWeight, hs.1, ite_true, density]
+    rw [Real.rpow_sub_one hs0.ne', Real.rpow_neg hs0.le, Real.div_rpow hx.le hs0.le]
+    field_simp
+  rw [hc, integral_const_mul]
+  field_simp
 
 /-- The rent inequality for the family: `E[(w₀(v₀) + w₁(v₁)) * (y - q)] ≤ k * gains`.
 
@@ -264,7 +296,8 @@ theorem integral_atoms (q : ℝ) :
         ∂prior (buyerLaw hx hx1 hk) (sellerLaw hx hx1 hk) =
       (x ^ k) ^ 2 - q * (2 * x ^ k - 1) := by
   have h₀ : IsProbabilityMeasure (buyerMeasure x k) := isProbabilityMeasure_buyerMeasure hx hx1 hk
-  have h₁ : IsProbabilityMeasure (sellerMeasure x k) := (sellerLaw hx hx1 hk).isProbabilityMeasure_law
+  have h₁ : IsProbabilityMeasure (sellerMeasure x k) :=
+    (sellerLaw hx hx1 hk).isProbabilityMeasure_law
   have ia : Integrable buyerAtom (buyerLaw hx hx1 hk).law :=
     integrable_buyerMeasure hx hx1 hk measurable_buyerAtom abs_buyerAtom_le_one
   have ib : Integrable sellerAtom (sellerLaw hx hx1 hk).law :=
@@ -277,7 +310,8 @@ theorem integral_atoms (q : ℝ) :
       q * (buyerAtom (θ 0) + sellerAtom (θ 1) - 1)) = fun θ => buyerAtom (θ 0) * sellerAtom (θ 1) -
       q * (buyerAtom (θ 0) + (fun t => sellerAtom t - 1) (θ 1)) := by
     funext θ; ring
-  rw [hsplit, integral_sub (integrable_prior_mul _ _ ia ib) ((integrable_prior_add_eval _ _ ia ib').const_mul q),
+  rw [hsplit, integral_sub (integrable_prior_mul _ _ ia ib)
+      ((integrable_prior_add_eval _ _ ia ib').const_mul q),
     integral_const_mul, integral_prior_mul, integral_prior_add_eval _ _ ia ib',
     integral_sub ib (integrable_const 1)]
   change (∫ s, buyerAtom s ∂buyerMeasure x k) * (∫ v, sellerAtom v ∂sellerMeasure x k) -
