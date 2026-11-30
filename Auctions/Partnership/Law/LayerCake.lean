@@ -42,7 +42,25 @@ integrand vanishes identically (`s ≤ z` and `z < t` are incompatible) and
 theorem max_sub_eq_intervalIntegral {c d s t : ℝ} (hs : s ∈ Icc c d) (ht : t ∈ Icc c d) :
     max (t - s) 0 =
       ∫ z in c..d, (if s ≤ z then (1 : ℝ) else 0) * (if z < t then (1 : ℝ) else 0) := by
-  sorry
+  have hcd : c ≤ d := hs.1.trans hs.2
+  have hf : (fun z : ℝ => (if s ≤ z then (1 : ℝ) else 0) * (if z < t then (1 : ℝ) else 0)) =
+      (Ico s t).indicator 1 := by
+    funext z
+    by_cases h1 : s ≤ z <;> by_cases h2 : z < t <;> simp [h1, h2]
+  rw [hf, intervalIntegral.integral_of_le hcd, integral_indicator_one measurableSet_Ico,
+    measureReal_restrict_apply measurableSet_Ico]
+  rcases eq_or_lt_of_le hs.1 with hcs | hcs
+  · subst hcs
+    have : Ico c t ∩ Ioc c d = Ioo c t := by
+      ext z
+      simp only [mem_inter_iff, mem_Ico, mem_Ioc, mem_Ioo]
+      constructor
+      · rintro ⟨⟨-, h2⟩, h3, -⟩; exact ⟨h3, h2⟩
+      · rintro ⟨h1, h2⟩; exact ⟨⟨h1.le, h2⟩, h1, h2.le.trans ht.2⟩
+    rw [this, Real.volume_real_Ioo]
+  · have : Ico s t ∩ Ioc c d = Ico s t := by
+      refine inter_eq_left.2 fun z hz => ⟨hcs.trans_le hz.1, hz.2.le.trans ht.2⟩
+    rw [this, Real.volume_real_Ico]
 
 /-- The joint integrand of the weighted layer-cake formula is integrable for the product of the
 prior and Lebesgue measure on `(c, d]`.
@@ -58,7 +76,28 @@ theorem integrable_layer {φ ψ : ℝ → ℝ} (hφ : Measurable φ) (hψ : Meas
         φ (p.1 0) * (if p.1 0 ≤ p.2 then (1 : ℝ) else 0) *
           (ψ (p.1 1) * (if p.2 < p.1 1 then (1 : ℝ) else 0)))
       ((prior L₀ L₁).prod (volume.restrict (Ioc c d))) := by
-  sorry
+  have : IsFiniteMeasure (volume.restrict (Ioc c d)) :=
+    isFiniteMeasure_restrict.2 measure_Ioc_lt_top.ne
+  have m0 : Measurable fun p : (Fin 2 → ℝ) × ℝ => p.1 0 :=
+    (measurable_pi_apply 0).comp measurable_fst
+  have m1 : Measurable fun p : (Fin 2 → ℝ) × ℝ => p.1 1 :=
+    (measurable_pi_apply 1).comp measurable_fst
+  have hm : Measurable (fun p : (Fin 2 → ℝ) × ℝ =>
+      φ (p.1 0) * (if p.1 0 ≤ p.2 then (1 : ℝ) else 0) *
+        (ψ (p.1 1) * (if p.2 < p.1 1 then (1 : ℝ) else 0))) :=
+    ((hφ.comp m0).mul (Measurable.ite (measurableSet_le m0 measurable_snd) measurable_const
+      measurable_const)).mul ((hψ.comp m1).mul (Measurable.ite
+        (measurableSet_lt measurable_snd m1) measurable_const measurable_const))
+  refine Integrable.of_bound hm.aestronglyMeasurable (Cφ * Cψ) (ae_of_all _ fun p => ?_)
+  have hCφ : 0 ≤ Cφ := (abs_nonneg _).trans (hφb 0)
+  have a := hφb (p.1 0)
+  have b := hψb (p.1 1)
+  have e1 : |(if p.1 0 ≤ p.2 then (1 : ℝ) else 0)| ≤ 1 := by split_ifs <;> simp
+  have e2 : |(if p.2 < p.1 1 then (1 : ℝ) else 0)| ≤ 1 := by split_ifs <;> simp
+  rw [Real.norm_eq_abs, abs_mul, abs_mul, abs_mul]
+  refine mul_le_mul ?_ ?_ (by positivity) hCφ
+  · simpa using mul_le_mul a e1 (abs_nonneg _) hCφ
+  · simpa using mul_le_mul b e2 (abs_nonneg _) ((abs_nonneg _).trans (hψb 0))
 
 /-- **Weighted layer cake.**  For bounded measurable weights and an interval `[c, d]` carrying
 both laws, `E[φ(v₀) ψ(v₁) (v₁ - v₀)⁺]` is the integral over `z ∈ [c, d]` of
@@ -76,7 +115,32 @@ theorem integral_mul_mul_max {φ ψ : ℝ → ℝ} (hφ : Measurable φ) (hψ : 
     ∫ θ, φ (θ 0) * ψ (θ 1) * max (θ 1 - θ 0) 0 ∂prior L₀ L₁ =
       ∫ z in c..d, (∫ s, φ s * (if s ≤ z then (1 : ℝ) else 0) ∂L₀.law) *
         ∫ t, ψ t * (if z < t then (1 : ℝ) else 0) ∂L₁.law := by
-  sorry
+  have hcd : c ≤ d := by
+    by_contra h
+    have hE : Icc c d = ∅ := Icc_eq_empty h
+    rw [hE, measure_empty] at h₀
+    exact zero_ne_one h₀
+  have a0 : ∀ᵐ θ ∂prior L₀ L₁, θ 0 ∈ Icc c d :=
+    (measurePreserving_eval (env 0 L₀ L₁).μ 0).quasiMeasurePreserving.ae
+      ((mem_ae_iff_prob_eq_one measurableSet_Icc).2 h₀)
+  have a1 : ∀ᵐ θ ∂prior L₀ L₁, θ 1 ∈ Icc c d :=
+    (measurePreserving_eval (env 0 L₀ L₁).μ 1).quasiMeasurePreserving.ae
+      ((mem_ae_iff_prob_eq_one measurableSet_Icc).2 h₁)
+  have step1 : ∫ θ, φ (θ 0) * ψ (θ 1) * max (θ 1 - θ 0) 0 ∂prior L₀ L₁ =
+      ∫ θ, (∫ z in Ioc c d, φ (θ 0) * (if θ 0 ≤ z then (1 : ℝ) else 0) *
+        (ψ (θ 1) * (if z < θ 1 then (1 : ℝ) else 0))) ∂prior L₀ L₁ := by
+    refine integral_congr_ae ((a0.and a1).mono fun θ hθ => ?_)
+    simp only
+    rw [max_sub_eq_intervalIntegral hθ.1 hθ.2, ← intervalIntegral.integral_const_mul,
+      intervalIntegral.integral_of_le hcd]
+    refine integral_congr_ae (ae_of_all _ fun z => ?_)
+    simp only
+    ring
+  rw [step1, integral_integral_swap (integrable_layer L₀ L₁ hφ hψ hφb hψb c d),
+    intervalIntegral.integral_of_le hcd]
+  refine integral_congr_ae (ae_of_all _ fun z => ?_)
+  exact integral_prior_mul L₀ L₁ (fun s => φ s * (if s ≤ z then (1 : ℝ) else 0))
+    (fun t => ψ t * (if z < t then (1 : ℝ) else 0))
 
 /-- The first best at the share `1`, `E[(v₁ - v₀)⁺]`, is `∫ z in c..d, F₀ z * (1 - F₁ z)` for
 every interval `[c, d]` carrying both laws.
@@ -88,7 +152,21 @@ Proof sketch.  `firstBest_one`; `integral_mul_mul_max` with `φ = ψ = fun _ => 
 theorem firstBest_one_eq_intervalIntegral {c d : ℝ} (h₀ : L₀.law (Icc c d) = 1)
     (h₁ : L₁.law (Icc c d) = 1) :
     firstBest 1 L₀ L₁ = ∫ z in c..d, L₀.cdf z * (1 - L₁.cdf z) := by
-  sorry
+  have hb : ∀ s : ℝ, |(fun _ : ℝ => (1 : ℝ)) s| ≤ 1 := fun _ => by simp
+  have h := integral_mul_mul_max L₀ L₁ (φ := fun _ => (1 : ℝ)) (ψ := fun _ => (1 : ℝ))
+    measurable_const measurable_const hb hb h₀ h₁
+  simp only [one_mul] at h
+  rw [firstBest_one, h]
+  refine intervalIntegral.integral_congr fun z _ => ?_
+  have e : (fun t : ℝ => if z < t then (1 : ℝ) else 0) =
+      fun t => 1 - (if t ≤ z then (1 : ℝ) else 0) := by
+    funext t
+    by_cases ht : t ≤ z
+    · simp [ht, not_lt.2 ht]
+    · simp [ht, not_le.1 ht]
+  rw [L₀.integral_ite_le, e, integral_sub (integrable_const 1) (L₁.integrable_ite_le z),
+    L₁.integral_ite_le, integral_const]
+  simp
 
 /-- The first best at equal shares is half the integral of `F₀ (1 - F₁) + F₁ (1 - F₀)` over
 every interval `[c, d]` carrying both laws.
@@ -102,7 +180,29 @@ theorem firstBest_half_eq_intervalIntegral {c d : ℝ} (h₀ : L₀.law (Icc c d
     (h₁ : L₁.law (Icc c d) = 1) :
     firstBest (1 / 2) L₀ L₁ =
       1 / 2 * ∫ z in c..d, (L₀.cdf z * (1 - L₁.cdf z) + L₁.cdf z * (1 - L₀.cdf z)) := by
-  sorry
+  have hcd : c ≤ d := by
+    by_contra h
+    have hE : Icc c d = ∅ := Icc_eq_empty h
+    rw [hE, measure_empty] at h₀
+    exact zero_ne_one h₀
+  have hii : ∀ A B : ValueLaw,
+      IntervalIntegrable (fun z => A.cdf z * (1 - B.cdf z)) volume c d := by
+    intro A B
+    rw [intervalIntegrable_iff_integrableOn_Ioc_of_le hcd]
+    have : IsFiniteMeasure (volume.restrict (Ioc c d)) :=
+      isFiniteMeasure_restrict.2 measure_Ioc_lt_top.ne
+    refine Integrable.of_bound ((A.monotone_cdf.measurable).mul
+      (measurable_const.sub B.monotone_cdf.measurable)).aestronglyMeasurable 1
+      (ae_of_all _ fun z => ?_)
+    rw [Real.norm_eq_abs, abs_le]
+    constructor <;>
+      nlinarith [A.cdf_nonneg z, A.cdf_le_one z, B.cdf_nonneg z, B.cdf_le_one z]
+  have hr := firstBest_relabel 0 L₀ L₁
+  norm_num at hr
+  rw [firstBest_eq (1 / 2) L₀ L₁, ← hr, firstBest_one_eq_intervalIntegral L₀ L₁ h₀ h₁,
+    firstBest_one_eq_intervalIntegral L₁ L₀ h₁ h₀,
+    intervalIntegral.integral_add (hii L₀ L₁) (hii L₁ L₀)]
+  ring
 
 /-- The interval between the smaller of the two lowest values and the larger of the two highest
 values carries the first law. -/
