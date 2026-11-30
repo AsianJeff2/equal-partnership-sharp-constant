@@ -83,7 +83,7 @@ Proof sketch.  Port of `TwoPartner.utility_mix`.  `fin_cases i`; unfold `Mechani
 `(x, r)`. -/
 theorem utility_mix (i : Fin 2) (t : ℝ) (θ : Fin 2 → ℝ) :
     (mix ha M' M'').utility i t θ = a * M'.utility i t θ + (1 - a) * M''.utility i t θ := by
-  sorry
+  fin_cases i <;> simp [Mechanism.utility, Environment.value_def, mix] <;> ring
 
 /-- The interim utility of the mixture is the convex combination of the interim utilities, at
 every report in the type interval.
@@ -98,7 +98,17 @@ theorem interimUtility_mix (i : Fin 2) (t : ℝ) {s : ℝ}
     (hs : s ∈ (env (a * r' + (1 - a) * r'') L₀ L₁).typeSet i) :
     (mix ha M' M'').interimUtility i t s =
       a * M'.interimUtility i t s + (1 - a) * M''.interimUtility i t s := by
-  sorry
+  have h1 : Integrable (fun θ => a * M'.utility i t (update θ i s)) (prior L₀ L₁) :=
+    (M'.integrable_utility_update i t hs).const_mul a
+  have h2 : Integrable (fun θ => (1 - a) * M''.utility i t (update θ i s)) (prior L₀ L₁) :=
+    (M''.integrable_utility_update i t hs).const_mul (1 - a)
+  have key : (mix ha M' M'').interimUtility i t s =
+      ∫ θ, (a * M'.utility i t (update θ i s) + (1 - a) * M''.utility i t (update θ i s))
+        ∂(prior L₀ L₁) := by
+    simp only [Mechanism.interimUtility, interim_def, utility_mix]
+    rfl
+  rw [key, integral_add h1 h2, integral_const_mul, integral_const_mul]
+  rfl
 
 /-- A mixture of Bayesian incentive compatible mechanisms is Bayesian incentive compatible.
 
@@ -108,7 +118,11 @@ Proof sketch.  Port of `TwoPartner.isBIC_mix`.  `intro i t ht s hs`; rewrite bot
 Then `add_le_add (mul_le_mul_of_nonneg_left (hM' i t ht s hs) ha.1)
 (mul_le_mul_of_nonneg_left (hM'' i t ht s hs) (sub_nonneg.2 ha.2))`. -/
 theorem isBIC_mix (hM' : M'.IsBIC) (hM'' : M''.IsBIC) : (mix ha M' M'').IsBIC := by
-  sorry
+  intro i t ht s hs
+  rw [Mechanism.truthfulUtility, interimUtility_mix ha M' M'' i t hs,
+    interimUtility_mix ha M' M'' i t ht]
+  exact add_le_add (mul_le_mul_of_nonneg_left (hM' i t ht s hs) ha.1)
+    (mul_le_mul_of_nonneg_left (hM'' i t ht s hs) (sub_nonneg.2 ha.2))
 
 /-- A mixture of interim individually rational mechanisms is interim individually rational.
 
@@ -116,7 +130,9 @@ Proof sketch.  Port of `TwoPartner.isIR_mix`.  `intro i t ht`; rewrite with
 `interimUtility_mix`; `add_nonneg (mul_nonneg ha.1 (hM' i t ht))
 (mul_nonneg (sub_nonneg.2 ha.2) (hM'' i t ht))`. -/
 theorem isIR_mix (hM' : M'.IsIR) (hM'' : M''.IsIR) : (mix ha M' M'').IsIR := by
-  sorry
+  intro i t ht
+  rw [Mechanism.truthfulUtility, interimUtility_mix ha M' M'' i t ht]
+  exact add_nonneg (mul_nonneg ha.1 (hM' i t ht)) (mul_nonneg (sub_nonneg.2 ha.2) (hM'' i t ht))
 
 /-- A mixture of ex post budget balanced mechanisms is ex post budget balanced.
 
@@ -126,7 +142,12 @@ Proof sketch.  Port of `TwoPartner.isBudgetBalanced_mix`.  `intro θ hθ`; the t
 is `0` by `hM' θ hθ` and `hM'' θ hθ` (`linear_combination`). -/
 theorem isBudgetBalanced_mix (hM' : M'.IsBudgetBalanced) (hM'' : M''.IsBudgetBalanced) :
     (mix ha M' M'').IsBudgetBalanced := by
-  sorry
+  intro θ hθ
+  have h' := hM' θ hθ
+  have h'' := hM'' θ hθ
+  simp only [Fin.sum_univ_two] at h' h'' ⊢
+  rw [mix_payment, mix_payment]
+  linear_combination a * h' + (1 - a) * h''
 
 /-- The gains of the mixture are the convex combination of the gains, each at its own share:
 pointwise the integrand of the mixture is the same combination of the two integrands, which are
@@ -179,7 +200,18 @@ theorem secondBest_mix_le (ha : a ∈ Icc (0 : ℝ) 1) (hr' : r' ∈ Icc (0 : �
     (hr'' : r'' ∈ Icc (0 : ℝ) 1) :
     a * secondBest r' L₀ L₁ + (1 - a) * secondBest r'' L₀ L₁ ≤
       secondBest (a * r' + (1 - a) * r'') L₀ L₁ := by
-  sorry
+  have hr : a * r' + (1 - a) * r'' ∈ Icc (0 : ℝ) 1 :=
+    TwoPartner.mix_mem_Icc ha ⟨r', hr'⟩ ⟨r'', hr''⟩
+  refine le_of_forall_pos_le_add fun ε hε => ?_
+  obtain ⟨g', hg', hlt'⟩ := exists_lt_of_lt_csSup (feasibleGains_nonempty L₀ L₁ hr')
+    (sub_lt_self (secondBest r' L₀ L₁) hε)
+  obtain ⟨g'', hg'', hlt''⟩ := exists_lt_of_lt_csSup (feasibleGains_nonempty L₀ L₁ hr'')
+    (sub_lt_self (secondBest r'' L₀ L₁) hε)
+  have hle : a * g' + (1 - a) * g'' ≤ secondBest (a * r' + (1 - a) * r'') L₀ L₁ :=
+    le_secondBest_of_mem hr (mix_mem_feasibleGains ha hg' hg'')
+  have h1 := mul_le_mul_of_nonneg_left hlt'.le ha.1
+  have h2 := mul_le_mul_of_nonneg_left hlt''.le (sub_nonneg.2 ha.2)
+  linarith
 
 /-- **Headline.**  For arbitrary value laws `L₀` and `L₁`, the second-best gains of dissolving
 the partnership are a concave function of partner `0`'s share `r` on `[0, 1]`. -/
@@ -200,7 +232,24 @@ theorem secondBest_interp (hr' : r' ∈ Icc (0 : ℝ) 1) (hr'' : r'' ∈ Icc (0 
     (h₁ : r' ≤ r) (h₂ : r ≤ r'') :
     (r'' - r) * secondBest r' L₀ L₁ + (r - r') * secondBest r'' L₀ L₁ ≤
       (r'' - r') * secondBest r L₀ L₁ := by
-  sorry
+  rcases eq_or_lt_of_le (h₁.trans h₂) with h | h
+  · rw [show r'' - r = 0 by linarith, show r - r' = 0 by linarith, show r'' - r' = 0 by linarith]
+    simp
+  · have hpos : 0 < r'' - r' := sub_pos.2 h
+    have ha : (r'' - r) / (r'' - r') ∈ Icc (0 : ℝ) 1 :=
+      ⟨div_nonneg (by linarith) hpos.le, (div_le_one hpos).2 (by linarith)⟩
+    have hmix : (r'' - r) / (r'' - r') * r' + (1 - (r'' - r) / (r'' - r')) * r'' = r := by
+      field_simp
+      ring
+    have key := secondBest_mix_le L₀ L₁ ha hr' hr''
+    rw [hmix] at key
+    have e : (r'' - r) * secondBest r' L₀ L₁ + (r - r') * secondBest r'' L₀ L₁ =
+        (r'' - r') * ((r'' - r) / (r'' - r') * secondBest r' L₀ L₁ +
+          (1 - (r'' - r) / (r'' - r')) * secondBest r'' L₀ L₁) := by
+      field_simp
+      ring
+    rw [e]
+    exact mul_le_mul_of_nonneg_left key hpos.le
 
 /-- Sanity check: the mixture of two status quo mechanisms keeps the mixed share. -/
 example (ha : a ∈ Icc (0 : ℝ) 1) (hr' : r' ∈ Icc (0 : ℝ) 1) (hr'' : r'' ∈ Icc (0 : ℝ) 1)
