@@ -50,7 +50,50 @@ and `intervalIntegral.integral_nonneg` on the two outer pieces).  On `a..b` the 
 (`intervalIntegral.integral_add`, `integral_const`, `intervalIntegral.integral_div`). -/
 theorem firstBest_half_ge (h₀ : L₀.IsMedian a) (h₁ : L₁.IsMedian b) (hab : a < b) :
     ((b - a) + splitJ L₀ L₁ a b) / 4 ≤ firstBest (1 / 2) L₀ L₁ := by
-  sorry
+  set g : ℝ → ℝ := fun z => L₀.cdf z * (1 - L₁.cdf z) + L₁.cdf z * (1 - L₀.cdf z) with hg
+  have hFH : Monotone fun z => L₀.cdf z * L₁.cdf z := fun x y hxy =>
+    mul_le_mul (L₀.monotone_cdf hxy) (L₁.monotone_cdf hxy) (L₁.cdf_nonneg x) (L₀.cdf_nonneg y)
+  have hgi : ∀ u v : ℝ, IntervalIntegrable g volume u v := by
+    intro u v
+    have e : g = fun z => L₀.cdf z + L₁.cdf z - 2 * (L₀.cdf z * L₁.cdf z) := by
+      funext z
+      simp only [hg]
+      ring
+    rw [e]
+    exact ((L₀.monotone_cdf.intervalIntegrable).add (L₁.monotone_cdf.intervalIntegrable)).sub
+      (hFH.intervalIntegrable.const_mul 2)
+  have hg0 : ∀ z, 0 ≤ g z := fun z => by
+    have := L₀.cdf_nonneg z
+    have := L₀.cdf_le_one z
+    have := L₁.cdf_nonneg z
+    have := L₁.cdf_le_one z
+    simp only [hg]
+    nlinarith
+  have hfb := firstBest_half_eq_intervalIntegral L₀ L₁ (law_Icc_min_max_left L₀ L₁)
+    (law_Icc_min_max_right L₀ L₁)
+  rw [← hg] at hfb
+  set c := min L₀.lo L₁.lo
+  set d := max L₀.hi L₁.hi
+  have hca : c ≤ a := (min_le_left _ _).trans h₀.mem_Icc.1
+  have hbd : b ≤ d := h₁.mem_Icc.2.trans (le_max_right _ _)
+  have hab' : a ≤ b := hab.le
+  have hsplit : (∫ z in c..d, g z) =
+      (∫ z in c..a, g z) + (∫ z in a..b, g z) + ∫ z in b..d, g z := by
+    rw [intervalIntegral.integral_add_adjacent_intervals (hgi c a) (hgi a b),
+      intervalIntegral.integral_add_adjacent_intervals (hgi c b) (hgi b d)]
+  have h1 : 0 ≤ ∫ z in c..a, g z := intervalIntegral.integral_nonneg hca fun z _ => hg0 z
+  have h3 : 0 ≤ ∫ z in a..b, g z := intervalIntegral.integral_nonneg hab' fun z _ => hg0 z
+  have h2 : 0 ≤ ∫ z in b..d, g z := intervalIntegral.integral_nonneg hbd fun z _ => hg0 z
+  have hJ : splitJ L₀ L₁ a b = 2 * (∫ z in a..b, g z) - (b - a) := by
+    have e : (fun z => splitX L₀ z * splitY L₁ z) = fun z => 2 * g z - 1 := by
+      funext z
+      simp only [splitX, splitY, hg]
+      ring
+    unfold splitJ
+    rw [e, intervalIntegral.integral_sub ((hgi a b).const_mul 2) intervalIntegrable_const,
+      intervalIntegral.integral_const_mul, intervalIntegral.integral_const, smul_eq_mul, mul_one]
+  rw [hfb, hsplit, hJ]
+  linarith
 
 /-- For medians `a < b` of `L₀` and `L₁`, the functions `X = 2 * F - 1` and `Y = 1 - 2 * H` on
 `(a, b)` with the bound `J - 4 * (firstBest - secondBest)` form a `MonotonePair`.
