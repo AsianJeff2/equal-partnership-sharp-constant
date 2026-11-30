@@ -50,14 +50,17 @@ theorem x₀_lt_half : x₀ < 1 / 2 := by
 Proof sketch.  `Real.pow_rpow_inv_natCast (by norm_num : (0 : ℝ) ≤ 11 / 13) (by norm_num :
 (13 : ℕ) ≠ 0)` after writing `k₀ = ((13 : ℕ) : ℝ)⁻¹` (`one_div`, `Nat.cast_ofNat`). -/
 theorem x₀_rpow_k₀ : x₀ ^ k₀ = 11 / 13 := by
-  sorry
+  have h : k₀ = ((13 : ℕ) : ℝ)⁻¹ := by norm_num [k₀]
+  rw [h, x₀]
+  exact Real.pow_rpow_inv_natCast (by norm_num) (by norm_num)
 
 /-- `x₀ ^ (1 - k₀) = (11 / 13) ^ 12`.
 
 Proof sketch.  `Real.rpow_sub x₀_pos`, `Real.rpow_one`, `x₀_rpow_k₀`: the value is
 `x₀ / (11 / 13)`; unfold `x₀` and `norm_num` (or `field_simp`, `ring`). -/
 theorem x₀_rpow_one_sub : x₀ ^ (1 - k₀) = (11 / 13) ^ 12 := by
-  sorry
+  rw [Real.rpow_sub x₀_pos, Real.rpow_one, x₀_rpow_k₀, x₀]
+  norm_num
 
 /-- `(1 - x₀) ^ (1 - k₀) ≤ 0.89430329`.
 
@@ -68,7 +71,13 @@ is `(1 - x₀) ^ 12`: `← Real.rpow_natCast`, `← Real.rpow_mul` (`0 ≤ 1 - x
 `(1 - 1 / 13) * 13 = 12`, `Real.rpow_natCast`.  The inequality `(1 - x₀) ^ 12 ≤ s ^ 13` between
 rational numbers is closed by `norm_num` after unfolding `x₀`. -/
 theorem one_sub_x₀_rpow_le : (1 - x₀) ^ (1 - k₀) ≤ 89430329 / 100000000 := by
-  sorry
+  have h0 : (0 : ℝ) ≤ 1 - x₀ := by linarith [x₀_lt_half]
+  have h13 : ((1 - x₀) ^ (1 - k₀)) ^ (13 : ℕ) = (1 - x₀) ^ (12 : ℕ) := by
+    rw [← Real.rpow_natCast, ← Real.rpow_mul h0, ← Real.rpow_natCast]
+    norm_num [k₀]
+  refine le_of_pow_le_pow_left₀ (by norm_num : (13 : ℕ) ≠ 0) (by norm_num) ?_
+  rw [h13, x₀]
+  norm_num
 
 /-- `1.11253147 ≤ 4 ^ k₀`.
 
@@ -76,13 +85,20 @@ Proof sketch.  With `r = 111253147 / 100000000`, `r ^ 13 ≤ 4` by `norm_num`, a
 `(4 ^ k₀) ^ (13 : ℕ) = 4` (`← Real.rpow_natCast`, `← Real.rpow_mul`, `norm_num`,
 `Real.rpow_one`); conclude with `le_of_pow_le_pow_left₀`. -/
 theorem le_four_rpow_k₀ : (111253147 / 100000000 : ℝ) ≤ 4 ^ k₀ := by
-  sorry
+  have h13 : ((4 : ℝ) ^ k₀) ^ (13 : ℕ) = 4 := by
+    rw [← Real.rpow_natCast, ← Real.rpow_mul (by norm_num)]
+    norm_num [k₀]
+  refine le_of_pow_le_pow_left₀ (by norm_num : (13 : ℕ) ≠ 0)
+    (Real.rpow_nonneg (by norm_num) _) ?_
+  rw [h13]
+  norm_num
 
 /-- `UB (1 / 2) x₀ k₀ = 125 / 312`.
 
 Proof sketch.  Unfold `UB`, rewrite with `x₀_rpow_k₀`, unfold `k₀`, `norm_num`. -/
 theorem UB_half : UB (1 / 2) x₀ k₀ = 125 / 312 := by
-  sorry
+  rw [UB, x₀_rpow_k₀, k₀]
+  norm_num
 
 /-- `0.7720333 ≤ 1 - 2 * x₀`. -/
 theorem le_one_sub_two_mul_x₀ : (7720333 / 10000000 : ℝ) ≤ 1 - 2 * x₀ := by
