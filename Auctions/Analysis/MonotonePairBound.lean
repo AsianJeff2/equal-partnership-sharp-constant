@@ -5,6 +5,8 @@ Authors: Michael Park
 -/
 import Auctions.Analysis.MonotonePairRefined
 import Auctions.Analysis.SevenEighthsCubic
+import Mathlib.Analysis.Calculus.Deriv.Mul
+import Mathlib.Analysis.Calculus.Deriv.Pow
 
 /-!
 # A monotone and an antitone function on an interval: the scalar inequality
@@ -22,6 +24,8 @@ two cubic inequalities.
 
 ## Main statements
 
+* `MonotonePair.quadratic_weight_integral_le`: a pointwise bound with a quadratic weight in `V`,
+  integrated.
 * `MonotonePair.two_thirds_cube_le`: `2/3 * J ^ 3 ≤ M ^ 2 * (b - a)`.
 * `MonotonePair.lowEnd_le`, `MonotonePair.middle_le`, `MonotonePair.highEnd_le`,
   `MonotonePair.exists_cuts`, `MonotonePair.three_pieces`.
@@ -36,7 +40,46 @@ namespace MonotonePair
 
 variable {a b M : ℝ} {X Y : ℝ → ℝ} (h : MonotonePair a b X Y M)
 
+/-- `V a = 0`. -/
+theorem cum_self : cum X Y a a = 0 := intervalIntegral.integral_same
+
 include h
+
+/-- Integrating a pointwise bound with a quadratic weight: if
+`(d₀ + d₁ * V z + d₂ * V z ^ 2) * (X z * Y z) ≤ C` on `(z₁, z₂)` with `z₁ ≤ z₂`, then the
+primitive `Φ v = d₀ * v + d₁ * v ^ 2 / 2 + d₂ * v ^ 3 / 3` of the weight satisfies
+`Φ (V z₂) - Φ (V z₁) ≤ C * (z₂ - z₁)`. -/
+theorem quadratic_weight_integral_le {d₀ d₁ d₂ C z₁ z₂ : ℝ} (h12 : z₁ ≤ z₂)
+    (hw : ∀ z ∈ Ioo z₁ z₂,
+      (d₀ + d₁ * cum X Y a z + d₂ * cum X Y a z ^ 2) * (X z * Y z) ≤ C) :
+    (d₀ * cum X Y a z₂ + d₁ * cum X Y a z₂ ^ 2 / 2 + d₂ * cum X Y a z₂ ^ 3 / 3) -
+        (d₀ * cum X Y a z₁ + d₁ * cum X Y a z₁ ^ 2 / 2 + d₂ * cum X Y a z₁ ^ 3 / 3) ≤
+      C * (z₂ - z₁) := by
+  set φ : ℝ → ℝ := fun v => d₀ + d₁ * v + d₂ * v ^ 2 with hφdef
+  set Φ : ℝ → ℝ := fun v => d₀ * v + d₁ * v ^ 2 / 2 + d₂ * v ^ 3 / 3 with hΦdef
+  have hΦ : ∀ x, HasDerivAt Φ (φ x) x := by
+    intro x
+    have hx : HasDerivAt (fun v : ℝ => v) 1 x := hasDerivAt_id' x
+    have h1 := ((HasDerivAt.const_mul d₀ hx).add
+      ((HasDerivAt.const_mul d₁ (hx.pow 2)).div_const 2)).add
+      ((HasDerivAt.const_mul d₂ (hx.pow 3)).div_const 3)
+    convert h1 using 1
+    simp only [hφdef]
+    norm_num
+    ring
+  have hφc : Continuous φ := by fun_prop
+  have hsub := integral_comp_primitive_mul (a := a) h.measurable_mul h.intervalIntegrable_mul
+    h.countable_not_continuousAt hΦ hφc h12
+  have hint : IntervalIntegrable
+      (fun z => φ (∫ u in a..z, X u * Y u) * (X z * Y z)) volume z₁ z₂ :=
+    (h.intervalIntegrable_mul z₁ z₂).continuousOn_mul
+      ((hφc.comp (intervalIntegral.continuous_primitive h.intervalIntegrable_mul a)).continuousOn)
+  have hmono := intervalIntegral.integral_mono_on_of_le_Ioo h12 hint
+    (intervalIntegrable_const (c := C)) hw
+  rw [intervalIntegral.integral_const, smul_eq_mul] at hmono
+  have : Φ (cum X Y a z₂) - Φ (cum X Y a z₁) ≤ (z₂ - z₁) * C := hsub ▸ hmono
+  simp only [hΦdef] at this
+  linarith
 
 /-- `2/3 * J ^ 3 ≤ M ^ 2 * (b - a)`.
 
@@ -46,7 +89,10 @@ Proof sketch.  Integrate `h.four_mul_cum_mul_le` over `a..b`
 `φ v = 4 * v * (J - v)`, `Φ v = 2 * J * v ^ 2 - 4 / 3 * v ^ 3`, equal to `Φ J - Φ 0 = 2/3 * J ^ 3`
 (`cum X Y a a = 0`). -/
 theorem two_thirds_cube_le : 2 / 3 * cum X Y a b ^ 3 ≤ M ^ 2 * (b - a) := by
-  sorry
+  have key := h.quadratic_weight_integral_le (d₀ := 0) (d₁ := 4 * cum X Y a b) (d₂ := -4)
+    (C := M ^ 2) h.lt.le (fun z hz => le_of_eq_of_le (by ring) (h.four_mul_cum_mul_le hz))
+  rw [cum_self] at key
+  linarith
 
 /-- The lower piece: if `V z₁ = M / 2` and the weighted bound with the factor `κ` on the refined
 term holds on `(a, z₁)`, then
@@ -66,7 +112,13 @@ theorem lowEnd_le {κ z₁ : ℝ} (hz₁ : z₁ ∈ Icc a b) (hv : cum X Y a z�
     M ^ 4 / 2 + 2 / 3 * (cum X Y a b - M) * M ^ 3 +
         κ * (M * ((cum X Y a b - M) ^ 3 - (cum X Y a b - 3 / 2 * M) ^ 3) / 6) ≤
       M ^ 3 * (z₁ - a) := by
-  sorry
+  have key := h.quadratic_weight_integral_le
+    (d₀ := M ^ 3 + (cum X Y a b - M) * M ^ 2 + κ * M * (cum X Y a b - M) ^ 2 / 2)
+    (d₁ := (cum X Y a b - M) * M - κ * M * (cum X Y a b - M))
+    (d₂ := (cum X Y a b - M) + κ * M / 2) (C := M ^ 3) hz₁.1
+    (fun z hz => le_of_eq_of_le (by ring) (hw z hz))
+  rw [hv, cum_self] at key
+  linarith
 
 /-- The upper piece: if `V z₂ = J - M / 2` and the weighted bound with the factor `κ` on the
 refined term holds on `(z₂, b)`, the bound of `lowEnd_le` holds for `M ^ 3 * (b - z₂)`.
@@ -83,7 +135,14 @@ theorem highEnd_le {κ z₂ : ℝ} (hz₂ : z₂ ∈ Icc a b) (hv : cum X Y a z�
     M ^ 4 / 2 + 2 / 3 * (cum X Y a b - M) * M ^ 3 +
         κ * (M * ((cum X Y a b - M) ^ 3 - (cum X Y a b - 3 / 2 * M) ^ 3) / 6) ≤
       M ^ 3 * (b - z₂) := by
-  sorry
+  have key := h.quadratic_weight_integral_le
+    (d₀ := M ^ 3 + (cum X Y a b - M) * (M ^ 2 + M * cum X Y a b + cum X Y a b ^ 2) +
+      κ * M ^ 3 / 2)
+    (d₁ := (cum X Y a b - M) * (-M - 2 * cum X Y a b) - κ * M ^ 2)
+    (d₂ := (cum X Y a b - M) + κ * M / 2) (C := M ^ 3) hz₂.2
+    (fun z hz => le_of_eq_of_le (by ring) (hw z hz))
+  rw [hv] at key
+  linarith
 
 /-- The middle piece: if `V z₁ = M / 2` and `V z₂ = J - M / 2` with `a ≤ z₁ ≤ z₂ ≤ b`, then
 `2/3 * J ^ 3 - J * M ^ 2 + M ^ 3 / 3 ≤ M ^ 2 * (z₂ - z₁)`.
@@ -93,7 +152,11 @@ Proof sketch.  Integrate `h.four_mul_cum_mul_le` over `z₁..z₂` as in `two_th
 theorem middle_le {z₁ z₂ : ℝ} (hz₁ : a ≤ z₁) (h12 : z₁ ≤ z₂) (hz₂ : z₂ ≤ b)
     (hv₁ : cum X Y a z₁ = M / 2) (hv₂ : cum X Y a z₂ = cum X Y a b - M / 2) :
     2 / 3 * cum X Y a b ^ 3 - cum X Y a b * M ^ 2 + M ^ 3 / 3 ≤ M ^ 2 * (z₂ - z₁) := by
-  sorry
+  have key := h.quadratic_weight_integral_le (d₀ := 0) (d₁ := 4 * cum X Y a b) (d₂ := -4)
+    (C := M ^ 2) h12 (fun z hz => le_of_eq_of_le (by ring)
+      (h.four_mul_cum_mul_le ⟨hz₁.trans_lt hz.1, hz.2.trans_le hz₂⟩))
+  rw [hv₁, hv₂] at key
+  linarith
 
 /-- The two cut points: for `0 < M ≤ J` there are `z₁ ≤ z₂` in `[a, b]` with `V z₁ = M / 2` and
 `V z₂ = J - M / 2`; then `V ≤ M / 2` on `(a, z₁)` and `J - M / 2 ≤ V` on `(z₂, b)`.
@@ -106,7 +169,24 @@ theorem exists_cuts (hM : 0 < M) (hMJ : M ≤ cum X Y a b) :
     ∃ z₁ ∈ Icc a b, ∃ z₂ ∈ Icc z₁ b, cum X Y a z₁ = M / 2 ∧
       cum X Y a z₂ = cum X Y a b - M / 2 ∧ (∀ z ∈ Ioo a z₁, cum X Y a z ≤ M / 2) ∧
         ∀ z ∈ Ioo z₂ b, cum X Y a b - M / 2 ≤ cum X Y a z := by
-  sorry
+  have hg := h.intervalIntegrable_mul
+  obtain ⟨z₁, hz₁, hv₁⟩ := exists_primitive_eq (a := a) hg h.lt.le (v := M / 2)
+    (by rw [intervalIntegral.integral_same]; linarith)
+    (by change M / 2 ≤ cum X Y a b; linarith)
+  obtain ⟨z₂, hz₂, hv₂⟩ := exists_primitive_eq (a := a) hg hz₁.2 (v := cum X Y a b - M / 2)
+    (by rw [hv₁]; linarith) (by change cum X Y a b - M / 2 ≤ cum X Y a b; linarith)
+  have hmono := monotoneOn_primitive (a := a) (b := b) hg
+    (fun z hz => mul_nonneg (h.X_mem z hz).1 (h.Y_mem z hz).1)
+  have hz₂' : z₂ ∈ Icc a b := ⟨hz₁.1.trans hz₂.1, hz₂.2⟩
+  refine ⟨z₁, hz₁, z₂, hz₂, hv₁, hv₂, fun z hz => ?_, fun z hz => ?_⟩
+  · have := hmono ⟨hz.1.le, hz.2.le.trans hz₁.2⟩ hz₁ hz.2.le
+    change cum X Y a z ≤ cum X Y a z₁ at this
+    change cum X Y a z₁ = M / 2 at hv₁
+    linarith
+  · have := hmono hz₂' ⟨hz₂'.1.trans hz.1.le, hz.2.le⟩ hz.1.le
+    change cum X Y a z₂ ≤ cum X Y a z at this
+    change cum X Y a z₂ = cum X Y a b - M / 2 at hv₂
+    linarith
 
 /-- The three pieces added: if `V z₁ = M / 2`, `V z₂ = J - M / 2` with `a ≤ z₁ ≤ z₂ ≤ b` and the
 weighted bounds with the factor `κ` on the refined term hold on `(a, z₁)` and on `(z₂, b)`, then
