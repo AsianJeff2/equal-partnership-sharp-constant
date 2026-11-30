@@ -197,7 +197,25 @@ interval integrability of the pieces is `intervalIntegrable_of_continuousOn_Icc`
 definition.  Unfold `revGains`; `ring`. -/
 theorem integral_revGains {x k : ℝ} (hx : 0 < x) (hx2 : x < 1 / 2) (hk : 0 < k) (hk1 : k < 1) :
     ∫ τ in x..(1 - x), (1 - (x / τ) ^ k) * (1 - (x / (1 - τ)) ^ k) = revGains x k := by
-  sorry
+  have hle : x ≤ 1 - x := by linarith
+  have hx2' : x ≤ 1 / 2 := hx2.le
+  rw [intervalIntegral.integral_congr (g := fun τ => 1 - x ^ k * τ ^ (-k) - x ^ k * (1 - τ) ^ (-k) +
+      (x ^ k) ^ 2 * (τ ^ (-k) * (1 - τ) ^ (-k))) fun τ hτ => by
+    rw [uIcc_of_le hle] at hτ
+    exact revIntegrand_eq hx hτ]
+  have i1 := intervalIntegrable_of_continuousOn_Icc hx2' (continuousOn_rpow_neg hx k)
+  have i2 := intervalIntegrable_of_continuousOn_Icc hx2' (continuousOn_one_sub_rpow_neg hx k)
+  have i3 := intervalIntegrable_betaIntegrand hx hx2' k
+  have ic : IntervalIntegrable (fun _ : ℝ => (1 : ℝ)) volume x (1 - x) := intervalIntegrable_const
+  rw [intervalIntegral.integral_add ((ic.sub (i1.const_mul _)).sub (i2.const_mul _))
+      (i3.const_mul _),
+    intervalIntegral.integral_sub (ic.sub (i1.const_mul _)) (i2.const_mul _),
+    intervalIntegral.integral_sub ic (i1.const_mul _),
+    intervalIntegral.integral_const_mul, intervalIntegral.integral_const_mul,
+    intervalIntegral.integral_const_mul, integral_rpow_neg x hk1, integral_one_sub_rpow_neg x hk1,
+    intervalIntegral.integral_const, smul_eq_mul]
+  unfold revGains betaInt
+  ring
 
 /-- `revGains x k` is positive for `0 < x < 1 / 2` and `0 < k < 1`.
 
@@ -207,7 +225,27 @@ than `1` (`Real.rpow_lt_one` with a nonnegative base and `0 < k`).  Conclude wit
 `intervalIntegral.intervalIntegral_pos_of_pos_on` (`x < 1 - x`). -/
 theorem revGains_pos {x k : ℝ} (hx : 0 < x) (hx2 : x < 1 / 2) (hk : 0 < k) (hk1 : k < 1) :
     0 < revGains x k := by
-  sorry
+  rw [← integral_revGains hx hx2 hk hk1]
+  have hlt : x < 1 - x := by linarith
+  have hc : ContinuousOn (fun τ : ℝ => (1 - (x / τ) ^ k) * (1 - (x / (1 - τ)) ^ k))
+      (Icc x (1 - x)) := by
+    refine (continuousOn_const.sub ?_).mul (continuousOn_const.sub ?_)
+    · exact (continuousOn_const.div continuousOn_id fun τ (hτ : τ ∈ Icc x (1 - x)) =>
+        (hx.trans_le hτ.1).ne').rpow_const
+        fun _ _ => Or.inr hk.le
+    · exact (continuousOn_const.div (continuousOn_const.sub continuousOn_id) fun τ hτ => by
+        have := hτ.2
+        show (1 : ℝ) - τ ≠ 0
+        linarith).rpow_const fun _ _ => Or.inr hk.le
+  refine intervalIntegral.intervalIntegral_pos_of_pos_on
+    (intervalIntegrable_of_continuousOn_Icc hx2.le hc) (fun τ hτ => ?_) hlt
+  have hτ0 : 0 < τ := hx.trans hτ.1
+  have hτ1 : 0 < 1 - τ := by linarith [hτ.2]
+  have a1 : (x / τ) ^ k < 1 :=
+    Real.rpow_lt_one (div_nonneg hx.le hτ0.le) ((div_lt_one hτ0).2 hτ.1) hk
+  have a2 : (x / (1 - τ)) ^ k < 1 :=
+    Real.rpow_lt_one (div_nonneg hx.le hτ1.le) ((div_lt_one hτ1).2 (by linarith [hτ.2])) hk
+  exact mul_pos (by linarith) (by linarith)
 
 variable {x k : ℝ} (hx : 0 < x) (hx1 : x < 1) (hk : 0 < k)
 
@@ -228,7 +266,35 @@ integrand being measurable and bounded).  On `[1 - x, 1]`, `L₁.cdf u = 1`
 theorem firstBest_one_family (hx2 : x < 1 / 2) :
     firstBest 1 L₀ L₁ =
       ∫ τ in x..(1 - x), (1 - (x / τ) ^ k) * (1 - (x / (1 - τ)) ^ k) := by
-  sorry
+  have hb₁ : (sellerLaw hx hx1 hk).hi ≤ 1 := by
+    show 1 - x ≤ 1
+    linarith
+  rw [firstBest_one_eq_integral_cdf L₀ L₁ (a := x) (b := 1) le_rfl le_rfl hb₁]
+  set F₀ := (buyerLaw hx hx1 hk).cdf
+  set F₁ := (sellerLaw hx hx1 hk).cdf
+  have hfun : (fun u => F₀ u * (1 - F₁ u)) = fun u => F₀ u - F₀ u * F₁ u := by
+    funext u
+    ring
+  have hint : ∀ a b : ℝ, IntervalIntegrable (fun u => F₀ u * (1 - F₁ u)) volume a b := by
+    intro a b
+    rw [hfun]
+    exact (buyerLaw hx hx1 hk).monotone_cdf.intervalIntegrable.sub
+      (Monotone.intervalIntegrable fun s t hst =>
+        mul_le_mul ((buyerLaw hx hx1 hk).monotone_cdf hst)
+          ((sellerLaw hx hx1 hk).monotone_cdf hst) ((sellerLaw hx hx1 hk).cdf_nonneg _)
+          ((buyerLaw hx hx1 hk).cdf_nonneg _))
+  rw [← intervalIntegral.integral_add_adjacent_intervals (hint x (1 - x)) (hint (1 - x) 1)]
+  have hz : ∫ u in (1 - x)..1, F₀ u * (1 - F₁ u) = 0 := by
+    rw [← intervalIntegral.integral_zero (a := 1 - x) (b := 1) (μ := volume)]
+    refine intervalIntegral.integral_congr fun u hu => ?_
+    rw [uIcc_of_le (by linarith)] at hu
+    rw [show F₁ u = 1 from ValueLaw.cdf_of_hi_le _ (show (sellerLaw hx hx1 hk).hi ≤ u from hu.1)]
+    ring
+  rw [hz, add_zero]
+  refine intervalIntegral.integral_congr fun u hu => ?_
+  rw [uIcc_of_le (by linarith)] at hu
+  rw [show F₀ u = _ from buyerLaw_cdf hx hx1 hk ⟨hu.1, by linarith [hu.2]⟩,
+    show F₁ u = _ from sellerLaw_cdf hx hx1 hk ⟨by linarith [hu.1], hu.2⟩]
 
 /-- The first best of the family at the share `0` is at least the probability `(x ^ k) ^ 2` that
 both partners are at their atoms.
@@ -239,7 +305,33 @@ are `1`, otherwise the left side is `0`).  `integral_mono` (left side integrable
 `integrable_prior_mul`, right side as in `integrable_firstBest 0`), and the left integral is
 `x ^ k * x ^ k` by `integral_prior_mul`, `integral_buyerAtom`, `integral_sellerAtom`. -/
 theorem sq_le_firstBest_zero : (x ^ k) ^ 2 ≤ firstBest 0 L₀ L₁ := by
-  sorry
+  rw [firstBest_zero]
+  have hA : Integrable buyerAtom (buyerLaw hx hx1 hk).law :=
+    Integrable.of_bound measurable_buyerAtom.aestronglyMeasurable 1
+      (Filter.Eventually.of_forall fun t => by
+        rw [Real.norm_eq_abs]
+        exact abs_buyerAtom_le_one t)
+  have hB : Integrable sellerAtom (sellerLaw hx hx1 hk).law :=
+    Integrable.of_bound measurable_sellerAtom.aestronglyMeasurable 1
+      (Filter.Eventually.of_forall fun t => by
+        rw [Real.norm_eq_abs]
+        exact abs_sellerAtom_le_one t)
+  have hI : Integrable (fun θ : Fin 2 → ℝ => max (θ 0 - θ 1) 0) (prior L₀ L₁) := by
+    refine (integrable_firstBest 0 L₀ L₁).congr (Filter.Eventually.of_forall fun θ => ?_)
+    simp only
+    rcases le_total (θ 0) (θ 1) with h | h
+    · rw [max_eq_right h, max_eq_right (sub_nonpos.2 h)]
+      ring
+    · rw [max_eq_left h, max_eq_left (sub_nonneg.2 h)]
+      ring
+  calc (x ^ k) ^ 2 = ∫ θ, buyerAtom (θ 0) * sellerAtom (θ 1) ∂prior L₀ L₁ := by
+        rw [integral_prior_mul, buyerLaw_law, sellerLaw_law, integral_buyerAtom hx hx1 hk,
+          integral_sellerAtom hx hx1 hk]
+        ring
+    _ ≤ ∫ θ, max (θ 0 - θ 1) 0 ∂prior L₀ L₁ :=
+        integral_mono (integrable_prior_mul L₀ L₁ hA hB) hI fun θ => by
+          unfold buyerAtom sellerAtom
+          split_ifs <;> simp_all
 
 /-- **Headline.**  For `0 < x < 1 / 2` and `0 < k < 1`, the first-best gains of the family at
 every share `q` of partner `0` are
@@ -260,7 +352,21 @@ least `(x ^ k) ^ 2 > 0` by `sq_le_firstBest_zero` and `Real.rpow_pos_of_pos hx`.
 combination of two positive numbers is positive (`nlinarith`, or split `q = 0`). -/
 theorem FB_pos (hx : 0 < x) (hx2 : x < 1 / 2) (hk : 0 < k) (hk1 : k < 1) {q : ℝ}
     (hq : q ∈ Icc (0 : ℝ) 1) : 0 < FB q x k := by
-  sorry
+  have hx1 : x < 1 := by linarith
+  have h1 := revGains_pos hx hx2 hk hk1
+  have h0 : 0 < FB 0 x k := by
+    rw [← firstBest_family hx hx1 hk hx2 hk1 0]
+    exact lt_of_lt_of_le (pow_pos (Real.rpow_pos_of_pos hx k) 2) (sq_le_firstBest_zero hx hx1 hk)
+  have e : FB q x k = q * revGains x k + (1 - q) * FB 0 x k := by
+    unfold FB
+    ring
+  rw [e]
+  obtain ⟨hq0, hq1⟩ := hq
+  rcases eq_or_lt_of_le hq0 with rfl | hq0'
+  · simpa using h0
+  · have : 0 ≤ (1 - q) * FB 0 x k := mul_nonneg (by linarith) h0.le
+    have : 0 < q * revGains x k := mul_pos hq0' h1
+    linarith
 
 end Extremal
 
