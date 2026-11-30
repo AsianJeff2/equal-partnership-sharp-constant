@@ -85,7 +85,14 @@ Proof sketch.  Take both laws uniform on `[0, 1]`:
 `BilateralTrade.firstBest U U` (`ring`), positive by `BilateralTrade.firstBest_pos_iff`
 (`U.lo_lt_hi`).  The witness is `⟨_, U.toValueLaw, U.toValueLaw, h, rfl⟩`. -/
 theorem ratioSet_nonempty (r : ℝ) : (ratioSet r).Nonempty := by
-  sorry
+  set U := ValueDistribution.uniform 0 1 one_pos
+  have hU : 0 < BilateralTrade.firstBest U U :=
+    (BilateralTrade.firstBest_pos_iff U U).2 U.lo_lt_hi
+  have h : 0 < firstBest r U.toValueLaw U.toValueLaw := by
+    rw [firstBest_toValueLaw, TwoPartner.firstBest_eq]
+    convert hU using 1
+    ring
+  exact ⟨_, U.toValueLaw, U.toValueLaw, h, rfl⟩
 
 theorem ratio_nonneg (hr : r ∈ Icc (0 : ℝ) 1) {x : ℝ} (hx : x ∈ ratioSet r) : 0 ≤ x := by
   obtain ⟨L₀, L₁, h, rfl⟩ := hx
@@ -179,7 +186,19 @@ inequalities by `a ≥ 0` and `1 - a ≥ 0`). -/
 theorem min_rho_le_rho_mix {a r' r'' : ℝ} (ha : a ∈ Icc (0 : ℝ) 1) (hr' : r' ∈ Icc (0 : ℝ) 1)
     (hr'' : r'' ∈ Icc (0 : ℝ) 1) :
     min (rho r') (rho r'') ≤ rho (a * r' + (1 - a) * r'') := by
-  sorry
+  refine le_rho fun L₀ L₁ => ?_
+  set τ := min (rho r') (rho r'')
+  have h' : τ * firstBest r' L₀ L₁ ≤ secondBest r' L₀ L₁ :=
+    (mul_le_mul_of_nonneg_right (min_le_left _ _) (firstBest_nonneg L₀ L₁ hr')).trans
+      (rho_mul_firstBest_le_secondBest hr' L₀ L₁)
+  have h'' : τ * firstBest r'' L₀ L₁ ≤ secondBest r'' L₀ L₁ :=
+    (mul_le_mul_of_nonneg_right (min_le_right _ _) (firstBest_nonneg L₀ L₁ hr'')).trans
+      (rho_mul_firstBest_le_secondBest hr'' L₀ L₁)
+  have hmix := secondBest_mix_le L₀ L₁ ha hr' hr''
+  rw [firstBest_mix]
+  have ha0 : 0 ≤ a := ha.1
+  have ha1 : 0 ≤ 1 - a := sub_nonneg.2 ha.2
+  nlinarith [mul_le_mul_of_nonneg_left h' ha0, mul_le_mul_of_nonneg_left h'' ha1]
 
 /-- For every share `r ∈ [0, 1]` the worst-case ratio is largest at equal shares.
 
@@ -187,7 +206,11 @@ Proof sketch.  `min_rho_le_rho_mix` with `a = 1 / 2`, `r' = r`, `r'' = 1 - r`; b
 and `min_self` the left side is `rho r`, and `1 / 2 * r + (1 - 1 / 2) * (1 - r) = 1 / 2`
 (`ring`). -/
 theorem rho_le_rho_half (hr : r ∈ Icc (0 : ℝ) 1) : rho r ≤ rho (1 / 2) := by
-  sorry
+  have h := min_rho_le_rho_mix (a := 1 / 2) (r' := r) (r'' := 1 - r)
+    ⟨by norm_num, by norm_num⟩ hr ⟨by linarith [hr.2], by linarith [hr.1]⟩
+  rw [rho_one_sub, min_self] at h
+  convert h using 2
+  ring
 
 /-- Sanity check: the definition unfolds to an infimum of quotients, and a pair of laws with
 positive first best contributes its quotient. -/
