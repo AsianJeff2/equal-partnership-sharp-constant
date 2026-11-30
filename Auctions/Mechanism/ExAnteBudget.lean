@@ -48,8 +48,9 @@ Proof sketch.  `integrable_interim E.μ (M.integrable_payment i) i` is integrabi
 `interim E.μ (M.payment i) i` for `E.μ i`; compose with the coordinate map, which preserves
 measure: `(measurePreserving_eval E.μ i).integrable_comp_of_integrable`. -/
 theorem integrable_interimPayment_eval (i : Fin 2) :
-    Integrable (fun θ : Fin 2 → ℝ => M.interimPayment i (θ i)) E.prior := by
-  sorry
+    Integrable (fun θ : Fin 2 → ℝ => M.interimPayment i (θ i)) E.prior :=
+  (measurePreserving_eval E.μ i).integrable_comp_of_integrable
+    (integrable_interim E.μ (M.integrable_payment i) i)
 
 /-- The expectation of the interim expected payment at the realized own type is the expected
 payment.
@@ -60,7 +61,8 @@ by `integral_interim E.μ (M.integrable_payment i) i`; `Mechanism.expectedPaymen
 `Environment.prior` unfold by `rfl`. -/
 theorem integral_interimPayment_eval (i : Fin 2) :
     ∫ θ, M.interimPayment i (θ i) ∂E.prior = M.expectedPayment i := by
-  sorry
+  rw [E.integral_eval_prior i (M.measurable_interimPayment i)]
+  exact integral_interim E.μ (M.integrable_payment i) i
 
 /-- The balanced payments: agent `0` pays `P₀(θ 0) - P₁(θ 1) - E[p₀]` and agent `1` the
 negative, where `P_i` is the interim expected payment of agent `i`. -/
@@ -87,7 +89,23 @@ Proof sketch.  `fin_cases i`.  For `i = 0`, `update θ 0 s 0 = s` and `update θ
 `Integrable.const_mul`.  Symmetric for `i = 1`. -/
 theorem integrable_balancedPayment_update (i : Fin 2) (s : ℝ) :
     Integrable (fun θ => M.balancedPayment i (update θ i s)) E.prior := by
-  sorry
+  fin_cases i
+  · have h : (fun θ => M.balancedPayment 0 (update θ 0 s)) = fun θ : Fin 2 → ℝ =>
+        1 * (M.interimPayment 0 s - M.interimPayment 1 (θ 1) - M.expectedPayment 0) := by
+      funext θ
+      simp [balancedPayment]
+    simp only [Fin.zero_eta, Fin.isValue]
+    rw [h]
+    exact (((integrable_const _).sub (M.integrable_interimPayment_eval 1)).sub
+      (integrable_const _)).const_mul _
+  · have h : (fun θ => M.balancedPayment 1 (update θ 1 s)) = fun θ : Fin 2 → ℝ =>
+        -1 * (M.interimPayment 0 (θ 0) - M.interimPayment 1 s - M.expectedPayment 0) := by
+      funext θ
+      simp [balancedPayment]
+    simp only [Fin.mk_one, Fin.isValue]
+    rw [h]
+    exact (((M.integrable_interimPayment_eval 0).sub (integrable_const _)).sub
+      (integrable_const _)).const_mul _
 
 /-- The mechanism with the allocation rule of `M` and the balanced payments. -/
 noncomputable def exAnteBalanced : Mechanism E where
@@ -112,7 +130,17 @@ Proof sketch.  `interim_def`; the integrand at `θ` is
 theorem interim_balancedPayment_zero (s : ℝ) :
     interim E.μ (M.balancedPayment 0) 0 s =
       M.interimPayment 0 s - ∑ i, M.expectedPayment i := by
-  sorry
+  have h : ∀ θ : Fin 2 → ℝ, M.balancedPayment 0 (update θ 0 s) =
+      (M.interimPayment 0 s - M.expectedPayment 0) - M.interimPayment 1 (θ 1) := by
+    intro θ
+    simp [balancedPayment]
+    ring
+  change ∫ θ, M.balancedPayment 0 (update θ 0 s) ∂E.prior = _
+  simp_rw [h]
+  rw [integral_sub (integrable_const _) (M.integrable_interimPayment_eval 1)]
+  rw [integral_const, M.integral_interimPayment_eval 1, Fin.sum_univ_two]
+  simp
+  ring
 
 /-- The interim balanced payment of agent `1` is the interim payment.
 
@@ -121,7 +149,16 @@ Proof sketch.  As `interim_balancedPayment_zero`: the integrand is
 is `-(E[p₀] - P₁ s - E[p₀]) = P₁ s` by `M.integral_interimPayment_eval 0`. -/
 theorem interim_balancedPayment_one (s : ℝ) :
     interim E.μ (M.balancedPayment 1) 1 s = M.interimPayment 1 s := by
-  sorry
+  have h : ∀ θ : Fin 2 → ℝ, M.balancedPayment 1 (update θ 1 s) =
+      (M.interimPayment 1 s + M.expectedPayment 0) - M.interimPayment 0 (θ 0) := by
+    intro θ
+    simp [balancedPayment]
+    ring
+  change ∫ θ, M.balancedPayment 1 (update θ 1 s) ∂E.prior = _
+  simp_rw [h]
+  rw [integral_sub (integrable_const _) (M.integrable_interimPayment_eval 0)]
+  rw [integral_const, M.integral_interimPayment_eval 0]
+  simp
 
 /-- Every interim utility of agent `0` rises by the expected sum of the payments; those of
 agent `1` are unchanged.
