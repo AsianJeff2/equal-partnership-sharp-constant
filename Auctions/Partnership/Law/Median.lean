@@ -97,7 +97,16 @@ Proof sketch.  Unfold `atomWeight`.  `div_nonneg` with `h.1` and `L.cdfLeft_le_c
 upper bound, if `L.cdf a - L.cdfLeft a = 0` the quotient is `0` (`div_zero`); otherwise
 `div_le_one` (the denominator is positive) and `h.2`. -/
 theorem IsMedian.atomWeight_mem (h : L.IsMedian a) : L.atomWeight a ∈ Icc (0 : ℝ) 1 := by
-  sorry
+  unfold atomWeight
+  have h1 := h.1
+  have h2 := h.2
+  have h3 := L.cdfLeft_le_cdf a
+  refine ⟨div_nonneg (by linarith) (by linarith), ?_⟩
+  rcases h3.lt_or_eq with hlt | heq
+  · rw [div_le_one (by linarith)]
+    linarith
+  · rw [heq, sub_self, div_zero]
+    exact zero_le_one
 
 theorem IsMedian.lowerSel_mem (h : L.IsMedian a) (s : ℝ) : L.lowerSel a s ∈ Icc (0 : ℝ) 1 := by
   unfold lowerSel
@@ -138,7 +147,27 @@ Proof sketch.  Pointwise
 `L.law.real {a} = L.cdf a - L.cdfLeft a` (`Iic a = Iio a ∪ {a}`, `measureReal_union`).  If the
 atom has mass `0` then `L.cdfLeft a = L.cdf a = 1/2` by `h`; otherwise `div_mul_cancel₀`. -/
 theorem IsMedian.integral_lowerSel (h : L.IsMedian a) : ∫ s, L.lowerSel a s ∂L.law = 1 / 2 := by
-  sorry
+  have hpt : L.lowerSel a = fun s => (if s < a then (1 : ℝ) else 0) +
+      L.atomWeight a * ((if s ≤ a then (1 : ℝ) else 0) - (if s < a then 1 else 0)) := by
+    funext s
+    rcases lt_trichotomy s a with hs | hs | hs
+    · simp [lowerSel, hs, hs.le]
+    · simp [lowerSel, hs]
+    · simp [lowerSel, not_lt.2 hs.le, hs.ne', not_le.2 hs]
+  have hi : Integrable (fun s => L.atomWeight a *
+      ((if s ≤ a then (1 : ℝ) else 0) - (if s < a then 1 else 0))) L.law :=
+    ((L.integrable_ite_le a).sub (L.integrable_ite_lt a)).const_mul _
+  rw [hpt, integral_add (L.integrable_ite_lt a) hi, integral_const_mul, integral_sub (L.integrable_ite_le a) (L.integrable_ite_lt a),
+    L.integral_ite_le, L.integral_ite_lt]
+  unfold atomWeight
+  have h1 := h.1
+  have h2 := h.2
+  rcases (L.cdfLeft_le_cdf a).lt_or_eq with hlt | heq
+  · rw [div_mul_cancel₀ _ (by linarith)]
+    ring
+  · rw [heq, sub_self, mul_zero, add_zero]
+    rw [heq] at h1
+    linarith
 
 /-- The expectation of the selector on `{s ≤ z}`: `P(s ≤ z)` for `z < a`, one half for `a ≤ z`.
 
@@ -148,7 +177,20 @@ Proof sketch.  If `z < a`, the integrand is `if s ≤ z then 1 else 0` (`s ≤ z
 theorem IsMedian.integral_lowerSel_mul_ite_le (h : L.IsMedian a) (z : ℝ) :
     ∫ s, L.lowerSel a s * (if s ≤ z then (1 : ℝ) else 0) ∂L.law =
       if z < a then L.cdf z else 1 / 2 := by
-  sorry
+  split_ifs with hz
+  · rw [← L.integral_ite_le z]
+    congr 1
+    funext s
+    by_cases hs : s ≤ z
+    · simp [hs, lowerSel_of_lt (hs.trans_lt hz)]
+    · simp [hs]
+  · rw [← h.integral_lowerSel]
+    congr 1
+    funext s
+    by_cases hs : s ≤ z
+    · simp [hs]
+    · rw [lowerSel_of_gt ((not_lt.1 hz).trans_lt (not_le.1 hs))]
+      simp
 
 /-- The expectation of the selector on `{s < z}`: `P(s < z)` for `z ≤ a`, one half for `a < z`.
 
@@ -157,7 +199,20 @@ and `s < z` the selector is `1`; for `a < z` and `z ≤ s` it is `0`. -/
 theorem IsMedian.integral_lowerSel_mul_ite_lt (h : L.IsMedian a) (z : ℝ) :
     ∫ s, L.lowerSel a s * (if s < z then (1 : ℝ) else 0) ∂L.law =
       if z ≤ a then L.cdfLeft z else 1 / 2 := by
-  sorry
+  split_ifs with hz
+  · rw [← L.integral_ite_lt z]
+    congr 1
+    funext s
+    by_cases hs : s < z
+    · simp [hs, lowerSel_of_lt (hs.trans_le hz)]
+    · simp [hs]
+  · rw [← h.integral_lowerSel]
+    congr 1
+    funext s
+    by_cases hs : s < z
+    · simp [hs]
+    · rw [lowerSel_of_gt ((not_le.1 hz).trans_le (not_lt.1 hs))]
+      simp
 
 variable (L)
 
@@ -170,7 +225,12 @@ set of discontinuities of the monotone `L.cdf` is countable
 (`Monotone.countable_not_continuousAt`), hence Lebesgue-null (`Set.Countable.measure_zero`);
 `ae_iff` and `measure_mono_null`. -/
 theorem cdfLeft_ae_eq_cdf : L.cdfLeft =ᵐ[volume] L.cdf := by
-  sorry
+  filter_upwards [L.monotone_cdf.countable_not_continuousAt.ae_notMem volume] with u hu
+  have hc : ContinuousAt L.cdf u := by
+    by_contra hn
+    exact hu hn
+  exact tendsto_nhds_unique (L.tendsto_cdf_nhdsLT u)
+    (hc.tendsto.mono_left nhdsWithin_le_nhds)
 
 /-- The probability of `{u < s ≤ w}` is `cdf w - cdf u` for `u < w` and `0` otherwise.
 
@@ -181,7 +241,25 @@ two indicators).  Otherwise `Ioc u w = ∅` and the integrand vanishes. -/
 theorem integral_ite_lt_mul_ite_le (u w : ℝ) :
     ∫ s, (if u < s then (1 : ℝ) else 0) * (if s ≤ w then 1 else 0) ∂L.law =
       if u < w then L.cdf w - L.cdf u else 0 := by
-  sorry
+  split_ifs with huw
+  · rw [← L.integral_ite_le w, ← L.integral_ite_le u,
+      ← integral_sub (L.integrable_ite_le w) (L.integrable_ite_le u)]
+    congr 1
+    funext s
+    by_cases h1 : u < s
+    · have h3 : ¬ s ≤ u := not_le.2 h1
+      by_cases h2 : s ≤ w <;> simp [h1, h2, h3]
+    · have h3 : s ≤ u := le_of_not_gt h1
+      have h2 : s ≤ w := h3.trans huw.le
+      simp [h1, h2, h3]
+  · have : (fun s : ℝ => (if u < s then (1 : ℝ) else 0) * (if s ≤ w then 1 else 0)) =
+        fun _ => 0 := by
+      funext s
+      by_cases h1 : u < s
+      · have : ¬ s ≤ w := fun h2 => huw (h1.trans_le h2)
+        simp [h1, this]
+      · simp [h1]
+    rw [this, integral_zero]
 
 /-- Sanity check: below the median the selector is `1`, above it `0`, and at the median it is
 the atom weight. -/
