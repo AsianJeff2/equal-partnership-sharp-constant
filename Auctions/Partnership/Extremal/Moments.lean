@@ -43,6 +43,42 @@ noncomputable def buyerAtom (t : ℝ) : ℝ :=
 noncomputable def sellerAtom (t : ℝ) : ℝ :=
   if t = 0 then 1 else 0
 
+theorem measurable_buyerWeight : Measurable buyerWeight :=
+  Measurable.ite measurableSet_Iio measurable_id measurable_const
+
+theorem measurable_sellerWeight : Measurable sellerWeight :=
+  Measurable.ite measurableSet_Ioi (measurable_const.sub measurable_id) measurable_const
+
+theorem measurable_buyerAtom : Measurable buyerAtom :=
+  Measurable.ite (measurableSet_singleton 1) measurable_const measurable_const
+
+theorem measurable_sellerAtom : Measurable sellerAtom :=
+  Measurable.ite (measurableSet_singleton 0) measurable_const measurable_const
+
+/-- `|w₀(t)| ≤ 1` for `0 ≤ t`. -/
+theorem abs_buyerWeight_le_one {t : ℝ} (ht : 0 ≤ t) : |buyerWeight t| ≤ 1 := by
+  unfold buyerWeight
+  split_ifs with h
+  · rw [abs_of_nonneg ht]
+    exact h.le
+  · simp
+
+/-- `|w₁(t)| ≤ 1` for `t ≤ 1`. -/
+theorem abs_sellerWeight_le_one {t : ℝ} (ht : t ≤ 1) : |sellerWeight t| ≤ 1 := by
+  unfold sellerWeight
+  split_ifs with h
+  · rw [abs_le]
+    constructor <;> linarith
+  · simp
+
+theorem abs_buyerAtom_le_one (t : ℝ) : |buyerAtom t| ≤ 1 := by
+  unfold buyerAtom
+  split_ifs <;> simp
+
+theorem abs_sellerAtom_le_one (t : ℝ) : |sellerAtom t| ≤ 1 := by
+  unfold sellerAtom
+  split_ifs <;> simp
+
 variable {x k : ℝ}
 
 /-- A bounded measurable function is integrable for partner `0`'s law. -/

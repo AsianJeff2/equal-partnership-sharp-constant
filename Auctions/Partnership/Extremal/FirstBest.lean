@@ -27,16 +27,27 @@ namespace LawTwoPartner
 
 variable (L₀ L₁ : ValueLaw)
 
+/-- Independence: the probability that both valuations are at most `u` is the product of the two
+distribution functions.
+
+Proof sketch.  The set is `{θ | θ 0 ≤ u ∧ θ 1 ≤ u}` (`max_le_iff`), a measurable set
+(`measurableSet_le`, `measurable_pi_apply`), so its real measure is the integral of its
+indicator (`integral_indicator_one`/`integral_indicator_const`, or `measureReal_def` with
+`Measure.pi_pi` on `Set.pi univ ![Iic u, Iic u]`).  The indicator is the product
+`(Iic u).indicator 1 (θ 0) * (Iic u).indicator 1 (θ 1)`; apply `integral_prior_mul` and
+`integral_indicator_one measurableSet_Iic` for each law (`ValueLaw.cdf` is `law.real (Iic u)`). -/
+theorem prior_real_max_le (u : ℝ) :
+    (prior L₀ L₁).real {θ | max (θ 0) (θ 1) ≤ u} = L₀.cdf u * L₁.cdf u := by
+  sorry
+
 /-- The expected highest valuation of two independent laws carried by `[a, b]` (only the lower
 bound of `L₀` is needed below): `b - ∫ u in a..b, L₀.cdf u * L₁.cdf u`.
 
 Proof sketch.  `integral_eq_sub_intervalIntegral_measureReal (prior L₀ L₁)` for
 `X θ = max (θ 0) (θ 1)` (measurable; almost surely `a ≤ θ 0 ≤ X θ` and `X θ ≤ b`, from
-`Environment.ae_mem_typeBox (env 0 L₀ L₁)` and `mem_typeBox_iff`).  For each `u`,
-`{θ | max (θ 0) (θ 1) ≤ u}` is the rectangle `{θ | θ 0 ≤ u ∧ θ 1 ≤ u}` (`max_le_iff`), and its
-probability is `L₀.cdf u * L₁.cdf u`: integrate the product of indicators with
-`integral_prior_mul` and `ValueLaw.integral_ite_le` (or use `Measure.pi_pi` on
-`Set.pi univ ![Iic u, Iic u]`).  Conclude with `intervalIntegral.integral_congr`. -/
+`Environment.ae_mem_typeBox (env 0 L₀ L₁)` and `mem_typeBox_iff`).  For each `u`, the
+probability of `{θ | max (θ 0) (θ 1) ≤ u}` is `L₀.cdf u * L₁.cdf u` by `prior_real_max_le`.
+Conclude with `intervalIntegral.integral_congr`. -/
 theorem integral_max_prior {a b : ℝ} (ha : a ≤ L₀.lo) (hb₀ : L₀.hi ≤ b) (hb₁ : L₁.hi ≤ b) :
     ∫ θ, max (θ 0) (θ 1) ∂prior L₀ L₁ = b - ∫ u in a..b, L₀.cdf u * L₁.cdf u := by
   sorry
@@ -78,19 +89,44 @@ namespace Extremal
 
 open LawTwoPartner
 
+/-- `∫ τ in x..(1 - x), τ ^ (-k) = ((1 - x) ^ (1 - k) - x ^ (1 - k)) / (1 - k)` for `k < 1`. -/
+theorem integral_rpow_neg (x : ℝ) {k : ℝ} (hk1 : k < 1) :
+    ∫ τ in x..(1 - x), τ ^ (-k) = ((1 - x) ^ (1 - k) - x ^ (1 - k)) / (1 - k) := by
+  rw [integral_rpow (Or.inl (by linarith))]
+  rw [show -k + 1 = 1 - k by ring]
+
+/-- The mirror image of `integral_rpow_neg`:
+`∫ τ in x..(1 - x), (1 - τ) ^ (-k) = ((1 - x) ^ (1 - k) - x ^ (1 - k)) / (1 - k)` for `k < 1`. -/
+theorem integral_one_sub_rpow_neg (x : ℝ) {k : ℝ} (hk1 : k < 1) :
+    ∫ τ in x..(1 - x), (1 - τ) ^ (-k) = ((1 - x) ^ (1 - k) - x ^ (1 - k)) / (1 - k) := by
+  have h := intervalIntegral.integral_comp_sub_left (a := x) (b := 1 - x)
+    (fun τ : ℝ => τ ^ (-k)) 1
+  rw [h, sub_sub_cancel]
+  exact integral_rpow_neg x hk1
+
+/-- On `[x, 1 - x]` with `0 < x`, the integrand `(1 - (x / τ) ^ k) * (1 - (x / (1 - τ)) ^ k)` is
+`1 - x ^ k * τ ^ (-k) - x ^ k * (1 - τ) ^ (-k) + (x ^ k) ^ 2 * (τ ^ (-k) * (1 - τ) ^ (-k))`. -/
+theorem revIntegrand_eq {x k τ : ℝ} (hx : 0 < x) (hτ : τ ∈ Icc x (1 - x)) :
+    (1 - (x / τ) ^ k) * (1 - (x / (1 - τ)) ^ k) =
+      1 - x ^ k * τ ^ (-k) - x ^ k * (1 - τ) ^ (-k) +
+        (x ^ k) ^ 2 * (τ ^ (-k) * (1 - τ) ^ (-k)) := by
+  have hτ0 : 0 < τ := hx.trans_le hτ.1
+  have hτ1 : 0 < 1 - τ := by linarith [hτ.2]
+  rw [Real.div_rpow hx.le hτ0.le, Real.div_rpow hx.le hτ1.le, Real.rpow_neg hτ0.le,
+    Real.rpow_neg hτ1.le]
+  ring
+
 /-- The integral of `(1 - (x / τ) ^ k) * (1 - (x / (1 - τ)) ^ k)` over `[x, 1 - x]` is
 `revGains x k`.
 
-Proof sketch.  For `τ ∈ [x, 1 - x]` (so `τ > 0` and `1 - τ > 0`), `Real.div_rpow hx.le` and
-`Real.rpow_neg` give `(x / τ) ^ k = x ^ k * τ ^ (-k)` and
-`(x / (1 - τ)) ^ k = x ^ k * (1 - τ) ^ (-k)`; expand the product
-(`intervalIntegral.integral_congr`, `ring`) into
-`1 - x ^ k * τ ^ (-k) - x ^ k * (1 - τ) ^ (-k) + (x ^ k) ^ 2 * (τ ^ (-k) * (1 - τ) ^ (-k))`.
-Integrate term by term (`intervalIntegral.integral_add`, `integral_sub`, `integral_const_mul`;
-the powers are continuous on the interval, away from `0`):
-`∫ τ in x..(1 - x), τ ^ (-k) = ((1 - x) ^ (1 - k) - x ^ (1 - k)) / (1 - k)` by `integral_rpow`
-(`-k > -1`), the same value for `(1 - τ) ^ (-k)` by `intervalIntegral.integral_comp_sub_left`,
-and the last term is `betaInt x k` by definition.  Unfold `revGains`; `ring`. -/
+Proof sketch.  `intervalIntegral.integral_congr` with `revIntegrand_eq` (on
+`uIcc x (1 - x) = Icc x (1 - x)`, `uIcc_of_le`).  Integrate term by term
+(`intervalIntegral.integral_add`, `integral_sub`, `integral_const_mul`, `integral_const`); the
+interval integrability of the pieces is `intervalIntegrable_of_continuousOn_Icc` applied to
+`continuousOn_rpow_neg`, `continuousOn_one_sub_rpow_neg`, `continuousOn_betaIntegrand`
+(multiplied by constants: `ContinuousOn.const_mul`/`IntervalIntegrable.const_mul`).  The values:
+`integral_rpow_neg`, `integral_one_sub_rpow_neg`, and the last term is `betaInt x k` by
+definition.  Unfold `revGains`; `ring`. -/
 theorem integral_revGains {x k : ℝ} (hx : 0 < x) (hx2 : x < 1 / 2) (hk : 0 < k) (hk1 : k < 1) :
     ∫ τ in x..(1 - x), (1 - (x / τ) ^ k) * (1 - (x / (1 - τ)) ^ k) = revGains x k := by
   sorry

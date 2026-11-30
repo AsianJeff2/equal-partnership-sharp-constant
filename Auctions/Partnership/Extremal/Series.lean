@@ -16,6 +16,8 @@ of `betaInt x k`, and after integration
 
 `4 ^ k * ∑ j ≤ N, c j * (1 - 2 * x) ^ (2 * j + 1) / (2 * j + 1) ≤ betaInt x k`
 (`Extremal.betaInt_ge`).
+The truncated series is monotone in `1 - 2 * x` (`Extremal.sum_binomCoeff_odd_mono`), so it
+can be evaluated at a rational lower bound of `1 - 2 * x`.
 -/
 
 open MeasureTheory Set
@@ -54,16 +56,41 @@ theorem one_sub_mul_sum_deriv (k u : ℝ) (N : ℕ) :
       -((N + k) * binomCoeff k N * u ^ N) := by
   sorry
 
+/-- The derivative of `v ↦ (1 - v) ^ k * S v`, where `S` is a partial sum of the binomial
+series, at a point `v < 1`: it is `-(1 - v) ^ (k - 1) * (N + k) * c N * v ^ N`.
+
+Proof sketch.  `HasDerivAt.rpow_const` for `w ↦ 1 - w` (derivative `-1`, value `1 - v > 0`)
+gives the derivative `-1 * k * (1 - v) ^ (k - 1)` of the first factor; the sum has the termwise
+derivative `∑ j, c j * (j * v ^ (j - 1))` (`HasDerivAt.fun_sum`/`HasDerivAt.sum` with
+`(hasDerivAt_pow j v).const_mul (binomCoeff k j)`).  `HasDerivAt.mul`, then convert
+(`HasDerivAt.congr_deriv`/`convert ... using 1`): with
+`(1 - v) ^ k = (1 - v) ^ (k - 1) * (1 - v)` (`Real.rpow_sub_one`, or `Real.rpow_add` with
+`Real.rpow_one`, as `1 - v ≠ 0`), the derivative is
+`(1 - v) ^ (k - 1) * ((1 - v) * S' - k * S)`, and the bracket is given by
+`one_sub_mul_sum_deriv k v N`. -/
+theorem hasDerivAt_rpow_mul_sum (k : ℝ) (N : ℕ) {v : ℝ} (hv : v < 1) :
+    HasDerivAt
+      (fun w : ℝ => (1 - w) ^ k * ∑ j ∈ Finset.range (N + 1), binomCoeff k j * w ^ j)
+      (-((1 - v) ^ (k - 1) * ((N + k) * binomCoeff k N * v ^ N))) v := by
+  sorry
+
+/-- For `0 ≤ k` and `0 ≤ u < 1`, `(1 - u) ^ k * ∑ j ≤ N, c j * u ^ j ≤ 1`.
+
+Proof sketch.  Let `F w = (1 - w) ^ k * ∑ j ∈ Finset.range (N + 1), binomCoeff k j * w ^ j`.  By
+`hasDerivAt_rpow_mul_sum`, `F` is differentiable at every point of `Ico 0 1` (hence continuous
+on it, `HasDerivAt.continuousAt.continuousWithinAt`), and its derivative there is nonpositive
+(`HasDerivAt.deriv`; `Real.rpow_nonneg`, `binomCoeff_nonneg`, `pow_nonneg`).  So `F` is antitone
+on `Ico 0 1` (`antitoneOn_of_deriv_nonpos (convex_Ico 0 1)`, interior `Ioo 0 1` by
+`interior_Ico`), and `F u ≤ F 0 = 1` (`Finset.sum_range_succ'`, `binomCoeff_zero`, `simp`). -/
+theorem rpow_mul_sum_le_one {k u : ℝ} (hk : 0 ≤ k) (hu0 : 0 ≤ u) (hu1 : u < 1) (N : ℕ) :
+    (1 - u) ^ k * ∑ j ∈ Finset.range (N + 1), binomCoeff k j * u ^ j ≤ 1 := by
+  sorry
+
 /-- The partial sums of the binomial series of `(1 - u) ^ (-k)` are lower bounds on `[0, 1)`.
 
-Proof sketch.  Let `S v = ∑ j ∈ Finset.range (N + 1), binomCoeff k j * v ^ j` and
-`F v = (1 - v) ^ k * S v`.  On `Ico 0 1`, `F` is differentiable with derivative
-`(1 - v) ^ (k - 1) * ((1 - v) * S' v - k * S v)` (`HasDerivAt.rpow_const` for `1 - v > 0`,
-`HasDerivAt.sum`/`HasDerivAt.fun_sum` with `hasDerivAt_pow`, `HasDerivAt.mul`), which is
-nonpositive by `one_sub_mul_sum_deriv`, `binomCoeff_nonneg` and `Real.rpow_nonneg`.  Hence `F`
-is antitone on `Ico 0 1` (`antitoneOn_of_deriv_nonpos (convex_Ico 0 1)`), and
-`F u ≤ F 0 = 1` (`Finset.sum_range_succ'`, `binomCoeff_zero`).  Divide by `(1 - u) ^ k > 0`:
-`Real.rpow_neg`, `le_inv_mul_iff₀`/`le_div_iff₀`. -/
+Proof sketch.  `rpow_mul_sum_le_one` and division by `(1 - u) ^ k > 0`
+(`Real.rpow_pos_of_pos`): `Real.rpow_neg (sub_nonneg.2 hu1.le)`, then `le_inv_iff₀`-type
+rewriting, or `le_of_mul_le_mul_left` after `mul_inv_cancel₀`. -/
 theorem sum_binomCoeff_le {k u : ℝ} (hk : 0 ≤ k) (hu0 : 0 ≤ u) (hu1 : u < 1) (N : ℕ) :
     ∑ j ∈ Finset.range (N + 1), binomCoeff k j * u ^ j ≤ (1 - u) ^ (-k) := by
   sorry
@@ -83,22 +110,43 @@ theorem sum_le_betaIntegrand {k τ : ℝ} (hk : 0 ≤ k) (hτ0 : 0 < τ) (hτ1 :
       τ ^ (-k) * (1 - τ) ^ (-k) := by
   sorry
 
+/-- `∫ τ in x..(1 - x), (1 - 2 * τ) ^ (2 * j) = (1 - 2 * x) ^ (2 * j + 1) / (2 * j + 1)`. -/
+theorem integral_one_sub_two_mul_pow (x : ℝ) (j : ℕ) :
+    ∫ τ in x..(1 - x), (1 - 2 * τ) ^ (2 * j) =
+      (1 - 2 * x) ^ (2 * j + 1) / (2 * (j : ℝ) + 1) := by
+  have h := intervalIntegral.integral_comp_sub_mul (a := x) (b := 1 - x)
+    (fun τ : ℝ => τ ^ (2 * j)) (c := 2) (by norm_num) 1
+  have e : (1 : ℝ) - 2 * (1 - x) = -(1 - 2 * x) := by ring
+  rw [h, integral_pow, e, Odd.neg_pow ⟨j, rfl⟩, smul_eq_mul]
+  have hj : (2 * (j : ℝ) + 1) ≠ 0 := by positivity
+  push_cast
+  field_simp
+  ring
+
 /-- A lower bound for the incomplete beta integral by a truncated series: for `0 < x < 1 / 2`
 and `0 ≤ k`,
 `4 ^ k * ∑ j ≤ N, c j * (1 - 2 * x) ^ (2 * j + 1) / (2 * j + 1) ≤ betaInt x k`.
 
 Proof sketch.  `intervalIntegral.integral_mono_on` on `[x, 1 - x]` with `sum_le_betaIntegrand`
-(the polynomial is continuous; the integrand of `betaInt` is continuous on `[x, 1 - x]`, where
-`τ` and `1 - τ` are positive: `ContinuousOn.rpow_const`).  The integral of the polynomial:
+(the polynomial is continuous, hence interval integrable; the integrand of `betaInt` is interval
+integrable by `intervalIntegrable_betaIntegrand`).  The integral of the polynomial:
 `intervalIntegral.integral_const_mul`, `intervalIntegral.integral_finsetSum`, and for each `j`
-`∫ τ in x..(1 - x), (1 - 2 * τ) ^ (2 * j) = (1 - 2 * x) ^ (2 * j + 1) / (2 * j + 1)`, by
-`intervalIntegral.integral_comp_sub_mul` (or `integral_comp_mul_sub`-type substitution) and
-`integral_pow`, using `(-(1 - 2 * x)) ^ (2 * j + 1) = -(1 - 2 * x) ^ (2 * j + 1)`
-(`Odd.neg_pow`). -/
+`integral_one_sub_two_mul_pow x j`; `mul_div_assoc`. -/
 theorem betaInt_ge {x k : ℝ} (hx : 0 < x) (hx2 : x < 1 / 2) (hk : 0 ≤ k) (N : ℕ) :
     4 ^ k * ∑ j ∈ Finset.range (N + 1),
         binomCoeff k j * (1 - 2 * x) ^ (2 * j + 1) / (2 * j + 1) ≤ betaInt x k := by
   sorry
+
+/-- The truncated series of `betaInt_ge` is monotone in `1 - 2 * x`: for `0 ≤ k` and
+`0 ≤ u ≤ v`, `∑ j ≤ N, c j * u ^ (2 * j + 1) / (2 * j + 1) ≤
+∑ j ≤ N, c j * v ^ (2 * j + 1) / (2 * j + 1)`. -/
+theorem sum_binomCoeff_odd_mono {k u v : ℝ} (hk : 0 ≤ k) (hu : 0 ≤ u) (huv : u ≤ v) (N : ℕ) :
+    ∑ j ∈ Finset.range (N + 1), binomCoeff k j * u ^ (2 * j + 1) / (2 * j + 1) ≤
+      ∑ j ∈ Finset.range (N + 1), binomCoeff k j * v ^ (2 * j + 1) / (2 * j + 1) :=
+  Finset.sum_le_sum fun j _ =>
+    div_le_div_of_nonneg_right
+      (mul_le_mul_of_nonneg_left (pow_le_pow_left₀ hu huv _) (binomCoeff_nonneg hk j))
+      (by positivity)
 
 /-- Sanity check: the first coefficients are `1`, `k` and `k * (k + 1) / 2`. -/
 example (k : ℝ) :

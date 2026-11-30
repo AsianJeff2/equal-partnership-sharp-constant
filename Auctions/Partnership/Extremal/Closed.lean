@@ -25,6 +25,8 @@ With `A = x ^ k`:
 * `UB q x k = (A ^ 2 - q * (2 * A - 1)) / (1 - k)`, the upper bound on the second best.
 
 `UB_eq` rewrites `UB` as `(A ^ 2 + k * q * (1 - 2 * x)) / (1 - k) - q * meanGap x k`.
+`continuousOn_betaIntegrand` and `intervalIntegrable_betaIntegrand` record that the integrand of
+`betaInt x k` is continuous on `[x, 1 - x]` for `0 < x`.
 -/
 
 open MeasureTheory Set
@@ -45,6 +47,36 @@ noncomputable def meanGap (x k : ℝ) : ℝ :=
 /-- The incomplete beta integral `∫ τ in x..(1 - x), τ ^ (-k) * (1 - τ) ^ (-k)`. -/
 noncomputable def betaInt (x k : ℝ) : ℝ :=
   ∫ τ in x..(1 - x), τ ^ (-k) * (1 - τ) ^ (-k)
+
+/-- `τ ↦ τ ^ (-k)` is continuous on `[x, 1 - x]` for `0 < x`. -/
+theorem continuousOn_rpow_neg {x : ℝ} (hx : 0 < x) (k : ℝ) :
+    ContinuousOn (fun τ : ℝ => τ ^ (-k)) (Icc x (1 - x)) :=
+  continuousOn_id.rpow_const fun _ hτ => Or.inl (hx.trans_le hτ.1).ne'
+
+/-- `τ ↦ (1 - τ) ^ (-k)` is continuous on `[x, 1 - x]` for `0 < x`. -/
+theorem continuousOn_one_sub_rpow_neg {x : ℝ} (hx : 0 < x) (k : ℝ) :
+    ContinuousOn (fun τ : ℝ => (1 - τ) ^ (-k)) (Icc x (1 - x)) :=
+  (continuousOn_const.sub continuousOn_id).rpow_const fun τ hτ =>
+    Or.inl (by have := hτ.2; linarith : (1 : ℝ) - τ ≠ 0)
+
+/-- The integrand of `betaInt x k` is continuous on `[x, 1 - x]` for `0 < x`. -/
+theorem continuousOn_betaIntegrand {x : ℝ} (hx : 0 < x) (k : ℝ) :
+    ContinuousOn (fun τ : ℝ => τ ^ (-k) * (1 - τ) ^ (-k)) (Icc x (1 - x)) :=
+  (continuousOn_rpow_neg hx k).mul (continuousOn_one_sub_rpow_neg hx k)
+
+/-- A function that is continuous on `[x, 1 - x]` is interval integrable from `x` to `1 - x`,
+for `x ≤ 1 / 2`. -/
+theorem intervalIntegrable_of_continuousOn_Icc {x : ℝ} (hx2 : x ≤ 1 / 2) {f : ℝ → ℝ}
+    (hf : ContinuousOn f (Icc x (1 - x))) : IntervalIntegrable f volume x (1 - x) := by
+  refine ContinuousOn.intervalIntegrable ?_
+  rw [uIcc_of_le (by linarith)]
+  exact hf
+
+/-- The integrand of `betaInt x k` is interval integrable from `x` to `1 - x` for
+`0 < x ≤ 1 / 2`. -/
+theorem intervalIntegrable_betaIntegrand {x : ℝ} (hx : 0 < x) (hx2 : x ≤ 1 / 2) (k : ℝ) :
+    IntervalIntegrable (fun τ : ℝ => τ ^ (-k) * (1 - τ) ^ (-k)) volume x (1 - x) :=
+  intervalIntegrable_of_continuousOn_Icc hx2 (continuousOn_betaIntegrand hx k)
 
 /-- The closed form of `E[(v₁ - v₀)⁺]` for the family (partner `1`'s valuation above partner
 `0`'s): the integral of `(1 - (x / τ) ^ k) * (1 - (x / (1 - τ)) ^ k)` over `[x, 1 - x]`,

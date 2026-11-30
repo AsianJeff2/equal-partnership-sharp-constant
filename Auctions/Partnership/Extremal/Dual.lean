@@ -21,8 +21,8 @@ duality:
    `P(v₁ < s) = (x / (1 - s)) ^ k`, becomes
    `E[(w₀(v₀) + w₁(v₁)) * (y - q)] ≤ k * gains`, where `y` is partner `0`'s final share,
    `w₀ = buyerWeight` and `w₁ = sellerWeight` (`integral_weight_le`);
-2. hence `(1 - k) * gains ≤ E[(y - q) * β]` with `β = (v₀ - v₁) - w₀(v₀) - w₁(v₁)`, which on the
-   type box equals `1{v₀ = 1} + 1{v₁ = 0} - 1`;
+2. hence `(1 - k) * gains ≤ E[(y - q) * β]` with `β = (v₀ - v₁) - w₀(v₀) - w₁(v₁)`
+   (`one_sub_mul_gains_le`), which on the type box equals `1{v₀ = 1} + 1{v₁ = 0} - 1`;
 3. pointwise, `(y - q) * β ≤ 1{v₀ = 1} * 1{v₁ = 0} - q * (1{v₀ = 1} + 1{v₁ = 0} - 1)` for
    `0 ≤ y ≤ 1` (`pointwise_le`), and the expectation of the right side is
    `A ^ 2 - q * (2 * A - 1)` (`integral_atoms`).
@@ -62,14 +62,33 @@ theorem pointwise_le {a b y : ℝ} (ha : a ≤ 1) (hb : 0 ≤ b) (hy0 : 0 ≤ y)
   · rw [bw1, sw0, ba1, sa0]
     nlinarith
 
+/-- For every pair of laws and every mechanism: a measurable function of the profile that is
+bounded on the type box, multiplied by partner `0`'s net share `y - r`, is integrable for the
+prior. -/
+theorem integrable_mul_alloc_sub {r : ℝ} {L₀ L₁ : ValueLaw} (M : Mechanism (env r L₀ L₁))
+    {g : (Fin 2 → ℝ) → ℝ} (hg : Measurable g) {C : ℝ}
+    (hC : ∀ θ ∈ (env r L₀ L₁).typeBox, |g θ| ≤ C) :
+    Integrable (fun θ => g θ * ((M.alloc θ : ℝ) - r)) (prior L₀ L₁) := by
+  refine (env r L₀ L₁).integrable_of_abs_le_on_typeBox (B := C * (1 + |r|))
+    (hg.mul ((continuous_subtype_val.measurable.comp M.measurable_alloc).sub_const r)) ?_
+  intro θ hθ
+  have h0 := (M.alloc θ).2.1
+  have h1 := (M.alloc θ).2.2
+  have hy : |(M.alloc θ : ℝ) - r| ≤ 1 + |r| := by
+    refine (abs_sub _ _).trans ?_
+    rw [abs_of_nonneg h0]
+    linarith
+  rw [abs_mul]
+  exact mul_le_mul (hC θ hθ) hy (abs_nonneg _) ((abs_nonneg _).trans (hC θ hθ))
+
 variable {q x k : ℝ} (hx : 0 < x) (hx1 : x < 1) (hk : 0 < k)
 
 /-- Partner `0`'s side of the rent inequality as an expectation: since
 `(x / s) ^ k = (s / k) * density x k s` on `(x, 1)`,
 `∫ s in x..1, Q₀ s * (x / s) ^ k = (1 / k) * E[w₀(v₀) * (y - q)]`.
 
-Proof sketch.  `integral_prior_mul_slope_zero M` with `g = buyerWeight` (measurable by
-`Measurable.ite measurableSet_Iio`; `|buyerWeight s| ≤ 1` on `Icc x 1`) turns the right side into
+Proof sketch.  `integral_prior_mul_slope_zero M` with `g = buyerWeight` (`measurable_buyerWeight`;
+`|buyerWeight s| ≤ 1` on `Icc x 1` by `abs_buyerWeight_le_one`) turns the right side into
 `(1 / k) * ∫ s, buyerWeight s * Q₀ s ∂buyerMeasure x k`.  Apply `integral_buyerMeasure` (the
 integrand is bounded on `Icc x 1` by `Environment.exists_abs_interimSlope_le`, measurable by
 `Environment.measurable_interimSlope _ M.measurable_alloc 0`; integrable by `Integrable.of_bound`
@@ -89,7 +108,8 @@ theorem integral_slope_tail_zero
 /-- Partner `1`'s side of the rent inequality as an expectation:
 `-∫ s in 0..(1 - x), Q₁ s * (x / (1 - s)) ^ k = (1 / k) * E[w₁(v₁) * (y - q)]`.
 
-Proof sketch.  `integral_prior_mul_slope_one M` with `g = sellerWeight` gives
+Proof sketch.  `integral_prior_mul_slope_one M` with `g = sellerWeight` (`measurable_sellerWeight`,
+`abs_sellerWeight_le_one` on `Icc 0 (1 - x)`) gives
 `-(1 / k) * ∫ s, sellerWeight s * Q₁ s ∂sellerMeasure x k` on the right.  Apply
 `integral_sellerMeasure_eq` (integrability as in `integral_slope_tail_zero`): the atom term
 vanishes (`sellerWeight 0 = 0`), and on `Ioo 0 (1 - x)`,
@@ -112,9 +132,10 @@ Proof sketch.  `rent_inequality M hBIC hIR hBB`, whose bounds are `x..1` and `0.
 `uIcc x 1 = Icc x 1`, and for partner `1` `intervalIntegral.integral_of_le` with
 `setIntegral_congr_fun measurableSet_Ioc` and `sellerMeasure_real_Iio`.  Then
 `integral_slope_tail_zero`, `integral_slope_tail_one`; expand `(w₀ + w₁) * (y - q)` with
-`add_mul` and `integral_add` (both terms integrable by
-`Environment.integrable_of_abs_le_on_typeBox`: measurable and bounded by `1 + |q|` on the type
-box, see `mem_typeBox_iff`); multiply by `k > 0`. -/
+`add_mul` and `integral_add` (both terms integrable by `integrable_mul_alloc_sub`, with
+`measurable_buyerWeight`, `measurable_sellerWeight` composed with `measurable_pi_apply` and the
+bounds `abs_buyerWeight_le_one`, `abs_sellerWeight_le_one` on the type box, see
+`mem_typeBox_iff`); multiply by `k > 0`. -/
 theorem integral_weight_le
     (M : Mechanism (env q (buyerLaw hx hx1 hk) (sellerLaw hx hx1 hk)))
     (hBIC : M.IsBIC) (hIR : M.IsIR) (hBB : M.IsBudgetBalanced) :
@@ -123,15 +144,44 @@ theorem integral_weight_le
       k * gains q (buyerLaw hx hx1 hk) (sellerLaw hx hx1 hk) M.alloc := by
   sorry
 
+/-- The pointwise bound of `pointwise_le`, as a function of the profile, is integrable for the
+prior of the family. -/
+theorem integrable_atoms (q : ℝ) :
+    Integrable (fun θ : Fin 2 → ℝ => buyerAtom (θ 0) * sellerAtom (θ 1) -
+        q * (buyerAtom (θ 0) + sellerAtom (θ 1) - 1))
+      (prior (buyerLaw hx hx1 hk) (sellerLaw hx hx1 hk)) := by
+  have m0 : Measurable fun θ : Fin 2 → ℝ => buyerAtom (θ 0) :=
+    measurable_buyerAtom.comp (measurable_pi_apply 0)
+  have m1 : Measurable fun θ : Fin 2 → ℝ => sellerAtom (θ 1) :=
+    measurable_sellerAtom.comp (measurable_pi_apply 1)
+  refine (env q (buyerLaw hx hx1 hk) (sellerLaw hx hx1 hk)).integrable_of_abs_le_on_typeBox
+    (B := 1 + |q| * 3) ((m0.mul m1).sub (((m0.add m1).sub_const 1).const_mul q)) ?_
+  intro θ _
+  have ha := abs_buyerAtom_le_one (θ 0)
+  have hb := abs_sellerAtom_le_one (θ 1)
+  have h1 : |buyerAtom (θ 0) * sellerAtom (θ 1)| ≤ 1 := by
+    rw [abs_mul]
+    have h := mul_le_mul ha hb (abs_nonneg _) zero_le_one
+    rwa [one_mul] at h
+  have h2 : |buyerAtom (θ 0) + sellerAtom (θ 1) - 1| ≤ 3 := by
+    refine (abs_sub _ _).trans ?_
+    have := abs_add_le (buyerAtom (θ 0)) (sellerAtom (θ 1))
+    rw [abs_one]
+    linarith
+  refine (abs_sub _ _).trans (add_le_add h1 ?_)
+  rw [abs_mul]
+  exact mul_le_mul_of_nonneg_left h2 (abs_nonneg q)
+
 /-- The expectation of the pointwise bound:
 `E[1{v₀ = 1} * 1{v₁ = 0} - q * (1{v₀ = 1} + 1{v₁ = 0} - 1)] = A ^ 2 - q * (2 * A - 1)`.
 
 Proof sketch.  `integral_sub`, `integral_const_mul`; the product by `integral_prior_mul` with
 `integral_buyerAtom`, `integral_sellerAtom` (`sq`); the sum by `integral_prior_add_eval` applied
 to `buyerAtom` and `fun t => sellerAtom t - 1` (`integral_sub`, `integral_const`,
-`probReal_univ`).  Integrability: the atoms are bounded measurable functions
-(`integrable_buyerMeasure`, and its image for partner `1`), products by `integrable_prior_mul`.
--/
+`probReal_univ`).  Integrability: `integrable_atoms` for the whole integrand; the atoms are
+bounded measurable functions for each law (`Integrable.of_bound` with `measurable_buyerAtom`,
+`measurable_sellerAtom`, `abs_buyerAtom_le_one`, `abs_sellerAtom_le_one`), products by
+`integrable_prior_mul`. -/
 theorem integral_atoms (q : ℝ) :
     ∫ θ, (buyerAtom (θ 0) * sellerAtom (θ 1) -
         q * (buyerAtom (θ 0) + sellerAtom (θ 1) - 1))
@@ -139,18 +189,40 @@ theorem integral_atoms (q : ℝ) :
       (x ^ k) ^ 2 - q * (2 * x ^ k - 1) := by
   sorry
 
+/-- The multiplier step: for every Bayesian incentive compatible, interim individually rational,
+ex post budget balanced mechanism for the family,
+`(1 - k) * gains ≤ E[(y - q) * ((v₀ - v₁) - w₀(v₀) - w₁(v₁))]`.
+
+Proof sketch.  `gains q L₀ L₁ M.alloc = ∫ θ, (y θ - q) * (θ 0 - θ 1)` (`gains_eq_integral_mul`).
+The two functions `θ ↦ (θ 0 - θ 1) * (y θ - q)` and
+`θ ↦ (buyerWeight (θ 0) + sellerWeight (θ 1)) * (y θ - q)` are integrable by
+`integrable_mul_alloc_sub` (measurable by `measurable_pi_apply`, `measurable_buyerWeight`,
+`measurable_sellerWeight`; on the type box, `mem_typeBox_iff`, `θ 0 ∈ Icc x 1` and
+`θ 1 ∈ Icc 0 (1 - x)`, so the first factors are bounded by `2`, using `abs_buyerWeight_le_one`
+and `abs_sellerWeight_le_one`).  Hence the right side is the difference of their integrals
+(`integral_sub`, after `integral_congr_ae` with `ring`); the first is the gains and the second
+is at most `k * gains` by `integral_weight_le`; `linarith`. -/
+theorem one_sub_mul_gains_le
+    (M : Mechanism (env q (buyerLaw hx hx1 hk) (sellerLaw hx hx1 hk)))
+    (hBIC : M.IsBIC) (hIR : M.IsIR) (hBB : M.IsBudgetBalanced) :
+    (1 - k) * gains q (buyerLaw hx hx1 hk) (sellerLaw hx hx1 hk) M.alloc ≤
+      ∫ θ, ((M.alloc θ : ℝ) - q) *
+          ((θ 0 - θ 1) - (buyerWeight (θ 0) + sellerWeight (θ 1)))
+        ∂prior (buyerLaw hx hx1 hk) (sellerLaw hx hx1 hk) := by
+  sorry
+
 /-- Every Bayesian incentive compatible, interim individually rational, ex post budget balanced
 mechanism for the family has gains at most `UB q x k`.
 
-Proof sketch.  Let `G = gains q L₀ L₁ M.alloc = ∫ θ, (y θ - q) * (θ 0 - θ 1)`
-(`gains_eq_integral_mul`).  By `integral_weight_le` and `integral_sub`,
-`(1 - k) * G ≤ ∫ θ, (y θ - q) * ((θ 0 - θ 1) - (buyerWeight (θ 0) + sellerWeight (θ 1)))`.
-`integral_mono_ae` with `Environment.ae_mem_typeBox` and `pointwise_le` (on the type box
-`θ 0 ≤ 1` and `0 ≤ θ 1` by `mem_typeBox_iff`; `0 ≤ y ≤ 1` from `(M.alloc θ).2`) bounds this by
-the integral of `integral_atoms`, so `(1 - k) * G ≤ (x ^ k) ^ 2 - q * (2 * x ^ k - 1)`.  Unfold
-`UB` and use `le_div_iff₀ (sub_pos.2 hk1)`.  Integrability of the three integrands:
-`Environment.integrable_of_abs_le_on_typeBox` (bounded on the type box) and
-`integrable_prior_mul`, `integrable_prior_add_eval` for the atoms. -/
+Proof sketch.  By `one_sub_mul_gains_le`, `(1 - k) * G` is at most the integral of
+`(y θ - q) * ((θ 0 - θ 1) - (buyerWeight (θ 0) + sellerWeight (θ 1)))`, where
+`G = gains q L₀ L₁ M.alloc`.  `integral_mono_ae` with `Environment.ae_mem_typeBox` and
+`pointwise_le` (on the type box `θ 0 ≤ 1` and `0 ≤ θ 1` by `mem_typeBox_iff`; `0 ≤ y ≤ 1` from
+`(M.alloc θ).2`) bounds this by the integral of `integral_atoms`, so
+`(1 - k) * G ≤ (x ^ k) ^ 2 - q * (2 * x ^ k - 1)`.  Unfold `UB` and use
+`le_div_iff₀ (sub_pos.2 hk1)`.  Integrability for `integral_mono_ae`: the left integrand by
+`integrable_mul_alloc_sub` (after `mul_comm`; bound `3` on the type box as in
+`one_sub_mul_gains_le`), the right one by `integrable_atoms`. -/
 theorem gains_le_UB
     (M : Mechanism (env q (buyerLaw hx hx1 hk) (sellerLaw hx hx1 hk)))
     (hk1 : k < 1) (hBIC : M.IsBIC) (hIR : M.IsIR) (hBB : M.IsBudgetBalanced) :
