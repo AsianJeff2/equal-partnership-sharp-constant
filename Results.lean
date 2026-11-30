@@ -9,8 +9,8 @@ import Auctions
 # The results summary, checked
 
 This file restates, in the order of `RESULTS.md`, every theorem stated there, each proved by the
-library theorem that `RESULTS.md` names (in two places, marked *derived here*, by a few lines
-combining two named library theorems). Run
+library theorem that `RESULTS.md` names (in the places marked *derived here*, by a few lines
+combining the named library theorems). Run
 
     lake env lean Results.lean
 
@@ -27,6 +27,14 @@ and `TwoPartner.secondBest r D₀ D₁` is the supremum of the expected gains ov
 compatible, interim individually rational, ex post budget balanced mechanisms. For bilateral
 trade (seller `S`, buyer `B`) the benchmarks are `BilateralTrade.firstBest S B` and
 `BilateralTrade.secondBest S B`.
+
+Section (L) works with arbitrary laws. A `ValueLaw` is a probability measure on `ℝ` that gives
+mass one to a compact interval `[lo, hi]`; no density is assumed, so atoms and gaps are allowed.
+`LawTwoPartner.firstBest r L₀ L₁` and `LawTwoPartner.secondBest r L₀ L₁` are the benchmarks for
+two partners with independent values of laws `L₀` and `L₁`; the incentive and participation
+constraints are imposed at every valuation of the interval `[lo, hi]` of each law. The worst-case
+ratio `LawTwoPartner.rho r` is the infimum of `secondBest r L₀ L₁ / firstBest r L₀ L₁` over all
+pairs of value laws with `firstBest r L₀ L₁ > 0`.
 -/
 
 open Set
@@ -164,6 +172,66 @@ theorem A9_isGreatest_share_one :
 
 end Partnership
 
+/-! ## (L) Partnership dissolution with arbitrary laws: the worst-case ratio -/
+
+section Laws
+
+variable {r : ℝ}
+
+/-- (L1) *Derived here* from the two library theorems below. **The worst case at equal shares,
+enclosed:** over all pairs of value laws (arbitrary probability laws on compact intervals, atoms
+allowed), the worst-case ratio of second-best to first-best gains at equal shares lies between
+`7/8` and `0.968582`.
+`Auctions/Partnership/Law/SevenEighths.lean`, `LawTwoPartner.seven_eighths_le_rho_half`, and
+`Auctions/Partnership/Extremal/Numeric.lean`, `Extremal.rho_half_le`. -/
+theorem L1_rho_half_enclosure :
+    7 / 8 ≤ LawTwoPartner.rho (1 / 2) ∧ LawTwoPartner.rho (1 / 2) ≤ 968582 / 1000000 :=
+  ⟨LawTwoPartner.seven_eighths_le_rho_half, Extremal.rho_half_le⟩
+
+/-- (L1) The lower half of (L1), pair by pair: at equal shares, for every pair of value laws, the
+second best is at least `7/8` of the first best.
+`Auctions/Partnership/Law/SevenEighths.lean`,
+`LawTwoPartner.seven_eighths_mul_firstBest_le_secondBest`. -/
+theorem L1_seven_eighths (L₀ L₁ : ValueLaw) :
+    7 / 8 * LawTwoPartner.firstBest (1 / 2) L₀ L₁ ≤ LawTwoPartner.secondBest (1 / 2) L₀ L₁ :=
+  LawTwoPartner.seven_eighths_mul_firstBest_le_secondBest L₀ L₁
+
+/-- (L2) The uniform lower bound for arbitrary laws: with `R = max r (1 - r)`, the worst-case
+ratio at every share `r` in `[0, 1]` is at least `2 √(1 - R) / (1 + √(1 - R))`
+(`TwoPartner.lowerRatio R`).
+`Auctions/Partnership/Law/Ratio.lean`, `LawTwoPartner.lowerRatio_le_rho`. -/
+theorem L2_lowerRatio_le_rho (hr : r ∈ Icc (0 : ℝ) 1) :
+    2 * √(1 - max r (1 - r)) / (1 + √(1 - max r (1 - r))) ≤ LawTwoPartner.rho r :=
+  LawTwoPartner.lowerRatio_le_rho hr
+
+/-- (L3) Symmetry: `rho (1 - r) = rho r` for every real `r`.
+`Auctions/Partnership/Law/Ratio.lean`, `LawTwoPartner.rho_one_sub`. -/
+theorem L3_rho_one_sub (r : ℝ) : LawTwoPartner.rho (1 - r) = LawTwoPartner.rho r :=
+  LawTwoPartner.rho_one_sub r
+
+/-- (L3) At every share in `[0, 1]` the worst-case ratio is at most `1`.
+`Auctions/Partnership/Law/Ratio.lean`, `LawTwoPartner.rho_le_one`. -/
+theorem L3_rho_le_one (hr : r ∈ Icc (0 : ℝ) 1) : LawTwoPartner.rho r ≤ 1 :=
+  LawTwoPartner.rho_le_one hr
+
+/-- (L4) Quasi-concavity: for `a`, `r'`, `r''` in `[0, 1]`,
+`min (rho r') (rho r'') ≤ rho (a r' + (1 - a) r'')`.
+`Auctions/Partnership/Law/Ratio.lean`, `LawTwoPartner.min_rho_le_rho_mix`. -/
+theorem L4_quasiconcave {a r' r'' : ℝ} (ha : a ∈ Icc (0 : ℝ) 1) (hr' : r' ∈ Icc (0 : ℝ) 1)
+    (hr'' : r'' ∈ Icc (0 : ℝ) 1) :
+    min (LawTwoPartner.rho r') (LawTwoPartner.rho r'') ≤
+      LawTwoPartner.rho (a * r' + (1 - a) * r'') :=
+  LawTwoPartner.min_rho_le_rho_mix ha hr' hr''
+
+/-- (L5) The upper bound from the explicit family: at every share `q` in `[0, 1]` the worst-case
+ratio is at most `Extremal.B q`, the infimum over the parameters `0 < x < 1/2`, `0 < k < 1` of
+the bound `UB q x k / FB q x k` given by the family of pairs of laws with atoms.
+`Auctions/Partnership/Extremal/Main.lean`, `Extremal.rho_le_B`. -/
+theorem L5_rho_le_B {q : ℝ} (hq : q ∈ Icc (0 : ℝ) 1) : LawTwoPartner.rho q ≤ Extremal.B q :=
+  Extremal.rho_le_B hq
+
+end Laws
+
 /-! ## (B) Bilateral trade -/
 
 section Bilateral
@@ -243,6 +311,13 @@ end Results
 #print axioms Results.A7_efficient_share
 #print axioms Results.A8_interior_gt_half
 #print axioms Results.A9_isGreatest_share_one
+#print axioms Results.L1_rho_half_enclosure
+#print axioms Results.L1_seven_eighths
+#print axioms Results.L2_lowerRatio_le_rho
+#print axioms Results.L3_rho_one_sub
+#print axioms Results.L3_rho_le_one
+#print axioms Results.L4_quasiconcave
+#print axioms Results.L5_rho_le_B
 #print axioms Results.B1_half
 #print axioms Results.B2_tight
 #print axioms Results.B2_le_half
