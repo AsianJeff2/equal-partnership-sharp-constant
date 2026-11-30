@@ -4,6 +4,9 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Michael Park
 -/
 import Auctions.Analysis.MonotonePair
+import Mathlib.Analysis.Calculus.Deriv.Add
+import Mathlib.Analysis.Calculus.Deriv.Mul
+import Mathlib.Analysis.Calculus.Deriv.Pow
 
 /-!
 # A monotone and an antitone function on an interval: the refined end bounds
@@ -56,7 +59,45 @@ is `intervalIntegral.integral_const_mul`. -/
 theorem integral_right_ge {z z₀ : ℝ} (hz : a ≤ z) (hzz : z ≤ z₀) (hz₀ : z₀ ≤ b) :
     ((cum X Y a b - cum X Y a z) ^ 2 - (cum X Y a b - cum X Y a z₀) ^ 2) / 2 ≤
       M * ∫ u in z..z₀, Y u := by
-  sorry
+  have hcont : Continuous fun w => cum X Y a w :=
+    intervalIntegral.continuous_primitive h.intervalIntegrable_mul a
+  have hpt : ∀ w ∈ Ioo z z₀,
+      (cum X Y a b - cum X Y a w) * (X w * Y w) ≤ M * Y w := by
+    intro w hw
+    have hw' : w ∈ Ioo a b := ⟨lt_of_le_of_lt hz hw.1, lt_of_lt_of_le hw.2 hz₀⟩
+    have hwc := Ioo_subset_Icc_self hw'
+    have hX := h.X_mem w hw'
+    have hY := h.Y_mem w hw'
+    have h0 : 0 ≤ cum X Y a w := (h.cum_mem hwc).1
+    have hA : 0 ≤ Y w * ∫ u in a..w, X u :=
+      mul_nonneg hY.1 (h0.trans (h.cum_le_left hwc))
+    have hB := mul_le_mul_of_nonneg_left (h.sub_cum_le_right hwc) hX.1
+    have hb := h.bound w hw'
+    have h1 : (cum X Y a b - cum X Y a w) * X w ≤ M := by linarith
+    have h2 := mul_le_mul_of_nonneg_right h1 hY.1
+    calc (cum X Y a b - cum X Y a w) * (X w * Y w)
+        = (cum X Y a b - cum X Y a w) * X w * Y w := by ring
+      _ ≤ M * Y w := h2
+  have hint : IntervalIntegrable
+      (fun w => (cum X Y a b - cum X Y a w) * (X w * Y w)) volume z z₀ :=
+    (h.intervalIntegrable_mul z z₀).continuousOn_mul
+      ((continuous_const.sub hcont).continuousOn)
+  have hmono := intervalIntegral.integral_mono_on_of_le_Ioo hzz hint
+    ((h.anti.intervalIntegrable (a := z) (b := z₀)).const_mul M) hpt
+  have hsub := integral_comp_primitive_mul (a := a) h.measurable_mul h.intervalIntegrable_mul
+    h.countable_not_continuousAt (Φ := fun v => -(cum X Y a b - v) ^ 2 / 2)
+    (φ := fun v => cum X Y a b - v)
+    (fun x => by
+      have := HasDerivAt.div_const
+        (HasDerivAt.neg (HasDerivAt.pow (HasDerivAt.const_sub (cum X Y a b) (hasDerivAt_id x)) 2))
+        (2 : ℝ)
+      convert this using 1
+      · funext v; simp
+      · simp)
+    (continuous_const.sub continuous_id) hzz
+  rw [intervalIntegral.integral_const_mul] at hmono
+  simp only [cum] at hmono hsub ⊢
+  linarith
 
 /-- If `V z ≤ J - M` then `∫ u in z..b, Y u ≥ ((J - V z) ^ 2 + M ^ 2) / (2 * M)`.
 
