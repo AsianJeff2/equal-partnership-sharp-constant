@@ -1,0 +1,180 @@
+/-
+Copyright (c) 2026 Michael Park. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Michael Park
+-/
+import Auctions.Partnership.Law.Rent
+import Auctions.Partnership.Extremal.Cdf
+import Auctions.Partnership.Extremal.Moments
+
+/-!
+# An explicit family of pairs of value laws: the upper bound on the second best
+
+For the family of `Auctions.Partnership.Extremal.Law` and every share `q ∈ [0, 1]` of partner
+`0`, the second best is at most `UB q x k = (A ^ 2 - q * (2 * A - 1)) / (1 - k)`, `A = x ^ k`
+(`Extremal.secondBest_le_UB`).  The bound holds for every Bayesian incentive compatible, interim
+individually rational, ex post budget balanced mechanism (`Extremal.gains_le_UB`), by weak
+duality:
+
+1. the rent inequality (`LawTwoPartner.rent_inequality`), with the tails
+   `P(v₀ ≥ s) = (x / s) ^ k = (s / k) * density x k s` and
+   `P(v₁ < s) = (x / (1 - s)) ^ k`, becomes
+   `E[(w₀(v₀) + w₁(v₁)) * (y - q)] ≤ k * gains`, where `y` is partner `0`'s final share,
+   `w₀ = buyerWeight` and `w₁ = sellerWeight` (`integral_weight_le`);
+2. hence `(1 - k) * gains ≤ E[(y - q) * β]` with `β = (v₀ - v₁) - w₀(v₀) - w₁(v₁)`, which on the
+   type box equals `1{v₀ = 1} + 1{v₁ = 0} - 1`;
+3. pointwise, `(y - q) * β ≤ 1{v₀ = 1} * 1{v₁ = 0} - q * (1{v₀ = 1} + 1{v₁ = 0} - 1)` for
+   `0 ≤ y ≤ 1` (`pointwise_le`), and the expectation of the right side is
+   `A ^ 2 - q * (2 * A - 1)` (`integral_atoms`).
+-/
+
+open MeasureTheory Function Set
+
+namespace Auctions
+
+namespace Extremal
+
+open LawTwoPartner
+
+/-- The four cases of the multiplier argument: for `a ≤ 1`, `0 ≤ b` and `0 ≤ y ≤ 1`,
+`(y - q) * ((a - b) - w₀(a) - w₁(b)) ≤ 1{a = 1} * 1{b = 0} - q * (1{a = 1} + 1{b = 0} - 1)`.
+The bracket on the left is `1` when `a = 1` and `b = 0`, `0` when exactly one of the two holds,
+and `-1` otherwise. -/
+theorem pointwise_le {a b y : ℝ} (ha : a ≤ 1) (hb : 0 ≤ b) (hy0 : 0 ≤ y) (hy1 : y ≤ 1)
+    (q : ℝ) :
+    (y - q) * ((a - b) - (buyerWeight a + sellerWeight b)) ≤
+      buyerAtom a * sellerAtom b - q * (buyerAtom a + sellerAtom b - 1) := by
+  have bw : ∀ t : ℝ, t < 1 → buyerWeight t = t := fun t ht => by simp [buyerWeight, ht]
+  have ba : ∀ t : ℝ, t < 1 → buyerAtom t = 0 := fun t ht => by simp [buyerAtom, ht.ne]
+  have sw : ∀ t : ℝ, 0 < t → sellerWeight t = 1 - t := fun t ht => by simp [sellerWeight, ht]
+  have sa : ∀ t : ℝ, 0 < t → sellerAtom t = 0 := fun t ht => by simp [sellerAtom, ht.ne']
+  have bw1 : buyerWeight 1 = 0 := by simp [buyerWeight]
+  have ba1 : buyerAtom 1 = 1 := by simp [buyerAtom]
+  have sw0 : sellerWeight 0 = 0 := by simp [sellerWeight]
+  have sa0 : sellerAtom 0 = 1 := by simp [sellerAtom]
+  rcases ha.lt_or_eq with h | rfl <;> rcases hb.lt_or_eq with h' | rfl
+  · rw [bw a h, sw b h', ba a h, sa b h']
+    nlinarith
+  · rw [bw a h, sw0, ba a h, sa0]
+    nlinarith
+  · rw [bw1, sw b h', ba1, sa b h']
+    nlinarith
+  · rw [bw1, sw0, ba1, sa0]
+    nlinarith
+
+variable {q x k : ℝ} (hx : 0 < x) (hx1 : x < 1) (hk : 0 < k)
+
+/-- Partner `0`'s side of the rent inequality as an expectation: since
+`(x / s) ^ k = (s / k) * density x k s` on `(x, 1)`,
+`∫ s in x..1, Q₀ s * (x / s) ^ k = (1 / k) * E[w₀(v₀) * (y - q)]`.
+
+Proof sketch.  `integral_prior_mul_slope_zero M` with `g = buyerWeight` (measurable by
+`Measurable.ite measurableSet_Iio`; `|buyerWeight s| ≤ 1` on `Icc x 1`) turns the right side into
+`(1 / k) * ∫ s, buyerWeight s * Q₀ s ∂buyerMeasure x k`.  Apply `integral_buyerMeasure` (the
+integrand is bounded on `Icc x 1` by `Environment.exists_abs_interimSlope_le`, measurable by
+`Environment.measurable_interimSlope _ M.measurable_alloc 0`; integrable by `Integrable.of_bound`
+with `ValueLaw.ae_mem_Icc`).  The atom term vanishes (`buyerWeight 1 = 0`).  On `Ioo x 1`,
+`buyerWeight s * Q₀ s * density x k s = k * (Q₀ s * (x / s) ^ k)`
+(`Real.div_rpow hx.le`, `Real.rpow_sub_one`/`Real.rpow_add` for `s > 0`, `field_simp`).  Pull
+out `k` (`integral_const_mul`), and identify the set integral over `Ioo x 1` with the interval
+integral (`intervalIntegral.integral_of_le hx1.le`, `integral_Ioc_eq_integral_Ioo`). -/
+theorem integral_slope_tail_zero
+    (M : Mechanism (env q (buyerLaw hx hx1 hk) (sellerLaw hx hx1 hk))) :
+    ∫ s in x..1, (env q (buyerLaw hx hx1 hk) (sellerLaw hx hx1 hk)).interimSlope M.alloc 0 s *
+        (x / s) ^ k =
+      (1 / k) * ∫ θ, buyerWeight (θ 0) * ((M.alloc θ : ℝ) - q)
+        ∂prior (buyerLaw hx hx1 hk) (sellerLaw hx hx1 hk) := by
+  sorry
+
+/-- Partner `1`'s side of the rent inequality as an expectation:
+`-∫ s in 0..(1 - x), Q₁ s * (x / (1 - s)) ^ k = (1 / k) * E[w₁(v₁) * (y - q)]`.
+
+Proof sketch.  `integral_prior_mul_slope_one M` with `g = sellerWeight` gives
+`-(1 / k) * ∫ s, sellerWeight s * Q₁ s ∂sellerMeasure x k` on the right.  Apply
+`integral_sellerMeasure_eq` (integrability as in `integral_slope_tail_zero`): the atom term
+vanishes (`sellerWeight 0 = 0`), and on `Ioo 0 (1 - x)`,
+`sellerWeight s * Q₁ s * density x k (1 - s) = k * (Q₁ s * (x / (1 - s)) ^ k)`.  Finish as in
+`integral_slope_tail_zero` (`intervalIntegral.integral_of_le`, `integral_Ioc_eq_integral_Ioo`,
+`integral_const_mul`, `ring`). -/
+theorem integral_slope_tail_one
+    (M : Mechanism (env q (buyerLaw hx hx1 hk) (sellerLaw hx hx1 hk))) :
+    -∫ s in (0 : ℝ)..(1 - x),
+        (env q (buyerLaw hx hx1 hk) (sellerLaw hx hx1 hk)).interimSlope M.alloc 1 s *
+          (x / (1 - s)) ^ k =
+      (1 / k) * ∫ θ, sellerWeight (θ 1) * ((M.alloc θ : ℝ) - q)
+        ∂prior (buyerLaw hx hx1 hk) (sellerLaw hx hx1 hk) := by
+  sorry
+
+/-- The rent inequality for the family: `E[(w₀(v₀) + w₁(v₁)) * (y - q)] ≤ k * gains`.
+
+Proof sketch.  `rent_inequality M hBIC hIR hBB`, whose bounds are `x..1` and `0..(1 - x)` by
+`rfl`.  Replace the tails: `intervalIntegral.integral_congr` with `buyerMeasure_real_Ici` on
+`uIcc x 1 = Icc x 1`, and for partner `1` `intervalIntegral.integral_of_le` with
+`setIntegral_congr_fun measurableSet_Ioc` and `sellerMeasure_real_Iio`.  Then
+`integral_slope_tail_zero`, `integral_slope_tail_one`; expand `(w₀ + w₁) * (y - q)` with
+`add_mul` and `integral_add` (both terms integrable by
+`Environment.integrable_of_abs_le_on_typeBox`: measurable and bounded by `1 + |q|` on the type
+box, see `mem_typeBox_iff`); multiply by `k > 0`. -/
+theorem integral_weight_le
+    (M : Mechanism (env q (buyerLaw hx hx1 hk) (sellerLaw hx hx1 hk)))
+    (hBIC : M.IsBIC) (hIR : M.IsIR) (hBB : M.IsBudgetBalanced) :
+    ∫ θ, (buyerWeight (θ 0) + sellerWeight (θ 1)) * ((M.alloc θ : ℝ) - q)
+        ∂prior (buyerLaw hx hx1 hk) (sellerLaw hx hx1 hk) ≤
+      k * gains q (buyerLaw hx hx1 hk) (sellerLaw hx hx1 hk) M.alloc := by
+  sorry
+
+/-- The expectation of the pointwise bound:
+`E[1{v₀ = 1} * 1{v₁ = 0} - q * (1{v₀ = 1} + 1{v₁ = 0} - 1)] = A ^ 2 - q * (2 * A - 1)`.
+
+Proof sketch.  `integral_sub`, `integral_const_mul`; the product by `integral_prior_mul` with
+`integral_buyerAtom`, `integral_sellerAtom` (`sq`); the sum by `integral_prior_add_eval` applied
+to `buyerAtom` and `fun t => sellerAtom t - 1` (`integral_sub`, `integral_const`,
+`probReal_univ`).  Integrability: the atoms are bounded measurable functions
+(`integrable_buyerMeasure`, and its image for partner `1`), products by `integrable_prior_mul`.
+-/
+theorem integral_atoms (q : ℝ) :
+    ∫ θ, (buyerAtom (θ 0) * sellerAtom (θ 1) -
+        q * (buyerAtom (θ 0) + sellerAtom (θ 1) - 1))
+        ∂prior (buyerLaw hx hx1 hk) (sellerLaw hx hx1 hk) =
+      (x ^ k) ^ 2 - q * (2 * x ^ k - 1) := by
+  sorry
+
+/-- Every Bayesian incentive compatible, interim individually rational, ex post budget balanced
+mechanism for the family has gains at most `UB q x k`.
+
+Proof sketch.  Let `G = gains q L₀ L₁ M.alloc = ∫ θ, (y θ - q) * (θ 0 - θ 1)`
+(`gains_eq_integral_mul`).  By `integral_weight_le` and `integral_sub`,
+`(1 - k) * G ≤ ∫ θ, (y θ - q) * ((θ 0 - θ 1) - (buyerWeight (θ 0) + sellerWeight (θ 1)))`.
+`integral_mono_ae` with `Environment.ae_mem_typeBox` and `pointwise_le` (on the type box
+`θ 0 ≤ 1` and `0 ≤ θ 1` by `mem_typeBox_iff`; `0 ≤ y ≤ 1` from `(M.alloc θ).2`) bounds this by
+the integral of `integral_atoms`, so `(1 - k) * G ≤ (x ^ k) ^ 2 - q * (2 * x ^ k - 1)`.  Unfold
+`UB` and use `le_div_iff₀ (sub_pos.2 hk1)`.  Integrability of the three integrands:
+`Environment.integrable_of_abs_le_on_typeBox` (bounded on the type box) and
+`integrable_prior_mul`, `integrable_prior_add_eval` for the atoms. -/
+theorem gains_le_UB
+    (M : Mechanism (env q (buyerLaw hx hx1 hk) (sellerLaw hx hx1 hk)))
+    (hk1 : k < 1) (hBIC : M.IsBIC) (hIR : M.IsIR) (hBB : M.IsBudgetBalanced) :
+    gains q (buyerLaw hx hx1 hk) (sellerLaw hx hx1 hk) M.alloc ≤ UB q x k := by
+  sorry
+
+/-- **Headline.**  For the family with parameters `0 < x < 1`, `0 < k < 1` and every share
+`q ∈ [0, 1]` of partner `0`, the second-best gains are at most
+`UB q x k = ((x ^ k) ^ 2 - q * (2 * x ^ k - 1)) / (1 - k)`. -/
+theorem secondBest_le_UB (hk1 : k < 1) (hq : q ∈ Icc (0 : ℝ) 1) :
+    secondBest q (buyerLaw hx hx1 hk) (sellerLaw hx hx1 hk) ≤ UB q x k :=
+  csSup_le (feasibleGains_nonempty _ _ hq) (by
+    rintro g ⟨M, hBIC, hIR, hBB, rfl⟩
+    exact gains_le_UB hx hx1 hk M hk1 hBIC hIR hBB)
+
+/-- Sanity check: the multiplier bracket is `1` at the two atoms, `0` when exactly one partner
+is at his atom, and `-1` otherwise. -/
+example :
+    ((1 : ℝ) - 0) - (buyerWeight 1 + sellerWeight 0) = 1 ∧
+      ((1 : ℝ) - 1 / 2) - (buyerWeight 1 + sellerWeight (1 / 2)) = 0 ∧
+      ((1 / 2 : ℝ) - 1 / 4) - (buyerWeight (1 / 2) + sellerWeight (1 / 4)) = -1 := by
+  unfold buyerWeight sellerWeight
+  norm_num
+
+end Extremal
+
+end Auctions
