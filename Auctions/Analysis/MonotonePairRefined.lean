@@ -16,12 +16,26 @@ improve the weighted bounds near the two ends by the term `M * (J - M - V) ^ 2 /
 ## Main statements
 
 * `MonotonePair.right_ge_of_cum_le`, `MonotonePair.left_ge_of_le_cum`.
+* `refined_weight_mul_sub_le`: the arithmetic of the refined weight.
 * `MonotonePair.lowEnd_refined_weight_le`, `MonotonePair.highEnd_refined_weight_le`.
 -/
 
 open MeasureTheory Set
 
 namespace Auctions
+
+/-- The weight of the refined end bounds: for `0 < M ≤ J` and `0 ≤ v`,
+`(M ^ 3 + (J - M) * (M ^ 2 + M * v + v ^ 2) + M * (J - M - v) ^ 2 / 2) * (M - v)
+  ≤ M ^ 3 * (((J - v) ^ 2 + M ^ 2) / (2 * M))`; the difference of the two sides is
+`(J - M) * v ^ 3 + M * v * (J - M - v) ^ 2 / 2`. -/
+theorem refined_weight_mul_sub_le {J M v : ℝ} (hM : 0 < M) (hMJ : M ≤ J) (hv0 : 0 ≤ v) :
+    (M ^ 3 + (J - M) * (M ^ 2 + M * v + v ^ 2) + M * (J - M - v) ^ 2 / 2) * (M - v) ≤
+      M ^ 3 * (((J - v) ^ 2 + M ^ 2) / (2 * M)) := by
+  have e : M ^ 3 * (((J - v) ^ 2 + M ^ 2) / (2 * M)) = M ^ 2 * ((J - v) ^ 2 + M ^ 2) / 2 := by
+    field_simp
+  rw [e]
+  nlinarith [mul_nonneg (sub_nonneg.2 hMJ) (pow_nonneg hv0 3),
+    mul_nonneg (mul_nonneg hM.le hv0) (sq_nonneg (J - M - v))]
 
 namespace MonotonePair
 
@@ -79,32 +93,45 @@ theorem left_ge_of_le_cum {z : ℝ} (hz : z ∈ Icc a b) (hM : 0 < M) (hv : M �
 /-- The refined weighted bound near the lower end, for `3 * M ≤ 2 * J`: if `V z ≤ M / 2` then
 `(M ^ 3 + (J - M) * (M ^ 2 + M * V + V ^ 2) + M * (J - M - V) ^ 2 / 2) * (X * Y) ≤ M ^ 3`.
 
-Proof sketch.  Write `v = V z`, `x = X z`, `y = Y z`, `B = ∫ u in z..b, Y u`.  As
-`v ≤ M / 2 ≤ J - M`, `right_ge_of_cum_le` gives
-`B ≥ ((J - v) ^ 2 + M ^ 2) / (2 * M) = (J - v) + (J - M - v) ^ 2 / (2 * M)`.  From `h.bound` and
-`h.cum_le_left`, `v * y + x * B ≤ M`, so `B * (x * y) ≤ M * y - v * y ^ 2 ≤ M - v`.  The weight
-`W` satisfies `W * (M - v) ≤ M ^ 3 * (J - v) + M ^ 2 * (J - M - v) ^ 2 / 2 ≤ M ^ 3 * B` (first
-step as in `lowEnd_weight_le`, with `M - v ≤ M`).  Hence
-`W * (M - v) * (x * y) ≤ M ^ 3 * (M - v)` and `M - v > 0`. -/
+Proof.  `weight_mul_le` with `v = V z`, `x = X z`, `y = Y z`, `A = ∫ u in a..z, X u`,
+`B = ∫ u in z..b, Y u` and `B₀ = ((J - v) ^ 2 + M ^ 2) / (2 * M)`, a lower bound for `B` by
+`right_ge_of_cum_le` (`v ≤ M / 2 ≤ J - M`); the weight condition is
+`refined_weight_mul_sub_le`. -/
 theorem lowEnd_refined_weight_le {z : ℝ} (hz : z ∈ Ioo a b) (hM : 0 < M)
     (h32 : 3 * M ≤ 2 * cum X Y a b) (hv : cum X Y a z ≤ M / 2) :
     (M ^ 3 + (cum X Y a b - M) * (M ^ 2 + M * cum X Y a z + cum X Y a z ^ 2) +
         M * (cum X Y a b - M - cum X Y a z) ^ 2 / 2) * (X z * Y z) ≤ M ^ 3 := by
-  sorry
+  have hzc := Ioo_subset_Icc_self hz
+  have hv0 := (h.cum_mem hzc).1
+  have hB := h.right_ge_of_cum_le hzc hM (by linarith)
+  exact weight_mul_le hM hv0 hv (h.X_mem z hz) (h.Y_mem z hz) (h.cum_le_left hzc) hB
+    (h.bound z hz) (refined_weight_mul_sub_le hM (by linarith) hv0)
 
 /-- The refined weighted bound near the upper end, for `3 * M ≤ 2 * J`: if `J - M / 2 ≤ V z`
 then `(M ^ 3 + (J - M) * (M ^ 2 + M * (J - V) + (J - V) ^ 2) + M * (V - M) ^ 2 / 2) * (X * Y)
 ≤ M ^ 3`.
 
-Proof sketch.  As `lowEnd_refined_weight_le` with `w = J - V z ≤ M / 2`, the roles of `X` and
-`Y` exchanged and `left_ge_of_le_cum` (`M ≤ J - M / 2 ≤ V z`):
-`A := ∫ u in a..z, X u ≥ (J - w) + (J - M - w) ^ 2 / (2 * M)` and `J - M - w = V z - M`. -/
+Proof.  `weight_mul_le` with `v = J - V z ≤ M / 2`, the roles of `X` and `Y` exchanged,
+`A = ∫ u in z..b, Y u`, `B = ∫ u in a..z, X u` and `B₀ = (V z ^ 2 + M ^ 2) / (2 * M)`, a lower
+bound for `B` by `left_ge_of_le_cum` (`M ≤ J - M / 2 ≤ V z`); the weight condition is
+`refined_weight_mul_sub_le` at `v = J - V z`, where `J - M - v = V z - M`. -/
 theorem highEnd_refined_weight_le {z : ℝ} (hz : z ∈ Ioo a b) (hM : 0 < M)
     (h32 : 3 * M ≤ 2 * cum X Y a b) (hv : cum X Y a b - M / 2 ≤ cum X Y a z) :
     (M ^ 3 + (cum X Y a b - M) *
         (M ^ 2 + M * (cum X Y a b - cum X Y a z) + (cum X Y a b - cum X Y a z) ^ 2) +
         M * (cum X Y a z - M) ^ 2 / 2) * (X z * Y z) ≤ M ^ 3 := by
-  sorry
+  have hzc := Ioo_subset_Icc_self hz
+  have hb : X z * (∫ u in z..b, Y u) + Y z * (∫ u in a..z, X u) ≤ M := by
+    linarith [h.bound z hz]
+  have hw0 : 0 ≤ cum X Y a b - cum X Y a z := sub_nonneg.2 (h.cum_mem hzc).2
+  have hB := h.left_ge_of_le_cum hzc hM (by linarith)
+  have hW := refined_weight_mul_sub_le (J := cum X Y a b) (v := cum X Y a b - cum X Y a z) hM
+    (by linarith) hw0
+  have e : cum X Y a b - M - (cum X Y a b - cum X Y a z) = cum X Y a z - M := by ring
+  rw [e, sub_sub_cancel] at hW
+  have key := weight_mul_le hM hw0 (by linarith) (h.Y_mem z hz) (h.X_mem z hz)
+    (h.sub_cum_le_right hzc) hB hb hW
+  rwa [mul_comm (Y z) (X z)] at key
 
 end MonotonePair
 

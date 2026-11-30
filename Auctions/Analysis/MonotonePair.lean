@@ -22,12 +22,46 @@ proves the pointwise consequences used later: `V z * Y z + (J - V z) * X z ≤ M
 ## Main statements
 
 * `MonotonePair.cum_mul_add_le`, `MonotonePair.four_mul_cum_mul_le`.
+* `weight_mul_le`, `plain_weight_mul_sub_le`: the arithmetic of the end bounds.
 * `MonotonePair.lowEnd_weight_le`, `MonotonePair.highEnd_weight_le`.
 -/
 
 open MeasureTheory Set
 
 namespace Auctions
+
+/-- The arithmetic behind the weighted end bounds.  Let `0 < M`, `0 ≤ v ≤ M / 2`,
+`x, y ∈ [0, 1]`, `v ≤ A`, `B₀ ≤ B` and `y * A + x * B ≤ M`.  If the weight `W` satisfies
+`W * (M - v) ≤ M ^ 3 * B₀`, then `W * (x * y) ≤ M ^ 3`.
+
+Proof sketch.  `y * v + x * B₀ ≤ M`, so `B₀ * (x * y) ≤ M * y - v * y ^ 2 ≤ M - v`, the last
+step because `(1 - y) * (M - v * (1 + y)) ≥ 0` (`v * (1 + y) ≤ 2 * v ≤ M`).  Hence
+`W * (M - v) * (x * y) ≤ M ^ 3 * B₀ * (x * y) ≤ M ^ 3 * (M - v)`, and `M - v > 0`. -/
+theorem weight_mul_le {M v x y A B B₀ W : ℝ} (hM : 0 < M) (hv0 : 0 ≤ v) (hv : v ≤ M / 2)
+    (hx : x ∈ Icc (0 : ℝ) 1) (hy : y ∈ Icc (0 : ℝ) 1) (hA : v ≤ A) (hB : B₀ ≤ B)
+    (hb : y * A + x * B ≤ M) (hW : W * (M - v) ≤ M ^ 3 * B₀) : W * (x * y) ≤ M ^ 3 := by
+  have hxy : 0 ≤ x * y := mul_nonneg hx.1 hy.1
+  have h1 : y * v + x * B₀ ≤ M := by
+    nlinarith [mul_le_mul_of_nonneg_left hA hy.1, mul_le_mul_of_nonneg_left hB hx.1]
+  have h2 : B₀ * (x * y) ≤ M - v := by
+    have h3 : x * B₀ * y ≤ (M - y * v) * y := mul_le_mul_of_nonneg_right (by linarith) hy.1
+    have h4 : 0 ≤ (1 - y) * (M - v * (1 + y)) :=
+      mul_nonneg (by linarith [hy.2]) (by nlinarith [mul_le_mul_of_nonneg_left hy.2 hv0])
+    nlinarith
+  have hMv : 0 < M - v := by linarith
+  have h5 : W * (M - v) * (x * y) ≤ M ^ 3 * (M - v) :=
+    calc W * (M - v) * (x * y) ≤ M ^ 3 * B₀ * (x * y) := mul_le_mul_of_nonneg_right hW hxy
+      _ = M ^ 3 * (B₀ * (x * y)) := by ring
+      _ ≤ M ^ 3 * (M - v) := mul_le_mul_of_nonneg_left h2 (by positivity)
+  have h6 : W * (x * y) * (M - v) ≤ M ^ 3 * (M - v) := by linarith
+  exact le_of_mul_le_mul_right h6 hMv
+
+/-- The weight of the end bounds: for `M ≤ J` and `0 ≤ v`,
+`(M ^ 3 + (J - M) * (M ^ 2 + M * v + v ^ 2)) * (M - v) ≤ M ^ 3 * (J - v)`; the difference of
+the two sides is `(J - M) * v ^ 3`. -/
+theorem plain_weight_mul_sub_le {J M v : ℝ} (hMJ : M ≤ J) (hv0 : 0 ≤ v) :
+    (M ^ 3 + (J - M) * (M ^ 2 + M * v + v ^ 2)) * (M - v) ≤ M ^ 3 * (J - v) := by
+  nlinarith [mul_nonneg (sub_nonneg.2 hMJ) (pow_nonneg hv0 3)]
 
 /-- The data of the scalar inequality: `a < b`, a function `X` nondecreasing on `ℝ` and a
 function `Y` nonincreasing on `ℝ`, both with values in `[0, 1]` on `(a, b)`, and a bound `M` for
@@ -123,30 +157,37 @@ theorem four_mul_cum_mul_le {z : ℝ} (hz : z ∈ Ioo a b) :
 /-- The weighted bound near the lower end: if `V z ≤ M / 2` then
 `(M ^ 3 + (J - M) * (M ^ 2 + M * V + V ^ 2)) * (X * Y) ≤ M ^ 3`.
 
-Proof sketch.  Write `v = V z`, `x = X z`, `y = Y z`, `J = V b`.  From `cum_mul_add_le`,
-`(J - v) * x ≤ M - v * y`, so `(J - v) * (x * y) ≤ M * y - v * y ^ 2 ≤ M - v`, the last step
-because `(1 - y) * (M - v * (1 + y)) ≥ 0` (`v * (1 + y) ≤ 2 * v ≤ M`).  The weight `W` satisfies
-`W * (M - v) = M ^ 3 * (M - v) + (J - M) * (M ^ 3 - v ^ 3) ≤ M ^ 3 * (J - v)` since
-`0 ≤ v` (`h.cum_mem`) and `M ≤ J`.  Hence `W * (M - v) * (x * y) ≤ M ^ 3 * (M - v)`, and
-`M - v ≥ M / 2 > 0` (`le_of_mul_le_mul_right`). -/
+Proof.  `weight_mul_le` with `v = V z`, `x = X z`, `y = Y z`, `A = ∫ u in a..z, X u`,
+`B = ∫ u in z..b, Y u` and `B₀ = J - V z` (`cum_le_left`, `sub_cum_le_right`, `h.bound`); the
+weight condition is `plain_weight_mul_sub_le`. -/
 theorem lowEnd_weight_le {z : ℝ} (hz : z ∈ Ioo a b) (hM : 0 < M) (hMJ : M ≤ cum X Y a b)
     (hv : cum X Y a z ≤ M / 2) :
     (M ^ 3 + (cum X Y a b - M) * (M ^ 2 + M * cum X Y a z + cum X Y a z ^ 2)) * (X z * Y z) ≤
-      M ^ 3 := by
-  sorry
+      M ^ 3 :=
+  have hzc := Ioo_subset_Icc_self hz
+  weight_mul_le hM (h.cum_mem hzc).1 hv (h.X_mem z hz) (h.Y_mem z hz) (h.cum_le_left hzc)
+    (h.sub_cum_le_right hzc) (h.bound z hz) (plain_weight_mul_sub_le hMJ (h.cum_mem hzc).1)
 
 /-- The weighted bound near the upper end: if `J - M / 2 ≤ V z` then
 `(M ^ 3 + (J - M) * (M ^ 2 + M * (J - V) + (J - V) ^ 2)) * (X * Y) ≤ M ^ 3`.
 
-Proof sketch.  As `lowEnd_weight_le` with `w = J - V z ≤ M / 2` in the role of `v` and the roles
-of `X` and `Y` exchanged: `w * x + V z * y ≤ M` gives `V z * (x * y) ≤ M * x - w * x ^ 2 ≤ M - w`,
-and `W * (M - w) ≤ M ^ 3 * (J - w) = M ^ 3 * V z`. -/
+Proof.  `weight_mul_le` with `v = J - V z ≤ M / 2`, the roles of `X` and `Y` exchanged,
+`A = ∫ u in z..b, Y u`, `B = ∫ u in a..z, X u` and `B₀ = V z = J - v`; the weight condition is
+`plain_weight_mul_sub_le`. -/
 theorem highEnd_weight_le {z : ℝ} (hz : z ∈ Ioo a b) (hM : 0 < M) (hMJ : M ≤ cum X Y a b)
     (hv : cum X Y a b - M / 2 ≤ cum X Y a z) :
     (M ^ 3 + (cum X Y a b - M) *
         (M ^ 2 + M * (cum X Y a b - cum X Y a z) + (cum X Y a b - cum X Y a z) ^ 2)) *
       (X z * Y z) ≤ M ^ 3 := by
-  sorry
+  have hzc := Ioo_subset_Icc_self hz
+  have hb : X z * (∫ u in z..b, Y u) + Y z * (∫ u in a..z, X u) ≤ M := by
+    linarith [h.bound z hz]
+  have hw0 : 0 ≤ cum X Y a b - cum X Y a z := sub_nonneg.2 (h.cum_mem hzc).2
+  have hW := plain_weight_mul_sub_le (v := cum X Y a b - cum X Y a z) hMJ hw0
+  rw [sub_sub_cancel] at hW
+  have key := weight_mul_le hM hw0 (by linarith) (h.Y_mem z hz) (h.X_mem z hz)
+    (h.sub_cum_le_right hzc) (h.cum_le_left hzc) hb hW
+  rwa [mul_comm (Y z) (X z)] at key
 
 end MonotonePair
 
