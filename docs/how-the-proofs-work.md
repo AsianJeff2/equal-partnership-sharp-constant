@@ -196,7 +196,10 @@ pair; and, for every share, with `R = max r (1 - r)`, the bound
 `2 √(1 - R) / (1 + √(1 - R)) · FB(r) ≤ SB(r)`, which is `(2 √2 - 2) FB ≤ SB` at equal shares
 and uses no lower bound for bilateral trade. With the bilateral bound for all pairs it also
 proves `FB(r) / 2 ≤ SB(r)` at every share for every pair, and `FB(r) / (2R) ≤ SB(r)` when
-`R ≥ 3/4` (section 10).
+`R ≥ 3/4` (section 10). Concavity, the efficient shares, posted prices and the uniform bound
+also hold for arbitrary laws of the two values on compact intervals, atoms and gaps allowed,
+and the library defines the worst-case ratio `rho(r)` over all such pairs and proves
+`2 √(1 - R) / (1 + √(1 - R)) ≤ rho(r) ≤ 1` (section 10, Step 7).
 
 ## 2. The model in Lean
 
@@ -2445,15 +2448,58 @@ least `2/3` of the first best, which is at least `1 / (2 (1 - r))`. Exchanging t
 At every share the second best is at least the larger of the uniform constant and `1/2` times
 the first best (`TwoPartner.max_lowerRatio_half_mul_firstBest_le_secondBest`).
 
+### Step 7. Arbitrary laws and the worst-case ratio (`Probability/CdfLeft.lean`, `Partnership/Law/`)
+
+Steps 2, 3, 4 and 5 do not need densities. `Partnership/Law/` repeats them for two arbitrary
+value laws `L₀`, `L₁` (`ValueLaw`: any probability law on a compact interval, atoms and gaps
+allowed), in the namespace `LawTwoPartner`. As everywhere in the library, the incentive and
+participation constraints are imposed at every valuation of each law's interval.
+
+- The model (`Basic.lean`, `Prior.lean`, `Density.lean`). The gains, the first best and the
+  second best are defined as before. For `r` in `[0, 1]` the set of feasible gains is nonempty
+  and bounded above, so the second best is a supremum of real numbers, with
+  `0 ≤ SB(r) ≤ FB(r)`; the first best is affine in `r` (`firstBest_mix`). For two laws with
+  densities the new benchmarks are the old ones (`secondBest_toValueLaw`), so the results of
+  Steps 1 to 6 are special cases.
+- Mixing and exchange (`Mixing.lean`, `Relabel.lean`): the same mixtures of mechanisms give
+  concavity of `SB` on `[0, 1]` (`concaveOn_secondBest`), and exchanging the partners
+  exchanges `r` and `1 - r` (`secondBest_relabel`).
+- Efficient shares with atoms (`Quantile.lean`, `EfficientRule.lean`, `NetGain.lean`,
+  `EfficientShare.lean`). With atoms there may be no point where `F₁(m) = r` and
+  `F₀(m) = 1 - r`. Instead, `m` is a common quantile at the share `r` when
+  `F₁(m-) ≤ r ≤ F₁(m)` and `F₀(m-) ≤ 1 - r ≤ F₀(m)`, with `F(m-)` the left limit of the
+  distribution function (`CdfLeft.lean`). The least `m` with `F₀(m) + F₁(m) ≥ 1` is a common
+  quantile at every share between `max(F₁(m-), 1 - F₀(m))` and `min(F₁(m), 1 - F₀(m-))`, and
+  this interval is nonempty. At a common quantile partner `0`'s interim welfare is smallest at
+  `m`, because the one-sided derivatives of the expected first-best gain bracket the slope `0`
+  there; the same holds for partner `1`, and the Krishna–Perry criterion gives an efficient
+  feasible mechanism, so `SB(r) = FB(r)` on the whole interval
+  (`secondBest_eq_firstBest_of_mem_Icc`).
+- Posted prices (`PostedGains.lean`, `PostedPrice.lean`): a posted price for either partner's
+  lot is feasible at every share, and at a common quantile `m` for the share `q` the price `m`
+  gives `(1 - q) · r · FB(1) ≤ SB(r)` and `q · (1 - r) · FB(0) ≤ SB(r)` at every share `r` in
+  `[0, 1]`.
+- The uniform bound (`UniformBound.lean`): the argument of Step 5 then gives
+  `2 √(1 - R) / (1 + √(1 - R)) · FB(r) ≤ SB(r)` for every `r` in `[0, 1]` and every pair of
+  laws (`LawTwoPartner.lowerRatio_mul_firstBest_le_secondBest`), with no lower bound for
+  bilateral trade.
+- The worst-case ratio (`Ratio.lean`): `rho r` is the infimum of `SB(r) / FB(r)` over the pairs
+  of laws with `FB(r) > 0`. The set of these ratios is nonempty, and for `r` in `[0, 1]` it lies
+  in `[0, 1]`, so the infimum is a real one. The library proves
+  `2 √(1 - R) / (1 + √(1 - R)) ≤ rho r` and `rho r ≤ 1` for `r` in `[0, 1]`,
+  `2 √2 - 2 ≤ rho (1/2)`, `rho (1 - r) = rho r`, and
+  `min (rho r') (rho r'') ≤ rho (a r' + (1 - a) r'')` for `a`, `r'`, `r''` in `[0, 1]`
+  (from concavity of `SB` and affinity of `FB`).
+
 ## 11. What "machine-checked" means here
 
 - Every definition and every step above, except the steps marked as informal or as not
   proved, is written in Lean 4 and checked by Lean's kernel. `lake build` re-checks all of
   it.
 - The library contains no `sorry` (Lean's placeholder for a missing proof) and declares
-  no axioms. `AxiomAudit.lean` prints the axioms each of the 126 headline theorems depends
+  no axioms. `AxiomAudit.lean` prints the axioms each of the 141 headline theorems depends
   on; they are the three standard ones (`propext`, `Classical.choice`, `Quot.sound`).
-  `AxiomAuditAll.lean` checks the same for every declaration of the library, 3552 in all.
+  `AxiomAuditAll.lean` checks the same for every declaration of the library, 3807 in all.
   `scripts/check.sh` runs the build, the scan and both audits.
 - The examples show the hypotheses can be met, so the theorems are not empty: the
   uniform two-partner example is dissolvable with equal shares and not with a single

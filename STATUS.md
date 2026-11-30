@@ -7,7 +7,7 @@ each result lives, and what it does not prove. `RESULTS.md` summarizes the main 
 ## Audit
 
 `scripts/check.sh` builds the library and finds no `sorry`, `admit`, `native_decide` or `axiom`
-declaration; the 126 headline theorems in `AxiomAudit.lean`, all 3552 declarations of the library
+declaration; the 141 headline theorems in `AxiomAudit.lean`, all 3807 declarations of the library
 (checked by `AxiomAuditAll.lean`) and the statements of `Results.lean` depend only on the three
 standard axioms `propext`, `Classical.choice` and `Quot.sound`.
 
@@ -186,20 +186,41 @@ standard axioms `propext`, `Classical.choice` and `Quot.sound`.
   with the bilateral bound for all pairs at the share of a single owner, the larger constant
   `FB(r) / (2 R) ≤ SB(r)` whenever `R ≥ 3/4`
   (`TwoPartner.firstBest_div_two_mul_max_le_secondBest`, in `HalfEfficiency.lean`).
-  Explained in section 10 of `docs/how-the-proofs-work.md`. Not formalized: distributions with
-  atoms.
+  Explained in section 10 of `docs/how-the-proofs-work.md`.
+- Two-person partnership with arbitrary value laws, atoms and gaps allowed
+  (`Auctions/Partnership/Law/`, namespace `LawTwoPartner`; supporting results in
+  `Auctions/Probability/CdfLeft.lean`; blueprint `blueprint/partnership-laws.md`). Proved: for
+  `r` in `[0, 1]` the second best is the supremum of a nonempty set of gains that is bounded
+  above, and `0 ≤ SB(r) ≤ FB(r)`; for laws with densities both benchmarks agree with those of
+  `TwoPartner`; the first best is affine and the second best concave in the share, and
+  exchanging the partners exchanges `r` and `1 - r`; with `m` the least point where
+  `F₀(m) + F₁(m) ≥ 1`, the shares between `max(F₁(m-), 1 - F₀(m))` and
+  `min(F₁(m), 1 - F₀(m-))` form a nonempty interval on which `SB(r) = FB(r)`
+  (`LawTwoPartner.secondBest_eq_firstBest_of_mem_Icc`); posted prices are feasible at every
+  share, with the posted-price lemma at the price `m`; and the uniform bound
+  `2 √(1 - R) / (1 + √(1 - R)) · FB(r) ≤ SB(r)` for every pair of laws, without any lower
+  bound for bilateral trade (`LawTwoPartner.lowerRatio_mul_firstBest_le_secondBest`). The
+  worst-case ratio `LawTwoPartner.rho r`, the infimum of `SB(r) / FB(r)` over the pairs of laws
+  with `FB(r) > 0`, is defined in `Ratio.lean`; for `r` in `[0, 1]` the set of ratios is
+  nonempty and lies in `[0, 1]`, and the library proves
+  `2 √(1 - R) / (1 + √(1 - R)) ≤ rho r ≤ 1`, `2 √2 - 2 ≤ rho (1/2)`, `rho (1 - r) = rho r` and
+  `min (rho r') (rho r'') ≤ rho (a r' + (1 - a) r'')`. The incentive and participation
+  constraints are imposed at every valuation of each law's interval, also outside its support.
+  Explained in section 10, Step 7, of `docs/how-the-proofs-work.md`. Not formalized for
+  arbitrary laws: the bounds that use the bilateral one-half theorem (`FB(r) / 2 ≤ SB(r)` and
+  `FB(r) / (2R) ≤ SB(r)`).
 
 ## Not formalized
 
 - Distributions with atoms, gaps in the support or vanishing densities for the bilateral-trade
-  and two-partner results: the library's class of value distributions is that of continuous
+  results and for the two-partner bounds that use them (`FB(r) / 2 ≤ SB(r)`,
+  `FB(r) / (2R) ≤ SB(r)`): there the class of value distributions is that of continuous
   densities that are positive on a compact interval (`Auctions/Probability/ValueDistribution.lean`).
   The bilateral theorem of Liu, Qin, Ren and Wang covers every distribution on `[0, 1]`.
-- The worst-case ratio itself, as an infimum over all pairs of distributions, and the statements
-  about it in the paper (the upper-bound family, which has atoms, the bound
-  `rho(1/2) <= 0.968580`, the limit at the endpoints and the conjecture): these are proved on
-  paper only (`paper/`). The library proves the lower-bound inequalities `c * FB(r) ≤ SB(r)` for
-  each pair of distributions in its class.
+- The upper bounds on the worst-case ratio in the paper (the upper-bound family, which has
+  atoms, the bound `rho(1/2) <= 0.968580`, the limit at the endpoints and the conjecture): these
+  are proved on paper only (`paper/`). The library defines `rho` and proves its lower bounds
+  and `rho r ≤ 1`.
 - For public goods: the second part of Mailath and Postlewaite's Theorem 2 and the first part of
   their Corollary for densities that are not continuous, the second part of their Corollary,
   Rob's Theorems 2 and 3 for a profit per resident at most the mean damage, and his Theorem 4.

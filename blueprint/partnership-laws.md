@@ -22,8 +22,8 @@ everything and sells) and `G₀ = FB(0) = E[(v₀ - v₁)⁺]`, so `FB(r) = r G�
 at the values `a` of partner `0` and `b` of partner `1` (`TP.netGain`, a function of real
 numbers that is reused unchanged).  Partner `0` of this blueprint is partner 1 of the paper.
 
-**Status.**  Skeleton: every definition is complete and every statement is stated; the leaves
-marked *(open)* are stated with their proofs left open, and everything else is proved from them.
+**Status.**  All statements of this part are proved; the leaves marked *(open)* below were the
+open leaves of the skeleton, and none remains.
 Headline statements are marked **H**.
 
 Results of this part:
@@ -403,9 +403,9 @@ Proof.  With `τ` the minimum, `τ FB(r') ≤ SB(r')` and `τ FB(r'') ≤ SB(r''
   part (b), and the monotonicity statements on `[0, 1/2]` and `[1/2, 1]` are not stated;
   `rho r ≤ rho (1/2)` is.
 
-## Files and the open leaves of the skeleton
+## Files and the leaves of the skeleton (all proved)
 
-| File | Open leaves |
+| File | Leaves of the skeleton |
 |---|---|
 | `Auctions/Probability/CdfLeft.lean` | 0.2 (three), 0.4 |
 | `Auctions/Partnership/Law/Basic.lean` | 1.2, 1.3 (three) |
@@ -422,5 +422,4 @@ Proof.  With `τ` the minimum, `τ FB(r') ≤ SB(r')` and `τ FB(r'') ≤ SB(r''
 | `Auctions/Partnership/Law/UniformBound.lean` | none |
 | `Auctions/Partnership/Law/Ratio.lean` | 12.2, 12.7, `rho_le_rho_half` |
 
-The files can be worked on independently: each open leaf uses only statements of the files its
-file imports, and those statements may themselves still be open.
+Each leaf uses only statements of the files its file imports.

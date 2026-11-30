@@ -26,6 +26,15 @@ gains at the share `r`, for every pair of value distributions in the class and e
 | Concavity: `r ↦ SB_r` is concave on `[0, 1]` | `concaveOn_secondBest` | `Mixing.lean` |
 | Efficient share: some share, given by a common quantile of the two distributions, has `SB_r = FB_r` | `exists_efficientShare` | `EfficientShare.lean` |
 
+Concavity, the efficient shares, posted prices and the uniform bound also hold for two arbitrary
+laws of the values on compact intervals, atoms and gaps allowed (namespace
+`Auctions.LawTwoPartner`, files under `Auctions/Partnership/Law/`). There the library defines
+the worst-case ratio `rho r`, the infimum of `SB_r / FB_r` over all pairs of laws with
+`FB_r > 0`, and proves `2 sqrt(1 - R) / (1 + sqrt(1 - R)) <= rho r <= 1` for `r` in `[0, 1]`
+(`lowerRatio_le_rho`, `rho_le_one`), `rho(1/2) >= 2 sqrt 2 - 2` (`sqrt_two_le_rho_half`),
+`rho(1 - r) = rho r` (`rho_one_sub`) and `min (rho r') (rho r'') <= rho (a r' + (1 - a) r'')`
+(`min_rho_le_rho_mix`), all in `Ratio.lean`.
+
 Consequently the worst case is strictly above one half at every interior share, and bilateral
 trade (`r = 0` or `r = 1`), where one half is tight, is the unique worst ownership structure in
 the class. On paper only (not machine checked): an explicit family of distributions shows that
@@ -90,8 +99,8 @@ Not new:
 
    It builds the library and fails on any `sorry` (in the build output or in the sources),
    `admit`, `native_decide` or `axiom` declaration. It then runs `AxiomAudit.lean`, which prints
-   the axioms behind each of the 126 headline theorems; `AxiomAuditAll.lean`, which checks all
-   3552 declarations of the library; and `Results.lean`. Only the three standard axioms of Lean
+   the axioms behind each of the 141 headline theorems; `AxiomAuditAll.lean`, which checks all
+   3807 declarations of the library; and `Results.lean`. Only the three standard axioms of Lean
    and mathlib, `propext`, `Classical.choice` and `Quot.sound`, appear: no `sorry` and no added
    axiom. The last line of a successful run is `check.sh: all checks passed`. Continuous
    integration on GitHub runs the same check on every push.
@@ -133,14 +142,16 @@ Not new:
 
 ## Scope and limits
 
-- The class of distributions. Every formal statement about bilateral trade and about two
-  partners is for independent values whose laws have continuous densities that are positive on
-  a compact interval (`Auctions.ValueDistribution`). Atoms, gaps in the support and vanishing
-  densities are not covered. The one-half theorem of Liu, Qin, Ren and Wang covers every
-  distribution on `[0, 1]`.
-- The worst-case ratio itself, an infimum over pairs of distributions, is not defined in Lean.
-  The library proves the inequalities `c * FB_r <= SB_r` for each pair in the class, which give
-  lower bounds on the worst case over the class.
+- The class of distributions. The formal statements about bilateral trade, and the two-partner
+  bounds that use them (one half, and `FB_r / (2R)` for `R >= 3/4`), are for independent values
+  whose laws have continuous densities that are positive on a compact interval
+  (`Auctions.ValueDistribution`); atoms, gaps in the support and vanishing densities are not
+  covered there. The one-half theorem of Liu, Qin, Ren and Wang covers every distribution on
+  `[0, 1]`. Concavity, the efficient shares, posted prices, the uniform bound and the worst-case
+  ratio are stated for arbitrary laws on compact intervals (`Auctions.ValueLaw`).
+- The incentive and participation constraints are imposed at every valuation of each law's
+  interval, also outside its support, so `rho` is the worst case for that formulation; its lower
+  bounds also bound the worst case with the constraints imposed on the supports only.
 - Not formalized: the upper-bound family and the bound 0.968580 at equal shares, the limit at the
   endpoints, the conjecture and the numerical evidence (all in the paper, and all about
   distributions with atoms); the statements of the paper for distributions outside the class.
