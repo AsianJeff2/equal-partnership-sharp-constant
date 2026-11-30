@@ -125,12 +125,14 @@ the endpoints in the same interpolation.
 **Proved on paper only** (in [`paper/partnership-dissolution.pdf`](paper/partnership-dissolution.pdf),
 not machine checked). These statements are about `rho` over all independent distributions with
 bounded supports, atoms allowed, and they use an explicit family of distributions with atoms.
-The upper bound that the family gives (Theorem 4.2) is machine checked for arbitrary laws, with
-the constant 0.968582 at equal shares (section (L), L1 and L5). On paper only:
+The upper bound that the family gives (Theorem 4.2) is machine checked for the worst-case ratio
+over arbitrary laws of section (L) (L5), with the constant 0.968582 at equal shares (L1). On
+paper only:
 
 - The sharper value `rho(1/2) <= 0.968580` (Corollary 4.5), the minimum of the family's bound
   at numerically optimized parameters; the library proves `0.968582` at one rational parameter
-  point.
+  point. The library proves that the second best of the family is at most the closed form `UB`,
+  not that it equals it.
 - The same family gives `limsup rho(r) <= 1/2` as `r` tends to 0 or 1; with the bilateral
   theorem, `rho(r)` tends to `1/2` at the endpoints and `rho` is continuous there
   (Corollary 4.6).
@@ -170,14 +172,14 @@ on the supports only.
 | L4 | **quasi-concavity:** `min(rho(r'), rho(r'')) <= rho(a r' + (1 - a) r'')` for `a`, `r'`, `r''` in `[0, 1]` | `LawTwoPartner.min_rho_le_rho_mix` | `Partnership/Law/Ratio.lean` | `L4_quasiconcave` |
 | L5 | **upper bound from the explicit family:** `rho(q) <= B(q)`, the infimum over `0 < x < 1/2`, `0 < k < 1` of the bound `UB(q, x, k) / FB(q, x, k)` that the family gives (`Extremal.B`) | `Extremal.rho_le_B` | `Partnership/Extremal/Main.lean` | `L5_rho_le_B` |
 
-How the bounds are proved. The lower half of L1: if the two laws have a common median, the
-efficient rule is feasible; otherwise the median-split rule, efficient outside two squares of
-the value plane determined by the two medians and a cut point, with envelope payments anchored
-at the cut, is feasible, and an inequality for a nondecreasing and a nonincreasing function on an
-interval bounds its loss by `FB_{1/2} / 8` (`Partnership/Law/MedianSplit*.lean`,
+How the bounds are proved. The lower half of L1: take medians `a` of `L₀` and `b` of `L₁`. If
+`a = b` the efficient rule is feasible; otherwise the median-split rule, efficient outside two
+squares of the value plane determined by `a`, `b` and a cut point, with envelope payments
+anchored at the cut, is feasible, and an inequality for a nondecreasing and a nonincreasing
+function on an interval bounds its loss by `FB_{1/2} / 8` (`Partnership/Law/MedianSplit*.lean`,
 `Analysis/MonotonePairBound.lean`, `Partnership/Law/SevenEighths.lean`). The upper half of L1
 and L5: in the family, partner `0`'s value has `P(v > t) = (x/t)^k` on `[x, 1)` and an atom of
-mass `x^k` at `1`, and partner `1`'s value is `1 - v` for such a `v`; a rent inequality and weak
+mass `x^k` at `1`, and partner `1`'s value has the law of `1 - v`; a rent inequality and weak
 duality bound the second best of the family by `UB(q, x, k)`, its first best `FB(q, x, k)` is
 computed in closed form, and at `x = (11/13)^13`, `k = 1/13` comparisons of rational numbers give
 `0.968582` with no floating-point evaluation (`Partnership/Extremal/`). L2 is the uniform bound

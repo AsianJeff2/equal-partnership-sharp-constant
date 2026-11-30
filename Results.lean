@@ -178,10 +178,10 @@ section Laws
 
 variable {r : ℝ}
 
-/-- (L1) *Derived here* from the two library theorems below. **The worst case at equal shares,
-enclosed:** over all pairs of value laws (arbitrary probability laws on compact intervals, atoms
-allowed), the worst-case ratio of second-best to first-best gains at equal shares lies between
-`7/8` and `0.968582`.
+/-- (L1) **The worst case at equal shares, enclosed:** over all pairs of value laws (arbitrary
+probability laws on compact intervals, atoms allowed), the worst-case ratio of second-best to
+first-best gains at equal shares lies between `7/8` and `0.968582`. *Derived here* as the
+conjunction of two library theorems:
 `Auctions/Partnership/Law/SevenEighths.lean`, `LawTwoPartner.seven_eighths_le_rho_half`, and
 `Auctions/Partnership/Extremal/Numeric.lean`, `Extremal.rho_half_le`. -/
 theorem L1_rho_half_enclosure :

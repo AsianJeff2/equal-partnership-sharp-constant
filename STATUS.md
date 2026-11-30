@@ -216,8 +216,8 @@ standard axioms `propext`, `Classical.choice` and `Quot.sound`.
   antitone function on an interval (`Auctions/Analysis/MonotonePair*.lean`). The incentive and
   participation constraints are imposed at every valuation of each law's interval, also
   outside its support. Explained in section 10, Steps 7 and 8, of `docs/how-the-proofs-work.md`.
-  Not formalized for arbitrary laws: the bounds that use the bilateral one-half theorem (`FB(r) / 2 ≤ SB(r)` and
-  `FB(r) / (2R) ≤ SB(r)`).
+  Not formalized for arbitrary laws: the bounds that use the bilateral one-half theorem
+  (`FB(r) / 2 ≤ SB(r)` and `FB(r) / (2R) ≤ SB(r)`).
 - Upper bounds on the worst-case ratio from an explicit family of laws:
   `Auctions/Partnership/Extremal/` (namespace `Extremal`) and `Auctions/Partnership/Law/Rent.lean`.
   For `0 < x < 1/2` and `0 < k < 1`, partner `0`'s law has the survival function
