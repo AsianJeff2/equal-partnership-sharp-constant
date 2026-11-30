@@ -152,7 +152,21 @@ Proof sketch.  `firstBest_one`; `integral_mul_mul_max` with `φ = ψ = fun _ => 
 theorem firstBest_one_eq_intervalIntegral {c d : ℝ} (h₀ : L₀.law (Icc c d) = 1)
     (h₁ : L₁.law (Icc c d) = 1) :
     firstBest 1 L₀ L₁ = ∫ z in c..d, L₀.cdf z * (1 - L₁.cdf z) := by
-  sorry
+  have hb : ∀ s : ℝ, |(fun _ : ℝ => (1 : ℝ)) s| ≤ 1 := fun _ => by simp
+  have h := integral_mul_mul_max L₀ L₁ (φ := fun _ => (1 : ℝ)) (ψ := fun _ => (1 : ℝ))
+    measurable_const measurable_const hb hb h₀ h₁
+  simp only [one_mul] at h
+  rw [firstBest_one, h]
+  refine intervalIntegral.integral_congr fun z _ => ?_
+  have e : (fun t : ℝ => if z < t then (1 : ℝ) else 0) =
+      fun t => 1 - (if t ≤ z then (1 : ℝ) else 0) := by
+    funext t
+    by_cases ht : t ≤ z
+    · simp [ht, not_lt.2 ht]
+    · simp [ht, not_le.1 ht]
+  rw [L₀.integral_ite_le, e, integral_sub (integrable_const 1) (L₁.integrable_ite_le z),
+    L₁.integral_ite_le, integral_const]
+  simp
 
 /-- The first best at equal shares is half the integral of `F₀ (1 - F₁) + F₁ (1 - F₀)` over
 every interval `[c, d]` carrying both laws.
@@ -166,7 +180,29 @@ theorem firstBest_half_eq_intervalIntegral {c d : ℝ} (h₀ : L₀.law (Icc c d
     (h₁ : L₁.law (Icc c d) = 1) :
     firstBest (1 / 2) L₀ L₁ =
       1 / 2 * ∫ z in c..d, (L₀.cdf z * (1 - L₁.cdf z) + L₁.cdf z * (1 - L₀.cdf z)) := by
-  sorry
+  have hcd : c ≤ d := by
+    by_contra h
+    have hE : Icc c d = ∅ := Icc_eq_empty h
+    rw [hE, measure_empty] at h₀
+    exact zero_ne_one h₀
+  have hii : ∀ A B : ValueLaw,
+      IntervalIntegrable (fun z => A.cdf z * (1 - B.cdf z)) volume c d := by
+    intro A B
+    rw [intervalIntegrable_iff_integrableOn_Ioc_of_le hcd]
+    have : IsFiniteMeasure (volume.restrict (Ioc c d)) :=
+      isFiniteMeasure_restrict.2 measure_Ioc_lt_top.ne
+    refine Integrable.of_bound ((A.monotone_cdf.measurable).mul
+      (measurable_const.sub B.monotone_cdf.measurable)).aestronglyMeasurable 1
+      (ae_of_all _ fun z => ?_)
+    rw [Real.norm_eq_abs, abs_le]
+    constructor <;>
+      nlinarith [A.cdf_nonneg z, A.cdf_le_one z, B.cdf_nonneg z, B.cdf_le_one z]
+  have hr := firstBest_relabel 0 L₀ L₁
+  norm_num at hr
+  rw [firstBest_eq (1 / 2) L₀ L₁, ← hr, firstBest_one_eq_intervalIntegral L₀ L₁ h₀ h₁,
+    firstBest_one_eq_intervalIntegral L₁ L₀ h₁ h₀,
+    intervalIntegral.integral_add (hii L₀ L₁) (hii L₁ L₀)]
+  ring
 
 /-- The interval between the smaller of the two lowest values and the larger of the two highest
 values carries the first law. -/
