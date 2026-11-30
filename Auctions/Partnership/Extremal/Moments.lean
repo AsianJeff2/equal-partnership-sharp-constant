@@ -97,7 +97,24 @@ Then `integral_Ioc_eq_integral_Ioo`, `intervalIntegral.integral_of_le`, `integra
 `x ^ k * x ^ (1 - k) = x` (`Real.rpow_add hx`, `Real.rpow_one`), `field_simp`, `ring`. -/
 theorem integral_mul_density (hx : 0 < x) (hx1 : x < 1) (hk : 0 < k) (hk1 : k < 1) :
     ∫ t in Ioo x 1, t * density x k t = k * (x ^ k - x) / (1 - k) := by
-  sorry
+  have hcongr : EqOn (fun t => t * density x k t) (fun t => k * x ^ k * t ^ (-k)) (Ioo x 1) := by
+    intro t ht
+    have ht0 : 0 < t := hx.trans ht.1
+    simp only [density]
+    have h := Real.rpow_add ht0 1 (-k - 1)
+    rw [Real.rpow_one, show (1 : ℝ) + (-k - 1) = -k by ring] at h
+    rw [h]
+    ring
+  rw [setIntegral_congr_fun measurableSet_Ioo hcongr, ← integral_Ioc_eq_integral_Ioo,
+    ← intervalIntegral.integral_of_le hx1.le, intervalIntegral.integral_const_mul,
+    integral_rpow (Or.inl (by linarith))]
+  have hxk : x ^ k * x ^ (-k + 1) = x := by
+    rw [← Real.rpow_add hx, show k + (-k + 1) = 1 by ring, Real.rpow_one]
+  have h1k : (1 - k) ≠ 0 := by linarith
+  have h1k' : (-k + 1) ≠ 0 := by linarith
+  rw [Real.one_rpow]
+  field_simp
+  linear_combination (k - 1) * hxk
 
 /-- The mean of partner `0`'s law is `buyerMean x k = (x ^ k - k * x) / (1 - k)`.
 
@@ -108,7 +125,18 @@ Proof sketch.  `ValueLaw.mean` is `∫ u, u ∂buyerMeasure x k`.  The identity 
 `field_simp`, `ring`. -/
 theorem mean_buyerLaw (hx : 0 < x) (hx1 : x < 1) (hk : 0 < k) (hk1 : k < 1) :
     (buyerLaw hx hx1 hk).mean = buyerMean x k := by
-  sorry
+  have hint : Integrable (fun u : ℝ => u) (buyerMeasure x k) := by
+    have := isProbabilityMeasure_buyerMeasure hx hx1 hk
+    refine Integrable.of_bound (C := 1) measurable_id.aestronglyMeasurable ?_
+    filter_upwards [(buyerLaw hx hx1 hk).ae_mem_Icc] with u hu
+    simp only [buyerLaw_lo, buyerLaw_hi] at hu
+    rw [Real.norm_eq_abs, abs_le]
+    constructor <;> linarith [hu.1, hu.2]
+  have h1k : (1 - k) ≠ 0 := by linarith
+  show ∫ u, u ∂buyerMeasure x k = buyerMean x k
+  rw [integral_buyerMeasure hx hk hint, integral_mul_density hx hx1 hk hk1, buyerMean]
+  field_simp
+  ring
 
 /-- The mean of partner `1`'s law is `1 - buyerMean x k`.
 
@@ -117,7 +145,17 @@ Proof sketch.  `integral_sellerMeasure` turns the mean into `∫ v, (1 - v) ∂b
 `probReal_univ`, and `mean_buyerLaw`. -/
 theorem mean_sellerLaw (hx : 0 < x) (hx1 : x < 1) (hk : 0 < k) (hk1 : k < 1) :
     (sellerLaw hx hx1 hk).mean = 1 - buyerMean x k := by
-  sorry
+  have := isProbabilityMeasure_buyerMeasure hx hx1 hk
+  have hint : Integrable (fun u : ℝ => u) (buyerMeasure x k) := by
+    refine Integrable.of_bound (C := 1) measurable_id.aestronglyMeasurable ?_
+    filter_upwards [(buyerLaw hx hx1 hk).ae_mem_Icc] with u hu
+    simp only [buyerLaw_lo, buyerLaw_hi] at hu
+    rw [Real.norm_eq_abs, abs_le]
+    constructor <;> linarith [hu.1, hu.2]
+  show ∫ u, u ∂sellerMeasure x k = 1 - buyerMean x k
+  rw [integral_sellerMeasure, integral_sub (integrable_const 1) hint, integral_const,
+    probReal_univ, one_smul, ← mean_buyerLaw hx hx1 hk hk1]
+  rfl
 
 /-- `E[v₀ ; v₀ < 1] = k * (x ^ k - x) / (1 - k)`.
 
@@ -127,7 +165,18 @@ Proof sketch.  `integral_buyerMeasure` for `buyerWeight` (measurable by
 (`if_pos`), and `buyerWeight 1 = 0` (`if_neg`); `integral_mul_density`. -/
 theorem integral_buyerWeight (hx : 0 < x) (hx1 : x < 1) (hk : 0 < k) (hk1 : k < 1) :
     ∫ t, buyerWeight t ∂buyerMeasure x k = k * (x ^ k - x) / (1 - k) := by
-  sorry
+  have := isProbabilityMeasure_buyerMeasure hx hx1 hk
+  have hint : Integrable buyerWeight (buyerMeasure x k) := by
+    refine Integrable.of_bound (C := 1) measurable_buyerWeight.aestronglyMeasurable ?_
+    filter_upwards [(buyerLaw hx hx1 hk).ae_mem_Icc] with u hu
+    simp only [buyerLaw_lo, buyerLaw_hi] at hu
+    rw [Real.norm_eq_abs]
+    exact abs_buyerWeight_le_one (hx.le.trans hu.1)
+  rw [integral_buyerMeasure hx hk hint, ← integral_mul_density hx hx1 hk hk1]
+  have h1 : buyerWeight 1 = 0 := by simp [buyerWeight]
+  rw [h1, mul_zero, add_zero]
+  refine setIntegral_congr_fun measurableSet_Ioo fun t ht => ?_
+  simp [buyerWeight, ht.2]
 
 /-- `P(v₀ = 1) = x ^ k`.
 
@@ -137,7 +186,14 @@ the set integral is `0` (`setIntegral_congr_fun measurableSet_Ioo`, `integral_ze
 atom contributes `x ^ k * 1`. -/
 theorem integral_buyerAtom (hx : 0 < x) (hx1 : x < 1) (hk : 0 < k) :
     ∫ t, buyerAtom t ∂buyerMeasure x k = x ^ k := by
-  sorry
+  have := isProbabilityMeasure_buyerMeasure hx hx1 hk
+  rw [integral_buyerMeasure hx hk
+    (integrable_buyerMeasure hx hx1 hk measurable_buyerAtom abs_buyerAtom_le_one)]
+  have h0 : ∫ t in Ioo x 1, buyerAtom t * density x k t = ∫ t in Ioo x 1, (0 : ℝ) :=
+    setIntegral_congr_fun measurableSet_Ioo fun t ht => by
+      simp [buyerAtom, ht.2.ne]
+  rw [h0, integral_zero]
+  simp [buyerAtom]
 
 /-- `P(v₁ = 0) = x ^ k`.
 
@@ -145,7 +201,14 @@ Proof sketch.  `integral_sellerMeasure`, then `1 - v = 0 ↔ v = 1` (`sub_eq_zer
 `integral_congr_ae` or `simp only`), and `integral_buyerAtom`. -/
 theorem integral_sellerAtom (hx : 0 < x) (hx1 : x < 1) (hk : 0 < k) :
     ∫ t, sellerAtom t ∂sellerMeasure x k = x ^ k := by
-  sorry
+  rw [integral_sellerMeasure, ← integral_buyerAtom hx hx1 hk]
+  congr 1
+  funext v
+  simp only [sellerAtom, buyerAtom]
+  by_cases h : v = 1
+  · simp [h]
+  · have h' : ¬(1 - v = 0) := fun h' => h (by linarith)
+    simp [h, h']
 
 /-- `E[1 - v₁ ; v₁ > 0] = k * (x ^ k - x) / (1 - k)`: the mirror image of
 `integral_buyerWeight`.
@@ -154,7 +217,10 @@ Proof sketch.  `integral_sellerMeasure`; `0 < 1 - v ↔ v < 1` and `1 - (1 - v) 
 (`sub_pos`, `sub_sub_cancel`), then `integral_buyerWeight`. -/
 theorem integral_sellerWeight (hx : 0 < x) (hx1 : x < 1) (hk : 0 < k) (hk1 : k < 1) :
     ∫ t, sellerWeight t ∂sellerMeasure x k = k * (x ^ k - x) / (1 - k) := by
-  sorry
+  rw [integral_sellerMeasure, ← integral_buyerWeight hx hx1 hk hk1]
+  congr 1
+  funext v
+  simp only [sellerWeight, buyerWeight, sub_pos, sub_sub_cancel]
 
 /-- Sanity check: the difference of the two means is `meanGap x k`. -/
 example (hx : 0 < x) (hx1 : x < 1) (hk : 0 < k) (hk1 : k < 1) :
