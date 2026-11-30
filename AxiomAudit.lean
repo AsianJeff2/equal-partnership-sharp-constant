@@ -191,6 +191,7 @@ While a headline theorem still depends on an unproved lemma, its line reports
 #print axioms Auctions.TwoPartner.firstBest_div_two_mul_max_le_secondBest
 -- Dissolving a two-person partnership with arbitrary value laws (atoms allowed):
 #print axioms Auctions.LawTwoPartner.secondBest_le_firstBest
+#print axioms Auctions.LawTwoPartner.firstBest_mix
 #print axioms Auctions.LawTwoPartner.secondBest_toValueLaw
 #print axioms Auctions.LawTwoPartner.concaveOn_secondBest
 #print axioms Auctions.LawTwoPartner.secondBest_relabel

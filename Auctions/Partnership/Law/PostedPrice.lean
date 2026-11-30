@@ -14,7 +14,10 @@ At the share `r ∈ [0, 1]` and the unit price `p`, the posted-price mechanism l
 sell his whole share to partner `1` for `r * p` when the reports satisfy `θ 0 ≤ p ≤ θ 1`, and
 keeps the initial shares otherwise.  It is dominant-strategy incentive compatible, interim
 individually rational and ex post budget balanced for every pair of value laws, and its gains
-are `r * postedGains L₀ L₁ p`.  Hence `r * postedGains L₀ L₁ p ≤ secondBest r L₀ L₁`.
+are `r * postedGains L₀ L₁ p`.  Hence `r * postedGains L₀ L₁ p ≤ secondBest r L₀ L₁`.  The
+posted price in the other direction, at which partner `1` sells his whole share to partner `0`
+when `θ 1 ≤ p ≤ θ 0`, is the same mechanism for the problem with the partners exchanged, so
+`(1 - r) * postedGains L₁ L₀ p ≤ secondBest r L₀ L₁` as well.
 
 At a common quantile `m` at the share `q` (`LawTwoPartner.IsCommonQuantile`), the price `m`
 gives `(1 - q) * (r * firstBest 1) ≤ secondBest r`, and, exchanging the partners,
@@ -28,7 +31,8 @@ gives `(1 - q) * (r * firstBest 1) ≤ secondBest r`, and, exchanging the partne
 
 * `LawTwoPartner.postedPrice_isDSIC`, `LawTwoPartner.postedPrice_isIR`,
   `LawTwoPartner.postedPrice_isBudgetBalanced`, `LawTwoPartner.gains_postedPrice`.
-* `LawTwoPartner.mul_postedGains_le_secondBest`.
+* `LawTwoPartner.mul_postedGains_le_secondBest`,
+  `LawTwoPartner.mul_postedGains_swap_le_secondBest`: both posted prices give feasible gains.
 * `LawTwoPartner.mul_firstBest_one_le_secondBest`,
   `LawTwoPartner.mul_firstBest_zero_le_secondBest`: the posted-price lemma at a common quantile.
 -/
@@ -170,6 +174,22 @@ posted price. -/
 theorem mul_postedGains_le_secondBest (hr : r ∈ Icc (0 : ℝ) 1) (p : ℝ) :
     r * postedGains L₀ L₁ p ≤ secondBest r L₀ L₁ :=
   le_secondBest_of_mem hr (mul_postedGains_mem_feasibleGains L₀ L₁ hr p)
+
+/-- For `r ∈ [0, 1]` and every price, `1 - r` times the gains of the price posted in the other
+direction (partner `1` sells his whole share to partner `0` when `v₁ ≤ p ≤ v₀`) is a feasible
+gain of the partnership: it is the posted price of the problem with the partners exchanged. -/
+theorem mul_postedGains_swap_mem_feasibleGains (hr : r ∈ Icc (0 : ℝ) 1) (p : ℝ) :
+    (1 - r) * postedGains L₁ L₀ p ∈ feasibleGains r L₀ L₁ := by
+  have h := mul_postedGains_mem_feasibleGains L₁ L₀ (r := 1 - r)
+    ⟨by linarith [hr.2], by linarith [hr.1]⟩ p
+  rwa [feasibleGains_relabel] at h
+
+/-- For `r ∈ [0, 1]` and every price, the second best is at least `1 - r` times the gains of the
+price posted in the other direction (partner `1` sells his whole share to partner `0` when
+`v₁ ≤ p ≤ v₀`). -/
+theorem mul_postedGains_swap_le_secondBest (hr : r ∈ Icc (0 : ℝ) 1) (p : ℝ) :
+    (1 - r) * postedGains L₁ L₀ p ≤ secondBest r L₀ L₁ :=
+  le_secondBest_of_mem hr (mul_postedGains_swap_mem_feasibleGains L₀ L₁ hr p)
 
 variable {L₀ L₁}
 

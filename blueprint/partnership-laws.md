@@ -31,12 +31,13 @@ Results of this part:
 1. The environment and the benchmarks for two laws; the set of feasible gains is nonempty and
    bounded above for `r ∈ [0, 1]`; `0 ≤ SB(r) ≤ FB(r)`; for laws with densities the definitions
    are those of `TP` (**H**).
-2. The mixing lemma; **H** `SB` is concave in `r` on `[0, 1]`; `FB` is affine in `r`;
+2. The mixing lemma; **H** `SB` is concave in `r` on `[0, 1]`; **H** `FB` is affine in `r`;
    **H** exchanging the partners does not change `SB` and `FB`.
 3. Common quantiles with atoms: for `m` the least point with `F₀(m) + F₁(m) ≥ 1`, the interval
    of shares between `max(F₁(m-), 1 - F₀(m))` and `min(F₁(m), 1 - F₀(m-))` is nonempty, and
    **H** `SB(r) = FB(r)` at each of its shares.
-4. Posted prices are feasible at every share; the posted-price lemma at a common quantile.
+4. Posted prices, in both directions, are feasible at every share; the posted-price lemma at a
+   common quantile.
 5. **H** For every `r ∈ [0, 1]`, with `R = max(r, 1 - r)`:
    `2 √(1 - R) / (1 + √(1 - R)) · FB(r) ≤ SB(r)`, for all pairs of laws.
 6. The worst-case ratio `rho r = inf { SB(r) / FB(r) : FB(r) > 0 }` over pairs of laws.
@@ -79,7 +80,14 @@ Proof.  It is measurable and bounded on the type box, which has prior probabilit
 real `r`.
 Proof.  Pointwise identities for `max`; the integrand at `r` is the same affine combination of
 the integrands at `1` and `0`; linearity of the integral with 1.2.
-`LTP.firstBest_mix` (affine in the share) and `LTP.firstBest_nonneg` follow.  Proved.
+**H** `LTP.firstBest_mix` (affine in the share, for all real `a`, `r'`, `r''`) and
+`LTP.firstBest_nonneg` follow.  Proved.
+
+**1.3a** `LTP.integrable_gains_integrand`.  For a measurable rule `x` and every real `r` the
+gains integrand `(x - r) θ₀ + ((1 - x) - (1 - r)) θ₁` is integrable.
+Proof.  It is `-(x - r)(θ₁ - θ₀)` with `|x - r| ≤ 1 + |r|`, and the valuations are bounded on
+the type box.  Proved.  (Used in 4.5 only: 5.3, 8.2 and 10.9 compare integrands and need no
+integrability.)
 
 **1.4** `LTP.gains_le_firstBest`.  For `r ∈ [0, 1]` no rule has gains above `FB(r)`.
 Proof.  `x a + (1 - x) b ≤ max a b` pointwise; a non-integrable rule has gains `0 ≤ FB(r)`.
@@ -140,10 +148,10 @@ Proof.  The three environments have the same prior; integrate 4.2, both summands
 **4.4** `LTP.isBIC_mix`, `LTP.isIR_mix`, `LTP.isBudgetBalanced_mix` *(open)*.
 Proof.  A convex combination of the inequalities (equalities) of `M'` and `M''`, by 4.3.
 
-**4.5** `LTP.gains_mix` *(open)*.  `gains(mix) = a gains(M') + (1 - a) gains(M'')`, each at its
+**4.5** `LTP.gains_mix`.  `gains(mix) = a gains(M') + (1 - a) gains(M'')`, each at its
 own share.
-Proof.  The integrand `(x - r)(θ₀ - θ₁)` is linear in `(x, r)`; both parts are bounded
-measurable on the type box.
+Proof.  The integrand `(x - r)(θ₀ - θ₁)` is linear in `(x, r)`; both parts are integrable by
+1.3a.  Proved.
 
 **4.6** `LTP.mix_mem_feasibleGains` (the mixing lemma).  From 4.4 and 4.5.  Proved.
 
@@ -203,11 +211,12 @@ atoms the interval is a single share.  All proved from 6.3 and 6.4.
 
 ## 7. The expected first-best gain at a quantile (`Auctions/Partnership/Law/NetGain.lean`)
 
-**7.1** `LTP.netGain_add_le_left_lt`, `LTP.netGain_add_le_right_lt` *(open)*.
+**7.1** `LTP.netGain_add_le_left_lt`, `LTP.netGain_add_le_right_lt`.
 `g_r(m, b) + (t - m)(1{b < m} - r) ≤ g_r(t, b)` and
-`g_r(a, m) + (s - m)(1{a < m} - (1 - r)) ≤ g_r(a, s)`, for `r ∈ [0, 1]`.
+`g_r(a, m) + (s - m)(1{a < m} - (1 - r)) ≤ g_r(a, s)`, for every real `r`.
 Proof.  `t ↦ g_r(t, b)` is convex and piecewise linear with left derivative `1{b < m} - r` at
-`m`; a supporting line with a subgradient.  Four cases each.  (The versions with `1{b ≤ m}`,
+`m`; a supporting line with a subgradient.  The terms in `r` cancel: the first inequality is
+`max(m, b) + (t - m) 1{b < m} ≤ max(t, b)`, two cases.  Proved.  (The versions with `1{b ≤ m}`,
 the right derivative, are `TP.netGain_add_le_left`, `TP.netGain_add_le_right`.)
 
 **7.2** `LTP.integrable_netGain_left`, `LTP.integrable_netGain_right`.  Proved (continuous,
@@ -215,7 +224,9 @@ bounded on the interval of the law).
 
 **7.3** `LTP.integral_netGain_add_le_left`, `…_left_lt`, `…_right`, `…_right_lt` *(open)*.
 `E_L[g_r(m, v)] + (t - m)(F(m) - r) ≤ E_L[g_r(t, v)]`, the same with `F(m-)`, and the two
-statements for the other argument with `1 - r`.
+statements for the other argument with `1 - r`.  The two statements with `F(m)` are for
+`r ∈ [0, 1]` (as `TP.netGain_add_le_left`, `TP.netGain_add_le_right`); the two with `F(m-)` are
+for every real `r`.
 Proof.  Integrate the supporting lines over `v`, with 0.2 for the indicators.
 
 **7.4** `LTP.integral_netGain_le_left`.  If `F(m-) ≤ r ≤ F(m)` then
@@ -301,6 +312,10 @@ Proof.  The integrand is `(x - r)(θ₀ - θ₁)` with `x = 0` under trade and `
 
 **10.10** `LTP.mul_postedGains_mem_feasibleGains`, `LTP.mul_postedGains_le_secondBest`.
 `r · postedGains(p) ≤ SB(r)` for `r ∈ [0, 1]` and every price.  From 10.8, 10.9.  Proved.
+`LTP.mul_postedGains_swap_mem_feasibleGains`, `LTP.mul_postedGains_swap_le_secondBest`: the
+posted price in the other direction (partner `1` sells his whole share to partner `0` when
+`v₁ ≤ p ≤ v₀`): `(1 - r) · postedGains(p; L₁, L₀) ≤ SB(r)`.  It is the statement above for
+`(L₁, L₀)` at the share `1 - r` (5.4).  Proved.
 
 **10.11** `LTP.mul_firstBest_one_le_secondBest`, `LTP.mul_firstBest_zero_le_secondBest` (the
 posted-price lemma).  If `m` is a common quantile at the share `q`, then for `r ∈ [0, 1]`:
@@ -331,7 +346,10 @@ Proof.  Take `(m, q)` from 6.5.  If `q ≤ r`, 11.1.  If `r ≤ q`, exchange the
 ## 12. The worst-case ratio (`Auctions/Partnership/Law/Ratio.lean`)
 
 **12.1 Definitions** `LTP.ratioSet r = { SB(r; L₀, L₁) / FB(r; L₀, L₁) : FB(r; L₀, L₁) > 0 }`
-over all pairs of value laws; `LTP.rho r = inf (ratioSet r)`.
+over all pairs of value laws; `LTP.rho r = inf (ratioSet r)`.  `SB` is that of section 1, with
+the constraints on the whole interval of each law, so a lower bound for `rho r` is also a lower
+bound for the worst case with the constraints on the supports only (see "Deviations").  `rho r`
+is meaningful for `r ∈ [0, 1]`; for other `r` nothing is claimed beyond 12.6.
 
 **12.2** `LTP.ratioSet_nonempty` *(open)*.  For every real `r` the set is nonempty.
 Proof.  Two uniform laws on `[0, 1]`: `FB(r) = r G + (1 - r) G = G > 0` with `G` the bilateral
@@ -378,7 +396,10 @@ Proof.  With `τ` the minimum, `τ FB(r') ≤ SB(r')` and `τ FB(r'') ≤ SB(r''
   `r > shareHi`.  Here 11.1 holds for every share `q ≤ r` with a common quantile, at any point
   `m`; the constant is the same because `TP.lowerRatio_mul_le` holds for every `q`.
 * **The ratio.**  `rho` is an infimum over pairs of `ValueLaw`s (laws on compact intervals, the
-  interval being part of the data).  The reflection invariance of the paper's Theorem "Shape",
+  interval being part of the data), of the second best with the constraints on the intervals.
+  For each pair this second best is at most the one with the constraints on the supports, so
+  `rho r` is at most the worst-case ratio of the paper and every lower bound for `rho r` is a
+  lower bound for it; equality of the two is not stated.  The reflection invariance of the paper's Theorem "Shape",
   part (b), and the monotonicity statements on `[0, 1/2]` and `[1/2, 1]` are not stated;
   `rho r ≤ rho (1/2)` is.
 
@@ -390,10 +411,10 @@ Proof.  With `τ` the minimum, `τ FB(r') ≤ SB(r')` and `τ FB(r'') ≤ SB(r''
 | `Auctions/Partnership/Law/Basic.lean` | 1.2, 1.3 (three) |
 | `Auctions/Partnership/Law/Prior.lean` | 2.1, 2.2 (two), 2.3 (two), 2.4 |
 | `Auctions/Partnership/Law/Density.lean` | none |
-| `Auctions/Partnership/Law/Mixing.lean` | 4.2, 4.3, 4.4 (three), 4.5, 4.7, 4.9 |
+| `Auctions/Partnership/Law/Mixing.lean` | 4.2, 4.3, 4.4 (three), 4.7, 4.9 |
 | `Auctions/Partnership/Law/Relabel.lean` | 5.2 (two), 5.3 (two), `firstBest_relabel` |
 | `Auctions/Partnership/Law/Quantile.lean` | 6.3, 6.4 |
-| `Auctions/Partnership/Law/NetGain.lean` | 7.1 (two), 7.3 (four) |
+| `Auctions/Partnership/Law/NetGain.lean` | 7.3 (four) |
 | `Auctions/Partnership/Law/EfficientRule.lean` | 8.2, 8.3 (two) |
 | `Auctions/Partnership/Law/EfficientShare.lean` | 9.1 |
 | `Auctions/Partnership/Law/PostedGains.lean` | 10.2, 10.3, 10.4 |

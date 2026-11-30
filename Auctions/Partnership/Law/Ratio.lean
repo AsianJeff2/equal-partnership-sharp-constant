@@ -20,6 +20,15 @@ ratio lies in `[0, 1]` (`ratio_nonneg`, `ratio_le_one`), so the infimum is that 
 of real numbers bounded below.  Equivalently, for `r ∈ [0, 1]`, `rho r` is the largest constant
 `c` with `c * firstBest r L₀ L₁ ≤ secondBest r L₀ L₁` for all pairs (`le_rho_iff`).
 
+The second best is that of `Auctions.Partnership.Law.Basic`: the incentive and participation
+constraints are imposed on the whole interval `[Lᵢ.lo, Lᵢ.hi]` of each law, which contains the
+support, and the interval is part of the data of a `ValueLaw`.  A mechanism satisfying the
+constraints on the intervals satisfies them on the supports, so every lower bound for `rho r`
+is also a lower bound for the worst-case ratio with the constraints imposed on the supports
+only.  `rho r` is meaningful for `r ∈ [0, 1]`, and the bounds are stated there; for other `r`
+the status quo is not a mechanism, and nothing is claimed about the value of `rho r` beyond
+`rho_one_sub`.
+
 ## Main definitions
 
 * `LawTwoPartner.ratioSet r`, `LawTwoPartner.rho r`.
@@ -44,13 +53,22 @@ open TwoPartner (lowerRatio)
 variable {r : ℝ}
 
 /-- The ratios of second-best to first-best gains at the share `r`, over the pairs of value laws
-whose first best at the share `r` is positive. -/
+whose first best at the share `r` is positive.  The second best is `LawTwoPartner.secondBest`,
+with the constraints on the whole interval of each law. -/
 def ratioSet (r : ℝ) : Set ℝ :=
   {x | ∃ L₀ L₁ : ValueLaw,
     0 < firstBest r L₀ L₁ ∧ secondBest r L₀ L₁ / firstBest r L₀ L₁ = x}
 
 /-- The worst-case ratio at the share `r`: the infimum over pairs of value laws with positive
-first best of `secondBest r L₀ L₁ / firstBest r L₀ L₁`. -/
+first best of `secondBest r L₀ L₁ / firstBest r L₀ L₁`.
+
+The incentive and participation constraints behind `secondBest` are imposed on the whole
+interval of each law (see `Auctions.Partnership.Law.Basic`), so every lower bound for `rho r` is
+also a lower bound for the worst case with the constraints imposed on the supports only.
+
+Meaningful for `r ∈ [0, 1]`; the bounds are stated there.  For `r` outside `[0, 1]` the set of
+feasible gains and the set of ratios are not shown to be bounded, and nothing is claimed about
+the value beyond `rho_one_sub`. -/
 noncomputable def rho (r : ℝ) : ℝ :=
   sInf (ratioSet r)
 
