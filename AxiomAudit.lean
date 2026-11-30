@@ -189,6 +189,23 @@ While a headline theorem still depends on an unproved lemma, its line reports
 -- 1 / (2 R) when the larger share R is at least 3 / 4:
 #print axioms Auctions.TwoPartner.half_firstBest_le_secondBest
 #print axioms Auctions.TwoPartner.firstBest_div_two_mul_max_le_secondBest
+-- Dissolving a two-person partnership with arbitrary value laws (atoms allowed):
+#print axioms Auctions.LawTwoPartner.secondBest_le_firstBest
+#print axioms Auctions.LawTwoPartner.firstBest_mix
+#print axioms Auctions.LawTwoPartner.secondBest_toValueLaw
+#print axioms Auctions.LawTwoPartner.concaveOn_secondBest
+#print axioms Auctions.LawTwoPartner.secondBest_relabel
+#print axioms Auctions.LawTwoPartner.exists_isEfficient_of_isCommonQuantile
+#print axioms Auctions.LawTwoPartner.secondBest_eq_firstBest_of_isCommonQuantile
+#print axioms Auctions.LawTwoPartner.secondBest_eq_firstBest_of_mem_Icc
+#print axioms Auctions.LawTwoPartner.lowerRatio_mul_firstBest_le_secondBest
+#print axioms Auctions.LawTwoPartner.sqrt_two_mul_firstBest_le_secondBest
+-- The worst-case ratio of second-best to first-best gains over all pairs of value laws:
+#print axioms Auctions.LawTwoPartner.lowerRatio_le_rho
+#print axioms Auctions.LawTwoPartner.sqrt_two_le_rho_half
+#print axioms Auctions.LawTwoPartner.rho_le_one
+#print axioms Auctions.LawTwoPartner.rho_one_sub
+#print axioms Auctions.LawTwoPartner.min_rho_le_rho_mix
 -- Unconditional ingredients: the buyer-wise decomposition and planar duality:
 #print axioms Auctions.BilateralTrade.Discrete.dGains_add_mul_dSurplus_sub
 #print axioms Auctions.BilateralTrade.Discrete.dGains_add_mul_dSurplus_sub_eq_sum_HFull

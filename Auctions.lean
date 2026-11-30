@@ -131,6 +131,19 @@ import Auctions.Partnership.EfficientRule
 import Auctions.Partnership.EfficientShare
 import Auctions.Partnership.General
 import Auctions.Partnership.HalfEfficiency
+import Auctions.Partnership.Law.Basic
+import Auctions.Partnership.Law.Density
+import Auctions.Partnership.Law.EfficientRule
+import Auctions.Partnership.Law.EfficientShare
+import Auctions.Partnership.Law.Mixing
+import Auctions.Partnership.Law.NetGain
+import Auctions.Partnership.Law.PostedGains
+import Auctions.Partnership.Law.PostedPrice
+import Auctions.Partnership.Law.Prior
+import Auctions.Partnership.Law.Quantile
+import Auctions.Partnership.Law.Ratio
+import Auctions.Partnership.Law.Relabel
+import Auctions.Partnership.Law.UniformBound
 import Auctions.Partnership.Main
 import Auctions.Partnership.Mixing
 import Auctions.Partnership.NetGain
@@ -163,6 +176,7 @@ import Auctions.PublicGood.Settlement.Efficiency
 import Auctions.PublicGood.Settlement.Welfare
 import Auctions.PublicGood.Settlement.WelfareLimit
 import Auctions.PublicGood.Subsidy
+import Auctions.Probability.CdfLeft
 import Auctions.Probability.CdfLine
 import Auctions.Probability.CdfTail
 import Auctions.Probability.CellIntegral
@@ -636,6 +650,27 @@ Two-person partnerships with different value distributions (shares `r` and `1 - 
 * `Auctions.Partnership.HalfEfficiency` — the reduction of a one-half bound to the two bilateral
   problems; with the bilateral bound for all pairs, `firstBest / 2 ≤ secondBest` at every share
   for every pair, and `firstBest / (2 * R) ≤ secondBest` when `R ≥ 3 / 4`.
+
+Two-person partnerships with arbitrary value laws (atoms allowed; shares `r` and `1 - r`):
+
+* `Auctions.Probability.CdfLeft` — the left limit of the distribution function of a value law.
+* `Auctions.Partnership.Law.Basic` — the environment, the first best and the second best.
+* `Auctions.Partnership.Law.Prior` — integrals against the prior of two independent laws.
+* `Auctions.Partnership.Law.Density` — for laws with densities the definitions are those of
+  `Auctions.Partnership.TwoPartner`.
+* `Auctions.Partnership.Law.Mixing`, `Auctions.Partnership.Law.Relabel` — mixtures of mechanisms,
+  concavity of the second best in the share, exchanging the partners.
+* `Auctions.Partnership.Law.Quantile` — common quantiles of two laws and the interval of shares
+  that have one.
+* `Auctions.Partnership.Law.NetGain` — the expected first-best gain is smallest at a quantile.
+* `Auctions.Partnership.Law.EfficientRule`, `Auctions.Partnership.Law.EfficientShare` — the
+  first best is attained at every common-quantile share.
+* `Auctions.Partnership.Law.PostedGains`, `Auctions.Partnership.Law.PostedPrice` — posted prices
+  and their gains.
+* `Auctions.Partnership.Law.UniformBound` — the lower bound
+  `2 * √(1 - R) / (1 + √(1 - R)) * firstBest ≤ secondBest` for all pairs of laws.
+* `Auctions.Partnership.Law.Ratio` — the worst-case ratio `rho r` of second-best to first-best
+  gains: bounds, symmetry and quasi-concavity.
 
 Symmetric auctions with affiliated signals (Milgrom and Weber):
 
