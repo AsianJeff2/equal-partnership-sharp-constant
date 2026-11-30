@@ -105,7 +105,10 @@ Proof sketch.  Unfold `Mechanism.utility`, `Environment.value_def`; `alloc_poste
 `(r - r) * t + 0 - 0 = 0`. -/
 theorem utility_postedPrice_zero (hr : r ∈ Icc (0 : ℝ) 1) (p t : ℝ) (θ : Fin 2 → ℝ) :
     (postedPrice L₀ L₁ hr p).utility 0 t θ = if θ 0 ≤ p ∧ p ≤ θ 1 then r * (p - t) else 0 := by
-  sorry
+  rw [Mechanism.utility, Environment.value_def, alloc_postedPrice, payment_postedPrice, env_q_zero,
+    env_c, coe_sellRule, sellPayment]
+  split_ifs <;> simp
+  ring
 
 /-- Partner `1` of value `t` gets `r * (t - p)` when the sale takes place and `0` otherwise.
 
@@ -113,7 +116,10 @@ Proof sketch.  As `utility_postedPrice_zero`, with `env_q_one` and `Matrix.cons_
 `(r - 0) * t + 0 - r * p = r * (t - p)` and `(r - r) * t + 0 - 0 = 0`. -/
 theorem utility_postedPrice_one (hr : r ∈ Icc (0 : ℝ) 1) (p t : ℝ) (θ : Fin 2 → ℝ) :
     (postedPrice L₀ L₁ hr p).utility 1 t θ = if θ 0 ≤ p ∧ p ≤ θ 1 then r * (t - p) else 0 := by
-  sorry
+  rw [Mechanism.utility, Environment.value_def, alloc_postedPrice, payment_postedPrice, env_q_one,
+    env_c, coe_sellRule, sellPayment]
+  split_ifs <;> simp
+  ring
 
 /-- Truthful reporting is a dominant strategy in the posted-price mechanism.
 
@@ -126,7 +132,16 @@ side is the larger of `r * (p - θ 0) ≥ 0` and `0`; if `p < θ 0` it is `0 ≥
 symmetric with `utility_postedPrice_one` and `BilateralTrade.update_one`. -/
 theorem postedPrice_isDSIC (hr : r ∈ Icc (0 : ℝ) 1) (p : ℝ) :
     (postedPrice L₀ L₁ hr p).IsDSIC := by
-  sorry
+  intro i θ _ s _
+  fin_cases i
+  · simp only [Fin.zero_eta, utility_postedPrice_zero, BilateralTrade.update_zero,
+      Matrix.cons_val_zero, Matrix.cons_val_one]
+    by_cases h0 : θ 0 ≤ p <;> by_cases h1 : p ≤ θ 1 <;> by_cases hs : s ≤ p <;>
+      simp [h0, h1, hs] <;> nlinarith [hr.1]
+  · simp only [Fin.mk_one, utility_postedPrice_one, BilateralTrade.update_one,
+      Matrix.cons_val_zero, Matrix.cons_val_one]
+    by_cases h0 : θ 0 ≤ p <;> by_cases h1 : p ≤ θ 1 <;> by_cases hs : p ≤ s <;>
+      simp [h0, h1, hs] <;> nlinarith [hr.1]
 
 /-- No type loses in the posted-price mechanism.
 
@@ -137,7 +152,22 @@ Proof sketch.  Port of `BilateralTrade.postedPrice_isIR`.  `intro i t _`;
 coordinate of `update θ 0 t` is `t`, `update_self`, `BilateralTrade.update_zero`) and `0`
 otherwise, nonnegative by `split_ifs` and `mul_nonneg hr.1`; partner `1` is symmetric. -/
 theorem postedPrice_isIR (hr : r ∈ Icc (0 : ℝ) 1) (p : ℝ) : (postedPrice L₀ L₁ hr p).IsIR := by
-  sorry
+  intro i t _
+  rw [Mechanism.truthfulUtility, Mechanism.interimUtility, interim_def]
+  refine integral_nonneg fun θ => ?_
+  fin_cases i
+  · simp only [Fin.zero_eta, utility_postedPrice_zero, BilateralTrade.update_zero]
+    show (0 : ℝ) ≤ _
+    split_ifs with h
+    · simp only [Matrix.cons_val_zero, Matrix.cons_val_one] at h
+      exact mul_nonneg hr.1 (by linarith [h.1])
+    · exact le_rfl
+  · simp only [Fin.mk_one, utility_postedPrice_one, BilateralTrade.update_one]
+    show (0 : ℝ) ≤ _
+    split_ifs with h
+    · simp only [Matrix.cons_val_zero, Matrix.cons_val_one] at h
+      exact mul_nonneg hr.1 (by linarith [h.2])
+    · exact le_rfl
 
 /-- The budget of the posted-price mechanism balances at every profile.
 
@@ -145,7 +175,9 @@ Proof sketch.  `intro θ _`; `Fin.sum_univ_two`, `payment_postedPrice`, unfold `
 `split_ifs` and `simp` (`Matrix.cons_val_zero`, `Matrix.cons_val_one`, `neg_add_cancel`). -/
 theorem postedPrice_isBudgetBalanced (hr : r ∈ Icc (0 : ℝ) 1) (p : ℝ) :
     (postedPrice L₀ L₁ hr p).IsBudgetBalanced := by
-  sorry
+  intro θ _
+  rw [Fin.sum_univ_two, payment_postedPrice, sellPayment, sellPayment]
+  split_ifs <;> simp
 
 /-- The gains of the posted-price mechanism at the share `r` are `r` times the gains of the
 posted price.
@@ -158,7 +190,10 @@ integrands with `integral_congr_ae`: by `alloc_postedPrice` and `coe_sellRule`, 
 (`split_ifs`, `ring`). -/
 theorem gains_postedPrice (hr : r ∈ Icc (0 : ℝ) 1) (p : ℝ) :
     gains r L₀ L₁ (postedPrice L₀ L₁ hr p).alloc = r * postedGains L₀ L₁ p := by
-  sorry
+  rw [gains, postedGains, prior_eq, ← integral_const_mul]
+  refine integral_congr_ae (Filter.Eventually.of_forall fun θ => ?_)
+  simp only [alloc_postedPrice, coe_sellRule]
+  split_ifs <;> ring
 
 /-! ### Posted prices are feasible at every share -/
 
