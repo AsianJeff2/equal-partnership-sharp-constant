@@ -104,7 +104,14 @@ along `𝓝[>] m`, a nontrivial filter.  Conclude with `ge_of_tendsto` and
 `eventually_nhdsWithin_of_forall` (or `self_mem_nhdsWithin`). -/
 theorem one_le_cdf_add_cdf_quantilePoint :
     1 ≤ L₀.cdf (quantilePoint L₀ L₁) + L₁.cdf (quantilePoint L₀ L₁) := by
-  sorry
+  set m := quantilePoint L₀ L₁
+  have hc : ContinuousWithinAt (fun t => L₀.cdf t + L₁.cdf t) (Ioi m) m :=
+    ((L₀.continuousWithinAt_cdf_Ici m).add (L₁.continuousWithinAt_cdf_Ici m)).mono
+      Ioi_subset_Ici_self
+  refine ge_of_tendsto hc.tendsto (eventually_nhdsWithin_of_forall fun t (ht : m < t) => ?_)
+  obtain ⟨s, hs, hst⟩ := exists_lt_of_csInf_lt (quantileSet_nonempty L₀ L₁) ht
+  have hs' : 1 ≤ L₀.cdf s + L₁.cdf s := hs
+  linarith [L₀.monotone_cdf hst.le, L₁.monotone_cdf hst.le]
 
 /-- The left limits of the distribution functions at the point sum to at most one.
 
@@ -114,7 +121,9 @@ Proof sketch.  Put `m := quantilePoint L₀ L₁`.  By `ValueLaw.tendsto_cdf_nhd
 Conclude with `le_of_tendsto` and `eventually_nhdsWithin_of_forall`. -/
 theorem cdfLeft_add_cdfLeft_quantilePoint_le_one :
     L₀.cdfLeft (quantilePoint L₀ L₁) + L₁.cdfLeft (quantilePoint L₀ L₁) ≤ 1 := by
-  sorry
+  exact le_of_tendsto ((L₀.tendsto_cdf_nhdsLT _).add (L₁.tendsto_cdf_nhdsLT _))
+    (eventually_nhdsWithin_of_forall fun t (ht : t < quantilePoint L₀ L₁) =>
+      (cdf_add_cdf_lt_one L₀ L₁ ht).le)
 
 /-- The point does not depend on the order of the two laws. -/
 theorem quantilePoint_comm : quantilePoint L₁ L₀ = quantilePoint L₀ L₁ := by
