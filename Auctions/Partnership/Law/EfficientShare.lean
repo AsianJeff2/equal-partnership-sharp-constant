@@ -51,7 +51,17 @@ Proof sketch.  Port of `TwoPartner.firstBest_le_integral_netGain_add`.  By
 `TwoPartner.netGain_le_add hr (θ 0) m (θ 1)` after `netGain_def`. -/
 theorem firstBest_le_integral_netGain_add (hr : r ∈ Icc (0 : ℝ) 1) (m : ℝ) :
     firstBest r L₀ L₁ ≤ ∫ v, netGain r v m ∂L₀.law + ∫ v, netGain r m v ∂L₁.law := by
-  sorry
+  have hI := integrable_prior_add_eval L₀ L₁ (f := fun v => netGain r v m)
+    (g := fun v => netGain r m v) (integrable_netGain_right L₀ r m)
+    (integrable_netGain_left L₁ r m)
+  have hE := integral_prior_add_eval L₀ L₁ (f := fun v => netGain r v m)
+    (g := fun v => netGain r m v) (integrable_netGain_right L₀ r m)
+    (integrable_netGain_left L₁ r m)
+  rw [← hE]
+  refine integral_mono (integrable_firstBest r L₀ L₁) hI fun θ => ?_
+  show max (θ 0) (θ 1) - (r * θ 0 + (1 - r) * θ 1) ≤ netGain r (θ 0) m + netGain r m (θ 1)
+  rw [← netGain_def]
+  exact netGain_le_add hr (θ 0) m (θ 1)
 
 /-- If `m` is an `r`-quantile of `L₁`, partner `0`'s least interim welfare is at least the
 expected first-best gain at the value `m`. -/
