@@ -62,8 +62,32 @@ Proof sketch.  `mono`: `L₀.monotone_cdf` (`fun _ _ h => by unfold splitX; lina
 `firstBest_sub_le_secondBest z h₀ h₁ hz.1 hz.2` rearranges to the claim (`linarith`). -/
 theorem monotonePair_split (h₀ : L₀.IsMedian a) (h₁ : L₁.IsMedian b) (hab : a < b) :
     MonotonePair a b (splitX L₀) (splitY L₁)
-      (splitJ L₀ L₁ a b - 4 * (firstBest (1 / 2) L₀ L₁ - secondBest (1 / 2) L₀ L₁)) := by
-  sorry
+      (splitJ L₀ L₁ a b - 4 * (firstBest (1 / 2) L₀ L₁ - secondBest (1 / 2) L₀ L₁)) where
+  lt := hab
+  mono := fun x y hxy => by
+    have := L₀.monotone_cdf hxy
+    unfold splitX
+    linarith
+  anti := fun x y hxy => by
+    have := L₁.monotone_cdf hxy
+    unfold splitY
+    linarith
+  X_mem := fun z hz => by
+    have h1 := h₀.half_le_cdf hz.1.le
+    have h2 := L₀.cdf_le_one z
+    unfold splitX
+    constructor <;> linarith
+  Y_mem := fun z hz => by
+    have h1 := h₁.cdf_le_half hz.2
+    have h2 := L₁.cdf_nonneg z
+    unfold splitY
+    constructor <;> linarith
+  bound := fun z hz => by
+    have h := firstBest_sub_le_secondBest h₀ h₁ hz.1 hz.2
+    have hK : splitK L₀ L₁ a b z =
+        splitY L₁ z * (∫ u in a..z, splitX L₀ u) + splitX L₀ z * ∫ u in z..b, splitY L₁ u := rfl
+    rw [← hK]
+    linarith
 
 /-- The bound `7/8` when partner `0` has a median strictly below a median of partner `1`. -/
 theorem seven_eighths_of_lt (h₀ : L₀.IsMedian a) (h₁ : L₁.IsMedian b) (hab : a < b) :
@@ -90,7 +114,20 @@ Proof sketch.  `L₀.exists_isMedian`, `L₁.exists_isMedian` give medians `a`, 
 (`1 - 1/2 = 1/2` by `norm_num`). -/
 theorem seven_eighths_mul_firstBest_le_secondBest :
     7 / 8 * firstBest (1 / 2) L₀ L₁ ≤ secondBest (1 / 2) L₀ L₁ := by
-  sorry
+  obtain ⟨a, h₀⟩ := L₀.exists_isMedian
+  obtain ⟨b, h₁⟩ := L₁.exists_isMedian
+  rcases lt_trichotomy a b with hab | rfl | hba
+  · exact seven_eighths_of_lt h₀ h₁ hab
+  · rw [secondBest_eq_firstBest_of_isCommonQuantile (h₀.isCommonQuantile h₁)]
+    have := firstBest_nonneg (r := 1 / 2) (L₀ := L₀) (L₁ := L₁) ⟨by norm_num, by norm_num⟩
+    linarith
+  · have h := seven_eighths_of_lt h₁ h₀ hba
+    have e : (1 : ℝ) - 1 / 2 = 1 / 2 := by norm_num
+    have hs := secondBest_relabel (r := 1 / 2) (L₀ := L₀) (L₁ := L₁)
+    have hf := firstBest_relabel (r := 1 / 2) (L₀ := L₀) (L₁ := L₁)
+    rw [e] at hs hf
+    rw [← hs, ← hf]
+    exact h
 
 /-- **Headline.**  With equal shares the worst-case ratio of second-best to first-best gains
 over all pairs of value laws is at least `7/8`. -/
