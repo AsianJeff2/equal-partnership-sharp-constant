@@ -187,7 +187,29 @@ theorem integral_atoms (q : ℝ) :
         q * (buyerAtom (θ 0) + sellerAtom (θ 1) - 1))
         ∂prior (buyerLaw hx hx1 hk) (sellerLaw hx hx1 hk) =
       (x ^ k) ^ 2 - q * (2 * x ^ k - 1) := by
-  sorry
+  have h₀ : IsProbabilityMeasure (buyerMeasure x k) := isProbabilityMeasure_buyerMeasure hx hx1 hk
+  have h₁ : IsProbabilityMeasure (sellerMeasure x k) := (sellerLaw hx hx1 hk).isProbabilityMeasure_law
+  have ia : Integrable buyerAtom (buyerLaw hx hx1 hk).law :=
+    integrable_buyerMeasure hx hx1 hk measurable_buyerAtom abs_buyerAtom_le_one
+  have ib : Integrable sellerAtom (sellerLaw hx hx1 hk).law :=
+    Integrable.of_bound measurable_sellerAtom.aestronglyMeasurable 1
+      (Filter.Eventually.of_forall fun t => by
+        rw [Real.norm_eq_abs]; exact abs_sellerAtom_le_one t)
+  have ib' : Integrable (fun t => sellerAtom t - 1) (sellerLaw hx hx1 hk).law :=
+    ib.sub (integrable_const 1)
+  have hsplit : (fun θ : Fin 2 → ℝ => buyerAtom (θ 0) * sellerAtom (θ 1) -
+      q * (buyerAtom (θ 0) + sellerAtom (θ 1) - 1)) = fun θ => buyerAtom (θ 0) * sellerAtom (θ 1) -
+      q * (buyerAtom (θ 0) + (fun t => sellerAtom t - 1) (θ 1)) := by
+    funext θ; ring
+  rw [hsplit, integral_sub (integrable_prior_mul _ _ ia ib) ((integrable_prior_add_eval _ _ ia ib').const_mul q),
+    integral_const_mul, integral_prior_mul, integral_prior_add_eval _ _ ia ib',
+    integral_sub ib (integrable_const 1)]
+  change (∫ s, buyerAtom s ∂buyerMeasure x k) * (∫ v, sellerAtom v ∂sellerMeasure x k) -
+    q * ((∫ s, buyerAtom s ∂buyerMeasure x k) + ((∫ v, sellerAtom v ∂sellerMeasure x k) -
+      ∫ _v, (1 : ℝ) ∂sellerMeasure x k)) = _
+  rw [integral_buyerAtom hx hx1 hk, integral_sellerAtom hx hx1 hk, integral_const, probReal_univ]
+  simp only [smul_eq_mul, one_mul]
+  ring
 
 /-- The multiplier step: for every Bayesian incentive compatible, interim individually rational,
 ex post budget balanced mechanism for the family,
@@ -209,7 +231,37 @@ theorem one_sub_mul_gains_le
       ∫ θ, ((M.alloc θ : ℝ) - q) *
           ((θ 0 - θ 1) - (buyerWeight (θ 0) + sellerWeight (θ 1)))
         ∂prior (buyerLaw hx hx1 hk) (sellerLaw hx hx1 hk) := by
-  sorry
+  have hw := integral_weight_le hx hx1 hk M hBIC hIR hBB
+  have hbox : ∀ θ ∈ (env q (buyerLaw hx hx1 hk) (sellerLaw hx hx1 hk)).typeBox,
+      θ 0 ∈ Icc x 1 ∧ θ 1 ∈ Icc 0 (1 - x) := fun θ hθ => mem_typeBox_iff.1 hθ
+  have i1 : Integrable (fun θ : Fin 2 → ℝ => (θ 0 - θ 1) * ((M.alloc θ : ℝ) - q))
+      (prior (buyerLaw hx hx1 hk) (sellerLaw hx hx1 hk)) := by
+    refine integrable_mul_alloc_sub M ((measurable_pi_apply 0).sub (measurable_pi_apply 1))
+      (C := 1) fun θ hθ => ?_
+    obtain ⟨⟨a0, a1⟩, ⟨b0, b1⟩⟩ := hbox θ hθ
+    rw [abs_le]; constructor <;> linarith
+  have i2 : Integrable (fun θ : Fin 2 → ℝ =>
+      (buyerWeight (θ 0) + sellerWeight (θ 1)) * ((M.alloc θ : ℝ) - q))
+      (prior (buyerLaw hx hx1 hk) (sellerLaw hx hx1 hk)) := by
+    refine integrable_mul_alloc_sub M
+      ((measurable_buyerWeight.comp (measurable_pi_apply 0)).add
+        (measurable_sellerWeight.comp (measurable_pi_apply 1))) (C := 2) fun θ hθ => ?_
+    obtain ⟨⟨a0, a1⟩, ⟨b0, b1⟩⟩ := hbox θ hθ
+    have h0 := abs_buyerWeight_le_one (t := θ 0) (by linarith)
+    have h1 := abs_sellerWeight_le_one (t := θ 1) (by linarith)
+    exact (abs_add_le _ _).trans (by linarith)
+  have heq : (fun θ : Fin 2 → ℝ => ((M.alloc θ : ℝ) - q) *
+      ((θ 0 - θ 1) - (buyerWeight (θ 0) + sellerWeight (θ 1)))) =
+      fun θ => (θ 0 - θ 1) * ((M.alloc θ : ℝ) - q) -
+        (buyerWeight (θ 0) + sellerWeight (θ 1)) * ((M.alloc θ : ℝ) - q) := by
+    funext θ; ring
+  have hg : gains q (buyerLaw hx hx1 hk) (sellerLaw hx hx1 hk) M.alloc =
+      ∫ θ, (θ 0 - θ 1) * ((M.alloc θ : ℝ) - q)
+        ∂prior (buyerLaw hx hx1 hk) (sellerLaw hx hx1 hk) := by
+    rw [gains_eq_integral_mul]
+    exact integral_congr_ae (Filter.Eventually.of_forall fun θ => mul_comm _ _)
+  rw [heq, integral_sub i1 i2, ← hg]
+  linarith
 
 /-- Every Bayesian incentive compatible, interim individually rational, ex post budget balanced
 mechanism for the family has gains at most `UB q x k`.
@@ -227,7 +279,31 @@ theorem gains_le_UB
     (M : Mechanism (env q (buyerLaw hx hx1 hk) (sellerLaw hx hx1 hk)))
     (hk1 : k < 1) (hBIC : M.IsBIC) (hIR : M.IsIR) (hBB : M.IsBudgetBalanced) :
     gains q (buyerLaw hx hx1 hk) (sellerLaw hx hx1 hk) M.alloc ≤ UB q x k := by
-  sorry
+  have h1 := one_sub_mul_gains_le hx hx1 hk M hBIC hIR hBB
+  have hbox : ∀ θ ∈ (env q (buyerLaw hx hx1 hk) (sellerLaw hx hx1 hk)).typeBox,
+      θ 0 ∈ Icc x 1 ∧ θ 1 ∈ Icc 0 (1 - x) := fun θ hθ => mem_typeBox_iff.1 hθ
+  have i1 : Integrable (fun θ : Fin 2 → ℝ => ((M.alloc θ : ℝ) - q) *
+      ((θ 0 - θ 1) - (buyerWeight (θ 0) + sellerWeight (θ 1))))
+      (prior (buyerLaw hx hx1 hk) (sellerLaw hx hx1 hk)) := by
+    have h := integrable_mul_alloc_sub M
+      (g := fun θ => (θ 0 - θ 1) - (buyerWeight (θ 0) + sellerWeight (θ 1)))
+      (((measurable_pi_apply 0).sub (measurable_pi_apply 1)).sub
+        ((measurable_buyerWeight.comp (measurable_pi_apply 0)).add
+          (measurable_sellerWeight.comp (measurable_pi_apply 1)))) (C := 3) fun θ hθ => by
+      obtain ⟨⟨a0, a1⟩, ⟨b0, b1⟩⟩ := hbox θ hθ
+      have h0 := abs_buyerWeight_le_one (t := θ 0) (by linarith)
+      have h1 := abs_sellerWeight_le_one (t := θ 1) (by linarith)
+      have h2 : |θ 0 - θ 1| ≤ 1 := by rw [abs_le]; constructor <;> linarith
+      exact (abs_sub _ _).trans ((add_le_add h2 (abs_add_le _ _)).trans (by linarith))
+    simpa only [mul_comm] using h
+  have h2 := integral_mono_ae i1 (integrable_atoms hx hx1 hk q)
+    ((env q (buyerLaw hx hx1 hk) (sellerLaw hx hx1 hk)).ae_mem_typeBox.mono fun θ hθ => by
+      obtain ⟨⟨a0, a1⟩, ⟨b0, b1⟩⟩ := hbox θ hθ
+      exact pointwise_le a1 b0 (M.alloc θ).2.1 (M.alloc θ).2.2 q)
+  rw [integral_atoms hx hx1 hk q] at h2
+  unfold UB
+  rw [le_div_iff₀ (sub_pos.2 hk1)]
+  linarith
 
 /-- **Headline.**  For the family with parameters `0 < x < 1`, `0 < k < 1` and every share
 `q ∈ [0, 1]` of partner `0`, the second-best gains are at most
