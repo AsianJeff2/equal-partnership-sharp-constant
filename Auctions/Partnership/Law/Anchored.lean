@@ -66,7 +66,12 @@ coordinate. -/
 theorem truthfulUtility_anchored (i : Fin 2) {t : ℝ} (ht : t ∈ (env r L₀ L₁).typeSet i) :
     (anchored r L₀ L₁ hy m).truthfulUtility i t =
       ∫ u in m..t, (env r L₀ L₁).interimSlope y i u := by
-  sorry
+  have h := Mechanism.truthfulUtility_eq_of_interim_payment (anchored r L₀ L₁ hy m) i (c := m)
+    (d := 0) ht (by
+      rw [sub_zero]
+      exact interim_eval (env r L₀ L₁).μ ((env r L₀ L₁).envelopePayment y i m) t)
+  rw [h, add_zero]
+  rfl
 
 /-- Monotone interim slopes on the type intervals make the anchored mechanism Bayesian incentive
 compatible.
@@ -79,7 +84,13 @@ By `truthfulUtility_anchored` it remains to split `∫ u in m..t` at `lo i`:
 theorem anchored_isBIC
     (hmono : ∀ i, MonotoneOn ((env r L₀ L₁).interimSlope y i) ((env r L₀ L₁).typeSet i)) :
     (anchored r L₀ L₁ hy m).IsBIC := by
-  sorry
+  refine Mechanism.isBIC_of_truthfulUtility_eq _ hmono (fun i => (env r L₀ L₁).lo i)
+    (fun i => ∫ u in m..(env r L₀ L₁).lo i, (env r L₀ L₁).interimSlope y i u)
+    (fun i => (env r L₀ L₁).lo_mem_typeSet i) fun i t ht => ?_
+  rw [truthfulUtility_anchored r L₀ L₁ hy m i ht, alloc_anchored,
+    ← intervalIntegral.integral_add_adjacent_intervals
+      ((env r L₀ L₁).intervalIntegrable_interimSlope hy i m ((env r L₀ L₁).lo i))
+      ((env r L₀ L₁).intervalIntegrable_interimSlope hy i ((env r L₀ L₁).lo i) t), add_comm]
 
 /-- If the interim slopes are nonpositive below the anchor and nonnegative above it, the
 anchored mechanism is interim individually rational.
@@ -94,7 +105,14 @@ theorem anchored_isIR
     (hneg : ∀ i u, u < m → (env r L₀ L₁).interimSlope y i u ≤ 0)
     (hpos : ∀ i u, m < u → 0 ≤ (env r L₀ L₁).interimSlope y i u) :
     (anchored r L₀ L₁ hy m).IsIR := by
-  sorry
+  intro i t ht
+  rw [truthfulUtility_anchored r L₀ L₁ hy m i ht]
+  rcases le_total m t with hmt | htm
+  · rw [intervalIntegral.integral_of_le hmt]
+    exact setIntegral_nonneg measurableSet_Ioc fun u hu => hpos i u hu.1
+  · rw [intervalIntegral.integral_symm, intervalIntegral.integral_of_le htm,
+      integral_Ioc_eq_integral_Ioo, neg_nonneg]
+    exact setIntegral_nonpos measurableSet_Ioo fun u hu => hneg i u hu.2
 
 variable (y) in
 /-- The expected rent of partner `i` in the anchored mechanism: the expectation of the integral
@@ -112,7 +130,15 @@ Proof sketch.  `Fin.sum_univ_two`; both integrands are integrable
 `env_q_zero`, `env_q_one`, `env_c`, `ring`). -/
 theorem sum_integral_value :
     ∑ i, ∫ θ, (env r L₀ L₁).value i (y θ) (θ i) ∂prior L₀ L₁ = gains r L₀ L₁ y := by
-  sorry
+  have hint : ∀ i, Integrable (fun θ => (env r L₀ L₁).value i (y θ) (θ i)) (prior L₀ L₁) := by
+    intro i
+    obtain ⟨B, hB⟩ := (env r L₀ L₁).exists_abs_value_le i
+    exact (env r L₀ L₁).integrable_of_abs_le_on_typeBox ((env r L₀ L₁).measurable_value_comp hy i)
+      fun θ hθ => hB (y θ) (θ i) (Environment.mem_typeBox.1 hθ i)
+  rw [Fin.sum_univ_two, ← integral_add (hint 0) (hint 1), gains]
+  refine integral_congr_ae (Filter.Eventually.of_forall fun θ => ?_)
+  simp only [Environment.value_def, env_q_zero, env_q_one, env_c]
+  ring
 
 /-- The expected payment of partner `i` in the anchored mechanism is the expected value minus
 the rent.
@@ -128,7 +154,30 @@ integral is `∫ θ, value i (y θ) (θ i)` by `Environment.integral_eval_prior`
 theorem expectedPayment_anchored (i : Fin 2) :
     (anchored r L₀ L₁ hy m).expectedPayment i =
       ∫ θ, (env r L₀ L₁).value i (y θ) (θ i) ∂prior L₀ L₁ - rent r L₀ L₁ y m i := by
-  sorry
+  set E := env r L₀ L₁
+  have hf : Measurable fun θ => E.value i (y θ) (θ i) := E.measurable_value_comp hy i
+  have hI : Measurable (interim E.μ (fun θ => E.value i (y θ) (θ i)) i) :=
+    measurable_interim E.μ hf i
+  have hP : Measurable fun t => ∫ u in m..t, E.interimSlope y i u :=
+    (intervalIntegral.continuous_primitive (E.intervalIntegrable_interimSlope hy i) m).measurable
+  have hfi : Integrable (fun θ => E.value i (y θ) (θ i)) E.prior := by
+    obtain ⟨B, hB⟩ := E.exists_abs_value_le i
+    exact E.integrable_of_abs_le_on_typeBox hf
+      fun θ hθ => hB (y θ) (θ i) (Environment.mem_typeBox.1 hθ i)
+  have h₁ : Integrable (fun θ => interim E.μ (fun θ => E.value i (y θ) (θ i)) i (θ i)) E.prior := by
+    obtain ⟨B, hB⟩ := E.exists_abs_interim_value_le y i
+    exact E.integrable_of_abs_le_on_typeBox (hI.comp (measurable_pi_apply i))
+      fun θ hθ => hB (θ i) (Environment.mem_typeBox.1 hθ i)
+  have h₂ : Integrable (fun θ => ∫ u in m..θ i, E.interimSlope y i u) E.prior := by
+    obtain ⟨B, hB⟩ := E.exists_abs_integral_interimSlope_le y i m
+    exact E.integrable_of_abs_le_on_typeBox (hP.comp (measurable_pi_apply i))
+      fun θ hθ => hB (θ i) (Environment.mem_typeBox.1 hθ i)
+  change ∫ θ, E.envelopePayment y i m (θ i) ∂E.prior = _
+  simp only [Environment.envelopePayment]
+  rw [integral_sub h₁ h₂, E.integral_eval_prior i hI,
+    integral_interim (μ := E.μ) (show Integrable _ (Measure.pi E.μ) from hfi) i,
+    E.integral_eval_prior i hP]
+  rfl
 
 /-- The expected payments of the anchored mechanism sum to the gains minus the two rents. -/
 theorem sum_expectedPayment_anchored :
@@ -173,7 +222,22 @@ theorem rent_eq_intervalIntegral (i : Fin 2) {c d : ℝ}
     rent r L₀ L₁ y m i =
       (∫ z in c..d, (env r L₀ L₁).interimSlope y i z * (1 - (laws L₀ L₁ i).cdfLeft z)) -
         ∫ z in c..m, (env r L₀ L₁).interimSlope y i z := by
-  sorry
+  unfold rent
+  set Q := (env r L₀ L₁).interimSlope y i with hQdef
+  obtain ⟨C, hC⟩ := (env r L₀ L₁).exists_abs_interimSlope_le y i
+  have hQ : Measurable Q := (env r L₀ L₁).measurable_interimSlope hy i
+  have hint := (env r L₀ L₁).intervalIntegrable_interimSlope hy i
+  have h₁ : ∀ t, ∫ u in m..t, Q u = (∫ u in c..t, Q u) - ∫ u in c..m, Q u := fun t =>
+    (intervalIntegral.integral_interval_sub_left (hint c t) (hint c m)).symm
+  have hprim : Integrable (fun t => ∫ u in c..t, Q u) (laws L₀ L₁ i).law :=
+    integrable_primitive_left hcd hQ (fun s _ => hC s)
+  simp_rw [h₁]
+  rw [integral_sub hprim (integrable_const _), integral_const, probReal_univ, one_smul,
+    integral_primitive_left hcd hQ (fun s _ => hC s)]
+  congr 1
+  refine intervalIntegral.integral_congr fun z _ => ?_
+  rw [ValueLaw.cdfLeft, measureReal_Iio_eq_one_sub]
+  ring
 
 include hy in
 /-- The rent as one Lebesgue integral over an interval `[c, d]` that carries the law of partner
@@ -191,7 +255,44 @@ theorem rent_eq_intervalIntegral_ite (i : Fin 2) {c d : ℝ}
     rent r L₀ L₁ y m i =
       ∫ z in c..d, (env r L₀ L₁).interimSlope y i z *
         ((if m < z then (1 : ℝ) else 0) - (laws L₀ L₁ i).cdfLeft z) := by
-  sorry
+  rw [rent_eq_intervalIntegral r L₀ L₁ hy m i hcd]
+  set Q := (env r L₀ L₁).interimSlope y i with hQdef
+  set F := (laws L₀ L₁ i).cdfLeft with hFdef
+  obtain ⟨C, hC⟩ := (env r L₀ L₁).exists_abs_interimSlope_le y i
+  have hC0 : 0 ≤ C := (abs_nonneg _).trans (hC 0)
+  have hQ : Measurable Q := (env r L₀ L₁).measurable_interimSlope hy i
+  have hF : Measurable F := (ValueLaw.monotone_cdfLeft _).measurable
+  have hb : ∀ g : ℝ → ℝ, Measurable g → (∀ z, |g z| ≤ 1) → ∀ a b, a ≤ b →
+      IntervalIntegrable (fun z => Q z * g z) volume a b := by
+    intro g hg hg1 a b hab
+    refine intervalIntegrable_of_abs_le (C := C * 1) hab (hQ.mul hg) fun z _ => ?_
+    rw [abs_mul]
+    exact mul_le_mul (hC z) (hg1 z) (abs_nonneg _) hC0
+  have hmi : Measurable fun z : ℝ => if m < z then (0 : ℝ) else 1 :=
+    Measurable.ite (measurableSet_lt measurable_const measurable_id) measurable_const
+      measurable_const
+  have hmi1 : ∀ z : ℝ, |(if m < z then (0 : ℝ) else 1)| ≤ 1 := fun z => by
+    split_ifs <;> simp
+  have hF1 : ∀ z, |1 - F z| ≤ 1 := fun z => by
+    have h0 := (laws L₀ L₁ i).cdfLeft_nonneg z
+    have h1 := (laws L₀ L₁ i).cdfLeft_le_one z
+    rw [abs_le]
+    constructor <;> linarith
+  have hind : ∫ z in c..d, Q z * (if m < z then 0 else 1) = ∫ z in c..m, Q z := by
+    have e₁ : ∫ z in c..m, Q z * (if m < z then 0 else 1) = ∫ z in c..m, Q z := by
+      rw [intervalIntegral.integral_of_le hm.1, intervalIntegral.integral_of_le hm.1]
+      exact setIntegral_congr_fun measurableSet_Ioc fun z hz => by simp [not_lt.2 hz.2]
+    have e₂ : ∫ z in m..d, Q z * (if m < z then 0 else 1) = 0 := by
+      rw [intervalIntegral.integral_of_le hm.2]
+      rw [setIntegral_congr_fun measurableSet_Ioc (g := fun _ => (0 : ℝ))
+        fun z hz => by simp [hz.1], integral_zero]
+    rw [← intervalIntegral.integral_add_adjacent_intervals (b := m) (hb _ hmi hmi1 _ _ hm.1)
+      (hb _ hmi hmi1 _ _ hm.2), e₁, e₂, add_zero]
+  rw [← hind, ← intervalIntegral.integral_sub
+    (hb (fun z => 1 - F z) (measurable_const.sub hF) hF1 _ _ (hm.1.trans hm.2))
+    (hb _ hmi hmi1 _ _ (hm.1.trans hm.2))]
+  refine intervalIntegral.integral_congr fun z _ => ?_
+  split_ifs <;> ring
 
 /-- Sanity check: the anchored mechanism has the allocation rule `y`, and partner `i`'s payment
 depends on the own report only. -/
