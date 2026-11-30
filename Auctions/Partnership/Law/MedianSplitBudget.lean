@@ -20,12 +20,17 @@ individually rational, ex post budget balanced mechanism.
 
 ## Main definitions
 
-* `LawTwoPartner.gainDensity`.
+* `LawTwoPartner.gainDensity`, `LawTwoPartner.rentDensity`.
 
 ## Main statements
 
 * `LawTwoPartner.gains_splitRule_eq_intervalIntegral`,
-  `LawTwoPartner.rentDensity_le_gainDensity`, `LawTwoPartner.rent_add_rent_le_gains`.
+  `LawTwoPartner.rent_add_rent_eq_intervalIntegral`.
+* `LawTwoPartner.rentDensity_add_of_lt_left`, `LawTwoPartner.rentDensity_add_of_mem_Ioo_left`,
+  `LawTwoPartner.rentDensity_add_of_mem_Ioo_right`, `LawTwoPartner.rentDensity_add_of_right_lt`:
+  the difference of the two densities in the four regions.
+* `LawTwoPartner.rentDensity_le_gainDensity`, `LawTwoPartner.ae_rentDensity_le_gainDensity`,
+  `LawTwoPartner.rent_add_rent_le_gains`.
 * `LawTwoPartner.splitRule_gains_mem_feasibleGains`.
 -/
 
@@ -44,6 +49,37 @@ noncomputable def gainDensity (z : ℝ) : ℝ :=
     (if a < z ∧ z ≤ m then (L₀.cdf z - 1 / 2) * (L₁.cdf m - L₁.cdf z) else 0) -
     (if m < z ∧ z ≤ b then (L₀.cdf z - L₀.cdf m) * (1 / 2 - L₁.cdf z) else 0)
 
+/-- The density in `z` of the sum of the two expected rents of the median-split rule with anchor
+`m`: partner `i`'s interim slope at `z` times `1{m < z} - P(vᵢ < z)`, summed over the two
+partners. -/
+noncomputable def rentDensity (z : ℝ) : ℝ :=
+  (env (1 / 2) L₀ L₁).interimSlope (splitRule L₀ L₁ a b m) 0 z *
+      ((if m < z then (1 : ℝ) else 0) - L₀.cdfLeft z) +
+    (env (1 / 2) L₀ L₁).interimSlope (splitRule L₀ L₁ a b m) 1 z *
+      ((if m < z then (1 : ℝ) else 0) - L₁.cdfLeft z)
+
+/-- The gains density is interval integrable on every interval.
+
+Proof sketch.  `intervalIntegrable_of_abs_le` with the bound `3`: the density is measurable
+(`ValueLaw.monotone_cdf` gives measurability of the distribution functions; `Measurable.ite`
+with `measurableSet_Ioc`, written as `{z | a < z ∧ z ≤ m}`) and each of its three terms is at
+most `1` in absolute value (`L.cdf_nonneg`, `L.cdf_le_one`, `abs_le`, `nlinarith`). -/
+theorem intervalIntegrable_gainDensity (u v : ℝ) :
+    IntervalIntegrable (gainDensity L₀ L₁ a b m) volume u v := by
+  sorry
+
+/-- The rent density is interval integrable on every interval.
+
+Proof sketch.  Each summand is the product of an interim slope, interval integrable by
+`Environment.intervalIntegrable_interimSlope (measurable_splitRule L₀ L₁ a b m)`, and a
+measurable function bounded by `1` in absolute value (`ValueLaw.monotone_cdfLeft`,
+`ValueLaw.cdfLeft_nonneg`, `ValueLaw.cdfLeft_le_one`): `IntervalIntegrable.mul_bdd` (or
+`intervalIntegrable_of_abs_le` for the product, with `Environment.measurable_interimSlope` and
+`Environment.exists_abs_interimSlope_le`); then `IntervalIntegrable.add`. -/
+theorem intervalIntegrable_rentDensity (u v : ℝ) :
+    IntervalIntegrable (rentDensity L₀ L₁ a b m) volume u v := by
+  sorry
+
 variable {L₀ L₁ a b m}
 
 /-- The gains of the median-split rule as one Lebesgue integral.
@@ -51,31 +87,82 @@ variable {L₀ L₁ a b m}
 Proof sketch.  `gains_splitRule_eq_sub`, `integral_lossLow`, `integral_lossHigh`, and
 `firstBest_half_eq_intervalIntegral` on `[c, d] = [min L₀.lo L₁.lo, max L₀.hi L₁.hi]`.  Since
 `c ≤ a ≤ m ≤ b ≤ d` (`IsMedian.mem_Icc`), `∫ z in a..m, f z = ∫ z in c..d, if a < z ∧ z ≤ m then
-f z else 0` (`intervalIntegral.integral_of_le`, `integral_indicator measurableSet_Ioc`,
-`Ioc a m ⊆ Ioc c d`), and the same on `(m, b]`.  Join the three integrals over `c..d` with
-`intervalIntegral.integral_sub` and `intervalIntegral.integral_const_mul`; all integrands are
-measurable and bounded, hence interval integrable. -/
+f z else 0` (`intervalIntegral_ite_mem_Ioc`), and the same on `(m, b]`.  Join the three
+integrals over `c..d` with `intervalIntegral.integral_sub` and
+`intervalIntegral.integral_const_mul`; all integrands are measurable and bounded, hence interval
+integrable (`intervalIntegrable_of_abs_le`). -/
 theorem gains_splitRule_eq_intervalIntegral (h₀ : L₀.IsMedian a) (h₁ : L₁.IsMedian b)
     (ham : a ≤ m) (hmb : m ≤ b) :
     gains (1 / 2) L₀ L₁ (splitRule L₀ L₁ a b m) =
       ∫ z in (min L₀.lo L₁.lo)..(max L₀.hi L₁.hi), gainDensity L₀ L₁ a b m z := by
   sorry
 
+/-- Below `a` the gains density exceeds the rent density by `F z * H z`.
+
+Proof.  The closed forms of the slopes at `z ≤ m`, with `ℓ z = 1`: the slopes are `H z - 1/2`
+and `F z - 1/2`, and both conditionals of the gains density vanish. -/
+theorem rentDensity_add_of_lt_left (h₀ : L₀.IsMedian a) (h₁ : L₁.IsMedian b) (ham : a < m)
+    {z : ℝ} (hz : z < a) (hF : L₀.cdfLeft z = L₀.cdf z) (hH : L₁.cdfLeft z = L₁.cdf z) :
+    rentDensity L₀ L₁ a b m z + L₀.cdf z * L₁.cdf z = gainDensity L₀ L₁ a b m z := by
+  have hzm : z ≤ m := hz.le.trans ham.le
+  have h1 : ¬m < z := not_lt.2 hzm
+  have h2 : ¬a < z := not_lt.2 hz.le
+  rw [rentDensity, gainDensity, interimSlope_splitRule_zero_of_le m h₀ h₁ hzm,
+    interimSlope_splitRule_one_of_le m h₀ h₁ hzm, L₀.lowerSel_of_lt hz, hF, hH]
+  simp only [h1, h2, hz.le, false_and, ite_true, ite_false]
+  ring
+
+/-- On `(a, m)` the gains density exceeds the rent density by `H m / 2`.
+
+Proof.  The closed forms of the slopes at `z ≤ m`, with `ℓ z = 0`: the slopes are `H m - 1/2`
+and `0`. -/
+theorem rentDensity_add_of_mem_Ioo_left (h₀ : L₀.IsMedian a) (h₁ : L₁.IsMedian b) {z : ℝ}
+    (hza : a < z) (hzm : z < m) (hF : L₀.cdfLeft z = L₀.cdf z) :
+    rentDensity L₀ L₁ a b m z + L₁.cdf m / 2 = gainDensity L₀ L₁ a b m z := by
+  have h1 : ¬m < z := not_lt.2 hzm.le
+  have h4 : ¬z ≤ a := not_le.2 hza
+  rw [rentDensity, gainDensity, interimSlope_splitRule_zero_of_le m h₀ h₁ hzm.le,
+    interimSlope_splitRule_one_of_le m h₀ h₁ hzm.le, L₀.lowerSel_of_gt hza, hF]
+  simp only [h1, h4, hza, hzm.le, false_and, and_self, ite_true, ite_false]
+  ring
+
+/-- On `(m, b)` the gains density exceeds the rent density by `(1 - F m) / 2`.
+
+Proof.  The closed forms of the slopes at `m < z`, with `k z = 1`: the slopes are `0` and
+`F m - 1/2`. -/
+theorem rentDensity_add_of_mem_Ioo_right (h₀ : L₀.IsMedian a) (h₁ : L₁.IsMedian b) {z : ℝ}
+    (hmz : m < z) (hzb : z < b) (hH : L₁.cdfLeft z = L₁.cdf z) :
+    rentDensity L₀ L₁ a b m z + (1 - L₀.cdf m) / 2 = gainDensity L₀ L₁ a b m z := by
+  have h2 : ¬z ≤ m := not_le.2 hmz
+  rw [rentDensity, gainDensity, interimSlope_splitRule_zero_of_lt m h₀ h₁ hmz,
+    interimSlope_splitRule_one_of_lt m h₀ h₁ hmz, L₁.lowerSel_of_lt hzb, hH]
+  simp only [hmz, hzb, hzb.le, h2, and_false, and_self, ite_true, ite_false]
+  ring
+
+/-- Above `b` the gains density exceeds the rent density by `(1 - F z) * (1 - H z)`.
+
+Proof.  The closed forms of the slopes at `m < z`, with `k z = 0`: the slopes are `H z - 1/2`
+and `F z - 1/2`, and both conditionals of the gains density vanish. -/
+theorem rentDensity_add_of_right_lt (h₀ : L₀.IsMedian a) (h₁ : L₁.IsMedian b) (hmb : m < b)
+    {z : ℝ} (hz : b < z) (hF : L₀.cdfLeft z = L₀.cdf z) (hH : L₁.cdfLeft z = L₁.cdf z) :
+    rentDensity L₀ L₁ a b m z + (1 - L₀.cdf z) * (1 - L₁.cdf z) =
+      gainDensity L₀ L₁ a b m z := by
+  have hmz : m < z := hmb.trans hz
+  have h1 : ¬z < b := not_lt.2 hz.le
+  have h2 : ¬z ≤ m := not_le.2 hmz
+  have h3 : ¬z ≤ b := not_le.2 hz
+  rw [rentDensity, gainDensity, interimSlope_splitRule_zero_of_lt m h₀ h₁ hmz,
+    interimSlope_splitRule_one_of_lt m h₀ h₁ hmz, L₁.lowerSel_of_gt hz, hF, hH]
+  simp only [hmz, h1, h2, h3, and_false, ite_true, ite_false]
+  ring
+
 /-- Away from `a`, `m`, `b` and from the atoms of the two laws, the rent density is at most the
 gains density.
 
-Proof sketch.  Rewrite `cdfLeft` with `hF`, `hH` and the slopes with the closed forms of
-`Auctions.Partnership.Law.MedianSplit`; write `F = L₀.cdf z`, `H = L₁.cdf z`.
-
-* `z < a`: `ℓ z = 1` (`ValueLaw.lowerSel_of_lt`), slopes `H - 1/2` and `F - 1/2`; the difference
-  of the two sides is `F * H ≥ 0`.
-* `a < z < m`: `ℓ z = 0`, slopes `H m - 1/2` and `0`; the difference is `H m / 2 ≥ 0`.
-* `m < z < b`: `k z = 1`, slopes `0` and `F m - 1/2`; the difference is `(1 - F m) / 2 ≥ 0`.
-* `b < z`: `k z = 0`, slopes `H - 1/2` and `F - 1/2`; the difference is
-  `(1 - F) * (1 - H) ≥ 0`.
-
-In each case unfold `gainDensity`, resolve the conditionals and close with `nlinarith` from
-`L.cdf_nonneg`, `L.cdf_le_one` (`mul_nonneg`). -/
+Proof.  The four cases `z < a`, `a < z < m`, `m < z < b`, `b < z` are
+`rentDensity_add_of_lt_left`, `rentDensity_add_of_mem_Ioo_left`,
+`rentDensity_add_of_mem_Ioo_right`, `rentDensity_add_of_right_lt`; the four differences `F * H`,
+`H m / 2`, `(1 - F m) / 2`, `(1 - F) * (1 - H)` are nonnegative. -/
 theorem rentDensity_le_gainDensity (h₀ : L₀.IsMedian a) (h₁ : L₁.IsMedian b) (ham : a < m)
     (hmb : m < b) {z : ℝ} (hza : z ≠ a) (hzm : z ≠ m) (hzb : z ≠ b)
     (hF : L₀.cdfLeft z = L₀.cdf z) (hH : L₁.cdfLeft z = L₁.cdf z) :
@@ -84,24 +171,63 @@ theorem rentDensity_le_gainDensity (h₀ : L₀.IsMedian a) (h₁ : L₁.IsMedia
         (env (1 / 2) L₀ L₁).interimSlope (splitRule L₀ L₁ a b m) 1 z *
           ((if m < z then (1 : ℝ) else 0) - L₁.cdfLeft z) ≤
       gainDensity L₀ L₁ a b m z := by
+  change rentDensity L₀ L₁ a b m z ≤ gainDensity L₀ L₁ a b m z
+  rcases lt_or_gt_of_ne hza with h | h
+  · have key := rentDensity_add_of_lt_left h₀ h₁ ham h hF hH
+    nlinarith [mul_nonneg (L₀.cdf_nonneg z) (L₁.cdf_nonneg z)]
+  rcases lt_or_gt_of_ne hzm with h' | h'
+  · have key := rentDensity_add_of_mem_Ioo_left h₀ h₁ h h' hF
+    linarith [L₁.cdf_nonneg m]
+  rcases lt_or_gt_of_ne hzb with h'' | h''
+  · have key := rentDensity_add_of_mem_Ioo_right h₀ h₁ h' h'' hH
+    linarith [L₀.cdf_le_one m]
+  · have key := rentDensity_add_of_right_lt h₀ h₁ hmb h'' hF hH
+    nlinarith [mul_nonneg (sub_nonneg.2 (L₀.cdf_le_one z)) (sub_nonneg.2 (L₁.cdf_le_one z))]
+
+/-- For Lebesgue-almost every `z` the rent density is at most the gains density.
+
+Proof.  `rentDensity_le_gainDensity` applies outside `{a, m, b}` and the set where `cdfLeft` and
+`cdf` differ for one of the two laws, a Lebesgue-null set (`ValueLaw.cdfLeft_ae_eq_cdf`). -/
+theorem ae_rentDensity_le_gainDensity (h₀ : L₀.IsMedian a) (h₁ : L₁.IsMedian b) (ham : a < m)
+    (hmb : m < b) :
+    ∀ᵐ z ∂(volume : Measure ℝ), rentDensity L₀ L₁ a b m z ≤ gainDensity L₀ L₁ a b m z := by
+  have hne : ∀ᵐ z ∂(volume : Measure ℝ), z ∉ ({a, m, b} : Set ℝ) :=
+    (Set.toFinite {a, m, b}).countable.ae_notMem volume
+  filter_upwards [L₀.cdfLeft_ae_eq_cdf, L₁.cdfLeft_ae_eq_cdf, hne] with z hF hH hz
+  simp only [mem_insert_iff, mem_singleton_iff, not_or] at hz
+  exact rentDensity_le_gainDensity h₀ h₁ ham hmb hz.1 hz.2.1 hz.2.2 hF hH
+
+/-- The two expected rents of the median-split rule with anchor `m` as one Lebesgue integral.
+
+Proof sketch.  With `c = min L₀.lo L₁.lo`, `d = max L₀.hi L₁.hi`: `rent_eq_intervalIntegral_ite`
+for both partners (`law_Icc_min_max_left`, `law_Icc_min_max_right`, `laws_zero`, `laws_one`;
+`m ∈ Icc c d` because `c ≤ a ≤ m ≤ b ≤ d`, `IsMedian.mem_Icc`).  Add the two integrals with
+`intervalIntegral.integral_add`; each integrand is the product of an interval integrable slope
+and a bounded measurable function, as in `intervalIntegrable_rentDensity`. -/
+theorem rent_add_rent_eq_intervalIntegral (h₀ : L₀.IsMedian a) (h₁ : L₁.IsMedian b)
+    (ham : a ≤ m) (hmb : m ≤ b) :
+    rent (1 / 2) L₀ L₁ (splitRule L₀ L₁ a b m) m 0 +
+        rent (1 / 2) L₀ L₁ (splitRule L₀ L₁ a b m) m 1 =
+      ∫ z in (min L₀.lo L₁.lo)..(max L₀.hi L₁.hi), rentDensity L₀ L₁ a b m z := by
   sorry
 
 /-- The two expected rents of the median-split rule with anchor `m` sum to at most its gains.
 
-Proof sketch.  With `c = min L₀.lo L₁.lo`, `d = max L₀.hi L₁.hi`: the rents are
-`rent_eq_intervalIntegral_ite` (`law_Icc_min_max_left`, `law_Icc_min_max_right`, `laws_zero`,
-`laws_one`; `m ∈ [c, d]` from `IsMedian.mem_Icc`), the gains are
-`gains_splitRule_eq_intervalIntegral`.  Add the two rent integrals
-(`intervalIntegral.integral_add`; integrands measurable and bounded) and compare with
-`intervalIntegral.integral_mono_ae`: the inequality `rentDensity_le_gainDensity` holds outside
-`{a, m, b}` and the set where `cdfLeft ≠ cdf` for one of the laws, a Lebesgue-null set
-(`ValueLaw.cdfLeft_ae_eq_cdf`, `Set.Finite.measure_zero`). -/
+Proof.  Both sides are integrals over `[min L₀.lo L₁.lo, max L₀.hi L₁.hi]`
+(`rent_add_rent_eq_intervalIntegral`, `gains_splitRule_eq_intervalIntegral`) of interval
+integrable densities, compared almost everywhere by `ae_rentDensity_le_gainDensity`. -/
 theorem rent_add_rent_le_gains (h₀ : L₀.IsMedian a) (h₁ : L₁.IsMedian b) (ham : a < m)
     (hmb : m < b) :
     rent (1 / 2) L₀ L₁ (splitRule L₀ L₁ a b m) m 0 +
         rent (1 / 2) L₀ L₁ (splitRule L₀ L₁ a b m) m 1 ≤
       gains (1 / 2) L₀ L₁ (splitRule L₀ L₁ a b m) := by
-  sorry
+  have hcd : min L₀.lo L₁.lo ≤ max L₀.hi L₁.hi :=
+    (min_le_left _ _).trans ((h₀.mem_Icc.1.trans h₀.mem_Icc.2).trans (le_max_left _ _))
+  rw [rent_add_rent_eq_intervalIntegral h₀ h₁ ham.le hmb.le,
+    gains_splitRule_eq_intervalIntegral h₀ h₁ ham.le hmb.le]
+  exact intervalIntegral.integral_mono_ae hcd (intervalIntegrable_rentDensity L₀ L₁ a b m _ _)
+    (intervalIntegrable_gainDensity L₀ L₁ a b m _ _)
+    (ae_rentDensity_le_gainDensity h₀ h₁ ham hmb)
 
 /-- **Headline.**  For medians `a` of `L₀` and `b` of `L₁` and every cut `a < m < b`, the gains
 of the median-split rule at equal shares are attained by a Bayesian incentive compatible,
