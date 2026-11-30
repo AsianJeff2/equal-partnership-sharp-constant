@@ -101,7 +101,17 @@ left side by `integrable_netGain_left`, `ValueLaw.integrable_ite_le` (`.sub`, `.
 (`probReal_univ`): it is `∫ v, netGain r m v ∂L.law + (t - m) * (L.cdf m - r)`. -/
 theorem integral_netGain_add_le_left (hr : r ∈ Icc (0 : ℝ) 1) (m t : ℝ) :
     ∫ v, netGain r m v ∂L.law + (t - m) * (L.cdf m - r) ≤ ∫ v, netGain r t v ∂L.law := by
-  sorry
+  have hi1 := integrable_netGain_left L r m
+  have hi2 : Integrable (fun v => (t - m) * ((if v ≤ m then (1 : ℝ) else 0) - r)) L.law :=
+    ((L.integrable_ite_le m).sub (integrable_const r)).const_mul (t - m)
+  have key : ∫ v, (netGain r m v + (t - m) * ((if v ≤ m then (1 : ℝ) else 0) - r)) ∂L.law ≤
+      ∫ v, netGain r t v ∂L.law :=
+    integral_mono (hi1.add hi2) (integrable_netGain_left L r t)
+      (fun v => TwoPartner.netGain_add_le_left hr m t v)
+  rw [integral_add hi1 hi2, integral_const_mul,
+    integral_sub (L.integrable_ite_le m) (integrable_const r), L.integral_ite_le m,
+    integral_const] at key
+  simpa using key
 
 /-- The supporting line of `t ↦ E_L[netGain r t v]` at `m` with slope `L.cdfLeft m - r`.
 
@@ -110,7 +120,17 @@ and using `ValueLaw.integrable_ite_lt`, `ValueLaw.integral_ite_lt`.  No conditio
 needed. -/
 theorem integral_netGain_add_le_left_lt (r m t : ℝ) :
     ∫ v, netGain r m v ∂L.law + (t - m) * (L.cdfLeft m - r) ≤ ∫ v, netGain r t v ∂L.law := by
-  sorry
+  have hi1 := integrable_netGain_left L r m
+  have hi2 : Integrable (fun v => (t - m) * ((if v < m then (1 : ℝ) else 0) - r)) L.law :=
+    ((L.integrable_ite_lt m).sub (integrable_const r)).const_mul (t - m)
+  have key : ∫ v, (netGain r m v + (t - m) * ((if v < m then (1 : ℝ) else 0) - r)) ∂L.law ≤
+      ∫ v, netGain r t v ∂L.law :=
+    integral_mono (hi1.add hi2) (integrable_netGain_left L r t)
+      (fun v => netGain_add_le_left_lt r m t v)
+  rw [integral_add hi1 hi2, integral_const_mul,
+    integral_sub (L.integrable_ite_lt m) (integrable_const r), L.integral_ite_lt m,
+    integral_const] at key
+  simpa using key
 
 /-- The supporting line of `s ↦ E_L[netGain r v s]` at `m` with slope `L.cdf m - (1 - r)`.
 
@@ -119,7 +139,17 @@ Proof sketch.  As `integral_netGain_add_le_left`, integrating
 `ValueLaw.integrable_ite_le`, `ValueLaw.integral_ite_le`. -/
 theorem integral_netGain_add_le_right (hr : r ∈ Icc (0 : ℝ) 1) (m s : ℝ) :
     ∫ v, netGain r v m ∂L.law + (s - m) * (L.cdf m - (1 - r)) ≤ ∫ v, netGain r v s ∂L.law := by
-  sorry
+  have hi1 := integrable_netGain_right L r m
+  have hi2 : Integrable (fun v => (s - m) * ((if v ≤ m then (1 : ℝ) else 0) - (1 - r))) L.law :=
+    ((L.integrable_ite_le m).sub (integrable_const (1 - r))).const_mul (s - m)
+  have key : ∫ v, (netGain r v m + (s - m) * ((if v ≤ m then (1 : ℝ) else 0) - (1 - r))) ∂L.law ≤
+      ∫ v, netGain r v s ∂L.law :=
+    integral_mono (hi1.add hi2) (integrable_netGain_right L r s)
+      (fun v => TwoPartner.netGain_add_le_right hr m s v)
+  rw [integral_add hi1 hi2, integral_const_mul,
+    integral_sub (L.integrable_ite_le m) (integrable_const (1 - r)), L.integral_ite_le m,
+    integral_const] at key
+  simpa using key
 
 /-- The supporting line of `s ↦ E_L[netGain r v s]` at `m` with slope
 `L.cdfLeft m - (1 - r)`.
@@ -130,7 +160,17 @@ Proof sketch.  As `integral_netGain_add_le_right`, integrating
 theorem integral_netGain_add_le_right_lt (r m s : ℝ) :
     ∫ v, netGain r v m ∂L.law + (s - m) * (L.cdfLeft m - (1 - r)) ≤
       ∫ v, netGain r v s ∂L.law := by
-  sorry
+  have hi1 := integrable_netGain_right L r m
+  have hi2 : Integrable (fun v => (s - m) * ((if v < m then (1 : ℝ) else 0) - (1 - r))) L.law :=
+    ((L.integrable_ite_lt m).sub (integrable_const (1 - r))).const_mul (s - m)
+  have key : ∫ v, (netGain r v m + (s - m) * ((if v < m then (1 : ℝ) else 0) - (1 - r))) ∂L.law ≤
+      ∫ v, netGain r v s ∂L.law :=
+    integral_mono (hi1.add hi2) (integrable_netGain_right L r s)
+      (fun v => netGain_add_le_right_lt r m s v)
+  rw [integral_add hi1 hi2, integral_const_mul,
+    integral_sub (L.integrable_ite_lt m) (integrable_const (1 - r)), L.integral_ite_lt m,
+    integral_const] at key
+  simpa using key
 
 variable {L}
 
