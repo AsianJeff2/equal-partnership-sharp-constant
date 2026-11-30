@@ -42,7 +42,25 @@ integrand vanishes identically (`s ≤ z` and `z < t` are incompatible) and
 theorem max_sub_eq_intervalIntegral {c d s t : ℝ} (hs : s ∈ Icc c d) (ht : t ∈ Icc c d) :
     max (t - s) 0 =
       ∫ z in c..d, (if s ≤ z then (1 : ℝ) else 0) * (if z < t then (1 : ℝ) else 0) := by
-  sorry
+  have hcd : c ≤ d := hs.1.trans hs.2
+  have hf : (fun z : ℝ => (if s ≤ z then (1 : ℝ) else 0) * (if z < t then (1 : ℝ) else 0)) =
+      (Ico s t).indicator 1 := by
+    funext z
+    by_cases h1 : s ≤ z <;> by_cases h2 : z < t <;> simp [h1, h2]
+  rw [hf, intervalIntegral.integral_of_le hcd, integral_indicator_one measurableSet_Ico,
+    measureReal_restrict_apply measurableSet_Ico]
+  rcases eq_or_lt_of_le hs.1 with hcs | hcs
+  · subst hcs
+    have : Ico c t ∩ Ioc c d = Ioo c t := by
+      ext z
+      simp only [mem_inter_iff, mem_Ico, mem_Ioc, mem_Ioo]
+      constructor
+      · rintro ⟨⟨-, h2⟩, h3, -⟩; exact ⟨h3, h2⟩
+      · rintro ⟨h1, h2⟩; exact ⟨⟨h1.le, h2⟩, h1, h2.le.trans ht.2⟩
+    rw [this, Real.volume_real_Ioo]
+  · have : Ico s t ∩ Ioc c d = Ico s t := by
+      refine inter_eq_left.2 fun z hz => ⟨hcs.trans_le hz.1, hz.2.le.trans ht.2⟩
+    rw [this, Real.volume_real_Ico]
 
 /-- The joint integrand of the weighted layer-cake formula is integrable for the product of the
 prior and Lebesgue measure on `(c, d]`.
