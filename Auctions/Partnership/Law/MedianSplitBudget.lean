@@ -66,7 +66,47 @@ with `measurableSet_Ioc`, written as `{z | a < z ∧ z ≤ m}`) and each of its 
 most `1` in absolute value (`L.cdf_nonneg`, `L.cdf_le_one`, `abs_le`, `nlinarith`). -/
 theorem intervalIntegrable_gainDensity (u v : ℝ) :
     IntervalIntegrable (gainDensity L₀ L₁ a b m) volume u v := by
-  sorry
+  have hF := L₀.monotone_cdf.measurable
+  have hH := L₁.monotone_cdf.measurable
+  have hmeas : Measurable (gainDensity L₀ L₁ a b m) := by
+    refine ((measurable_const.mul ((hF.mul (measurable_const.sub hH)).add
+      (hH.mul (measurable_const.sub hF)))).sub
+      (Measurable.ite ?_ ((hF.sub measurable_const).mul (measurable_const.sub hH))
+        measurable_const)).sub
+      (Measurable.ite ?_ ((hF.sub measurable_const).mul (measurable_const.sub hH))
+        measurable_const)
+    · exact measurableSet_Ioc
+    · exact measurableSet_Ioc
+  refine Auctions.intervalIntegrable_of_abs_le hmeas (C := 3) (fun z => ?_) u v
+  have f0 := L₀.cdf_nonneg z
+  have f1 := L₀.cdf_le_one z
+  have h0 := L₁.cdf_nonneg z
+  have h1 := L₁.cdf_le_one z
+  have f0' := L₀.cdf_nonneg m
+  have f1' := L₀.cdf_le_one m
+  have h0' := L₁.cdf_nonneg m
+  have h1' := L₁.cdf_le_one m
+  have e1 : |1 / 2 * (L₀.cdf z * (1 - L₁.cdf z) + L₁.cdf z * (1 - L₀.cdf z))| ≤ 1 := by
+    rw [abs_le]; constructor <;>
+      nlinarith [mul_nonneg f0 (sub_nonneg.2 h1), mul_nonneg h0 (sub_nonneg.2 f1),
+        mul_le_of_le_one_left (sub_nonneg.2 h1) f1,
+        mul_le_of_le_one_left (sub_nonneg.2 f1) h1]
+  have e2 : |(if a < z ∧ z ≤ m then (L₀.cdf z - 1 / 2) * (L₁.cdf m - L₁.cdf z) else 0)| ≤ 1 := by
+    split_ifs
+    · rw [abs_mul]
+      exact (mul_le_of_le_one_left (abs_nonneg _) (abs_le.2 ⟨by linarith, by linarith⟩)).trans
+        (abs_le.2 ⟨by linarith, by linarith⟩)
+    · simp
+  have e3 : |(if m < z ∧ z ≤ b then (L₀.cdf z - L₀.cdf m) * (1 / 2 - L₁.cdf z) else 0)| ≤ 1 := by
+    split_ifs
+    · rw [abs_mul]
+      exact (mul_le_of_le_one_left (abs_nonneg _) (abs_le.2 ⟨by linarith, by linarith⟩)).trans
+        (abs_le.2 ⟨by linarith, by linarith⟩)
+    · simp
+  calc |gainDensity L₀ L₁ a b m z| ≤ 1 + 1 + 1 := by
+        unfold gainDensity
+        refine (abs_sub _ _).trans (add_le_add ((abs_sub _ _).trans (add_le_add e1 e2)) e3)
+    _ = 3 := by norm_num
 
 /-- The rent density is interval integrable on every interval.
 
@@ -78,7 +118,25 @@ measurable function bounded by `1` in absolute value (`ValueLaw.monotone_cdfLeft
 `Environment.exists_abs_interimSlope_le`); then `IntervalIntegrable.add`. -/
 theorem intervalIntegrable_rentDensity (u v : ℝ) :
     IntervalIntegrable (rentDensity L₀ L₁ a b m) volume u v := by
-  sorry
+  have hk := measurable_splitRule L₀ L₁ a b m
+  have key : ∀ (i : Fin 2) (G : ℝ → ℝ), Monotone G → (∀ z, 0 ≤ G z) → (∀ z, G z ≤ 1) →
+      IntervalIntegrable (fun z => (env (1 / 2) L₀ L₁).interimSlope (splitRule L₀ L₁ a b m) i z *
+        ((if m < z then (1 : ℝ) else 0) - G z)) volume u v := by
+    intro i G hG g0 g1
+    obtain ⟨B, hB⟩ := (env (1 / 2) L₀ L₁).exists_abs_interimSlope_le (splitRule L₀ L₁ a b m) i
+    refine Auctions.intervalIntegrable_of_abs_le (C := B * 1)
+      (((env (1 / 2) L₀ L₁).measurable_interimSlope hk i).mul
+        ((Measurable.ite measurableSet_Ioi measurable_const measurable_const).sub
+          hG.measurable)) (fun z => ?_) u v
+    simp only [Pi.mul_apply, Pi.sub_apply]
+    rw [abs_mul]
+    refine mul_le_mul (hB z) ?_ (abs_nonneg _) ((abs_nonneg _).trans (hB z))
+    have := g0 z
+    have := g1 z
+    rw [abs_le]
+    split_ifs <;> constructor <;> linarith
+  exact (key 0 _ L₀.monotone_cdfLeft L₀.cdfLeft_nonneg L₀.cdfLeft_le_one).add
+    (key 1 _ L₁.monotone_cdfLeft L₁.cdfLeft_nonneg L₁.cdfLeft_le_one)
 
 variable {L₀ L₁ a b m}
 
