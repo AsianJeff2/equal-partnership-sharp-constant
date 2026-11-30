@@ -54,7 +54,15 @@ theorem postedGains_integrand_eq (θ : Fin 2 → ℝ) :
     (if θ 0 ≤ p ∧ p ≤ θ 1 then θ 1 - θ 0 else 0) =
       (if θ 0 ≤ p then (1 : ℝ) else 0) * max (θ 1 - p) 0 +
         max (p - θ 0) 0 * (if p ≤ θ 1 then (1 : ℝ) else 0) := by
-  sorry
+  by_cases h₀ : θ 0 ≤ p <;> by_cases h₁ : p ≤ θ 1
+  · simp only [h₀, h₁, and_self, ite_true, one_mul, mul_one]
+    rw [max_eq_left (by linarith), max_eq_left (by linarith)]
+    ring
+  · simp only [h₀, h₁, and_false, ite_true, ite_false, one_mul, mul_zero, add_zero]
+    rw [max_eq_right (by linarith)]
+  · simp only [h₀, h₁, false_and, ite_true, ite_false, zero_mul, zero_add, mul_one]
+    rw [max_eq_right (by linarith)]
+  · simp only [h₀, h₁, false_and, ite_false, zero_mul, zero_add, mul_zero]
 
 variable (L : ValueLaw)
 
@@ -92,7 +100,14 @@ theorem postedGains_eq :
     postedGains L₀ L₁ p =
       L₀.cdf p * ∫ v, max (v - p) 0 ∂L₁.law +
         (1 - L₁.cdfLeft p) * ∫ s, max (p - s) 0 ∂L₀.law := by
-  sorry
+  unfold postedGains
+  simp only [postedGains_integrand_eq]
+  rw [integral_add
+    (integrable_prior_mul L₀ L₁ (L₀.integrable_ite_le p) (integrable_max_sub_price p L₁))
+    (integrable_prior_mul L₀ L₁ (integrable_max_price_sub p L₀) (L₁.integrable_ite_ge p)),
+    integral_prior_mul L₀ L₁ (fun s => if s ≤ p then (1 : ℝ) else 0) (fun v => max (v - p) 0),
+    integral_prior_mul L₀ L₁ (fun s => max (p - s) 0) (fun v => if p ≤ v then (1 : ℝ) else 0),
+    L₀.integral_ite_le, L₁.integral_ite_ge, mul_comm (∫ s, max (p - s) 0 ∂L₀.law)]
 
 /-- The first best at the share `1`, `E[(v₁ - v₀)⁺]`, is at most
 `E[(v₁ - p)⁺] + E[(p - v₀)⁺]`, for every price `p`.
@@ -107,7 +122,26 @@ Proof sketch.  Rewrite with `firstBest_one` and, for the right side,
 `linarith`). -/
 theorem firstBest_one_le_integral_add :
     firstBest 1 L₀ L₁ ≤ ∫ v, max (v - p) 0 ∂L₁.law + ∫ s, max (p - s) 0 ∂L₀.law := by
-  sorry
+  have hint : Integrable (fun θ : Fin 2 → ℝ => max (θ 1 - θ 0) 0) (prior L₀ L₁) := by
+    refine (integrable_firstBest 1 L₀ L₁).congr (ae_of_all _ fun θ => ?_)
+    show max (θ 0) (θ 1) - (1 * θ 0 + (1 - 1) * θ 1) = max (θ 1 - θ 0) 0
+    rcases le_total (θ 0) (θ 1) with h | h
+    · rw [max_eq_right h, max_eq_left (sub_nonneg.mpr h)]; ring
+    · rw [max_eq_left h, max_eq_right (sub_nonpos.mpr h)]; ring
+  have hsum := integrable_prior_add_eval L₀ L₁ (integrable_max_price_sub p L₀)
+    (integrable_max_sub_price p L₁)
+  have hpt : ∀ θ : Fin 2 → ℝ, max (θ 1 - θ 0) 0 ≤ max (p - θ 0) 0 + max (θ 1 - p) 0 := by
+    intro θ
+    have h1 := le_max_left (p - θ 0) 0
+    have h2 := le_max_left (θ 1 - p) 0
+    have h3 := le_max_right (p - θ 0) 0
+    have h4 := le_max_right (θ 1 - p) 0
+    exact max_le (by linarith) (by linarith)
+  have hmono := integral_mono hint hsum hpt
+  rw [integral_prior_add_eval L₀ L₁ (integrable_max_price_sub p L₀)
+    (integrable_max_sub_price p L₁)] at hmono
+  rw [firstBest_one, add_comm]
+  exact hmono
 
 variable {L₀ L₁ p}
 
