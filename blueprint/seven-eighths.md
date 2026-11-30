@@ -101,8 +101,10 @@ is affine in the share.)
 Medians `a` of `L₀`, `b` of `L₁`, `a < m < b`; `ℓ` the selector of `(L₀, a)`, `k` the selector of
 `(L₁, b)`. Partner `0`'s share at `(s, t)`:
 `1` if `t ≤ s`; otherwise `1 - ℓ(s)` if `t ≤ m`; `k(t)` if `m < s`; `0` if `s ≤ m < t`.
-(Efficient outside the squares `{s < t ≤ m}` and `{m < s < t}`; inside them the asset goes to
-partner `0` unless `s` is in the selected lower half, resp. `t` in the selected upper half. The
+(Efficient outside the regions `{s < t ≤ m}` and `{m < s < t}`. Inside them partner `1` gets the
+asset only when `s` is in the lower half of `L₀` selected by `ℓ` (first region), resp. `t` is
+outside the lower half of `L₁` selected by `k` (second region); otherwise partner `0` gets it. So
+partner `0` gets the whole asset when `a < s < t ≤ m` and when `m < s < t < b`. The
 cut `m` may be an atom: with `α = F(m)`, `β = H(m)` all formulas below are exact.)
 
 **Lemma 5.1** (interim slopes, four statements). With `α = F(m)`, `β = H(m)`:

@@ -9,7 +9,8 @@ import Auctions.Analysis.SevenEighthsCubic
 /-!
 # A monotone and an antitone function on an interval: the scalar inequality
 
-In the setting of `MonotonePair a b X Y M`, with `J = ∫ u in a..b, X u * Y u`:
+In the setting of `MonotonePair a b X Y M` (so `a < b`, `X` is nondecreasing and `Y` nonincreasing
+on `ℝ`, both with values in `[0, 1]` on `(a, b)`), with `J = ∫ u in a..b, X u * Y u`:
 `7 * J - 8 * M ≤ b - a`.
 
 The pointwise bounds of `Auctions.Analysis.MonotonePair` and
@@ -108,8 +109,8 @@ theorem seven_mul_sub_eight_mul_le_of_pos (hM : 0 < M) (hMJ : M ≤ cum X Y a b)
     7 * cum X Y a b - 8 * M ≤ b - a := by
   sorry
 
-/-- **Headline.**  Let `X` be nondecreasing and `Y` nonincreasing, both with values in `[0, 1]`
-on `(a, b)`, and let `M` bound `Y z * ∫ u in a..z, X u + X z * ∫ u in z..b, Y u` for all
+/-- **Headline.**  Let `a < b`, let `X` be nondecreasing and `Y` nonincreasing on `ℝ`, both with
+values in `[0, 1]` on `(a, b)`, and let `M` bound `Y z * ∫ u in a..z, X u + X z * ∫ u in z..b, Y u` for all
 `z ∈ (a, b)`.  Then `7 * ∫ u in a..b, X u * Y u - 8 * M ≤ b - a`.
 
 Proof sketch.  `J ≥ 0` (`h.cum_mem`) and `M ≥ 0` (`h.M_nonneg`).  If `J ≤ M` the left side is

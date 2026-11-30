@@ -14,7 +14,7 @@ With `F`, `H` the distribution functions of `L₀`, `L₁`, put `X = 2 * F - 1`,
 medians `a` of `L₀` and `b` of `L₁` and a cut `a ≤ m ≤ b`, the gains of the median-split rule at
 equal shares are `firstBest (1/2) L₀ L₁ - (J - K m) / 4`.
 
-The loss relative to the first best is the expected forgone trade in the two squares
+The loss relative to the first best is the expected forgone trade in the two regions
 `{θ 0 < θ 1 ≤ m}` and `{m < θ 0 < θ 1}`; the weighted layer-cake formula turns the two terms
 into `∫ z in a..m, (F z - 1/2) * (H m - H z)` and `∫ z in m..b, (F z - F m) * (1/2 - H z)`.
 
@@ -57,7 +57,7 @@ noncomputable def splitK : ℝ :=
 variable {L₀ L₁ a b}
 
 /-- The gains integrand of the median-split share at a profile: the first-best integrand minus
-the forgone trade in the two squares.
+the forgone trade in the two regions.
 
 Proof sketch.  Unfold `splitShare`.  If `θ 1 ≤ θ 0`: `max (θ 1 - θ 0) 0 = 0`,
 `max (θ 0) (θ 1) = θ 0`, `ring`.  Otherwise `max (θ 1 - θ 0) 0 = θ 1 - θ 0` and
@@ -103,7 +103,7 @@ theorem integral_one_sub_lowerSel_mul_ite (h₀ : L₀.IsMedian a) {z : ℝ} (hz
       if z < a then 0 else L₀.cdf z - 1 / 2 := by
   sorry
 
-/-- The expected loss in the lower square is `∫ z in a..m, (F z - 1/2) * (H m - H z)`.
+/-- The expected loss in the lower region `{θ 0 < θ 1 ≤ m}` is `∫ z in a..m, (F z - 1/2) * (H m - H z)`.
 
 Proof sketch.  `integral_mul_mul_max` on `[c, d] = [min L₀.lo L₁.lo, max L₀.hi L₁.hi]`
 (`law_Icc_min_max_left`, `law_Icc_min_max_right`; weights bounded by `1`).  For `z ≤ m` the
@@ -131,7 +131,7 @@ theorem integral_lowerSel_mul_ite_lt_mul_ite (h₁ : L₁.IsMedian b) {z : ℝ} 
       if z < b then 1 / 2 - L₁.cdf z else 0 := by
   sorry
 
-/-- The expected loss in the upper square is `∫ z in m..b, (F z - F m) * (1/2 - H z)`.
+/-- The expected loss in the upper region `{m < θ 0 < θ 1}` is `∫ z in m..b, (F z - F m) * (1/2 - H z)`.
 
 Proof sketch.  As `integral_lossLow`.  The first inner integral is
 `if m < z then F z - F m else 0` (`ValueLaw.integral_ite_lt_mul_ite_le`); for `m ≤ z` the second

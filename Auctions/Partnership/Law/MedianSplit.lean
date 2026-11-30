@@ -14,9 +14,13 @@ Let `a` be a median of `L₀`, `b` a median of `L₁` and `m` a cut.  The median
 the whole asset to partner `0` when `θ 1 ≤ θ 0`.  When `θ 0 < θ 1` it gives partner `0` the
 share `1 - ℓ (θ 0)` if `θ 1 ≤ m`, the share `k (θ 1)` if `m < θ 0`, and nothing if
 `θ 0 ≤ m < θ 1`, where `ℓ` and `k` are the lower-half selectors of `(L₀, a)` and `(L₁, b)`.  So
-the rule is efficient outside the two squares `{θ 0 < θ 1 ≤ m}` and `{m < θ 0 < θ 1}`, and
-inside them the asset goes to partner `0` except on the selected halves.  The rule is defined at
-every real profile.
+the rule is efficient outside the two regions `{θ 0 < θ 1 ≤ m}` and `{m < θ 0 < θ 1}`.  Inside
+them partner `1` gets the asset, as efficiency requires, only when `θ 0` is in the lower half of
+`L₀` selected by `ℓ` (first region) or `θ 1` is outside the lower half of `L₁` selected by `k`
+(second region); otherwise partner `0` gets it (at `θ 0 = a` and at `θ 1 = b` the asset is
+divided according to the atom weights).  In particular partner `0` gets the whole asset when
+`a < θ 0 < θ 1 ≤ m` and when `m < θ 0 < θ 1 < b`.  The rule is defined at every real
+profile.
 
 This file computes the interim slopes of the rule at the share `1/2` at every real report and
 shows that for `a < m < b` they are nondecreasing, nonpositive below `m` and nonnegative above

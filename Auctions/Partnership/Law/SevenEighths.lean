@@ -77,8 +77,10 @@ theorem seven_eighths_of_lt (h₀ : L₀.IsMedian a) (h₁ : L₁.IsMedian b) (h
 
 variable (L₀ L₁)
 
-/-- **Headline.**  With equal shares and arbitrary value laws, the second-best gains of
-dissolving the partnership are at least `7/8` of the first-best gains.
+/-- **Headline.**  With equal shares and arbitrary value laws (each law carried by a bounded
+interval; the incentive and participation constraints are imposed at every value of each
+interval), the second-best gains of dissolving the partnership are at least `7/8` of the
+first-best gains.
 
 Proof sketch.  `L₀.exists_isMedian`, `L₁.exists_isMedian` give medians `a`, `b`;
 `lt_trichotomy a b`.  If `a < b`: `seven_eighths_of_lt`.  If `a = b`:

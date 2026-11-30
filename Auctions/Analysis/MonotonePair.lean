@@ -9,8 +9,8 @@ import Auctions.Analysis.PrimitiveSubst
 # A monotone and an antitone function on an interval: pointwise bounds
 
 `MonotonePair a b X Y M` collects the data of the scalar inequality behind the lower bound
-`7/8` at equal shares: `a < b`, `X` is nondecreasing, `Y` is nonincreasing, both take values in
-`[0, 1]` on `(a, b)`, and `Y z * ∫ u in a..z, X u + X z * ∫ u in z..b, Y u ≤ M` at every
+`7/8` at equal shares: `a < b`, `X` is nondecreasing on `ℝ`, `Y` is nonincreasing on `ℝ`, both
+take values in `[0, 1]` on `(a, b)`, and `Y z * ∫ u in a..z, X u + X z * ∫ u in z..b, Y u ≤ M` at every
 `z ∈ (a, b)`.  With `V z = ∫ u in a..z, X u * Y u` (`MonotonePair.cum`) and `J = V b`, this file
 proves the pointwise consequences used later: `V z * Y z + (J - V z) * X z ≤ M`,
 `4 * V z * (J - V z) * (X z * Y z) ≤ M ^ 2`, and the two weighted bounds near the ends.
@@ -29,8 +29,9 @@ open MeasureTheory Set
 
 namespace Auctions
 
-/-- The data of the scalar inequality: a nondecreasing `X` and a nonincreasing `Y` with values in
-`[0, 1]` on `(a, b)`, and a bound `M` for `Y z * ∫ u in a..z, X u + X z * ∫ u in z..b, Y u`. -/
+/-- The data of the scalar inequality: `a < b`, a function `X` nondecreasing on `ℝ` and a
+function `Y` nonincreasing on `ℝ`, both with values in `[0, 1]` on `(a, b)`, and a bound `M` for
+`Y z * ∫ u in a..z, X u + X z * ∫ u in z..b, Y u` at every `z ∈ (a, b)`. -/
 structure MonotonePair (a b : ℝ) (X Y : ℝ → ℝ) (M : ℝ) : Prop where
   lt : a < b
   mono : Monotone X
