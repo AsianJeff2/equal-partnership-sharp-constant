@@ -93,6 +93,27 @@ theorem coe_splitRule (h₀ : L₀.IsMedian a) (h₁ : L₁.IsMedian b) (θ : Fi
 
 /-! ### Interim slopes -/
 
+/-- A measurable function with values in `[0, 1]` is integrable for a value law. -/
+private theorem integrable_of_mem_unit {L : ValueLaw} {f : ℝ → ℝ} (hf : Measurable f)
+    (hb : ∀ x, f x ∈ Icc (0 : ℝ) 1) : Integrable f L.law :=
+  (integrable_const (1 : ℝ)).mono' hf.aestronglyMeasurable (ae_of_all _ fun v => by
+    rw [Real.norm_eq_abs, abs_le]
+    exact ⟨by linarith [(hb v).1], (hb v).2⟩)
+
+private theorem measurable_ite_le (z : ℝ) :
+    Measurable fun v : ℝ => if v ≤ z then (1 : ℝ) else 0 :=
+  Measurable.ite (measurableSet_le measurable_id measurable_const) measurable_const
+    measurable_const
+
+private theorem measurable_ite_lt (z : ℝ) :
+    Measurable fun v : ℝ => if v < z then (1 : ℝ) else 0 :=
+  Measurable.ite (measurableSet_lt measurable_id measurable_const) measurable_const
+    measurable_const
+
+private theorem ite_mem_unit (p : Prop) [Decidable p] :
+    (if p then (1 : ℝ) else 0) ∈ Icc (0 : ℝ) 1 := by
+  split_ifs <;> simp
+
 /-- Partner `0`'s interim slope at any report is the expected share minus one half. -/
 theorem interimSlope_splitRule_zero (h₀ : L₀.IsMedian a) (h₁ : L₁.IsMedian b) (s : ℝ) :
     (env (1 / 2) L₀ L₁).interimSlope (splitRule L₀ L₁ a b m) 0 s =
@@ -143,7 +164,23 @@ theorem interimSlope_splitRule_zero_of_le (h₀ : L₀.IsMedian a) (h₁ : L₁.
     (hs : s ≤ m) :
     (env (1 / 2) L₀ L₁).interimSlope (splitRule L₀ L₁ a b m) 0 s =
       L₁.cdf m - L₀.lowerSel a s * (L₁.cdf m - L₁.cdf s) - 1 / 2 := by
-  sorry
+  rw [interimSlope_splitRule_zero m h₀ h₁]
+  have key : (fun v => splitShare L₀ L₁ a b m ![s, v]) = fun v =>
+      (if v ≤ s then (1 : ℝ) else 0) +
+        (1 - L₀.lowerSel a s) * ((if v ≤ m then (1 : ℝ) else 0) - (if v ≤ s then 1 else 0)) := by
+    funext v
+    simp only [splitShare, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one]
+    by_cases hvs : v ≤ s
+    · simp [hvs, hvs.trans hs]
+    · by_cases hvm : v ≤ m
+      · simp [hvs, hvm]
+      · simp [hvs, hvm, not_lt.2 hs]
+  have hd : Integrable (fun v => (1 - L₀.lowerSel a s) *
+      ((if v ≤ m then (1 : ℝ) else 0) - (if v ≤ s then 1 else 0))) L₁.law :=
+    ((L₁.integrable_ite_le m).sub (L₁.integrable_ite_le s)).const_mul _
+  rw [key, integral_add (L₁.integrable_ite_le s) hd, integral_const_mul, integral_sub (L₁.integrable_ite_le m) (L₁.integrable_ite_le s),
+    L₁.integral_ite_le, L₁.integral_ite_le]
+  ring
 
 /-- Partner `0`'s interim slope at a report `s > m`: `0` for `s < b` and `H s - 1/2` for
 `b ≤ s`.
@@ -158,7 +195,29 @@ theorem interimSlope_splitRule_zero_of_lt (h₀ : L₀.IsMedian a) (h₁ : L₁.
     (hs : m < s) :
     (env (1 / 2) L₀ L₁).interimSlope (splitRule L₀ L₁ a b m) 0 s =
       (if s < b then 1 / 2 else L₁.cdf s) - 1 / 2 := by
-  sorry
+  rw [interimSlope_splitRule_zero m h₀ h₁]
+  have key : (fun v => splitShare L₀ L₁ a b m ![s, v]) = fun v =>
+      (if v ≤ s then (1 : ℝ) else 0) + L₁.lowerSel b v -
+        L₁.lowerSel b v * (if v ≤ s then 1 else 0) := by
+    funext v
+    simp only [splitShare, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one]
+    by_cases hvs : v ≤ s
+    · simp [hvs]
+    · have hmv : ¬ v ≤ m := fun h => hvs (h.trans hs.le)
+      simp [hvs, hmv, hs]
+  have hk : Integrable (L₁.lowerSel b) L₁.law :=
+    integrable_of_mem_unit (L₁.measurable_lowerSel b) h₁.lowerSel_mem
+  have hks : Integrable (fun v => L₁.lowerSel b v * (if v ≤ s then (1 : ℝ) else 0)) L₁.law :=
+    integrable_of_mem_unit ((L₁.measurable_lowerSel b).mul (measurable_ite_le s)) fun v => by
+      have h1 := h₁.lowerSel_mem v
+      have h2 := ite_mem_unit (v ≤ s)
+      exact ⟨mul_nonneg h1.1 h2.1, by nlinarith [h1.1, h1.2, h2.1, h2.2]⟩
+  have hsk : Integrable (fun v => (if v ≤ s then (1 : ℝ) else 0) + L₁.lowerSel b v) L₁.law :=
+    (L₁.integrable_ite_le s).add hk
+  rw [key, integral_sub hsk hks,
+    integral_add (L₁.integrable_ite_le s) hk, L₁.integral_ite_le, h₁.integral_lowerSel,
+    h₁.integral_lowerSel_mul_ite_le]
+  split_ifs <;> ring
 
 /-- Partner `1`'s interim slope at a report `t ≤ m`: `P(v₀ < t) - 1/2` for `t ≤ a` and `0` for
 `a < t`.
@@ -170,7 +229,23 @@ theorem interimSlope_splitRule_one_of_le (h₀ : L₀.IsMedian a) (h₁ : L₁.I
     (ht : t ≤ m) :
     (env (1 / 2) L₀ L₁).interimSlope (splitRule L₀ L₁ a b m) 1 t =
       (if t ≤ a then L₀.cdfLeft t else 1 / 2) - 1 / 2 := by
-  sorry
+  rw [interimSlope_splitRule_one m h₀ h₁]
+  have key : (fun v => splitShare L₀ L₁ a b m ![v, t]) = fun v =>
+      1 - L₀.lowerSel a v * (if v < t then (1 : ℝ) else 0) := by
+    funext v
+    simp only [splitShare, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one]
+    by_cases htv : t ≤ v
+    · simp [htv, not_lt.2 htv]
+    · simp [htv, not_le.1 htv, ht]
+  have hks : Integrable (fun v => L₀.lowerSel a v * (if v < t then (1 : ℝ) else 0)) L₀.law :=
+    integrable_of_mem_unit ((L₀.measurable_lowerSel a).mul (measurable_ite_lt t)) fun v => by
+      have h1 := h₀.lowerSel_mem v
+      have h2 := ite_mem_unit (v < t)
+      exact ⟨mul_nonneg h1.1 h2.1, by nlinarith [h1.1, h1.2, h2.1, h2.2]⟩
+  rw [key, integral_sub (integrable_const _) hks, integral_const,
+    h₀.integral_lowerSel_mul_ite_lt]
+  simp only [probReal_univ, smul_eq_mul, one_mul]
+  split_ifs <;> ring
 
 /-- Partner `1`'s interim slope at a report `t > m`:
 `P(v₀ < t) - 1/2 - k t * (P(v₀ < t) - F m)`, with `F` the distribution function of `L₀`.
@@ -184,7 +259,29 @@ theorem interimSlope_splitRule_one_of_lt (h₀ : L₀.IsMedian a) (h₁ : L₁.I
     (ht : m < t) :
     (env (1 / 2) L₀ L₁).interimSlope (splitRule L₀ L₁ a b m) 1 t =
       L₀.cdfLeft t - 1 / 2 - L₁.lowerSel b t * (L₀.cdfLeft t - L₀.cdf m) := by
-  sorry
+  rw [interimSlope_splitRule_one m h₀ h₁]
+  have key : (fun v => splitShare L₀ L₁ a b m ![v, t]) = fun v =>
+      1 - (if v < t then (1 : ℝ) else 0) +
+        L₁.lowerSel b t * ((if v < t then (1 : ℝ) else 0) - (if v ≤ m then 1 else 0)) := by
+    funext v
+    simp only [splitShare, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one]
+    by_cases htv : t ≤ v
+    · have hvm : ¬ v ≤ m := fun h => (not_le.2 ht) (htv.trans h)
+      simp [htv, not_lt.2 htv, hvm]
+    · by_cases hvm : v ≤ m
+      · simp [htv, not_le.1 htv, hvm, not_le.2 ht, not_lt.2 hvm]
+      · simp [htv, not_le.1 htv, hvm, not_le.2 ht, not_le.1 hvm]
+  have h1 : Integrable (fun v => 1 - (if v < t then (1 : ℝ) else 0)) L₀.law :=
+    (integrable_const _).sub (L₀.integrable_ite_lt t)
+  have h2 : Integrable (fun v => L₁.lowerSel b t *
+      ((if v < t then (1 : ℝ) else 0) - (if v ≤ m then 1 else 0))) L₀.law :=
+    ((L₀.integrable_ite_lt t).sub (L₀.integrable_ite_le m)).const_mul _
+  rw [key, integral_add h1 h2,
+    integral_sub (integrable_const _) (L₀.integrable_ite_lt t), integral_const_mul,
+    integral_sub (L₀.integrable_ite_lt t) (L₀.integrable_ite_le m), integral_const,
+    L₀.integral_ite_lt, L₀.integral_ite_le]
+  simp only [probReal_univ, smul_eq_mul, one_mul]
+  ring
 
 /-! ### Monotonicity and signs -/
 
