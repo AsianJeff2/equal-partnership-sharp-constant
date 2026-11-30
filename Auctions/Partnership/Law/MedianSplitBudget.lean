@@ -321,9 +321,11 @@ theorem rent_add_rent_eq_intervalIntegral (h₀ : L₀.IsMedian a) (h₁ : L₁.
     ⟨(min_le_left _ _).trans (h₀.mem_Icc.1.trans ham),
       hmb.trans (h₁.mem_Icc.2.trans (le_max_right _ _))⟩
   rw [rent_eq_intervalIntegral_ite (r := 1 / 2) (L₀ := L₀) (L₁ := L₁)
-      (hy := measurable_splitRule L₀ L₁ a b m) (m := m) 0 (by simpa using law_Icc_min_max_left L₀ L₁) hm,
+      (hy := measurable_splitRule L₀ L₁ a b m) (m := m) 0
+      (by simpa using law_Icc_min_max_left L₀ L₁) hm,
     rent_eq_intervalIntegral_ite (r := 1 / 2) (L₀ := L₀) (L₁ := L₁)
-      (hy := measurable_splitRule L₀ L₁ a b m) (m := m) 1 (by simpa using law_Icc_min_max_right L₀ L₁) hm,
+      (hy := measurable_splitRule L₀ L₁ a b m) (m := m) 1
+      (by simpa using law_Icc_min_max_right L₀ L₁) hm,
     ← intervalIntegral.integral_add]
   · rfl
   · exact intervalIntegrable_interimSlope_mul L₀ L₁ a b m 0 L₀.monotone_cdfLeft
