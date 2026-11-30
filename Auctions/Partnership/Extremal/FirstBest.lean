@@ -38,7 +38,11 @@ indicator (`integral_indicator_one`/`integral_indicator_const`, or `measureReal_
 `integral_indicator_one measurableSet_Iic` for each law (`ValueLaw.cdf` is `law.real (Iic u)`). -/
 theorem prior_real_max_le (u : ℝ) :
     (prior L₀ L₁).real {θ | max (θ 0) (θ 1) ≤ u} = L₀.cdf u * L₁.cdf u := by
-  sorry
+  have hset : {θ : Fin 2 → ℝ | max (θ 0) (θ 1) ≤ u} = Set.univ.pi fun _ => Iic u := by
+    ext θ
+    simp only [mem_ofPred_eq, mem_univ_pi, mem_Iic, max_le_iff, Fin.forall_fin_two]
+  rw [measureReal_def, hset, prior, Measure.pi_pi, Fin.prod_univ_two, ENNReal.toReal_mul]
+  rfl
 
 /-- The expected highest valuation of two independent laws carried by `[a, b]` (only the lower
 bound of `L₀` is needed below): `b - ∫ u in a..b, L₀.cdf u * L₁.cdf u`.
@@ -50,7 +54,17 @@ probability of `{θ | max (θ 0) (θ 1) ≤ u}` is `L₀.cdf u * L₁.cdf u` by 
 Conclude with `intervalIntegral.integral_congr`. -/
 theorem integral_max_prior {a b : ℝ} (ha : a ≤ L₀.lo) (hb₀ : L₀.hi ≤ b) (hb₁ : L₁.hi ≤ b) :
     ∫ θ, max (θ 0) (θ 1) ∂prior L₀ L₁ = b - ∫ u in a..b, L₀.cdf u * L₁.cdf u := by
-  sorry
+  have hae : ∀ᵐ θ ∂prior L₀ L₁, θ ∈ (env 0 L₀ L₁).typeBox := (env 0 L₀ L₁).ae_mem_typeBox
+  rw [integral_eq_sub_intervalIntegral_measureReal (prior L₀ L₁)
+    ((measurable_pi_apply 0).max (measurable_pi_apply 1)) (a := a) (b := b) ?_ ?_]
+  · congr 1
+    exact intervalIntegral.integral_congr fun u _ => prior_real_max_le L₀ L₁ u
+  · filter_upwards [hae] with θ hθ
+    obtain ⟨h0, -⟩ := mem_typeBox_iff.1 hθ
+    exact ha.trans (h0.1.trans (le_max_left _ _))
+  · filter_upwards [hae] with θ hθ
+    obtain ⟨h0, h1⟩ := mem_typeBox_iff.1 hθ
+    exact max_le (h0.2.trans hb₀) (h1.2.trans hb₁)
 
 /-- The first best at the share `1`, `E[(v₁ - v₀)⁺]`, is the integral of
 `P(v₀ ≤ u) * P(v₁ > u)`.
@@ -67,7 +81,42 @@ and `mul_sub`, `mul_one`. -/
 theorem firstBest_one_eq_integral_cdf {a b : ℝ} (ha : a ≤ L₀.lo) (hb₀ : L₀.hi ≤ b)
     (hb₁ : L₁.hi ≤ b) :
     firstBest 1 L₀ L₁ = ∫ u in a..b, L₀.cdf u * (1 - L₁.cdf u) := by
-  sorry
+  have hae : ∀ᵐ θ ∂prior L₀ L₁, θ ∈ (env 0 L₀ L₁).typeBox := (env 0 L₀ L₁).ae_mem_typeBox
+  have hmax : Integrable (fun θ : Fin 2 → ℝ => max (θ 0) (θ 1)) (prior L₀ L₁) :=
+    (env 0 L₀ L₁).integrable_of_abs_le_on_typeBox
+      (B := max |L₀.lo| |L₀.hi| + max |L₁.lo| |L₁.hi|)
+      ((measurable_pi_apply 0).max (measurable_pi_apply 1)) fun θ hθ => by
+        obtain ⟨h0, h1⟩ := mem_typeBox_iff.1 hθ
+        refine (abs_max_le_max_abs_abs).trans (max_le ?_ ?_)
+        · linarith [abs_le_max_abs_abs h0.1 h0.2, le_max_left |L₁.lo| |L₁.hi|, abs_nonneg L₁.lo]
+        · linarith [abs_le_max_abs_abs h1.1 h1.2, le_max_left |L₀.lo| |L₀.hi|, abs_nonneg L₀.lo]
+  have h0 : Integrable (fun θ : Fin 2 → ℝ => θ 0) (prior L₀ L₁) :=
+    (env 0 L₀ L₁).integrable_of_abs_le_on_typeBox (B := max |L₀.lo| |L₀.hi|)
+      (measurable_pi_apply 0) fun θ hθ => by
+        obtain ⟨h0, -⟩ := mem_typeBox_iff.1 hθ
+        exact abs_le_max_abs_abs h0.1 h0.2
+  have e1 : firstBest 1 L₀ L₁ = ∫ θ, (max (θ 0) (θ 1) - θ 0) ∂prior L₀ L₁ := by
+    unfold firstBest
+    refine integral_congr_ae (Filter.Eventually.of_forall fun θ => ?_)
+    simp only
+    ring
+  have e2 : ∫ θ, θ 0 ∂prior L₀ L₁ = L₀.mean := by
+    have h := integral_prior_mul L₀ L₁ (fun s => s) (fun _ => (1 : ℝ))
+    simp only [mul_one, integral_const, probReal_univ, smul_eq_mul] at h
+    exact h
+  have e3 : L₀.mean = b - ∫ u in a..b, L₀.cdf u :=
+    integral_eq_sub_intervalIntegral_measureReal L₀.law measurable_id
+      (L₀.ae_mem_Icc.mono fun _ h => ha.trans h.1) (L₀.ae_mem_Icc.mono fun _ h => h.2.trans hb₀)
+  have hF : IntervalIntegrable L₀.cdf volume a b := L₀.monotone_cdf.intervalIntegrable
+  have hFF : IntervalIntegrable (fun u => L₀.cdf u * L₁.cdf u) volume a b :=
+    Monotone.intervalIntegrable fun s t hst =>
+      mul_le_mul (L₀.monotone_cdf hst) (L₁.monotone_cdf hst) (L₁.cdf_nonneg _) (L₀.cdf_nonneg _)
+  rw [e1, integral_sub hmax h0, integral_max_prior L₀ L₁ ha hb₀ hb₁, e2, e3]
+  have e4 : ∫ u in a..b, L₀.cdf u * (1 - L₁.cdf u) =
+      ∫ u in a..b, (L₀.cdf u - L₀.cdf u * L₁.cdf u) :=
+    intervalIntegral.integral_congr fun u _ => by ring
+  rw [e4, intervalIntegral.integral_sub hF hFF]
+  ring
 
 /-- The first best at the share `0` is the difference of the means plus the first best at the
 share `1`: `E[(v₀ - v₁)⁺] = E[v₀] - E[v₁] + E[(v₁ - v₀)⁺]`.
@@ -81,7 +130,26 @@ evaluate `∫ θ, (θ 0 + -θ 1) ∂prior = L₀.mean - L₁.mean` with `integra
 `integral_neg`. -/
 theorem firstBest_zero_eq :
     firstBest 0 L₀ L₁ = L₀.mean - L₁.mean + firstBest 1 L₀ L₁ := by
-  sorry
+  have hid : ∀ L : ValueLaw, Integrable (fun u : ℝ => u) L.law := fun L =>
+    Integrable.of_bound measurable_id.aestronglyMeasurable (max |L.lo| |L.hi|)
+      (L.ae_mem_Icc.mono fun u hu => by
+        rw [Real.norm_eq_abs]
+        exact abs_le_max_abs_abs hu.1 hu.2)
+  have hd : Integrable (fun θ : Fin 2 → ℝ => θ 0 + -θ 1) (prior L₀ L₁) :=
+    integrable_prior_add_eval L₀ L₁ (f := fun u => u) (g := fun v => -v) (hid L₀) (hid L₁).neg
+  have h1 := integrable_firstBest 1 L₀ L₁
+  have e : firstBest 0 L₀ L₁ = ∫ θ, ((θ 0 + -θ 1) +
+      (max (θ 0) (θ 1) - (1 * θ 0 + (1 - 1) * θ 1))) ∂prior L₀ L₁ := by
+    unfold firstBest
+    refine integral_congr_ae (Filter.Eventually.of_forall fun θ => ?_)
+    simp only
+    ring
+  rw [e, integral_add hd h1,
+    integral_prior_add_eval L₀ L₁ (f := fun u => u) (g := fun v => -v) (hid L₀) (hid L₁).neg,
+    integral_neg]
+  show _ = ∫ u, u ∂L₀.law - ∫ u, u ∂L₁.law +
+    ∫ θ, (max (θ 0) (θ 1) - (1 * θ 0 + (1 - 1) * θ 1)) ∂prior L₀ L₁
+  ring
 
 end LawTwoPartner
 
