@@ -66,7 +66,8 @@ Proof sketch.  Port of `TwoPartner.utility_relabel`: `fin_cases j` and
 (with `env_q_zero`, `env_q_one`, `env_c`); finish with `ring` if needed. -/
 theorem utility_relabel (j : Fin 2) (t : ℝ) (θ : Fin 2 → ℝ) :
     (relabel N).utility j t θ = N.utility (σ j) t (swapProfile θ) := by
-  sorry
+  fin_cases j <;>
+    simp [Mechanism.utility, Environment.value_def, relabel, σ, unitInterval.coe_symm_eq]
 
 /-- Interim utilities are preserved by exchanging the partners.
 
@@ -76,7 +77,8 @@ Proof sketch.  Port of `TwoPartner.interimUtility_relabel`:
 environments are `prior L₁ L₀` and `prior L₀ L₁` by `rfl`). -/
 theorem interimUtility_relabel (j : Fin 2) (t s : ℝ) :
     (relabel N).interimUtility j t s = N.interimUtility (σ j) t s := by
-  sorry
+  simp only [Mechanism.interimUtility, interim_def, utility_relabel, swapProfile_update]
+  exact integral_swapProfile L₁ L₀ (fun θ => N.utility (σ j) t (update θ (σ j) s))
 
 theorem isBIC_relabel (h : N.IsBIC) : (relabel N).IsBIC := by
   intro j t ht s hs
@@ -95,7 +97,11 @@ Proof sketch.  Port of `TwoPartner.isBudgetBalanced_relabel`.  `intro θ hθ`; a
 `Fin.sum_univ_two`, `Equiv.swap_apply_left`, `Equiv.swap_apply_right` the two sums have the same
 two terms in the opposite order (`linarith`). -/
 theorem isBudgetBalanced_relabel (h : N.IsBudgetBalanced) : (relabel N).IsBudgetBalanced := by
-  sorry
+  intro θ hθ
+  have h' := h (swapProfile θ) ((swapProfile_mem_typeBox_iff L₁ L₀ (1 - r) r).2 hθ)
+  rw [Fin.sum_univ_two] at h'
+  simp only [Fin.sum_univ_two, relabel, σ, Equiv.swap_apply_left, Equiv.swap_apply_right]
+  linarith
 
 /-- Gains are preserved by exchanging the partners.
 
@@ -104,7 +110,13 @@ Proof sketch.  Port of `TwoPartner.gains_relabel`.  Apply `integral_swapProfile 
 `gains` and compare the integrands with `integral_congr_ae`: by `unitInterval.coe_symm_eq`,
 `swapProfile_zero`, `swapProfile_one` they differ by `ring`. -/
 theorem gains_relabel : gains (1 - r) L₁ L₀ (relabel N).alloc = gains r L₀ L₁ N.alloc := by
-  sorry
+  have h := integral_swapProfile L₁ L₀
+    (fun θ => ((N.alloc θ : ℝ) - r) * θ 0 + ((1 - (N.alloc θ : ℝ)) - (1 - r)) * θ 1)
+  unfold gains
+  refine Eq.trans ?_ h
+  refine integral_congr_ae (Filter.Eventually.of_forall fun θ => ?_)
+  simp only [relabel, unitInterval.coe_symm_eq, swapProfile_zero, swapProfile_one]
+  ring
 
 end Relabel
 
@@ -134,7 +146,14 @@ Proof sketch.  Port of `TwoPartner.firstBest_relabel`.  Unfold `firstBest`; appl
 `integral_congr_ae`: `max (θ 1) (θ 0) - (r * θ 1 + (1 - r) * θ 0)` against
 `max (θ 0) (θ 1) - ((1 - r) * θ 0 + (1 - (1 - r)) * θ 1)` (`max_comm`, `ring`). -/
 theorem firstBest_relabel : firstBest (1 - r) L₁ L₀ = firstBest r L₀ L₁ := by
-  sorry
+  have h := integral_swapProfile L₁ L₀
+    (fun θ => max (θ 0) (θ 1) - (r * θ 0 + (1 - r) * θ 1))
+  unfold firstBest
+  refine Eq.trans ?_ h
+  refine integral_congr_ae (Filter.Eventually.of_forall fun θ => ?_)
+  simp only [swapProfile_zero, swapProfile_one]
+  rw [max_comm]
+  ring
 
 /-- Sanity check: exchanging the partners twice returns the final share. -/
 example (N : Mechanism (env r L₀ L₁)) (θ : Fin 2 → ℝ) :
