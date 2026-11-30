@@ -7,7 +7,7 @@ each result lives, and what it does not prove. `RESULTS.md` summarizes the main 
 ## Audit
 
 `scripts/check.sh` builds the library and finds no `sorry`, `admit`, `native_decide` or `axiom`
-declaration; the 141 headline theorems in `AxiomAudit.lean`, all 3807 declarations of the library
+declaration; the 146 headline theorems in `AxiomAudit.lean`, all 4014 declarations of the library
 (checked by `AxiomAuditAll.lean`) and the statements of `Results.lean` depend only on the three
 standard axioms `propext`, `Classical.choice` and `Quot.sound`.
 
@@ -211,6 +211,25 @@ standard axioms `propext`, `Classical.choice` and `Quot.sound`.
   Explained in section 10, Step 7, of `docs/how-the-proofs-work.md`. Not formalized for
   arbitrary laws: the bounds that use the bilateral one-half theorem (`FB(r) / 2 ≤ SB(r)` and
   `FB(r) / (2R) ≤ SB(r)`).
+- Upper bounds on the worst-case ratio from an explicit family of laws:
+  `Auctions/Partnership/Extremal/` (namespace `Extremal`) and `Auctions/Partnership/Law/Rent.lean`.
+  For `0 < x < 1/2` and `0 < k < 1`, partner `0`'s law has the survival function
+  `P(v > t) = (x/t)^k` on `[x, 1)` and an atom of mass `x^k` at `1`, and partner `1`'s law is its
+  mirror image `1 - v`; both are constructed as `ValueLaw`s on their supports `[x, 1]` and
+  `[0, 1 - x]`, with their distribution functions, means and atoms (`Law.lean`, `Cdf.lean`,
+  `Moments.lean`). The rent inequality (`LawTwoPartner.rent_inequality`) bounds the gains of a
+  Bayesian incentive compatible, interim individually rational, budget balanced mechanism from
+  below by integrals of the interim net shares against the tails of the laws; with a Lagrange
+  multiplier and pointwise maximization it gives `SB(q) ≤ UB q x k` for this family at every
+  share `q` in `[0, 1]` (`Extremal.secondBest_le_UB`, `Dual.lean`). The first best of the family
+  is `FB q x k` in closed form, with an incomplete beta integral, and is positive
+  (`Extremal.firstBest_family`, `Extremal.FB_pos`, `FirstBest.lean`). Hence
+  `rho q ≤ UB q x k / FB q x k` and `rho (1 - q) ≤ UB q x k / FB q x k`
+  (`Extremal.rho_le_UB_div_FB`, `Extremal.rho_one_sub_le_UB_div_FB`, `Main.lean`), and `rho q`
+  is at most the infimum `Extremal.B q` of these ratios over the parameters. At
+  `x = (11/13)^13`, `k = 1/13` the truncated binomial series of `Series.lean` and rational
+  bounds give `rho (1/2) ≤ 0.968582` (`Extremal.rho_half_le`, `Numeric.lean`), with no
+  floating-point evaluation.
 
 ## Not formalized
 
@@ -219,10 +238,10 @@ standard axioms `propext`, `Classical.choice` and `Quot.sound`.
   `FB(r) / (2R) ≤ SB(r)`): there the class of value distributions is that of continuous
   densities that are positive on a compact interval (`Auctions/Probability/ValueDistribution.lean`).
   The bilateral theorem of Liu, Qin, Ren and Wang covers every distribution on `[0, 1]`.
-- The upper bounds on the worst-case ratio in the paper (the upper-bound family, which has
-  atoms, the bound `rho(1/2) <= 0.968580`, the limit at the endpoints and the conjecture): these
-  are proved on paper only (`paper/`). The library defines `rho` and proves its lower bounds
-  and `rho r ≤ 1`.
+- From the paper's upper-bound section: the bound `rho(1/2) <= 0.968580` at numerically
+  optimized parameters (the library proves `0.968582` at a rational parameter point), the
+  statement that the bound of the family is attained, the limit at the endpoints and the
+  conjecture that the family is extremal: these are on paper only (`paper/`).
 - For public goods: the second part of Mailath and Postlewaite's Theorem 2 and the first part of
   their Corollary for densities that are not continuous, the second part of their Corollary,
   Rob's Theorems 2 and 3 for a profit per resident at most the mean damage, and his Theorem 4.

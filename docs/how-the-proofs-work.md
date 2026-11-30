@@ -2491,15 +2491,61 @@ participation constraints are imposed at every valuation of each law's interval.
   `min (rho r') (rho r'') ≤ rho (a r' + (1 - a) r'')` for `a`, `r'`, `r''` in `[0, 1]`
   (from concavity of `SB` and affinity of `FB`).
 
+### Step 8. An upper bound from an explicit family (`Partnership/Law/Rent.lean`, `Partnership/Extremal/`)
+
+Steps 5 to 7 bound `rho` from below. An upper bound needs one pair of laws whose second best is
+small compared with its first best, and an upper bound on that second best which holds for
+every feasible mechanism, not only for the mechanisms one can write down.
+
+- The family (`Extremal/Law.lean`, `Cdf.lean`, `Moments.lean`). For `0 < x < 1/2` and
+  `0 < k < 1`, partner `0`'s value has `P(v > t) = (x/t)^k` for `t` in `[x, 1)` and an atom of
+  mass `x^k` at `1`: a density `k x^k t^(-k-1)` on `[x, 1)` plus a point mass. Partner `1`'s
+  value is `1 - v` for such a `v`, so its law lives on `[0, 1 - x]`. Both are built as
+  `ValueLaw`s whose interval is exactly the support, and the library proves their distribution
+  functions, means and atoms.
+- The rent inequality (`Law/Rent.lean`). For a Bayesian incentive compatible, interim
+  individually rational, budget balanced mechanism, the gains are the sum of the two partners'
+  expected utilities. The payoff formula of the general environments (`Mechanism/`) writes
+  partner `0`'s expected utility as its utility at the lowest type plus the integral of its
+  interim slope against the upper tail of `L₀`, and partner `1`'s as its utility at the highest
+  type minus the integral of its interim slope against the strict lower tail of `L₁`. Individual
+  rationality makes both anchor utilities nonnegative, so the gains are at least the difference
+  of the two integrals (`LawTwoPartner.rent_inequality`).
+- Weak duality (`Extremal/Dual.lean`). For the family the tails are explicit, and the rent
+  inequality becomes `E[(w₀(v₀) + w₁(v₁)) (y − q)] ≤ k · gains`, with `y` partner `0`'s final
+  share and explicit weights `w₀`, `w₁`. Since the gains are `E[(y − q)(v₀ − v₁)]`, this gives
+  `(1 − k) · gains ≤ E[(y − q) β]`, where `β = (v₀ − v₁) − w₀(v₀) − w₁(v₁)` equals `1` when
+  `v₀ = 1` and `v₁ = 0`, `0` when exactly one of the two holds, and `−1` otherwise. Maximizing
+  `(y − q) β` over `y` in `[0, 1]` case by case and taking expectations bounds the gains of every
+  feasible mechanism, hence the second best:
+  `SB(q) ≤ UB q x k = ((x^k)^2 − q (2 x^k − 1)) / (1 − k)` (`Extremal.secondBest_le_UB`).
+- The first best (`Extremal/FirstBest.lean`, `Closed.lean`). For any two laws the first best at
+  the share `1` is an integral of the product of a distribution function and a tail; for the
+  family this gives `FB q x k = (1 − q) · meanGap x k + revGains x k`, where `revGains` contains
+  the incomplete beta integral `∫ v^(−k) (1 − v)^(−k)` over `[x, 1 − x]`, and `FB q x k > 0`
+  (`Extremal.firstBest_family`, `Extremal.FB_pos`).
+- The bound on `rho` (`Extremal/Main.lean`). Since the pair belongs to the set over which `rho`
+  is an infimum, `rho q ≤ UB q x k / FB q x k`, and by `rho (1 − q) = rho q` the same bound holds
+  at `1 − q` (`Extremal.rho_le_UB_div_FB`, `Extremal.rho_one_sub_le_UB_div_FB`). `Extremal.B q`
+  is the infimum of these bounds over all parameters, and `rho q ≤ B q`.
+- The number (`Extremal/Series.lean`, `Numeric.lean`). At `k = 1/13` and `x = (11/13)^13` the
+  power `x^k = 11/13` is rational, so `UB (1/2) x k = 125/312` exactly. The first best contains
+  `(1 − x)^(12/13)`, `4^(1/13)` and the incomplete beta integral; the first two are bounded by
+  comparing thirteenth powers of rational numbers, and the integral from below by a truncated
+  binomial series with seventeen terms. Everything is a comparison of rational numbers checked
+  by `norm_num`, and gives `rho (1/2) ≤ 0.968582` (`Extremal.rho_half_le`). The paper's value
+  0.968580 is at numerically optimized parameters; the limit of the bound at the endpoints, the
+  attainment of the bound and the conjecture that the family is extremal are not formalized.
+
 ## 11. What "machine-checked" means here
 
 - Every definition and every step above, except the steps marked as informal or as not
   proved, is written in Lean 4 and checked by Lean's kernel. `lake build` re-checks all of
   it.
 - The library contains no `sorry` (Lean's placeholder for a missing proof) and declares
-  no axioms. `AxiomAudit.lean` prints the axioms each of the 141 headline theorems depends
+  no axioms. `AxiomAudit.lean` prints the axioms each of the 146 headline theorems depends
   on; they are the three standard ones (`propext`, `Classical.choice`, `Quot.sound`).
-  `AxiomAuditAll.lean` checks the same for every declaration of the library, 3807 in all.
+  `AxiomAuditAll.lean` checks the same for every declaration of the library, 4014 in all.
   `scripts/check.sh` runs the build, the scan and both audits.
 - The examples show the hypotheses can be met, so the theorems are not empty: the
   uniform two-partner example is dissolvable with equal shares and not with a single

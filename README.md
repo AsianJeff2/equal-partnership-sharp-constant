@@ -37,10 +37,18 @@ the worst-case ratio `rho r`, the infimum of `SB_r / FB_r` over all pairs of law
 
 Consequently the worst case is strictly above one half at every interior share, and bilateral
 trade (`r = 0` or `r = 1`), where one half is tight, is the unique worst ownership structure in
-the class. On paper only (not machine checked): an explicit family of distributions shows that
-the worst-case ratio at equal shares is at most 0.968580 and tends to one half at the endpoints,
-and the paper conjectures that this family is extremal. For bilateral trade the library proves
-`FB / 2 <= SB` for every pair in the class (`Auctions.BilateralTrade.half_firstBest_le_secondBest`,
+the class. In the other direction, for the explicit family of laws with atoms used in the paper
+(namespace `Auctions.Extremal`, files under `Auctions/Partnership/Extremal/`), the library proves
+by weak duality that the second best of the family is at most a closed form `UB q x k`
+(`secondBest_le_UB`), computes the first best `FB q x k` of the family (`firstBest_family`),
+and concludes `rho q <= UB q x k / FB q x k` and `rho (1 - q) <= UB q x k / FB q x k` for every
+share `q` in `[0, 1]` and all parameters `0 < x < 1/2`, `0 < k < 1` (`rho_le_UB_div_FB`,
+`rho_one_sub_le_UB_div_FB`); at `x = (11/13)^13`, `k = 1/13` this gives
+`rho(1/2) <= 0.968582` in exact rational arithmetic (`rho_half_le`; the paper's value at
+numerically optimized parameters is 0.968580). On paper only (not machine checked): the limit
+at the endpoints and the conjecture that this family is extremal. For bilateral trade the
+library proves `FB / 2 <= SB` for every pair in the class
+(`Auctions.BilateralTrade.half_firstBest_le_secondBest`,
 `Auctions/HalfEfficiency/LowerBoundAll.lean`) and that one half cannot be improved
 (`Auctions/HalfEfficiency/Tightness.lean`). [`RESULTS.md`](RESULTS.md) gives the full list, the
 exact statements and the paper's numbering.
@@ -153,8 +161,8 @@ and Section 11):
 
    It builds the library and fails on any `sorry` (in the build output or in the sources),
    `admit`, `native_decide` or `axiom` declaration. It then runs `AxiomAudit.lean`, which prints
-   the axioms behind each of the 141 headline theorems; `AxiomAuditAll.lean`, which checks all
-   3807 declarations of the library; and `Results.lean`. Only the three standard axioms of Lean
+   the axioms behind each of the 146 headline theorems; `AxiomAuditAll.lean`, which checks all
+   4014 declarations of the library; and `Results.lean`. Only the three standard axioms of Lean
    and mathlib, `propext`, `Classical.choice` and `Quot.sound`, appear: no `sorry` and no added
    axiom. The last line of a successful run is `check.sh: all checks passed`. Continuous
    integration on GitHub runs the same check on every push.
@@ -171,7 +179,9 @@ and Section 11):
     best at a share (`TwoPartner.lean`), the two-lot bound (`TwoLot.lean`), exchanging the
     partners (`Relabel.lean`), concavity (`Mixing.lean`), the efficient share
     (`EfficientShare.lean`, `EfficientRule.lean`, `NetGain.lean`), the uniform bound
-    (`UniformBound.lean`), one half and `1/(2R)` (`HalfEfficiency.lean`); and the
+    (`UniformBound.lean`), one half and `1/(2R)` (`HalfEfficiency.lean`); arbitrary laws and
+    the worst-case ratio (`Law/`); the extremal family and the upper bounds on the worst-case
+    ratio (`Extremal/`); and the
     Cramton–Gibbons–Klemperer theorems, also for arbitrary laws of the valuations
   - `Auctions/HalfEfficiency/` — first-best and second-best gains from trade: the benchmarks,
     the tightness of one half, the reduction of the lower bound to a discrete certificate, the
@@ -206,9 +216,11 @@ and Section 11):
 - The incentive and participation constraints are imposed at every valuation of each law's
   interval, also outside its support, so `rho` is the worst case for that formulation; its lower
   bounds also bound the worst case with the constraints imposed on the supports only.
-- Not formalized: the upper-bound family and the bound 0.968580 at equal shares, the limit at the
-  endpoints, the conjecture and the numerical evidence (all in the paper, and all about
-  distributions with atoms); the statements of the paper for distributions outside the class.
+- The upper bound on `rho` from the extremal family is formalized, with the bound
+  `rho(1/2) <= 0.968582` at one rational parameter point (the paper's 0.968580 is the value
+  at numerically optimized parameters). Not formalized: the limit at the endpoints, the
+  conjecture and the numerical evidence (all in the paper); the statements of the paper for
+  distributions outside the class.
 - [`STATUS.md`](STATUS.md) lists what is not formalized for the other results of the library.
 
 ## Origin and attribution
