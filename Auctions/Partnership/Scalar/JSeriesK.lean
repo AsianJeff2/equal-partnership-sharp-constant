@@ -10,24 +10,27 @@ import Auctions.Partnership.Scalar.JSeries
 /-!
 # Series bounds for the derivative in `k` of the incomplete beta integral
 
-For `0 < k < 1` and `0 ≤ z ≤ 1 / 2` the integral
-`Extremal.JK z k = ∫ t in 0..z, -log (t * (1 - t)) * (t ^ (-k) * (1 - t) ^ (-k))`, the
-derivative in `k` of `Extremal.J z k`, has the expansion
-`z ^ (1 - k) * ∑ n, c n * z ^ n / (n + 1 - k) * (h n + 1 / (n + 1 - k) - log z)` with
-`c n = Extremal.binomCoeff k n` and `h n = Extremal.harm k n`: the termwise derivative in `k` of
-the expansion of `J`.  This file proves the two-sided bounds by truncated sums:
+For `0 < k < 1` and `0 ≤ z ≤ 1 / 2` this file bounds the integral
+`Extremal.JK z k = ∫ t in 0..z, -log (t * (1 - t)) * (t ^ (-k) * (1 - t) ^ (-k))` (the
+derivative in `k` of `Extremal.J z k`, see `Extremal.hasDerivAt_J_k`) from both sides by finite
+sums, with `c n = Extremal.binomCoeff k n` and `h n = Extremal.harm k n`:
 
 * `Extremal.JK_lower`:
   `z ^ (1 - k) * ∑ n < N, c n * z ^ n / (n + 1 - k) * (h n + 1 / (n + 1 - k) - log z) ≤ JK z k`;
 * `Extremal.JK_upper`: `JK z k` is at most the same sum plus the remainder
   `z ^ (1 - k) * (2 * z ^ N / (N + 1 - k) * (1 / k + N + 1 + 1 / (N + 1 - k) - log z))`.
 
+The finite sums are the truncations of the series
+`z ^ (1 - k) * ∑ n, c n * z ^ n / (n + 1 - k) * (h n + 1 / (n + 1 - k) - log z)`, the termwise
+derivative in `k` of the series of `J`.  The series itself and its convergence to `JK z k` are
+not formalized; only the two bounds above are proved.
+
 Method, as for `Auctions.Partnership.Scalar.JSeries`, without an infinite series.  For
 `0 < t < 1` the integrand is `t ^ (-k)` times
 `-log t * (1 - t) ^ (-k) + -log (1 - t) * (1 - t) ^ (-k)`
 (`Extremal.logBetaIntegrand_eq_add`).  The first factor `(1 - t) ^ (-k)` is bounded by the
 partial sums of the binomial series (`Auctions.Partnership.Scalar.BinomBounds`), and
-`-log (1 - t) * (1 - t) ^ (-k)` by the partial sums with coefficients `c n * h n`
+`-log (1 - t) * (1 - t) ^ (-k)` by the polynomials with coefficients `c n * h n`
 (`Auctions.Partnership.Scalar.HarmBounds`).  The resulting comparison functions
 `Extremal.logCompare` are integrated termwise, with
 `∫ t in 0..z, t ^ (-k) * (-log t * t ^ n) = z ^ (1 - k) * z ^ n / (n + 1 - k) *
@@ -67,26 +70,65 @@ theorem intervalIntegrable_rpow_neg_mul_neg_log_mul {g : ℝ → ℝ} (hk : k < 
   rw [e]
   exact h
 
+/-- For `0 < p` and `0 < t` the function `G s = s ^ p / p * (1 / p - log s)` has the derivative
+`-log t * t ^ (p - 1)` at `t`.
+
+Proof sketch.  `(Real.hasDerivAt_rpow_const (Or.inl ht.ne')).div_const p` gives the derivative
+`p * t ^ (p - 1) / p` of `s ↦ s ^ p / p`, and `(Real.hasDerivAt_log ht.ne').const_sub (1 / p)`
+the derivative `-t⁻¹` of the second factor.  `HasDerivAt.mul`, `convert … using 1`; then
+`t ^ p = t ^ (p - 1) * t` (`Real.rpow_sub_one ht.ne'`), `field_simp` and `ring`:
+`t ^ (p - 1) * (1 / p - log t) - t ^ (p - 1) / p = -log t * t ^ (p - 1)`. -/
+theorem hasDerivAt_logPowAntideriv {p t : ℝ} (hp : 0 < p) (ht : 0 < t) :
+    HasDerivAt (fun s : ℝ => s ^ p / p * (1 / p - Real.log s))
+      (-Real.log t * t ^ (p - 1)) t := by
+  sorry
+
+/-- For `0 < p` the function `G s = s ^ p / p * (1 / p - log s)` is continuous on `[0, ∞)`.
+
+Proof sketch.  At `s > 0`: `(hasDerivAt_logPowAntideriv hp hs).continuousAt.continuousWithinAt`.
+At `0`: by `continuousWithinAt_Ioi_iff_Ici` it is enough that `G s → G 0 = 0`
+(`Real.zero_rpow hp.ne'`) as `s → 0` in `𝓝[>] 0`.  Write
+`G s = s ^ p * (1 / p ^ 2) - Real.log s * s ^ p * (1 / p)`; `s ^ p → 0`
+(`(Real.continuousAt_rpow_const 0 p (Or.inr hp.le)).tendsto` restricted by
+`tendsto_nhdsWithin_of_tendsto_nhds`, with `Real.zero_rpow`) and `log s * s ^ p → 0`
+(`tendsto_log_mul_rpow_nhdsGT_zero hp`); `Filter.Tendsto.mul_const`, `Filter.Tendsto.sub`,
+`Filter.Tendsto.congr`. -/
+theorem continuousOn_logPowAntideriv {p : ℝ} (hp : 0 < p) :
+    ContinuousOn (fun s : ℝ => s ^ p / p * (1 / p - Real.log s)) (Ici 0) := by
+  sorry
+
 /-- For `k < 1` and `z ∈ [0, 1]`,
 `∫ t in 0..z, t ^ (-k) * (-log t * t ^ n) =
   z ^ (1 - k) * z ^ n / (n + 1 - k) * (1 / (n + 1 - k) - log z)`.
 
-Proof sketch.  For `z = 0` both sides are `0` (`intervalIntegral.integral_same`,
-`Real.zero_rpow` with `1 - k ≠ 0`).  For `0 < z` put `p = n + 1 - k > 0` and
-`G t = t ^ p / p * (1 / p - log t)`.  On `Ioo 0 z`, `G` has the derivative
-`t ^ (p - 1) * (1 / p - log t) - t ^ (p - 1) / p = t ^ (-k) * (-log t * t ^ n)`
-(`Real.hasDerivAt_rpow_const`, `Real.hasDerivAt_log`, `HasDerivAt.mul`;
-`t ^ (p - 1) = t ^ (-k) * t ^ n` by `Real.rpow_add_natCast`).  `G` is continuous on `Icc 0 z`:
-away from `0` by `fun_prop`/`ContinuousAt` of `rpow` and `log`, and at `0` because `G 0 = 0`
-(`Real.zero_rpow`) and `t ^ p → 0`, `log t * t ^ p → 0` as `t → 0+`
-(`Real.continuousAt_rpow_const`, `tendsto_log_mul_rpow_nhdsGT_zero`).  The integrand is interval
-integrable (`intervalIntegrable_rpow_neg_mul_neg_log_mul` with `g = (· ^ n)`).  Apply
-`intervalIntegral.integral_eq_sub_of_hasDerivAt_of_le hz.1`; `G z - G 0 = G z`, and
-`z ^ p = z ^ (1 - k) * z ^ n` (`Real.rpow_add_natCast`). -/
+Proof.  Put `p = n + 1 - k > 0` and `G t = t ^ p / p * (1 / p - log t)`.  On `Ioo 0 z`, `G` has
+the derivative `-log t * t ^ (p - 1) = t ^ (-k) * (-log t * t ^ n)`
+(`hasDerivAt_logPowAntideriv`, `Real.rpow_add_natCast`), `G` is continuous on `Icc 0 z`
+(`continuousOn_logPowAntideriv`), and the integrand is interval integrable
+(`intervalIntegrable_rpow_neg_mul_neg_log_mul` with `g = (· ^ n)`).  By
+`intervalIntegral.integral_eq_sub_of_hasDerivAt_of_le` the integral is `G z - G 0 = G z`, and
+`z ^ p = z ^ (1 - k) * z ^ n` (`Real.rpow_add_natCast` for `0 < z`; both sides vanish for
+`z = 0`). -/
 theorem integral_rpow_neg_mul_neg_log_mul_pow (hk : k < 1) (hz : z ∈ Icc (0:ℝ) 1) (n : ℕ) :
     ∫ t in (0:ℝ)..z, t ^ (-k) * (-Real.log t * t ^ n) =
       z ^ (1 - k) * z ^ n / (n + 1 - k) * (1 / (n + 1 - k) - Real.log z) := by
-  sorry
+  have hn : (0:ℝ) ≤ n := Nat.cast_nonneg n
+  have hp : (0:ℝ) < n + 1 - k := by linarith
+  have hint := intervalIntegrable_rpow_neg_mul_neg_log_mul (g := fun t : ℝ => t ^ n) hk hz
+    (by fun_prop)
+  have key : ∀ t ∈ Ioo (0:ℝ) z,
+      HasDerivAt (fun s : ℝ => s ^ ((n:ℝ) + 1 - k) / (n + 1 - k) * (1 / (n + 1 - k) - Real.log s))
+        (t ^ (-k) * (-Real.log t * t ^ n)) t := by
+    intro t ht
+    convert hasDerivAt_logPowAntideriv hp ht.1 using 1
+    rw [show (n:ℝ) + 1 - k - 1 = -k + n by ring, Real.rpow_add_natCast ht.1.ne']
+    ring
+  rw [intervalIntegral.integral_eq_sub_of_hasDerivAt_of_le hz.1
+    ((continuousOn_logPowAntideriv hp).mono Icc_subset_Ici_self) key hint]
+  rw [Real.zero_rpow hp.ne', zero_div, zero_mul, sub_zero]
+  rcases hz.1.eq_or_lt with rfl | hz0
+  · simp [Real.zero_rpow hp.ne', Real.zero_rpow (sub_pos.2 hk).ne']
+  · rw [show (n:ℝ) + 1 - k = 1 - k + n by ring, Real.rpow_add_natCast hz0.ne']
 
 /-- Termwise integration against `t ^ (-k) * -log t` for an arbitrary coefficient sequence: for
 `k < 1` and `z ∈ [0, 1]`,

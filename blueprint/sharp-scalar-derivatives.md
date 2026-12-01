@@ -38,9 +38,11 @@ Result.
 Written source: the formula for `D_k` and the termwise derivative in `k` of the expansion of
 `J` in the paper's appendix on the scalar problem.  Two points are arranged differently here.
 The series bounds are proved without an infinite series, by pointwise polynomial bounds and
-termwise integration, as in `sharp-scalar-series.md`.  The remainder in (R3) comes from an
-explicit comparison function (Section 4); it is the closed form of the bound
-`Σ_{n≥N} (1/k + n) t^n` for the tail of the series, evaluated at `t ≤ 1/2`.
+termwise integration, as in `sharp-scalar-series.md`: the Lean files contain the finite sums of
+(R3) and the polynomials `P_N` of Section 4 only, not the series they truncate, and no termwise
+differentiation of a series in `k`.  The remainder in (R3) comes from an explicit comparison
+function (Section 4), chosen as the closed form of `Σ_{n≥N} (1/k + n) t^n` and evaluated at
+`t ≤ 1/2`; the proofs use the closed form only.
 
 Status: every statement below is in the Lean files.  The lemmas marked (open) do not have a
 Lean proof yet; the others are proved from them.
@@ -48,7 +50,7 @@ Lean proof yet; the others are proved from them.
 Files, in dependency order: `Scalar/JKBasic.lean` (Section 1), `Scalar/JDerivK.lean`
 (Section 2), `Scalar/DerivK.lean` (Section 3), `Scalar/HarmBounds.lean` (Section 4; uses
 `Scalar/BinomBounds.lean` only), `Scalar/JSeriesK.lean` (Section 5; uses Sections 1 and 4).
-Sections 2, 3 and 4, 5 are independent of each other.
+Sections 2-3 and Sections 4-5 are independent of each other.
 
 ## 1. The integrals `HintK`, `JK` and the reflection rules (`Scalar/JKBasic.lean`)
 
@@ -87,7 +89,9 @@ arguments above `1/2`.
 
 2.3 `hasDerivAt_J_k` (R2, open).  Differentiation under the integral sign on `(0, z]`.  Put
 `k₁ = (k + 1)/2 < 1`.  For `κ < k₁` and `0 < t ≤ z`, `|f_k(t, κ)| ≤ f_k(t, k₁)` by 1.1 and 2.2,
-and `f_k(·, k₁)` is integrable on `[0, z]` by 1.4.  The pointwise derivative is 2.1.
+and `f_k(·, k₁)` is integrable on `[0, z]` by 1.4.  The pointwise derivative is 2.1.  The
+measurability of `f(·, κ)` and of `f_k(·, k)` on `(0, z]` follows from their continuity on
+`(0, 1)`; this step is the proved lemma `aestronglyMeasurable_restrict_uIoc_of_continuousOn`.
 
 2.4 `hasDerivAt_Hint_k` (open).  For `x, y ∈ (0, 1)` and `k < 1`,
 `d/dk Hint x y k = HintK x y k`: near `k`, `Hint x y κ = J(1 - y, κ) - J(x, κ)`; apply 2.3 twice
@@ -98,27 +102,39 @@ and 1.6.
 derivative `0` at `k`.  Proof: for `κ` near `k` the integral is at most
 `C |κ - k| |u(κ) - a|` in absolute value, and `|u(κ) - a| → 0`.
 
-2.6 `exists_abs_betaIntegrand_sub_le` (open).  For `a ∈ (0, 1)` there are `δ > 0` and `C` with
-`|f(t, κ) - f(t, k)| ≤ C |κ - k|` for `|κ - k| < δ`, `|t - a| < δ`.  Proof: for `t` in a compact
-subinterval `K` of `(0, 1)` around `a` and `κ' ≤ k + 1`, `|f_k(t, κ')| ≤ f_k(t, k + 1) ≤ C`
-(2.2 and continuity on `K`); mean value inequality in the parameter, with 2.1.
+2.6 `exists_abs_betaIntegrand_sub_le`.  For `a ∈ (0, 1)` there are `δ > 0` and `C` with
+`|f(t, κ) - f(t, k)| ≤ C |κ - k|` for `|κ - k| < δ`, `|t - a| < δ`.  It is proved from two
+lemmas, with `δ = min(min(a, 1 - a)/2, 1)`, `K = [a/2, (1 + a)/2]` and `k₁ = k + 1`:
+
+* 2.6a `exists_logBetaIntegrand_le_of_mem_Icc` (open).  For `0 < a ≤ b < 1` and any `k₁` there
+  is `C` with `f_k(t, κ) ≤ C` for all `κ ≤ k₁`, `t ∈ [a, b]`: `f_k(t, κ) ≤ f_k(t, k₁)` (2.2),
+  and `f_k(·, k₁)` is continuous on the compact interval `[a, b]`.
+* 2.6b `abs_betaIntegrand_sub_le` (open).  For `0 < t < 1`: if `f_k(t, κ') ≤ C` for all
+  `κ' ≤ k₁`, then `|f(t, κ) - f(t, k)| ≤ C |κ - k|` for `κ, k ≤ k₁`.  Mean value inequality in
+  the parameter on `(-∞, k₁]`, with 2.1 and `f_k ≥ 0` (1.1).
+
+2.6c `hasDerivAt_integral_betaIntegrand_sub`.  If `w` is continuous at `k` and
+`w(k) = a ∈ (0, 1)`, then `κ ↦ ∫_a^{w(κ)} (f(t, κ) - f(t, k)) dt` has derivative `0` at `k`:
+2.5 with the constants of 2.6.
 
 2.7 `Hint_eq_add_of_mem` (open).  For `p, q, a, b ∈ (0, 1)` and `d = f(·, κ) - f(·, k)`:
 `Hint p q κ = Hint p q k + (Hint a b κ - Hint a b k) + ∫_{1-b}^{1-q} d - ∫_a^p d`.  Proof:
 `∫_p^{1-q} d = ∫_a^{1-b} d + ∫_{1-b}^{1-q} d - ∫_a^p d` by additivity over adjacent intervals;
 all integrands are continuous on the intervals involved.
 
-2.8 `hasDerivAt_Hint_comp_k` (open).  For `k < 1` and `u`, `v` differentiable at `k` with
+2.8 `eventually_Hint_comp_eq`, `hasDerivAt_Hint_comp_k`.  For `k < 1` and `u`, `v`
+differentiable at `k` with
 `u(k), v(k) ∈ (0, 1)`:
 
     d/dκ Hint (u κ) (v κ) κ |_{κ=k}
         = HintK (u k) (v k) k - f(u k, k) u'(k) - f(1 - v k, k) v'(k).
 
-Proof: apply 2.7 with `p = u κ`, `q = v κ`, `a = u k`, `b = v k`.  The first term has the
+Proof: apply 2.7 with `p = u κ`, `q = v κ`, `a = u k`, `b = v k`, which is allowed for `κ` near
+`k` because `u κ`, `v κ` stay in `(0, 1)` (`eventually_Hint_comp_eq`).  The first term has the
 derivative `-f(u k, k) u' - f(1 - v k, k) v'` (the fundamental theorem of calculus at the fixed
 parameter `k`: `hasDerivAt_Hint_comp` of `Scalar/HintCalculus.lean`); the second has the
-derivative `HintK (u k) (v k) k` (2.4); the last two have derivative `0` (2.5 with 2.6, at the
-points `1 - v k` and `u k`).
+derivative `HintK (u k) (v k) k` (2.4); the last two have derivative `0` (2.6c at the points
+`1 - v k` and `u k`).
 
 ## 3. The derivative of `DAB` in `k` (`Scalar/DerivK.lean`)
 
@@ -161,8 +177,9 @@ for `κ` near `k`: `κ ↦ A^(1/κ) + B^(1/κ)` is continuous at `k`.
 ## 4. Pointwise bounds for `-log(1 - u) (1 - u)^(-k)` (`Scalar/HarmBounds.lean`)
 
 Let `L(u) = -log(1 - u) (1 - u)^(-k)`, the derivative in `k` of `(1 - u)^(-k)`;
-`P_N(u) = Σ_{n<N} a_n u^n`; `S_N(u) = Σ_{n<N} c_n u^n`.  `L` solves
-`(1 - u) L' - k L = (1 - u)^(-k)`, `L(0) = 0`.
+`P_N(u) = Σ_{n<N} a_n u^n`; `S_N(u) = Σ_{n<N} c_n u^n`.  Motivation, not formalized: `L` solves
+`(1 - u) L' - k L = (1 - u)^(-k)`, `L(0) = 0`, and `P_N` satisfies the same equation up to the
+defect in 4.3; the proofs below compare `(1 - u)^k P_N` with `-log(1 - u)` directly.
 
 4.1 `harm_succ_le`, `harm_le`, `harmCoeff_nonneg`, `harmCoeff_le`.  For `k > 0`:
 `h_{n+1} ≤ 1/k + n` (the first term is `1/k`, the others are at most `1`), `h_n ≤ 1/k + n`,
@@ -177,26 +194,43 @@ Let `L(u) = -log(1 - u) (1 - u)^(-k)`, the derivative in `k` of `(1 - u)^(-k)`;
 4.4 `hasDerivAt_rpow_mul_sum_harmCoeff` (open).  For `v < 1`:
 `d/dv [(1 - v)^k P_N(v)] = (1 - v)^(k-1) (S_N(v) - N a_N v^(N-1))`, from 4.3.
 
-4.5 `sum_harmCoeff_le` (open).  For `k > 0`, `0 ≤ u < 1`: `P_N(u) ≤ L(u)`.  Proof:
+4.5 `sum_harmCoeff_le`.  For `k > 0`, `0 ≤ u < 1`: `P_N(u) ≤ L(u)`.  Proof, in the steps
+`le_of_hasDerivAt_nonneg_Ico` (a function with a nonnegative derivative on `[0, 1)` is at least
+its value at `0`), `hasDerivAt_harmLower`, `harmLower_deriv_nonneg` (all proved):
 `W = -log(1 - v) - (1 - v)^k P_N(v)` has `W(0) = 0` and, by 4.4,
-`W' = (1 - v)^(k-1) ((1 - v)^(-k) - S_N(v) + N a_N v^(N-1)) ≥ 0`, since `S_N ≤ (1 - v)^(-k)`
-(`sum_range_binomCoeff_le`).  So `W(u) ≥ 0`; divide by `(1 - u)^k`.
+`W' = (1 - v)^(-1) - (1 - v)^(k-1) (S_N(v) - N a_N v^(N-1))
+    = (1 - v)^(k-1) ((1 - v)^(-k) - S_N(v) + N a_N v^(N-1)) ≥ 0`, since `S_N ≤ (1 - v)^(-k)`
+(`sum_range_binomCoeff_le`) and `(1 - v)^(k-1) (1 - v)^(-k) = (1 - v)^(-1)`
+(`rpow_sub_one_mul_rpow_neg`).  So `W(u) ≥ 0`; divide by `(1 - u)^k`.
 
-4.6 `hasDerivAt_rpow_mul_harmRemainder` (open).  With the remainder
+4.6 `hasDerivAt_rpow_mul_harmRemainder`.  With the remainder
 `R_N(v) = v^N ((1/k + N)/(1 - v) + v/(1 - v)²)`, for `v < 1`:
 
     d/dv [(1 - v)^k R_N(v)] = (1 - v)^(k-1) B_N(v),
     B_N(v) = (1/k + N) N v^(N-1) + ((1/k + N)(1 - k) + N + 1) v^N / (1 - v)
              + (2 - k) v^(N+1) / (1 - v)².
 
-Proof: `(1 - v)^k R_N = (1/k + N) v^N (1 - v)^(k-1) + v^(N+1) (1 - v)^(k-2)`; differentiate.
+It is proved from three lemmas:
+
+* 4.6a `rpow_mul_harmRemainder_eq` (open).  For `v < 1`:
+  `(1 - v)^k R_N(v) = (1/k + N) v^N (1 - v)^(k-1) + v^(N+1) (1 - v)^(k-2)`.
+* 4.6b `hasDerivAt_harmRemainder_expanded` (open).  For `v < 1` the right side of 4.6a has the
+  derivative
+  `(1/k + N) (N v^(N-1) (1 - v)^(k-1) + (1 - k) v^N (1 - v)^(k-2))
+    + (N + 1) v^N (1 - v)^(k-2) + (2 - k) v^(N+1) (1 - v)^(k-3)`
+  (product and chain rules).
+* 4.6c `harmRemainder_deriv_eq` (open).  For `v < 1` the expression of 4.6b equals
+  `(1 - v)^(k-1) B_N(v)`.
 
 4.7 `harmRemainder_bracket_ge` (open).  For `0 < k ≤ 1`, `0 ≤ v < 1`:
 `N a_N v^(N-1) + c_N v^N / (1 - v) ≤ B_N(v)`.  Termwise: `a_N ≤ 1/k + N` (4.1);
 `c_N ≤ 1 ≤ (1/k + N)(1 - k) + N + 1`; the last term of `B_N` is nonnegative.
 
-4.8 `le_sum_harmCoeff_add` (open).  For `0 < k ≤ 1`, `0 ≤ u < 1`: `L(u) ≤ P_N(u) + R_N(u)`.
-Proof: `W = (1 - v)^k (P_N + R_N) + log(1 - v)` has `W(0) = R_N(0) ≥ 0` and, by 4.4, 4.6, 4.7,
+4.8 `le_sum_harmCoeff_add`.  For `0 < k ≤ 1`, `0 ≤ u < 1`: `L(u) ≤ P_N(u) + R_N(u)`.
+Proof, in the steps `hasDerivAt_harmUpper`, `harmUpper_deriv_nonneg` and
+`neg_log_mul_rpow_neg_le_of_nonneg` (all proved, with `le_of_hasDerivAt_nonneg_Ico` of 4.5):
+`W = (1 - v)^k (P_N + R_N) + log(1 - v)` has `W(0) = R_N(0) ≥ 0` and, by 4.4 and 4.6,
+`W' = (1 - v)^(k-1) (S_N(v) - N a_N v^(N-1) + B_N(v)) - (1 - v)^(-1)`; by 4.7,
 `W' ≥ (1 - v)^(k-1) (S_N(v) + c_N v^N/(1 - v) - (1 - v)^(-k)) ≥ 0`
 (`rpow_neg_le_sum_add`).  So `W(u) ≥ 0`; divide by `(1 - u)^k`.
 
@@ -211,11 +245,14 @@ t^(-k) (-log t) (Σ_{n<N} a_n t^n + α t^N) + t^(-k) (Σ_{n<N} b_n t^n + β t^N)
 5.1 `intervalIntegrable_rpow_neg_mul_neg_log_mul`.  For `k < 1`, `0 ≤ z ≤ 1` and `g` continuous
 on `[0, z]`, `t^(-k) (-log t) g(t)` is integrable on `[0, z]`, by 1.2.
 
-5.2 `integral_rpow_neg_mul_neg_log_mul_pow` (open).  For `k < 1`, `0 ≤ z ≤ 1`:
+5.2 `integral_rpow_neg_mul_neg_log_mul_pow`.  For `k < 1`, `0 ≤ z ≤ 1`:
 `∫_0^z t^(-k) (-log t) t^n dt = z^(1-k) z^n / (n + 1 - k) (1/(n + 1 - k) - log z)`.  Proof: with
-`p = n + 1 - k > 0`, the function `G(t) = t^p / p (1/p - log t)` has the derivative
-`-log t · t^(p-1)` on `(0, z)`, is continuous on `[0, z]` with `G(0) = 0`
-(`t^p log t → 0`), and the integrand is integrable (5.1).
+`p = n + 1 - k > 0` and `G(t) = t^p / p (1/p - log t)`, by the fundamental theorem of calculus
+from two lemmas and the integrability of the integrand (5.1):
+
+* 5.2a `hasDerivAt_logPowAntideriv` (open).  For `p > 0`, `t > 0`: `G'(t) = -log t · t^(p-1)`.
+* 5.2b `continuousOn_logPowAntideriv` (open).  For `p > 0`, `G` is continuous on `[0, ∞)`, with
+  `G(0) = 0` (`t^p log t → 0` as `t → 0+`).
 
 5.3 `integral_rpow_neg_mul_neg_log_mul_sum` (open).  The same for a finite sum
 `Σ_{n<N} a_n t^n`, by linearity.
