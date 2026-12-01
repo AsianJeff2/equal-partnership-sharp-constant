@@ -73,7 +73,23 @@ the points does not matter) write `∫ u in a..b, Q u` in two ways; `linarith`. 
 theorem integral_sub_comp_sub_eq (hδ : 0 ≤ δ) (hab : a + δ ≤ b) (hQ : MonotoneOn Q (Icc a b)) :
     ∫ u in (a + δ)..b, (Q u - Q (u - δ)) =
       (∫ u in (b - δ)..b, Q u) - ∫ u in a..(a + δ), Q u := by
-  sorry
+  have hA : a ∈ Icc a b := ⟨le_rfl, by linarith⟩
+  have hB : b ∈ Icc a b := ⟨by linarith, le_rfl⟩
+  have hAd : a + δ ∈ Icc a b := ⟨by linarith, hab⟩
+  have hBd : b - δ ∈ Icc a b := ⟨by linarith, by linarith⟩
+  have hI1 : IntervalIntegrable Q volume (a + δ) b :=
+    intervalIntegrable_of_monotoneOn_Icc hQ hAd hB
+  have hI2 : IntervalIntegrable (fun u => Q (u - δ)) volume (a + δ) b := by
+    simpa [sub_add_cancel] using
+      (intervalIntegrable_of_monotoneOn_Icc hQ hA hBd).comp_sub_right δ
+  rw [intervalIntegral.integral_sub hI1 hI2,
+    intervalIntegral.integral_comp_sub_right (fun u => Q u) δ, add_sub_cancel_right]
+  have e1 := intervalIntegral.integral_add_adjacent_intervals
+    (intervalIntegrable_of_monotoneOn_Icc hQ hA hAd) hI1
+  have e2 := intervalIntegral.integral_add_adjacent_intervals
+    (intervalIntegrable_of_monotoneOn_Icc hQ hA hBd)
+    (intervalIntegrable_of_monotoneOn_Icc hQ hBd hB)
+  linarith
 
 /-- For `Q` nondecreasing on `[a, b]` and `δ ≥ 0` with `a + δ ≤ b`, the integral of `Q` over
 `[b - δ, b]` is at most `δ * Q b`.
@@ -83,7 +99,12 @@ Proof sketch.  `Q u ≤ Q b` for `u ∈ [b - δ, b] ⊆ [a, b]`.  `intervalInteg
 `intervalIntegral.integral_const` (`sub_sub_cancel`, `smul_eq_mul`). -/
 theorem integral_le_mul_of_monotoneOn (hδ : 0 ≤ δ) (hab : a + δ ≤ b)
     (hQ : MonotoneOn Q (Icc a b)) : ∫ u in (b - δ)..b, Q u ≤ δ * Q b := by
-  sorry
+  have hB : b ∈ Icc a b := ⟨by linarith, le_rfl⟩
+  have hBd : b - δ ∈ Icc a b := ⟨by linarith, by linarith⟩
+  have h := intervalIntegral.integral_mono_on (by linarith : b - δ ≤ b)
+    (intervalIntegrable_of_monotoneOn_Icc hQ hBd hB) (intervalIntegrable_const (c := Q b))
+    (fun u hu => hQ ⟨hBd.1.trans hu.1, hu.2⟩ hB hu.2)
+  rwa [intervalIntegral.integral_const, smul_eq_mul, sub_sub_cancel] at h
 
 /-- For `Q` nondecreasing on `[a, b]` and a shift `δ ≥ 0` with `a + δ ≤ b`, the integral of
 `Q u - Q (u - δ)` over `[a + δ, b]` is at most `δ * Q b` minus the integral of `Q` over
@@ -109,7 +130,17 @@ theorem integral_sub_comp_le_of_le_add (hab : a ≤ b) (hbδ : b ≤ a + δ)
     (hQ : MonotoneOn Q (Icc a b)) (hm : ∀ u ∈ Icc a b, a ≤ m u ∧ m u ≤ u)
     (hQm : IntervalIntegrable (fun u => Q (m u)) volume a b) :
     ∫ u in a..b, (Q u - Q (m u)) ≤ δ * (Q b - Q a) := by
-  sorry
+  have hA : a ∈ Icc a b := ⟨le_rfl, hab⟩
+  have hB : b ∈ Icc a b := ⟨hab, le_rfl⟩
+  have h := intervalIntegral.integral_mono_on hab
+    ((intervalIntegrable_of_monotoneOn_Icc hQ hA hB).sub hQm)
+    (intervalIntegrable_const (c := Q b - Q a)) (fun u hu => by
+      have h1 := hQ hA ⟨(hm u hu).1, (hm u hu).2.trans hu.2⟩ (hm u hu).1
+      have h2 := hQ hu hB hu.2
+      linarith)
+  rw [intervalIntegral.integral_const, smul_eq_mul] at h
+  have hQab : 0 ≤ Q b - Q a := sub_nonneg.2 (hQ hA hB hab)
+  exact h.trans (mul_le_mul_of_nonneg_right (by linarith) hQab)
 
 /-- The first cell: if `Q` is nondecreasing on `[a, b]`, `0 ≤ δ`, `a + δ ≤ b` and
 `a ≤ m u ≤ u` on `[a, b]`, the integral of `Q u - Q (m u)` over `[a, a + δ]` is at most the
@@ -124,7 +155,20 @@ theorem integral_sub_comp_le_integral_sub_mul (hδ : 0 ≤ δ) (hab : a + δ ≤
     (hQ : MonotoneOn Q (Icc a b)) (hm : ∀ u ∈ Icc a b, a ≤ m u ∧ m u ≤ u)
     (hQm : IntervalIntegrable (fun u => Q (m u)) volume a b) :
     ∫ u in a..(a + δ), (Q u - Q (m u)) ≤ (∫ u in a..(a + δ), Q u) - δ * Q a := by
-  sorry
+  have hA : a ∈ Icc a b := ⟨le_rfl, by linarith⟩
+  have hAd : a + δ ∈ Icc a b := ⟨by linarith, hab⟩
+  have hQm' : IntervalIntegrable (fun u => Q (m u)) volume a (a + δ) :=
+    hQm.mono_set (by
+      rw [uIcc_of_le (by linarith), uIcc_of_le (by linarith)]
+      exact Icc_subset_Icc le_rfl hab)
+  have hQi := intervalIntegrable_of_monotoneOn_Icc hQ hA hAd
+  have h := intervalIntegral.integral_mono_on (by linarith : a ≤ a + δ) (hQi.sub hQm')
+    (hQi.sub (intervalIntegrable_const (c := Q a))) (fun u hu => by
+      have hu' : u ∈ Icc a b := ⟨hu.1, hu.2.trans hab⟩
+      have h1 := hQ hA ⟨(hm u hu').1, (hm u hu').2.trans hu'.2⟩ (hm u hu').1
+      linarith)
+  rwa [intervalIntegral.integral_sub hQi intervalIntegrable_const,
+    intervalIntegral.integral_const, smul_eq_mul, add_sub_cancel_left] at h
 
 /-- Beyond the first cell: if `Q` is nondecreasing on `[a, b]`, `0 ≤ δ`, `a + δ ≤ b`, and
 `a ≤ m u ≤ u`, `u - δ ≤ m u` on `[a, b]`, the integral of `Q u - Q (m u)` over `[a + δ, b]` is
@@ -139,7 +183,23 @@ theorem integral_sub_comp_le_integral_sub_shift (hδ : 0 ≤ δ) (hab : a + δ �
     (hQ : MonotoneOn Q (Icc a b)) (hm : ∀ u ∈ Icc a b, a ≤ m u ∧ m u ≤ u ∧ u - δ ≤ m u)
     (hQm : IntervalIntegrable (fun u => Q (m u)) volume a b) :
     ∫ u in (a + δ)..b, (Q u - Q (m u)) ≤ ∫ u in (a + δ)..b, (Q u - Q (u - δ)) := by
-  sorry
+  have hA : a ∈ Icc a b := ⟨le_rfl, by linarith⟩
+  have hB : b ∈ Icc a b := ⟨by linarith, le_rfl⟩
+  have hAd : a + δ ∈ Icc a b := ⟨by linarith, hab⟩
+  have hBd : b - δ ∈ Icc a b := ⟨by linarith, by linarith⟩
+  have hQi := intervalIntegrable_of_monotoneOn_Icc hQ hAd hB
+  have hQm' : IntervalIntegrable (fun u => Q (m u)) volume (a + δ) b :=
+    hQm.mono_set (by
+      rw [uIcc_of_le (by linarith), uIcc_of_le (by linarith)]
+      exact Icc_subset_Icc (by linarith) le_rfl)
+  have hI2 : IntervalIntegrable (fun u => Q (u - δ)) volume (a + δ) b := by
+    simpa [sub_add_cancel] using
+      (intervalIntegrable_of_monotoneOn_Icc hQ hA hBd).comp_sub_right δ
+  refine intervalIntegral.integral_mono_on hab (hQi.sub hQm') (hQi.sub hI2) fun u hu => ?_
+  have hu' : u ∈ Icc a b := ⟨by linarith [hu.1], hu.2⟩
+  have hs : u - δ ∈ Icc a b := ⟨by linarith [hu.1], by linarith [hu.2]⟩
+  have h1 := hQ hs ⟨(hm u hu').1, (hm u hu').2.1.trans hu'.2⟩ (hm u hu').2.2
+  linarith
 
 /-- Let `Q` be nondecreasing on `[a, b]` and let `m` satisfy `a ≤ m u ≤ u` and `u - δ ≤ m u` on
 `[a, b]`.  Then the integral of `Q u - Q (m u)` over `[a, b]` is at most `δ * (Q b - Q a)`.
