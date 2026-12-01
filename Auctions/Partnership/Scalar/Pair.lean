@@ -58,7 +58,18 @@ is `1 - k - y ^ k + k * y` (`buyerMean`, `field_simp`).  On the right unfold `Dx
 (`Real.one_rpow`). -/
 theorem integral_abs_powerMeasure_zero_left (hy : y ∈ Icc (0 : ℝ) 1) (hk : k ∈ Ioo (0 : ℝ) 1) :
     (1 - k) * ∫ v, ∫ s, |v + s - 1| ∂powerMeasure y k ∂powerMeasure 0 k = Dxy 0 y k := by
-  sorry
+  have hk1 : 1 - k ≠ 0 := by linarith [hk.2]
+  rw [powerMeasure_zero, integral_dirac, integral_abs_add_sub_one, sub_zero, potential_one hy hk,
+    Dxy, buyerMean]
+  simp only [Real.zero_rpow hk.1.ne', zero_add, sub_zero, Real.one_rpow, zero_mul, mul_zero,
+    add_zero]
+  split_ifs with h
+  · field_simp
+    ring
+  · obtain rfl : y = 1 := le_antisymm hy.2 (not_lt.1 h)
+    rw [Real.one_rpow]
+    field_simp
+    ring
 
 /-- The case `x = 1` of `integral_abs_powerMeasure`: `(1 - k) * E[V_y] = Dxy 1 y k`.
 
@@ -68,7 +79,11 @@ right `1 + y < 1` fails (`0 ≤ y`), so `Dxy 1 y k = 1 ^ k + y ^ k - k * (1 + y)
 `Real.one_rpow`, `field_simp`, `ring`. -/
 theorem integral_abs_powerMeasure_one_left (hy : y ∈ Icc (0 : ℝ) 1) (hk : k ∈ Ioo (0 : ℝ) 1) :
     (1 - k) * ∫ v, ∫ s, |v + s - 1| ∂powerMeasure y k ∂powerMeasure 1 k = Dxy 1 y k := by
-  sorry
+  have hk1 : 1 - k ≠ 0 := by linarith [hk.2]
+  rw [powerMeasure_one, integral_dirac, integral_abs_add_sub_one, sub_self, potential_zero hy hk,
+    Dxy, ite_eq_right (by linarith [hy.1]), buyerMean, Real.one_rpow]
+  field_simp
+  ring
 
 /-- The case `y = 0` of `integral_abs_powerMeasure`: `(1 - k) * E|V_x - 1| = Dxy x 0 k`.
 
@@ -79,7 +94,19 @@ Proof sketch.  The inner integral is `|v + 0 - 1| = |v - 1|` (`powerMeasure_zero
 `1 - k + k * x + x ^ k - 2 * x ^ k`, otherwise `x = 1` and both sides are `0`. -/
 theorem integral_abs_powerMeasure_zero_right (hx : x ∈ Icc (0 : ℝ) 1) (hk : k ∈ Ioo (0 : ℝ) 1) :
     (1 - k) * ∫ v, ∫ s, |v + s - 1| ∂powerMeasure 0 k ∂powerMeasure x k = Dxy x 0 k := by
-  sorry
+  have hk1 : 1 - k ≠ 0 := by linarith [hk.2]
+  have h : (fun v : ℝ => ∫ s, |v + s - 1| ∂powerMeasure 0 k) = fun v => |v - 1| := by
+    funext v
+    rw [powerMeasure_zero, integral_dirac, add_zero]
+  rw [h, ← potential, potential_one hx hk, Dxy, buyerMean]
+  simp only [Real.zero_rpow hk.1.ne', add_zero, sub_zero, Real.one_rpow, zero_mul, mul_zero]
+  split_ifs with h'
+  · field_simp
+    ring
+  · obtain rfl : x = 1 := le_antisymm hx.2 (not_lt.1 h')
+    rw [Real.one_rpow]
+    field_simp
+    ring
 
 /-- The case `y = 1` of `integral_abs_powerMeasure`: `(1 - k) * E[V_x] = Dxy x 1 k`.
 
@@ -89,7 +116,14 @@ Proof sketch.  The inner integral is `|v + 1 - 1| = |v - 0|` (`powerMeasure_one`
 `Dxy x 1 k = x ^ k + 1 ^ k - k * (x + 1) - 1 + k`; `Real.one_rpow`, `field_simp`, `ring`. -/
 theorem integral_abs_powerMeasure_one_right (hx : x ∈ Icc (0 : ℝ) 1) (hk : k ∈ Ioo (0 : ℝ) 1) :
     (1 - k) * ∫ v, ∫ s, |v + s - 1| ∂powerMeasure 1 k ∂powerMeasure x k = Dxy x 1 k := by
-  sorry
+  have hk1 : 1 - k ≠ 0 := by linarith [hk.2]
+  have h : (fun v : ℝ => ∫ s, |v + s - 1| ∂powerMeasure 1 k) = fun v => |v - 0| := by
+    funext v
+    rw [powerMeasure_one, integral_dirac, add_sub_cancel_right, sub_zero]
+  rw [h, ← potential, potential_zero hx hk, Dxy, ite_eq_right (by linarith [hx.1]), buyerMean,
+    Real.one_rpow]
+  field_simp
+  ring
 
 /-- **Headline.**  For `x, y ∈ [0, 1]` and `0 < k < 1`, and independent `V_x`, `V_y` with the
 power laws `powerMeasure x k`, `powerMeasure y k`:
@@ -120,7 +154,31 @@ and `v - s ≤ v`, `0 ≤ v`.  `integral_mono_ae` along `ae_mem_unitInterval_pow
 theorem integral_posPart_sub_powerMeasure_le (hy : y ∈ Icc (0 : ℝ) 1) (hk : 0 < k) {v : ℝ}
     (hv : v ∈ Icc (0 : ℝ) 1) :
     ∫ s, max (v - s) 0 ∂powerMeasure y k ≤ v * (1 - y ^ k) := by
-  sorry
+  have := isProbabilityMeasure_powerMeasure hy hk
+  have hind : Integrable (({1} : Set ℝ).indicator (1 : ℝ → ℝ)) (powerMeasure y k) :=
+    (integrable_const (1 : ℝ)).indicator (measurableSet_singleton 1)
+  have hg : Integrable (fun s => v - v * ({1} : Set ℝ).indicator (1 : ℝ → ℝ) s)
+      (powerMeasure y k) := (integrable_const v).sub (hind.const_mul v)
+  have hf : Integrable (fun s => max (v - s) 0) (powerMeasure y k) :=
+    integrable_powerMeasure hy hk (C := 1) (by fun_prop) fun s hs => by
+      rw [abs_of_nonneg (le_max_right _ _)]
+      exact max_le (by linarith [hs.1, hv.2]) zero_le_one
+  calc ∫ s, max (v - s) 0 ∂powerMeasure y k
+      ≤ ∫ s, (v - v * ({1} : Set ℝ).indicator (1 : ℝ → ℝ) s) ∂powerMeasure y k := by
+        refine integral_mono_ae hf hg ((ae_mem_unitInterval_powerMeasure hy hk).mono fun s hs => ?_)
+        by_cases h1 : s = 1
+        · subst h1
+          simp only [indicator_of_mem (mem_singleton (1 : ℝ)), Pi.one_apply, mul_one, sub_self]
+          exact max_le (by linarith [hv.2]) le_rfl
+        · simp only [indicator_of_notMem (by simpa using h1 : s ∉ ({1} : Set ℝ)), mul_zero,
+            sub_zero]
+          exact max_le (by linarith [hs.1]) hv.1
+    _ = v * (1 - y ^ k) := by
+        rw [integral_sub (integrable_const v) (hind.const_mul v), integral_const_mul,
+          integral_indicator_one (measurableSet_singleton 1), powerMeasure_real_singleton_one hy hk,
+          integral_const]
+        simp only [probReal_univ, one_smul]
+        ring
 
 /-- **Headline.**  For `x, y ∈ [0, 1]` and `0 < k < 1`, and independent `V_x`, `V_y` with the
 power laws `powerMeasure x k`, `powerMeasure y k` (two laws with the same orientation, formula
@@ -139,7 +197,29 @@ theorem integral_posPart_same_le (hx : x ∈ Icc (0 : ℝ) 1) (hy : y ∈ Icc (0
     (hk : k ∈ Ioo (0 : ℝ) 1) :
     (1 - k) * ∫ v, ∫ s, max (v - s) 0 ∂powerMeasure y k ∂powerMeasure x k ≤
       x ^ k * (1 - y ^ k) := by
-  sorry
+  have hk1 : 0 < 1 - k := by linarith [hk.2]
+  have := isProbabilityMeasure_powerMeasure hx hk.1
+  have hid : Integrable (fun v : ℝ => v) (powerMeasure x k) :=
+    integrable_powerMeasure hx hk.1 (C := 1) (by fun_prop) fun v hv => by
+      rw [abs_le]
+      constructor <;> linarith [hv.1, hv.2]
+  have hle : ∫ v, ∫ s, max (v - s) 0 ∂powerMeasure y k ∂powerMeasure x k ≤
+      ∫ v, v * (1 - y ^ k) ∂powerMeasure x k :=
+    integral_mono_of_nonneg
+      (Filter.Eventually.of_forall fun v => integral_nonneg fun s => le_max_right _ _)
+      (hid.mul_const _)
+      ((ae_mem_unitInterval_powerMeasure hx hk.1).mono fun v hv =>
+        integral_posPart_sub_powerMeasure_le hy hk.1 hv)
+  rw [integral_mul_const, integral_id_powerMeasure hx hk] at hle
+  have hmean : (1 - k) * buyerMean x k = x ^ k - k * x := by
+    rw [buyerMean]
+    field_simp
+  have hyk : y ^ k ≤ 1 := Real.rpow_le_one hy.1 hy.2 hk.1.le
+  have hkx : 0 ≤ k * x := mul_nonneg hk.1.le hx.1
+  calc (1 - k) * ∫ v, ∫ s, max (v - s) 0 ∂powerMeasure y k ∂powerMeasure x k
+      ≤ (1 - k) * (buyerMean x k * (1 - y ^ k)) := mul_le_mul_of_nonneg_left hle hk1.le
+    _ = (x ^ k - k * x) * (1 - y ^ k) := by rw [← mul_assoc, hmean]
+    _ ≤ x ^ k * (1 - y ^ k) := by nlinarith
 
 /-- `(v, s) ↦ (s - v)⁺` is integrable for the product of two power laws: it is at most
 `|v| + |s|`, and each coordinate is bounded on the support. -/
