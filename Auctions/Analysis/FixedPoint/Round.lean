@@ -51,33 +51,57 @@ theorem shl_two (s : ℕ) : Nat.shiftLeft 2 s = 2 ^ (s + 1) := by
 
 /-- Shifting right rounds down. Proof: `Nat.shiftRight_eq_div_pow` and `Nat.div_mul_le_self`. -/
 theorem shr_mul_le (n s : ℕ) : Nat.shiftRight n s * 2 ^ s ≤ n := by
-  sorry
+  have h := Nat.div_mul_le_self n (2 ^ s)
+  rwa [← Nat.shiftRight_eq_div_pow] at h
 
 /-- `shrUp` rounds up. Proof: unfold; `Nat.shiftLeft_eq`, `Nat.shiftRight_eq_div_pow`; with
 `d = 2 ^ s > 0`, `n + (d - 1) < ((n + (d - 1)) / d + 1) * d` (`Nat.lt_div_mul_add` or
 `Nat.div_add_mod` with `Nat.mod_lt`), then `omega`. -/
 theorem le_shrUp_mul (n s : ℕ) : n ≤ shrUp n s * 2 ^ s := by
-  sorry
+  have hd : 0 < 2 ^ s := Nat.two_pow_pos s
+  unfold shrUp
+  rw [shl_one]
+  show n ≤ (n + (2 ^ s - 1)) >>> s * 2 ^ s
+  rw [Nat.shiftRight_eq_div_pow]
+  have h1 := Nat.div_add_mod (n + (2 ^ s - 1)) (2 ^ s)
+  have h2 := Nat.mod_lt (n + (2 ^ s - 1)) hd
+  rw [Nat.mul_comm] at h1
+  omega
 
 /-- `divUp` rounds up. Proof: as for `le_shrUp_mul`, from `Nat.div_add_mod (n + (d - 1)) d` and
 `Nat.mod_lt`, then `omega` (or `nlinarith`). -/
 theorem le_divUp_mul (n : ℕ) {d : ℕ} (hd : 0 < d) : n ≤ divUp n d * d := by
-  sorry
+  unfold divUp
+  show n ≤ (n + (d - 1)) / d * d
+  have h1 := Nat.div_add_mod (n + (d - 1)) d
+  have h2 := Nat.mod_lt (n + (d - 1)) hd
+  rw [Nat.mul_comm] at h1
+  omega
 
 /-- `natMax` is the maximum. Proof: cases on `Nat.ble m n` (`Nat.ble_eq`, `Nat.not_le`), then
 `max_eq_right` or `max_eq_left`. -/
 theorem natMax_eq (m n : ℕ) : natMax m n = max m n := by
-  sorry
+  unfold natMax
+  cases h : Nat.ble m n
+  · have : ¬ m ≤ n := fun h' => by rw [Nat.ble_eq_true_of_le h'] at h; exact Bool.noConfusion h
+    show m = max m n
+    exact (max_eq_left (by omega)).symm
+  · show n = max m n
+    exact (max_eq_right (Nat.le_of_ble_eq_true h)).symm
 
 /-- The product rounded down, over the reals. Proof: `shr_mul_le (m * n) P`, cast with
 `Nat.cast_le`, `Nat.cast_mul`, `Nat.cast_pow`. -/
 theorem mulFl_le (m n P : ℕ) : (mulFl m n P : ℝ) * 2 ^ P ≤ (m : ℝ) * n := by
-  sorry
+  have h := shr_mul_le (m * n) P
+  unfold mulFl
+  exact_mod_cast h
 
 /-- The product rounded up, over the reals. Proof: `le_shrUp_mul (m * n) P`, cast as in
 `mulFl_le`. -/
 theorem le_mulCl (m n P : ℕ) : (m : ℝ) * n ≤ (mulCl m n P : ℝ) * 2 ^ P := by
-  sorry
+  have h := le_shrUp_mul (m * n) P
+  unfold mulCl
+  exact_mod_cast h
 
 example : shrUp 5 1 = 3 ∧ shrUp 4 1 = 2 ∧ divUp 7 3 = 3 ∧ divUp 6 3 = 2 ∧ natMax 3 5 = 5 := by
   decide
