@@ -234,6 +234,11 @@ import Auctions.Partnership.Scalar.Antidiagonal
 import Auctions.Partnership.Scalar.Continuity
 import Auctions.Partnership.Scalar.Derivatives
 import Auctions.Partnership.Scalar.HintCalculus
+import Auctions.Partnership.Scalar.DerivK
+import Auctions.Partnership.Scalar.HarmBounds
+import Auctions.Partnership.Scalar.JDerivK
+import Auctions.Partnership.Scalar.JKBasic
+import Auctions.Partnership.Scalar.JSeriesK
 import Auctions.Partnership.SpecialCases
 import Auctions.Partnership.TradingMechanism
 import Auctions.Partnership.TwoLot
@@ -892,6 +897,17 @@ and the exponent `k`):
   boundary of the overlap region.
 * `Auctions.Partnership.Scalar.Antidiagonal` — reduction of `psi - c * DAB` to the diagonal
   along antidiagonals, in closed form.
+
+The derivative of the scalar denominator in the exponent `k`, and series bounds for it:
+
+* `Auctions.Partnership.Scalar.JKBasic` — the integrals `JK` and `HintK` of the derivative in
+  `k` of the integrand of `J` and `Hint`, with the reflection rules.
+* `Auctions.Partnership.Scalar.JDerivK` — `JK` and `HintK` are the derivatives in `k` of `J` and
+  `Hint`, also for endpoints that depend on `k`.
+* `Auctions.Partnership.Scalar.DerivK` — the derivative in `k` of `DAB` on the overlap region.
+* `Auctions.Partnership.Scalar.HarmBounds` — two-sided bounds for
+  `-log (1 - u) * (1 - u) ^ (-k)` by partial sums with an explicit remainder.
+* `Auctions.Partnership.Scalar.JSeriesK` — two-sided bounds for `JK` by truncated sums.
 
 Symmetric auctions with affiliated signals (Milgrom and Weber):
 

@@ -29,7 +29,7 @@ Method, as for `Auctions.Partnership.Scalar.JSeries`, without an infinite series
 partial sums of the binomial series (`Auctions.Partnership.Scalar.BinomBounds`), and
 `-log (1 - t) * (1 - t) ^ (-k)` by the partial sums with coefficients `c n * h n`
 (`Auctions.Partnership.Scalar.HarmBounds`).  The resulting comparison functions
-`Extremal.logModel` are integrated termwise, with
+`Extremal.logCompare` are integrated termwise, with
 `∫ t in 0..z, t ^ (-k) * (-log t * t ^ n) = z ^ (1 - k) * z ^ n / (n + 1 - k) *
   (1 / (n + 1 - k) - log z)` (`Extremal.integral_rpow_neg_mul_neg_log_mul_pow`).
 -/
@@ -46,7 +46,7 @@ variable {z k : ℝ}
 
 /-- The comparison integrand of this file: `t ^ (-k)` times
 `-log t * (∑ n < N, a n * t ^ n + α * t ^ N) + (∑ n < N, b n * t ^ n + β * t ^ N)`. -/
-noncomputable def logModel (k : ℝ) (a b : ℕ → ℝ) (α β : ℝ) (N : ℕ) (t : ℝ) : ℝ :=
+noncomputable def logCompare (k : ℝ) (a b : ℕ → ℝ) (α β : ℝ) (N : ℕ) (t : ℝ) : ℝ :=
   t ^ (-k) * (-Real.log t * (∑ n ∈ Finset.range N, a n * t ^ n + α * t ^ N))
     + t ^ (-k) * (∑ n ∈ Finset.range N, b n * t ^ n + β * t ^ N)
 
@@ -112,23 +112,23 @@ theorem integral_rpow_neg_mul_neg_log_mul_sum (a : ℕ → ℝ) (hk : k < 1) (hz
 Proof sketch.  The first summand is `intervalIntegrable_rpow_neg_mul_neg_log_mul hk hz` and the
 second is `intervalIntegrable_rpow_neg_mul hk`, each with a polynomial, which is continuous
 (`fun_prop`, `Continuous.continuousOn`); `IntervalIntegrable.add`. -/
-theorem intervalIntegrable_logModel (a b : ℕ → ℝ) (α β : ℝ) (hk : k < 1) (hz : z ∈ Icc (0:ℝ) 1)
-    (N : ℕ) : IntervalIntegrable (logModel k a b α β N) volume 0 z := by
+theorem intervalIntegrable_logCompare (a b : ℕ → ℝ) (α β : ℝ) (hk : k < 1) (hz : z ∈ Icc (0:ℝ) 1)
+    (N : ℕ) : IntervalIntegrable (logCompare k a b α β N) volume 0 z := by
   sorry
 
 /-- The integral of the comparison integrand: for `k < 1` and `z ∈ [0, 1]`,
-`∫ t in 0..z, logModel k a b α β N t = z ^ (1 - k) *
+`∫ t in 0..z, logCompare k a b α β N t = z ^ (1 - k) *
   (∑ n < N, z ^ n / (n + 1 - k) * (a n * (1 / (n + 1 - k) - log z) + b n)
     + z ^ N / (N + 1 - k) * (α * (1 / (N + 1 - k) - log z) + β))`.
 
 Proof sketch.  Split the integrand into four pieces (`mul_add`, `intervalIntegral.integral_add`
-with the integrability statements of the proof of `intervalIntegrable_logModel`):
+with the integrability statements of the proof of `intervalIntegrable_logCompare`):
 `integral_rpow_neg_mul_neg_log_mul_sum a`, `integral_rpow_neg_mul_neg_log_mul_pow` (times `α`,
 `intervalIntegral.integral_const_mul` after `mul_left_comm`), `integral_rpow_neg_mul_sum b` and
 `integral_rpow_neg_mul_pow` (times `β`).  Collect the two sums with `Finset.sum_add_distrib`
 and `Finset.mul_sum`; `ring`. -/
-theorem integral_logModel (a b : ℕ → ℝ) (α β : ℝ) (hk : k < 1) (hz : z ∈ Icc (0:ℝ) 1) (N : ℕ) :
-    ∫ t in (0:ℝ)..z, logModel k a b α β N t =
+theorem integral_logCompare (a b : ℕ → ℝ) (α β : ℝ) (hk : k < 1) (hz : z ∈ Icc (0:ℝ) 1) (N : ℕ) :
+    ∫ t in (0:ℝ)..z, logCompare k a b α β N t =
       z ^ (1 - k) * (∑ n ∈ Finset.range N,
           z ^ n / (n + 1 - k) * (a n * (1 / (n + 1 - k) - Real.log z) + b n)
         + z ^ N / (N + 1 - k) * (α * (1 / (N + 1 - k) - Real.log z) + β)) := by
@@ -137,13 +137,13 @@ theorem integral_logModel (a b : ℕ → ℝ) (α β : ℝ) (hk : k < 1) (hz : z
 /-- The comparison integrand with the partial sums and no remainder is a lower bound for the
 integrand of `JK`: for `0 < k` and `0 < t < 1`.
 
-Proof sketch.  Unfold `logModel` (`zero_mul`, `add_zero`) and rewrite the right side with
+Proof sketch.  Unfold `logCompare` (`zero_mul`, `add_zero`) and rewrite the right side with
 `logBetaIntegrand_eq_add`.  First summand: `∑ n < N, c n * t ^ n ≤ (1 - t) ^ (-k)`
 (`sum_range_binomCoeff_le hk.le`), multiplied by `-log t ≥ 0` (`Real.log_nonpos`) and by
 `t ^ (-k) ≥ 0`.  Second summand: `sum_harmCoeff_le hk`, multiplied by `t ^ (-k) ≥ 0`.
 `add_le_add`. -/
-theorem logModel_le_logBetaIntegrand (hk : 0 < k) {t : ℝ} (ht0 : 0 < t) (ht1 : t < 1) (N : ℕ) :
-    logModel k (binomCoeff k) (harmCoeff k) 0 0 N t ≤
+theorem logCompare_le_logBetaIntegrand (hk : 0 < k) {t : ℝ} (ht0 : 0 < t) (ht1 : t < 1) (N : ℕ) :
+    logCompare k (binomCoeff k) (harmCoeff k) 0 0 N t ≤
       -Real.log (t * (1 - t)) * (t ^ (-k) * (1 - t) ^ (-k)) := by
   sorry
 
@@ -154,10 +154,10 @@ Proof sketch.  Rewrite the left side with `logBetaIntegrand_eq_add`.  First summ
 `(1 - t) ^ (-k) ≤ ∑ n < N, c n * t ^ n + 2 * t ^ N` (`rpow_neg_le_sum_add_two_mul`), multiplied
 by `-log t ≥ 0` and by `t ^ (-k) ≥ 0`.  Second summand: `le_sum_harmCoeff_add_two_mul`,
 multiplied by `t ^ (-k) ≥ 0`.  `add_le_add`. -/
-theorem logBetaIntegrand_le_logModel (hk : k ∈ Ioo (0:ℝ) 1) {t : ℝ} (ht0 : 0 < t)
+theorem logBetaIntegrand_le_logCompare (hk : k ∈ Ioo (0:ℝ) 1) {t : ℝ} (ht0 : 0 < t)
     (ht2 : t ≤ 1 / 2) (N : ℕ) :
     -Real.log (t * (1 - t)) * (t ^ (-k) * (1 - t) ^ (-k)) ≤
-      logModel k (binomCoeff k) (harmCoeff k) 2 (2 * (1 / k + N + 1)) N t := by
+      logCompare k (binomCoeff k) (harmCoeff k) 2 (2 * (1 / k + N + 1)) N t := by
   sorry
 
 /-- **Headline.** The lower series bound for the derivative in `k` of the incomplete beta
@@ -165,19 +165,19 @@ integral: for `z ∈ [0, 1 / 2]`, `0 < k < 1` and every `N`,
 `z ^ (1 - k) * ∑ n < N, c n * z ^ n / (n + 1 - k) * (h n + 1 / (n + 1 - k) - log z) ≤ JK z k`,
 where `c n = binomCoeff k n` and `h n = harm k n`.
 
-Proof.  The left side is the integral of the comparison integrand `logModel` with the partial
-sums and no remainder (`integral_logModel`), which is at most the integrand of `JK` on
-`(0, z)` (`logModel_le_logBetaIntegrand`). -/
+Proof.  The left side is the integral of the comparison integrand `logCompare` with the partial
+sums and no remainder (`integral_logCompare`), which is at most the integrand of `JK` on
+`(0, z)` (`logCompare_le_logBetaIntegrand`). -/
 theorem JK_lower {z k : ℝ} (hz : z ∈ Icc (0:ℝ) (1 / 2)) (hk : k ∈ Ioo (0:ℝ) 1) (N : ℕ) :
     z ^ (1 - k) * ∑ n ∈ Finset.range N, binomCoeff k n * z ^ n / (n + 1 - k) *
       (harm k n + 1 / (n + 1 - k) - Real.log z) ≤ JK z k := by
   have hz1 : z ∈ Icc (0:ℝ) 1 := ⟨hz.1, by linarith [hz.2]⟩
-  have hI := integral_logModel (binomCoeff k) (harmCoeff k) 0 0 hk.2 hz1 N
-  have hmono : ∫ t in (0:ℝ)..z, logModel k (binomCoeff k) (harmCoeff k) 0 0 N t ≤ JK z k :=
+  have hI := integral_logCompare (binomCoeff k) (harmCoeff k) 0 0 hk.2 hz1 N
+  have hmono : ∫ t in (0:ℝ)..z, logCompare k (binomCoeff k) (harmCoeff k) 0 0 N t ≤ JK z k :=
     intervalIntegral.integral_mono_on_of_le_Ioo hz.1
-      (intervalIntegrable_logModel _ _ 0 0 hk.2 hz1 N)
+      (intervalIntegrable_logCompare _ _ 0 0 hk.2 hz1 N)
       (intervalIntegrable_logBetaIntegrand_of_mem hk.2 ⟨le_rfl, zero_le_one⟩ hz1)
-      fun t ht => logModel_le_logBetaIntegrand hk.1 ht.1 (by linarith [ht.2, hz.2]) N
+      fun t ht => logCompare_le_logBetaIntegrand hk.1 ht.1 (by linarith [ht.2, hz.2]) N
   rw [hI] at hmono
   refine le_trans (le_of_eq ?_) hmono
   simp only [zero_mul, add_zero, mul_zero, harmCoeff]
@@ -190,21 +190,21 @@ integral: for `z ∈ [0, 1 / 2]`, `0 < k < 1` and every `N`,
   + 2 * z ^ N / (N + 1 - k) * (1 / k + N + 1 + 1 / (N + 1 - k) - log z))`,
 where `c n = binomCoeff k n` and `h n = harm k n`.
 
-Proof.  The right side is the integral of the comparison integrand `logModel` with the
-remainders `2 * t ^ N` and `2 * (1 / k + N + 1) * t ^ N` (`integral_logModel`), which is at
-least the integrand of `JK` on `(0, z)` (`logBetaIntegrand_le_logModel`). -/
+Proof.  The right side is the integral of the comparison integrand `logCompare` with the
+remainders `2 * t ^ N` and `2 * (1 / k + N + 1) * t ^ N` (`integral_logCompare`), which is at
+least the integrand of `JK` on `(0, z)` (`logBetaIntegrand_le_logCompare`). -/
 theorem JK_upper {z k : ℝ} (hz : z ∈ Icc (0:ℝ) (1 / 2)) (hk : k ∈ Ioo (0:ℝ) 1) (N : ℕ) :
     JK z k ≤ z ^ (1 - k) * (∑ n ∈ Finset.range N, binomCoeff k n * z ^ n / (n + 1 - k) *
         (harm k n + 1 / (n + 1 - k) - Real.log z)
       + 2 * z ^ N / (N + 1 - k) * (1 / k + N + 1 + 1 / (N + 1 - k) - Real.log z)) := by
   have hz1 : z ∈ Icc (0:ℝ) 1 := ⟨hz.1, by linarith [hz.2]⟩
-  have hI := integral_logModel (binomCoeff k) (harmCoeff k) 2 (2 * (1 / k + N + 1)) hk.2 hz1 N
+  have hI := integral_logCompare (binomCoeff k) (harmCoeff k) 2 (2 * (1 / k + N + 1)) hk.2 hz1 N
   have hmono : JK z k ≤
-      ∫ t in (0:ℝ)..z, logModel k (binomCoeff k) (harmCoeff k) 2 (2 * (1 / k + N + 1)) N t :=
+      ∫ t in (0:ℝ)..z, logCompare k (binomCoeff k) (harmCoeff k) 2 (2 * (1 / k + N + 1)) N t :=
     intervalIntegral.integral_mono_on_of_le_Ioo hz.1
       (intervalIntegrable_logBetaIntegrand_of_mem hk.2 ⟨le_rfl, zero_le_one⟩ hz1)
-      (intervalIntegrable_logModel _ _ _ _ hk.2 hz1 N)
-      fun t ht => logBetaIntegrand_le_logModel hk ht.1 (by linarith [ht.2, hz.2]) N
+      (intervalIntegrable_logCompare _ _ _ _ hk.2 hz1 N)
+      fun t ht => logBetaIntegrand_le_logCompare hk ht.1 (by linarith [ht.2, hz.2]) N
   rw [hI] at hmono
   refine le_trans hmono (le_of_eq ?_)
   simp only [harmCoeff]
@@ -226,8 +226,8 @@ example {z k : ℝ} (hz : z ∈ Icc (0:ℝ) (1 / 2)) (hk : k ∈ Ioo (0:ℝ) 1) 
 
 /-- Sanity check: the comparison integrand at `N = 0`. -/
 example (k α β t : ℝ) (a b : ℕ → ℝ) :
-    logModel k a b α β 0 t = t ^ (-k) * (-Real.log t * α) + t ^ (-k) * β := by
-  simp [logModel]
+    logCompare k a b α β 0 t = t ^ (-k) * (-Real.log t * α) + t ^ (-k) * β := by
+  simp [logCompare]
 
 end Extremal
 
