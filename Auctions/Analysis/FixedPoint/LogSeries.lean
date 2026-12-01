@@ -218,6 +218,11 @@ theorem le_atanhHornerHi (hω : 0 ≤ ω) (hz : 0 ≤ z) (hw : ω * 2 ^ W ≤ (w
       ring
     linarith
 
+/-- The Horner form with nonnegative inputs is nonnegative. Proof: `atanhH_eq`, `positivity`. -/
+theorem atanhH_nonneg (hω : 0 ≤ ω) (hz : 0 ≤ z) (n : ℕ) : 0 ≤ atanhH ω n z := by
+  rw [atanhH_eq]
+  positivity
+
 /-- Proof: unfold `logULo` (`Nat.shiftRight_eq_div_pow`). `w = ⌊U * U / 2 ^ W⌋` satisfies
 `w ≤ u ^ 2 * 2 ^ W` (`Nat.cast_div_le`, `hU` squared, `div_le_iff₀`); `atanhHornerLo_le` with
 `ω = u ^ 2`, `z = 0`, `h = 0` bounds `H = atanhHornerLo W w J 0` by `atanhH (u ^ 2) J 0 * 2 ^ W`;
@@ -225,7 +230,33 @@ theorem le_atanhHornerHi (hω : 0 ≤ ω) (hz : 0 ≤ z) (hw : ω * 2 ^ W ≤ (w
 (`mul_le_mul`, with `0 ≤ H` and `0 ≤ u * 2 ^ W`); cancel `2 ^ W`; `two_mul_atanhH_le_log`. -/
 theorem logULo_le {U : ℕ} (h0 : 0 ≤ u) (h1 : u < 1) (hU : (U : ℝ) ≤ u * 2 ^ W) :
     (logULo W J U : ℝ) ≤ Real.log ((1 + u) / (1 - u)) * 2 ^ W := by
-  sorry
+  have hpos : (0 : ℝ) < 2 ^ W := by positivity
+  have hdef : logULo W J U =
+      Nat.shiftRight (2 * U * atanhHornerLo W (Nat.shiftRight (U * U) W) J 0) W := rfl
+  have hw : ((Nat.shiftRight (U * U) W : ℕ) : ℝ) ≤ u ^ 2 * 2 ^ W := by
+    have e1 : ((Nat.shiftRight (U * U) W : ℕ) : ℝ) * 2 ^ W ≤ U * U := by
+      exact_mod_cast shr_mul_le (U * U) W
+    have e2 : (U : ℝ) * U ≤ (u * 2 ^ W) * (u * 2 ^ W) :=
+      mul_le_mul hU hU (Nat.cast_nonneg _) (by positivity)
+    have : ((Nat.shiftRight (U * U) W : ℕ) : ℝ) * 2 ^ W ≤ u ^ 2 * 2 ^ W * 2 ^ W := by linarith
+    exact le_of_mul_le_mul_right this hpos
+  have hH := atanhHornerLo_le (n := J) (h := 0) (sq_nonneg u) le_rfl hw (by simp)
+  have hV : (logULo W J U : ℝ) * 2 ^ W ≤
+      2 * U * (atanhHornerLo W (Nat.shiftRight (U * U) W) J 0 : ℝ) := by
+    rw [hdef]
+    exact_mod_cast shr_mul_le _ W
+  have hB : (2 : ℝ) * U * (atanhHornerLo W (Nat.shiftRight (U * U) W) J 0 : ℝ) ≤
+      2 * (u * 2 ^ W) * (atanhH (u ^ 2) J 0 * 2 ^ W) := by
+    have := mul_le_mul hU hH (Nat.cast_nonneg _) (by positivity)
+    linarith
+  have hL := two_mul_atanhH_le_log h0 h1 J
+  have : (logULo W J U : ℝ) * 2 ^ W ≤ Real.log ((1 + u) / (1 - u)) * 2 ^ W * 2 ^ W := by
+    have e : 2 * (u * 2 ^ W) * (atanhH (u ^ 2) J 0 * 2 ^ W) =
+        2 * u * atanhH (u ^ 2) J 0 * 2 ^ W * 2 ^ W := by ring
+    have h4 : 2 * u * atanhH (u ^ 2) J 0 * 2 ^ W * 2 ^ W ≤
+        Real.log ((1 + u) / (1 - u)) * 2 ^ W * 2 ^ W := by gcongr
+    linarith
+  exact le_of_mul_le_mul_right this hpos
 
 /-- Proof: as `logULo_le`, rounding up: `u ^ 2 * 2 ^ W ≤ shrUp (U * U) W` (`le_shrUp_mul`),
 `2 / (2 * J + 1) * 2 ^ W ≤ divUp (2 <<< W) (2 * J + 1)` (`le_divUp_mul`, `shl_two`),
@@ -233,31 +264,101 @@ theorem logULo_le {U : ℕ} (h0 : 0 ≤ u) (h1 : u < 1) (hU : (U : ℝ) ≤ u * 
 `log_le_two_mul_atanhH`. -/
 theorem le_logUHi {U : ℕ} (h0 : 0 ≤ u) (h1 : u ^ 2 ≤ 1 / 2) (hU : u * 2 ^ W ≤ (U : ℝ)) :
     Real.log ((1 + u) / (1 - u)) * 2 ^ W ≤ (logUHi W J U : ℝ) := by
-  sorry
+  have hpos : (0 : ℝ) < 2 ^ W := by positivity
+  have hu0 : 0 ≤ u * 2 ^ W := by positivity
+  have hz0 : (0 : ℝ) ≤ 2 / (2 * (J : ℝ) + 1) := by positivity
+  have hdef : logUHi W J U = shrUp (2 * U * atanhHornerHi W (shrUp (U * U) W) J
+      (divUp (Nat.shiftLeft 2 W) (2 * J + 1))) W := rfl
+  have hw : u ^ 2 * 2 ^ W ≤ ((shrUp (U * U) W : ℕ) : ℝ) := by
+    have e1 : (U : ℝ) * U ≤ ((shrUp (U * U) W : ℕ) : ℝ) * 2 ^ W := by
+      exact_mod_cast le_shrUp_mul (U * U) W
+    have e2 : (u * 2 ^ W) * (u * 2 ^ W) ≤ (U : ℝ) * U := mul_le_mul hU hU hu0 (Nat.cast_nonneg _)
+    have : u ^ 2 * 2 ^ W * 2 ^ W ≤ ((shrUp (U * U) W : ℕ) : ℝ) * 2 ^ W := by linarith
+    exact le_of_mul_le_mul_right this hpos
+  have hz : 2 / (2 * (J : ℝ) + 1) * 2 ^ W ≤ ((divUp (Nat.shiftLeft 2 W) (2 * J + 1) : ℕ) : ℝ) := by
+    have hd : (0 : ℝ) < 2 * J + 1 := by positivity
+    have := le_divUp_mul (Nat.shiftLeft 2 W) (d := 2 * J + 1) (by omega)
+    generalize divUp (Nat.shiftLeft 2 W) (2 * J + 1) = D at this ⊢
+    rw [shl_two] at this
+    have h' : (2 : ℝ) ^ (W + 1) ≤ (D : ℝ) * (2 * J + 1) := by exact_mod_cast this
+    have e : (2 : ℝ) * 2 ^ W = 2 ^ (W + 1) := by ring
+    rw [div_mul_eq_mul_div, div_le_iff₀ hd]
+    linarith
+  have hH := le_atanhHornerHi (n := J) (sq_nonneg u) hz0 hw hz
+  have hV : (2 : ℝ) * U * (atanhHornerHi W (shrUp (U * U) W) J
+      (divUp (Nat.shiftLeft 2 W) (2 * J + 1)) : ℝ) ≤ (logUHi W J U : ℝ) * 2 ^ W := by
+    rw [hdef]
+    exact_mod_cast le_shrUp_mul _ W
+  have hA0 := atanhH_nonneg (sq_nonneg u) hz0 J
+  have hB := mul_le_mul hU hH (by positivity) (Nat.cast_nonneg _)
+  have hL := log_le_two_mul_atanhH h0 h1 J
+  have : Real.log ((1 + u) / (1 - u)) * 2 ^ W * 2 ^ W ≤ (logUHi W J U : ℝ) * 2 ^ W := by
+    have h4 : Real.log ((1 + u) / (1 - u)) * 2 ^ W * 2 ^ W ≤
+        2 * u * atanhH (u ^ 2) J (2 / (2 * (J : ℝ) + 1)) * 2 ^ W * 2 ^ W := by gcongr
+    have e : 2 * u * atanhH (u ^ 2) J (2 / (2 * (J : ℝ) + 1)) * 2 ^ W * 2 ^ W =
+        2 * ((u * 2 ^ W) * (atanhH (u ^ 2) J (2 / (2 * (J : ℝ) + 1)) * 2 ^ W)) := by ring
+    linarith
+  exact le_of_mul_le_mul_right this hpos
 
 /-- Proof: `1 + (x - y) / (x + y) = 2 * x / (x + y)` and `1 - (x - y) / (x + y) =
 2 * y / (x + y)`, with `x + y ≠ 0`, `y ≠ 0` (`field_simp`, `ring`). -/
 theorem one_add_div_one_sub_eq {x y : ℝ} (hy : 0 < y) (hxy : y ≤ x) :
     (1 + (x - y) / (x + y)) / (1 - (x - y) / (x + y)) = x / y := by
-  sorry
+  have hs : 0 < x + y := by linarith
+  have e1 : 1 + (x - y) / (x + y) = 2 * x / (x + y) := by field_simp; ring
+  have e2 : 1 - (x - y) / (x + y) = 2 * y / (x + y) := by field_simp; ring
+  rw [e1, e2, div_div_div_cancel_right₀ hs.ne', mul_div_mul_left _ _ two_ne_zero]
 
 /-- Proof: `div_le_iff₀` with `0 < x + y`, `linarith`. -/
 theorem sub_div_add_le_third {x y : ℝ} (hy : 0 < y) (hxy : y ≤ x) (hx : x ≤ 2 * y) :
     (x - y) / (x + y) ≤ 1 / 3 := by
-  sorry
+  rw [div_le_iff₀ (by linarith)]
+  linarith
 
 /-- Proof: `u = (p - q) / (p + q)` satisfies `0 ≤ u < 1` (`div_nonneg`, `div_lt_one`) and
 `(1 + u) / (1 - u) = p / q` (`one_add_div_one_sub_eq`). `U = ⌊(p - q) * 2 ^ W / (p + q)⌋ ≤
 u * 2 ^ W` (`Nat.cast_div_le`, `Nat.shiftLeft_eq`, `Nat.cast_sub hpq`); `logULo_le`. -/
 theorem logRatioLo_le (hq : 0 < q) (hpq : q ≤ p) :
     (logRatioLo W J p q : ℝ) ≤ Real.log ((p : ℝ) / q) * 2 ^ W := by
-  sorry
+  have hq' : (0 : ℝ) < q := by exact_mod_cast hq
+  have hpq' : (q : ℝ) ≤ p := by exact_mod_cast hpq
+  have hs : (0 : ℝ) < p + q := by linarith
+  have h0 : 0 ≤ ((p : ℝ) - q) / (p + q) := div_nonneg (by linarith) hs.le
+  have h1 : ((p : ℝ) - q) / (p + q) < 1 := by rw [div_lt_one hs]; linarith
+  have hdef : logRatioLo W J p q = logULo W J ((p - q) <<< W / (p + q)) := rfl
+  have hU : (((p - q) <<< W / (p + q) : ℕ) : ℝ) ≤ ((p : ℝ) - q) / (p + q) * 2 ^ W := by
+    calc (((p - q) <<< W / (p + q) : ℕ) : ℝ)
+        ≤ (((p - q) <<< W : ℕ) : ℝ) / ((p + q : ℕ) : ℝ) := Nat.cast_div_le
+      _ = ((p : ℝ) - q) / (p + q) * 2 ^ W := by
+        push_cast [Nat.shiftLeft_eq, Nat.cast_sub hpq]
+        ring
+  rw [hdef, ← one_add_div_one_sub_eq hq' hpq']
+  exact logULo_le h0 h1 hU
 
 /-- Proof: as `logRatioLo_le`, rounding up: `u * 2 ^ W ≤ U` (`le_divUp_mul`), and `le_logUHi`,
 whose hypothesis holds because `u ≤ 1 / 3` (`sub_div_add_le_third`), so `u ^ 2 ≤ 1 / 9`. -/
 theorem le_logRatioHi (hq : 0 < q) (hpq : q ≤ p) (hp : p ≤ 2 * q) :
     Real.log ((p : ℝ) / q) * 2 ^ W ≤ (logRatioHi W J p q : ℝ) := by
-  sorry
+  have hq' : (0 : ℝ) < q := by exact_mod_cast hq
+  have hpq' : (q : ℝ) ≤ p := by exact_mod_cast hpq
+  have hp' : (p : ℝ) ≤ 2 * q := by exact_mod_cast hp
+  have hs : (0 : ℝ) < p + q := by linarith
+  have h0 : 0 ≤ ((p : ℝ) - q) / (p + q) := div_nonneg (by linarith) hs.le
+  have h3 := sub_div_add_le_third hq' hpq' hp'
+  have h1 : (((p : ℝ) - q) / (p + q)) ^ 2 ≤ 1 / 2 := by nlinarith
+  have hdef : logRatioHi W J p q = logUHi W J (divUp ((p - q) <<< W) (p + q)) := rfl
+  have hU : ((p : ℝ) - q) / (p + q) * 2 ^ W ≤ (divUp ((p - q) <<< W) (p + q) : ℝ) := by
+    have := le_divUp_mul ((p - q) <<< W) (d := p + q) (by omega)
+    generalize divUp ((p - q) <<< W) (p + q) = D at this ⊢
+    rw [Nat.shiftLeft_eq] at this
+    have h' : ((p : ℝ) - q) * 2 ^ W ≤ (D : ℝ) * (p + q) := by
+      have := (Nat.cast_le (α := ℝ)).mpr this
+      push_cast [Nat.cast_sub hpq] at this
+      exact this
+    rw [div_mul_eq_mul_div, div_le_iff₀ hs]
+    exact h'
+  rw [hdef, ← one_add_div_one_sub_eq hq' hpq']
+  exact le_logUHi h0 h1 hU
 
 example : logRatioLo 30 20 2 1 = 744261116 ∧ logRatioHi 30 20 2 1 = 744261121 ∧
     logRatioLo 30 20 3 2 = 435364842 ∧ logRatioHi 30 20 3 2 = 435364846 := by decide +kernel
