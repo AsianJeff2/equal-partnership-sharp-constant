@@ -111,7 +111,11 @@ the continuous envelope (`continuous_envelope`, `Continuous.continuousOn`) is co
 theorem exists_envelope_eq_sInf (hy : Measurable y) (i : Fin 2) :
     ∃ m ∈ (env r L₀ L₁).typeSet i,
       envelope r L₀ L₁ y i m = sInf (envelope r L₀ L₁ y i '' (env r L₀ L₁).typeSet i) := by
-  sorry
+  have hc := (continuous_envelope r L₀ L₁ hy i).continuousOn (s := (env r L₀ L₁).typeSet i)
+  have hK := ((env r L₀ L₁).isCompact_typeSet i).image_of_continuousOn hc
+  have hne := ((env r L₀ L₁).typeSet_nonempty i).image (envelope r L₀ L₁ y i)
+  obtain ⟨m, hm, hmeq⟩ := hK.sInf_mem hne
+  exact ⟨m, hm, hmeq⟩
 
 variable {y} in
 /-- The envelope of a measurable rule is integrable for the law of the partner.
@@ -125,7 +129,13 @@ bounded on the type interval by `Environment.exists_abs_integral_interimSlope_le
 full measure: `Environment.ae_mem_typeSet`, `Integrable.of_bound`.) -/
 theorem integrable_envelope (hy : Measurable y) (i : Fin 2) :
     Integrable (envelope r L₀ L₁ y i) (laws L₀ L₁ i).law := by
-  sorry
+  obtain ⟨B, hB⟩ :=
+    (env r L₀ L₁).exists_abs_integral_interimSlope_le y i ((env r L₀ L₁).lo i)
+  refine Integrable.of_bound (C := B)
+    (continuous_envelope r L₀ L₁ hy i).measurable.aestronglyMeasurable ?_
+  filter_upwards [(env r L₀ L₁).ae_mem_typeSet i] with t ht
+  rw [Real.norm_eq_abs]
+  exact hB t ht
 
 /-! ### Rents with an anchor and the least rent -/
 
@@ -140,7 +150,16 @@ Proof sketch.  For every `t`, `∫ u in m..t, Q u = envelope t - envelope m`
 theorem rent_eq_integral_envelope_sub (hy : Measurable y) (m : ℝ) (i : Fin 2) :
     rent r L₀ L₁ y m i =
       ∫ t, envelope r L₀ L₁ y i t ∂(laws L₀ L₁ i).law - envelope r L₀ L₁ y i m := by
-  sorry
+  unfold rent
+  have h : ∀ t, (∫ u in m..t, (env r L₀ L₁).interimSlope y i u) =
+      envelope r L₀ L₁ y i t - envelope r L₀ L₁ y i m := fun t => by
+    unfold envelope
+    rw [intervalIntegral.integral_interval_sub_left
+      ((env r L₀ L₁).intervalIntegrable_interimSlope hy i _ _)
+      ((env r L₀ L₁).intervalIntegrable_interimSlope hy i _ _)]
+  simp_rw [h]
+  rw [integral_sub (integrable_envelope r L₀ L₁ hy i) (integrable_const _), integral_const,
+    probReal_univ, one_smul]
 
 variable {y} in
 /-- The rent with an anchor of the type interval is at most the least rent. -/
@@ -166,7 +185,8 @@ theorem minRent_eq_integral (hy : Measurable y) (i : Fin 2) :
     minRent r L₀ L₁ y i =
       ∫ t, (envelope r L₀ L₁ y i t - sInf (envelope r L₀ L₁ y i '' (env r L₀ L₁).typeSet i))
         ∂(laws L₀ L₁ i).law := by
-  sorry
+  rw [minRent, integral_sub (integrable_envelope r L₀ L₁ hy i) (integrable_const _),
+    integral_const, probReal_univ, one_smul]
 
 variable {y} in
 /-- The least rent of a measurable rule is nonnegative.
@@ -175,7 +195,10 @@ Proof sketch.  `minRent_eq_integral` and `integral_nonneg_of_ae`: for almost eve
 `t` lies in the type interval (`Environment.ae_mem_typeSet (env r L₀ L₁) i`, whose measure is
 `(laws L₀ L₁ i).law` by `rfl`), and there `sub_nonneg.2 (sInf_envelope_le ht)`. -/
 theorem minRent_nonneg (hy : Measurable y) (i : Fin 2) : 0 ≤ minRent r L₀ L₁ y i := by
-  sorry
+  rw [minRent_eq_integral r L₀ L₁ hy i]
+  refine integral_nonneg_of_ae ?_
+  filter_upwards [(env r L₀ L₁).ae_mem_typeSet i] with t ht
+  exact sub_nonneg.2 (sInf_envelope_le ht)
 
 variable {y} in
 /-- The surplus of a measurable rule is at most its gains. -/
