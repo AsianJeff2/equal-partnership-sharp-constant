@@ -55,7 +55,14 @@ Proof sketch.  Unfold `potential`.  By `ae_mem_Icc_powerMeasure hx hk.1`, almost
 `isProbabilityMeasure_powerMeasure hx hk.1`. -/
 theorem potential_of_le (hx : x ∈ Icc (0 : ℝ) 1) (hk : k ∈ Ioo (0 : ℝ) 1) (hτ : τ ≤ x) :
     potential x k τ = buyerMean x k - τ := by
-  sorry
+  have := isProbabilityMeasure_powerMeasure hx hk.1
+  have hid : Integrable (fun v : ℝ => v) (powerMeasure x k) :=
+    integrable_powerMeasure hx hk.1 (C := 1) measurable_id fun v hv => by
+      rw [abs_le]; constructor <;> linarith [hv.1, hv.2]
+  have hae : (fun v : ℝ => |v - τ|) =ᵐ[powerMeasure x k] fun v => v - τ :=
+    (ae_mem_Icc_powerMeasure hx hk.1).mono fun v hv => abs_of_nonneg (by linarith [hv.1])
+  rw [potential, integral_congr_ae hae, integral_sub hid (integrable_const τ),
+    integral_id_powerMeasure hx hk, integral_const, probReal_univ, one_smul]
 
 /-- Above the support: `E|V_x - τ| = τ - E[V_x]` for `1 ≤ τ`.
 
@@ -63,7 +70,16 @@ Proof sketch.  As `potential_of_le`: almost surely `v ≤ 1 ≤ τ`, so `|v - τ
 (`abs_of_nonpos`, `neg_sub`). -/
 theorem potential_of_one_le (hx : x ∈ Icc (0 : ℝ) 1) (hk : k ∈ Ioo (0 : ℝ) 1) (hτ : 1 ≤ τ) :
     potential x k τ = τ - buyerMean x k := by
-  sorry
+  have := isProbabilityMeasure_powerMeasure hx hk.1
+  have hid : Integrable (fun v : ℝ => v) (powerMeasure x k) :=
+    integrable_powerMeasure hx hk.1 (C := 1) measurable_id fun v hv => by
+      rw [abs_le]; constructor <;> linarith [hv.1, hv.2]
+  have hae : (fun v : ℝ => |v - τ|) =ᵐ[powerMeasure x k] fun v => τ - v :=
+    (ae_mem_Icc_powerMeasure hx hk.1).mono fun v hv => by
+      show |v - τ| = τ - v
+      rw [abs_of_nonpos (by linarith [hv.2]), neg_sub]
+  rw [potential, integral_congr_ae hae, integral_sub (integrable_const τ) hid,
+    integral_id_powerMeasure hx hk, integral_const, probReal_univ, one_smul]
 
 /-- The interior case of `potential_of_mem_Icc`: for `0 < x < 1` and `x ≤ τ ≤ 1`,
 `E|V_x - τ| = m + τ - 2 * x - 2 * (x ^ k * τ ^ (1 - k) - x) / (1 - k)` with `m = buyerMean x k`.
@@ -140,7 +156,20 @@ Proof sketch.  `ConvexOn` on `univ`: for `a, b ≥ 0` with `a + b = 1`, pointwis
 `integrable_abs_sub_powerMeasure`, then `integral_add`, `integral_const_mul`; `smul_eq_mul`. -/
 theorem convexOn_potential (hx : x ∈ Icc (0 : ℝ) 1) (hk : 0 < k) :
     ConvexOn ℝ univ fun τ => potential x k τ := by
-  sorry
+  refine ⟨convex_univ, fun τ₁ _ τ₂ _ a b ha hb hab => ?_⟩
+  have h1 := integrable_abs_sub_powerMeasure hx hk τ₁
+  have h2 := integrable_abs_sub_powerMeasure hx hk τ₂
+  simp only [smul_eq_mul, potential]
+  rw [← integral_const_mul, ← integral_const_mul, ← integral_add (h1.const_mul a) (h2.const_mul b)]
+  refine integral_mono (integrable_abs_sub_powerMeasure hx hk _)
+    ((h1.const_mul a).add (h2.const_mul b)) fun v => ?_
+  have e : v - (a * τ₁ + b * τ₂) = a * (v - τ₁) + b * (v - τ₂) := by
+    linear_combination (-v) * hab
+  simp only
+  rw [e]
+  calc |a * (v - τ₁) + b * (v - τ₂)| ≤ |a * (v - τ₁)| + |b * (v - τ₂)| := abs_add_le _ _
+    _ = a * |v - τ₁| + b * |v - τ₂| := by
+      rw [abs_mul, abs_mul, abs_of_nonneg ha, abs_of_nonneg hb]
 
 /-- The potential is `1`-Lipschitz in `τ`.
 
@@ -151,7 +180,19 @@ Proof sketch.  `LipschitzWith.of_dist_le_mul`, `Real.dist_eq`.  With
 `(v - τ₁) - (v - τ₂) = τ₂ - τ₁` and `abs_sub_comm`), `integral_const`, `probReal_univ`. -/
 theorem lipschitzWith_potential (hx : x ∈ Icc (0 : ℝ) 1) (hk : 0 < k) :
     LipschitzWith 1 fun τ => potential x k τ := by
-  sorry
+  have := isProbabilityMeasure_powerMeasure hx hk
+  refine LipschitzWith.of_dist_le_mul fun τ₁ τ₂ => ?_
+  rw [Real.dist_eq, Real.dist_eq, NNReal.coe_one, one_mul, potential, potential,
+    ← integral_sub (integrable_abs_sub_powerMeasure hx hk τ₁)
+      (integrable_abs_sub_powerMeasure hx hk τ₂)]
+  calc |∫ v, (|v - τ₁| - |v - τ₂|) ∂powerMeasure x k|
+      ≤ ∫ v, |(|v - τ₁| - |v - τ₂|)| ∂powerMeasure x k := abs_integral_le_integral_abs
+    _ ≤ ∫ _, |τ₁ - τ₂| ∂powerMeasure x k := by
+      refine integral_mono ((integrable_abs_sub_powerMeasure hx hk τ₁).sub
+        (integrable_abs_sub_powerMeasure hx hk τ₂)).abs (integrable_const _) fun v => ?_
+      calc |(|v - τ₁| - |v - τ₂|)| ≤ |(v - τ₁) - (v - τ₂)| := abs_abs_sub_abs_le_abs_sub _ _
+        _ = |τ₁ - τ₂| := by rw [show (v - τ₁) - (v - τ₂) = -(τ₁ - τ₂) by ring, abs_neg]
+    _ = |τ₁ - τ₂| := by rw [integral_const, probReal_univ, one_smul]
 
 /-- The potential is continuous in `τ`. -/
 theorem continuous_potential (hx : x ∈ Icc (0 : ℝ) 1) (hk : 0 < k) :
@@ -166,7 +207,14 @@ Proof sketch.  `abs_of_nonneg (potential_nonneg x k τ)`; `integral_mono_ae` aga
 `probReal_univ`. -/
 theorem abs_potential_le (hx : x ∈ Icc (0 : ℝ) 1) (hk : k ∈ Ioo (0 : ℝ) 1) (τ : ℝ) :
     |potential x k τ| ≤ 1 + |τ| := by
-  sorry
+  have := isProbabilityMeasure_powerMeasure hx hk.1
+  rw [abs_of_nonneg (potential_nonneg x k τ)]
+  calc potential x k τ ≤ ∫ _, (1 + |τ|) ∂powerMeasure x k := by
+        refine integral_mono_ae (integrable_abs_sub_powerMeasure hx hk.1 τ) (integrable_const _)
+          ((ae_mem_unitInterval_powerMeasure hx hk.1).mono fun v hv => ?_)
+        have : |v| ≤ 1 := by rw [abs_le]; constructor <;> linarith [hv.1, hv.2]
+        linarith [abs_sub v τ]
+    _ = 1 + |τ| := by rw [integral_const, probReal_univ, one_smul]
 
 /-- `x ↦ buyerMean x k` is continuous for `0 ≤ k`. -/
 theorem continuous_buyerMean (hk : 0 ≤ k) : Continuous fun x : ℝ => buyerMean x k := by
