@@ -23,7 +23,8 @@ operations, which matters for certificates checked by `decide +kernel`.
 namespace Auctions.FixedPoint
 
 /-- `-n` as an integer. -/
-def negOf (n : ℕ) : ℤ := Nat.rec (motive := fun _ => ℤ) (Int.ofNat 0) (fun m _ => Int.negSucc m) n
+def negOf (n : ℕ) : ℤ :=
+  Nat.casesOn (motive := fun _ => ℤ) n (Int.ofNat 0) (fun m => Int.negSucc m)
 
 /-- `m - n` as an integer. -/
 def subNat (m n : ℕ) : ℤ :=

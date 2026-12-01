@@ -1,0 +1,136 @@
+/-
+Copyright (c) 2026 Michael Park. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Michael Park
+-/
+import Auctions.Analysis.FixedPoint.Basic
+import Auctions.Analysis.FixedPoint.ExpSeries
+
+/-!
+# The exponential of a fixed-point interval
+
+`Ivl.expI a P` encloses `exp r` for every `r` in `a`. The exponential is increasing, so the lower
+end is a lower bound of `exp` at `a.lo / 2 ^ P` and the upper end an upper bound at
+`a.hi / 2 ^ P`; both are computed with natural numbers only. For an argument `v / 2 ^ P ≥ 0` the
+number of squarings `k = k0 + max 0 (bit length of v - P)` makes `t = v / 2 ^ (P + k) ≤ 1`; the
+Horner form of the exponential series is evaluated at `t` at the scale `2 ^ (P + k + g)` (`g`
+guard bits, the reduced argument is exact), with rounding down from the start value `1` for the
+lower bound and rounding up from the start value `2` for the upper bound, and the result is
+squared `k` times and rounded to the scale `2 ^ P`. A negative argument is handled by the
+reciprocal. The parameters `k0`, `N` (number of terms), `g` affect the width of the result, not
+its validity (`Ivl.expWith_sound`); `Ivl.expI` fixes them as functions of `P`.
+
+## Main statements
+
+* `Auctions.FixedPoint.Ivl.expWith_sound`: the enclosure for all parameters and all arguments.
+* `Auctions.FixedPoint.Ivl.exp_sound`: the enclosure for the default parameters.
+-/
+
+namespace Auctions.FixedPoint
+
+/-- Lower bound of `exp (t * 2 ^ k) * 2 ^ W` from `T ≤ t * 2 ^ W`. -/
+def expCoreLo (W k N T : ℕ) : ℕ :=
+  sqDown W k (expHornerLo W T (Nat.succ N) (Nat.shiftLeft 1 W))
+
+/-- Upper bound of `exp (t * 2 ^ k) * 2 ^ W` from `t * 2 ^ W ≤ T`, `t ≤ 1`. -/
+def expCoreHi (W k N T : ℕ) : ℕ :=
+  sqUp W k (expHornerHi W T (Nat.succ N) (Nat.shiftLeft 2 W))
+
+/-- The number of squarings for the argument `v / 2 ^ P`: `k0` plus the number of binary digits
+of `v` beyond `P`. -/
+def expK (P k0 v : ℕ) : ℕ := Nat.add k0 (Nat.sub (Nat.succ (Nat.log2 v)) P)
+
+/-- Lower bound of `exp (v / 2 ^ P) * 2 ^ (P + k + g)`. -/
+def expNatLo (P N g k v : ℕ) : ℕ := expCoreLo (Nat.add (Nat.add P k) g) k N (Nat.shiftLeft v g)
+
+/-- Upper bound of `exp (v / 2 ^ P) * 2 ^ (P + k + g)`, for `v ≤ 2 ^ (P + k)`. -/
+def expNatHi (P N g k v : ℕ) : ℕ := expCoreHi (Nat.add (Nat.add P k) g) k N (Nat.shiftLeft v g)
+
+/-- Lower bound of `exp (x / 2 ^ P) * 2 ^ P`. -/
+def expDown (P k0 N g : ℕ) (x : ℤ) : ℤ :=
+  Int.casesOn (motive := fun _ => ℤ) x
+    (fun v => Int.ofNat
+      (Nat.shiftRight (expNatLo P N g (expK P k0 v) v) (Nat.add (expK P k0 v) g)))
+    (fun v => Int.ofNat
+      (Nat.div (Nat.shiftLeft 1 (Nat.add P (Nat.add (Nat.add P (expK P k0 (Nat.succ v))) g)))
+        (expNatHi P N g (expK P k0 (Nat.succ v)) (Nat.succ v))))
+
+/-- Upper bound of `exp (x / 2 ^ P) * 2 ^ P`. -/
+def expUp (P k0 N g : ℕ) (x : ℤ) : ℤ :=
+  Int.casesOn (motive := fun _ => ℤ) x
+    (fun v => Int.ofNat (shrUp (expNatHi P N g (expK P k0 v) v) (Nat.add (expK P k0 v) g)))
+    (fun v => Int.ofNat
+      (divUp (Nat.shiftLeft 1 (Nat.add P (Nat.add (Nat.add P (expK P k0 (Nat.succ v))) g)))
+        (expNatLo P N g (expK P k0 (Nat.succ v)) (Nat.succ v))))
+
+/-- The exponential with `k0` base squarings, `N + 1` Horner steps and `g` guard bits. -/
+def Ivl.expWith (a : Ivl) (P k0 N g : ℕ) : Ivl := ⟨expDown P k0 N g a.lo, expUp P k0 N g a.hi⟩
+
+/-- The exponential with the default parameters: 8 base squarings, `P / 9 + 2` Horner steps,
+10 guard bits. -/
+def Ivl.expI (a : Ivl) (P : ℕ) : Ivl := a.expWith P 8 (Nat.succ (Nat.div P 9)) 10
+
+variable {P k0 N g W k T v : ℕ} {a : Ivl} {r t : ℝ} {x : ℤ}
+
+/-- Proof: `expHornerLo_le ht zero_le_one hT` with `h = 2 ^ W = 1 * 2 ^ W` (`Nat.shiftLeft_eq`)
+and `expH_le_exp ht` give `Horner ≤ exp t * 2 ^ W`; `sqDown_le` with `x = exp t` gives
+`≤ exp t ^ 2 ^ k * 2 ^ W`; `Real.exp_nat_mul` (with `mul_comm`, `Nat.cast_pow`) rewrites the
+power as `exp (t * 2 ^ k)`. -/
+theorem expCoreLo_le (ht : 0 ≤ t) (hT : (T : ℝ) ≤ t * 2 ^ W) :
+    (expCoreLo W k N T : ℝ) ≤ Real.exp (t * 2 ^ k) * 2 ^ W := by
+  sorry
+
+/-- Proof: as `expCoreLo_le`, with `le_expHornerHi` (start value `2 * 2 ^ W`),
+`exp_le_expH ht0 ht1 N` and `le_sqUp`. -/
+theorem le_expCoreHi (ht0 : 0 ≤ t) (ht1 : t ≤ 1) (hT : t * 2 ^ W ≤ (T : ℝ)) :
+    Real.exp (t * 2 ^ k) * 2 ^ W ≤ (expCoreHi W k N T : ℝ) := by
+  sorry
+
+/-- Proof: two inductions. `2 ^ W ≤ h → 2 ^ W ≤ expHornerLo W T n h` (each step returns
+`2 ^ W + _`, `expHornerLo_succ`, `Nat.shiftLeft_eq`); `2 ^ W ≤ y → 2 ^ W ≤ sqDown W n y`
+(`sqDown_succ`: `y * y ≥ 2 ^ W * 2 ^ W`, so `(y * y) / 2 ^ W ≥ 2 ^ W` by
+`Nat.le_div_iff_mul_le`). -/
+theorem pow_le_expCoreLo (W k N T : ℕ) : 2 ^ W ≤ expCoreLo W k N T := by
+  sorry
+
+/-- Proof: `Nat.lt_log2_self : v < 2 ^ (v.log2 + 1)` and `Nat.pow_le_pow_right`, since
+`v.log2 + 1 ≤ P + (k0 + (v.log2 + 1 - P))` (`omega`). -/
+theorem le_expK (P k0 v : ℕ) : v ≤ 2 ^ (P + expK P k0 v) := by
+  sorry
+
+/-- Proof: cases on `x`. `Int.ofNat v`: with `k = expK P k0 v`, `W = P + k + g`,
+`t = v / 2 ^ (P + k)`, the reduced argument is exact, `v * 2 ^ g = t * 2 ^ W`, and
+`t * 2 ^ k = v / 2 ^ P`; `expCoreLo_le`, then `shr_mul_le` removes the factor `2 ^ (k + g)`, and
+`Real.exp_le_exp` with `v / 2 ^ P ≤ r`. `Int.negSucc v`: by `le_expK` and `le_expCoreHi` the
+divisor `D` satisfies `exp ((v + 1) / 2 ^ P) * 2 ^ W ≤ D`; `Nat.cast_div_le` and
+`Real.exp_neg` give `⌊2 ^ (P + W) / D⌋ ≤ exp (-(v + 1) / 2 ^ P) * 2 ^ P ≤ exp r * 2 ^ P`
+(`Int.cast_negSucc`). -/
+theorem expDown_le (k0 N g : ℕ) (hx : (x : ℝ) ≤ r * 2 ^ P) :
+    (expDown P k0 N g x : ℝ) ≤ Real.exp r * 2 ^ P := by
+  sorry
+
+/-- Proof: the mirror image of `expDown_le`: `le_expK`, `le_expCoreHi` and `le_shrUp_mul` for
+`Int.ofNat v`; `expCoreLo_le`, `pow_le_expCoreLo` (the divisor is positive) and `le_divUp_mul`
+for `Int.negSucc v`. -/
+theorem le_expUp (k0 N g : ℕ) (hx : r * 2 ^ P ≤ (x : ℝ)) :
+    Real.exp r * 2 ^ P ≤ (expUp P k0 N g x : ℝ) := by
+  sorry
+
+/-- The exponential interval contains the exponential, for all parameters. -/
+theorem Ivl.expWith_sound (k0 N g : ℕ) (ha : a.Contains P r) :
+    (a.expWith P k0 N g).Contains P (Real.exp r) :=
+  ⟨expDown_le k0 N g ha.1, le_expUp k0 N g ha.2⟩
+
+set_option linter.unusedVariables false in
+/-- **Headline** The exponential interval contains the exponential. The two range conditions are
+not used by the proof: the number of squarings adapts to the size of the endpoints. -/
+theorem Ivl.exp_sound (ha : a.Contains P r) (hlo : -(128 * 2 ^ P : ℤ) ≤ a.lo)
+    (hhi : a.hi ≤ 128 * 2 ^ P) : (a.expI P).Contains P (Real.exp r) :=
+  Ivl.expWith_sound _ _ _ ha
+
+example : (Ivl.ofRat 20 1).expI 20 = ⟨2850325, 2850326⟩ ∧
+    (Ivl.ofRat 20 (-1)).expI 20 = ⟨385749, 385750⟩ ∧ (Ivl.ofRat 20 0).expI 20 = ⟨1048576, 1048576⟩ ∧
+    (Ivl.ofRat 20 (-300)).expI 20 = ⟨0, 1⟩ ∧ (Ivl.ofRat 20 5).expI 20 = ⟨155622476, 155622478⟩ := by
+  decide +kernel
+
+end Auctions.FixedPoint
