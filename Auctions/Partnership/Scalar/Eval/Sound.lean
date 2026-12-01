@@ -100,7 +100,32 @@ theorem loss_le {GA GB GK F : Ivl} {f dA dB dK : ℝ}
     (hdA : dA * 2 ^ P ≤ (radN A : ℝ)) (hdB : dB * 2 ^ P ≤ (radN B : ℝ))
     (hdK : dK * 2 ^ P ≤ (radN K : ℝ)) (h0 : 0 ≤ dA ∧ 0 ≤ dB ∧ 0 ≤ dK) :
     (magN GA : ℝ) / 2 ^ P * dA + (magN GB : ℝ) / 2 ^ P * dB + (magN GK : ℝ) / 2 ^ P * dK ≤ f := by
-  sorry
+  obtain ⟨-, -, -⟩ := h0
+  have hq : (0:ℝ) < 2 ^ P := by positivity
+  have hS := le_shrUp_mul (magN GA * radN A + magN GB * radN B + magN GK * radN K) P
+  have hS' : ((magN GA : ℝ) * radN A + magN GB * radN B + magN GK * radN K) ≤
+      (lossN P GA GB GK A B K : ℝ) * 2 ^ P := by
+    exact_mod_cast hS
+  have hL : ((lossN P GA GB GK A B K : ℤ) : ℝ) ≤ (F.lo : ℝ) := by
+    exact_mod_cast (intLe_iff _ _).1 h
+  push_cast at hL
+  have hf := hF.1
+  have e : ((magN GA : ℝ) / 2 ^ P * dA + (magN GB : ℝ) / 2 ^ P * dB
+      + (magN GK : ℝ) / 2 ^ P * dK) * 2 ^ P * 2 ^ P =
+      (magN GA : ℝ) * (dA * 2 ^ P) + magN GB * (dB * 2 ^ P) + magN GK * (dK * 2 ^ P) := by
+    field_simp
+  have hmA : (0:ℝ) ≤ magN GA := Nat.cast_nonneg _
+  have hmB : (0:ℝ) ≤ magN GB := Nat.cast_nonneg _
+  have hmK : (0:ℝ) ≤ magN GK := Nat.cast_nonneg _
+  have key : ((magN GA : ℝ) / 2 ^ P * dA + (magN GB : ℝ) / 2 ^ P * dB
+      + (magN GK : ℝ) / 2 ^ P * dK) * 2 ^ P * 2 ^ P ≤ f * 2 ^ P * 2 ^ P := by
+    rw [e]
+    have := mul_le_mul_of_nonneg_left hdA hmA
+    have := mul_le_mul_of_nonneg_left hdB hmB
+    have := mul_le_mul_of_nonneg_left hdK hmK
+    have := mul_le_mul_of_nonneg_right (hL.trans hf) hq.le
+    linarith
+  exact le_of_mul_le_mul_right (le_of_mul_le_mul_right key hq) hq
 
 /-- The bounds of the three partial derivatives of `gap` at a point of the box:
 `gradI_sound` with the corner enclosure of `Hint` and `HintK` (`hintC_pre_sound`), and
