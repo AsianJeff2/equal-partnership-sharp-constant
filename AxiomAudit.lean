@@ -224,3 +224,10 @@ While a headline theorem still depends on an unproved lemma, its line reports
 #print axioms Auctions.BilateralTrade.Discrete.dGains_add_mul_dSurplus_sub
 #print axioms Auctions.BilateralTrade.Discrete.dGains_add_mul_dSurplus_sub_eq_sum_HFull
 #print axioms Auctions.exists_multiplier_of_convex
+-- Ironing of a finite weighted sequence (weighted isotonic regression):
+#print axioms Auctions.FinPartnership.iron_monotone
+#print axioms Auctions.FinPartnership.iron_of_monotone
+#print axioms Auctions.FinPartnership.sum_mul_iron
+#print axioms Auctions.FinPartnership.cum_iron_le
+#print axioms Auctions.FinPartnership.cum_iron_eq
+#print axioms Auctions.FinPartnership.iron_eq_iff

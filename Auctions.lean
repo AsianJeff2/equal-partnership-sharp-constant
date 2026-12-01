@@ -145,6 +145,11 @@ import Auctions.Partnership.Extremal.Main
 import Auctions.Partnership.Extremal.Moments
 import Auctions.Partnership.Extremal.Numeric
 import Auctions.Partnership.Extremal.Series
+import Auctions.Partnership.Finite.Ironing
+import Auctions.Partnership.Finite.Ironing.Abel
+import Auctions.Partnership.Finite.Ironing.Characterization
+import Auctions.Partnership.Finite.Ironing.Projection
+import Auctions.Partnership.Finite.Ironing.Variational
 import Auctions.Partnership.General
 import Auctions.Partnership.HalfEfficiency
 import Auctions.Partnership.Law.Anchored
@@ -726,6 +731,13 @@ An upper bound on the worst-case ratio from an explicit family of pairs of laws 
 * `Auctions.Partnership.Extremal.Main` — `rho q ≤ UB q x k / FB q x k`.
 * `Auctions.Partnership.Extremal.Series`, `Auctions.Partnership.Extremal.Numeric` — a rational
   lower bound for the incomplete beta integral and `rho (1 / 2) ≤ 0.968582`.
+* `Auctions.Partnership.Finite.Ironing` — ironing of a finite weighted sequence (weighted
+  isotonic regression): monotonicity, block averages, the cumulative sums and the
+  characterization by them; `Auctions.Partnership.Finite.Ironing.Projection` (definition,
+  existence, uniqueness), `Auctions.Partnership.Finite.Ironing.Abel` (summation by parts on
+  `Fin N`), `Auctions.Partnership.Finite.Ironing.Variational` and
+  `Auctions.Partnership.Finite.Ironing.Characterization` (consequences of the variational
+  inequality).
 
 Symmetric auctions with affiliated signals (Milgrom and Weber):
 
