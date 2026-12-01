@@ -15,8 +15,9 @@ rationality are imposed at the types of the instance only (the model of the pape
 utility form: `u₀ i`, `u₁ j` are the interim utilities, and the budget is ex ante.
 
 The rent of a rule is taken at anchor weights `M` on the types through their cumulative sums:
-`sideRent` is the expected rent of Lemma A1, which is concave (not linear) in `M` for a rule with
-nondecreasing interim net shares, and `virtualValue` is the matching virtual value.
+`sideRent` is the expected rent `rent(x; M)` of the paper (Lemma 4.13), which is concave (not
+linear) in `M` for a rule with nondecreasing interim net shares, and `virtualValue` is the
+matching virtual value.
 -/
 
 namespace Auctions
