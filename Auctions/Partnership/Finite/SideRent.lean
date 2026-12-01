@@ -62,9 +62,9 @@ theorem sideRent_combo (v w M X X' : Fin N → ℝ) (s t : ℝ) :
 
 /-- The rent is continuous in the anchor weights.
 
-Proof sketch. Unfold `sideRent`; `continuous_finset_sum`.  For `h ∈ range (N - 1)` we have
+Proof sketch. Unfold `sideRent`; `continuous_finsetSum`.  For `h ∈ range (N - 1)` we have
 `h < N`, so `ext (gap w M) h = cum M ⟨h, _⟩ - cum w ⟨h, _⟩` (`ext_of_lt`, `gap`); `cum M i` is a
-finite sum of coordinates (`continuous_finset_sum`, `continuous_apply`), and the term is built
+finite sum of coordinates (`continuous_finsetSum`, `continuous_apply`), and the term is built
 from it with `Continuous.max`, `continuous_const`, `Continuous.mul`, `Continuous.sub`,
 `Continuous.neg`. -/
 theorem continuous_sideRent_anchor (v w X : Fin N → ℝ) :
@@ -73,7 +73,7 @@ theorem continuous_sideRent_anchor (v w X : Fin N → ℝ) :
 
 /-- The rent is continuous in the net shares.
 
-Proof sketch. Unfold `sideRent`; `continuous_finset_sum`.  The map `X ↦ ext X k` is continuous
+Proof sketch. Unfold `sideRent`; `continuous_finsetSum`.  The map `X ↦ ext X k` is continuous
 for every `k`: unfold `ext` and split on `k < N` (`continuous_apply` or `continuous_const`).
 The term is a constant times a difference of constant multiples of two such maps. -/
 theorem continuous_sideRent_share (v w M : Fin N → ℝ) :
