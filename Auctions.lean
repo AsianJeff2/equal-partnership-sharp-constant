@@ -187,6 +187,8 @@ import Auctions.Partnership.Finite.Contraction.Positive
 import Auctions.Partnership.Finite.Contraction.Stretch
 import Auctions.Partnership.Finite.Regular.LevelIntegral
 import Auctions.Partnership.Finite.Regular.Levels
+import Auctions.Partnership.Finite.Regular.Mixing
+import Auctions.Partnership.Finite.Regular.Mixture
 import Auctions.Partnership.Finite.Ironing
 import Auctions.Partnership.Finite.Ironing.Abel
 import Auctions.Partnership.Finite.Ironing.Characterization
