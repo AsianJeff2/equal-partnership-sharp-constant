@@ -47,7 +47,15 @@ Proof sketch.  `le_total y x`.  If `y ≤ x`, rewrite with `levelDiff_eq_indicat
 is finite, `Real.volume_Ico`).  If `x ≤ y`, the function is `fun t => -levelDiff y x t`
 (`levelDiff_swap`), integrable by the first case and `Integrable.neg`. -/
 theorem integrable_levelDiff (x y : ℝ) : Integrable (levelDiff x y) := by
-  sorry
+  have key : ∀ {x y : ℝ}, y ≤ x → Integrable (levelDiff x y) := by
+    intro x y hyx
+    rw [levelDiff_eq_indicator hyx]
+    exact (integrableOn_const (by simp [Real.volume_Ico])).integrable_indicator measurableSet_Ico
+  rcases le_total y x with h | h
+  · exact key h
+  · have : levelDiff x y = fun t => -levelDiff y x t := funext (levelDiff_swap x y)
+    rw [this]
+    exact (key h).neg
 
 /-- The integral over the level of the difference of two level indicators is the difference of
 the two numbers.
@@ -56,7 +64,14 @@ Proof sketch.  `le_total y x`.  If `y ≤ x`: `levelDiff_eq_indicator`,
 `integral_indicator_one measurableSet_Ico` and `Real.volume_real_Ico_of_le`.  If `x ≤ y`:
 `levelDiff_swap`, `integral_neg`, the first case, `neg_sub`. -/
 theorem integral_levelDiff (x y : ℝ) : ∫ t, levelDiff x y t = x - y := by
-  sorry
+  have key : ∀ {x y : ℝ}, y ≤ x → ∫ t, levelDiff x y t = x - y := by
+    intro x y hyx
+    rw [levelDiff_eq_indicator hyx, integral_indicator_one measurableSet_Ico,
+      Real.volume_real_Ico_of_le hyx]
+  rcases le_total y x with h | h
+  · exact key h
+  · simp_rw [levelDiff_swap x y]
+    rw [integral_neg, key h, neg_sub]
 
 /-- The integral over the level of the distance of two level indicators is the distance of the
 two numbers.
@@ -67,7 +82,18 @@ Proof sketch.  `le_total y x`.  If `y ≤ x`: by `levelDiff_eq_indicator` the in
 (`integral_indicator_one`, `Real.volume_real_Ico_of_le`, `abs_of_nonneg`).  If `x ≤ y`:
 `levelDiff_swap`, `abs_neg`, the first case and `abs_sub_comm`. -/
 theorem integral_abs_levelDiff (x y : ℝ) : ∫ t, |levelDiff x y t| = |x - y| := by
-  sorry
+  have key : ∀ {x y : ℝ}, y ≤ x → ∫ t, |levelDiff x y t| = |x - y| := by
+    intro x y hyx
+    have h1 : (fun t => |levelDiff x y t|) = (Ico y x).indicator 1 := by
+      rw [levelDiff_eq_indicator hyx]
+      funext t
+      exact abs_of_nonneg (Set.indicator_nonneg (fun _ _ => zero_le_one) t)
+    rw [h1, integral_indicator_one measurableSet_Ico, Real.volume_real_Ico_of_le hyx,
+      abs_of_nonneg (sub_nonneg.2 hyx)]
+  rcases le_total y x with h | h
+  · exact key h
+  · simp_rw [levelDiff_swap x y, abs_neg]
+    rw [key h, abs_sub_comm]
 
 section Matrix
 
