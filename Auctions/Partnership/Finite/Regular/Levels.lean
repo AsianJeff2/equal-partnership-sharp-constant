@@ -78,7 +78,29 @@ greatest element (`Finset.max'`, `Finset.max'_mem`, `Finset.le_max'`).  For `j <
 `¬ t < f i`. -/
 theorem level_eq_one_or_eq_indicator {f : Fin N → ℝ} (hf : Monotone f) (t : ℝ) :
     level f t = (fun _ => 1) ∨ ∃ j : Fin N, level f t = fun i => if j < i then 1 else 0 := by
-  sorry
+  classical
+  by_cases h : ∀ i, t < f i
+  · left
+    funext i
+    simp [level, h i]
+  · right
+    push Not at h
+    obtain ⟨i₀, hi₀⟩ := h
+    set S := Finset.univ.filter fun i => f i ≤ t
+    have hS : S.Nonempty := ⟨i₀, by simp [S, hi₀]⟩
+    have hj : f (S.max' hS) ≤ t := by
+      have hmem := S.max'_mem hS
+      simpa [S] using hmem
+    refine ⟨S.max' hS, ?_⟩
+    funext i
+    by_cases hij : S.max' hS < i
+    · have hti : t < f i := by
+        by_contra hc
+        have hle := S.le_max' i (by simp [S, not_lt.1 hc])
+        exact absurd hij (not_lt.2 hle)
+      simp [level, hti, hij]
+    · have hti : ¬ t < f i := not_lt.2 ((hf (not_lt.1 hij)).trans hj)
+      simp [level, hti, hij]
 
 /-- For probabilities `p`, `q` the expected distance between two level indicators at the same
 level is `A * (1 - B) + B * (1 - A)`, where `A` and `B` are the probabilities of the two level
@@ -95,7 +117,23 @@ theorem sum_abs_level_sub {p : Fin n → ℝ} {q : Fin m → ℝ} (hp1 : ∑ i, 
     ∑ i, ∑ j, p i * q j * |level f t i - level g t j| =
       (∑ i, p i * level f t i) * (1 - ∑ j, q j * level g t j) +
         (∑ j, q j * level g t j) * (1 - ∑ i, p i * level f t i) := by
-  sorry
+  have key : ∀ i j, |level f t i - level g t j| =
+      level f t i * (1 - level g t j) + level g t j * (1 - level f t i) := by
+    intro i j
+    rcases level_eq_zero_or_one f t i with h1 | h1 <;>
+      rcases level_eq_zero_or_one g t j with h2 | h2 <;> simp [h1, h2]
+  have hA : ∑ i, p i * (1 - level f t i) = 1 - ∑ i, p i * level f t i := by
+    simp [mul_sub, Finset.sum_sub_distrib, hp1]
+  have hB : ∑ j, q j * (1 - level g t j) = 1 - ∑ j, q j * level g t j := by
+    simp [mul_sub, Finset.sum_sub_distrib, hq1]
+  rw [← hA, ← hB, Finset.sum_mul_sum, Finset.sum_mul_sum, Finset.sum_comm (s := Finset.univ)
+    (t := Finset.univ) (f := fun j i => q j * level g t j * (p i * (1 - level f t i))),
+    ← Finset.sum_add_distrib]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [← Finset.sum_add_distrib]
+  refine Finset.sum_congr rfl fun j _ => ?_
+  rw [key]
+  ring
 
 /-- For matrices with row sums one, the difference of an entry of `K₀ f` and an entry of
 `K₁ g` is the double sum of the differences `f l - g l'` with the weights `K₀ i l * K₁ j l'`.
@@ -108,7 +146,17 @@ theorem mulVec_sub_mulVec {K₀ : Matrix (Fin n) (Fin n) ℝ} {K₁ : Matrix (Fi
     (hK₀ : ∀ i, ∑ l, K₀ i l = 1) (hK₁ : ∀ j, ∑ l, K₁ j l = 1) (f : Fin n → ℝ) (g : Fin m → ℝ)
     (i : Fin n) (j : Fin m) :
     K₀.mulVec f i - K₁.mulVec g j = ∑ l, ∑ l', K₀ i l * K₁ j l' * (f l - g l') := by
-  sorry
+  simp only [mul_sub, Finset.sum_sub_distrib]
+  have h1 : ∑ l, ∑ l', K₀ i l * K₁ j l' * f l = K₀.mulVec f i := by
+    simp only [Matrix.mulVec, dotProduct]
+    refine Finset.sum_congr rfl fun l _ => ?_
+    rw [← Finset.sum_mul, ← Finset.mul_sum, hK₁ j, mul_one]
+  have h2 : ∑ l, ∑ l', K₀ i l * K₁ j l' * g l' = K₁.mulVec g j := by
+    simp only [Matrix.mulVec, dotProduct]
+    rw [Finset.sum_comm]
+    refine Finset.sum_congr rfl fun l' _ => ?_
+    rw [← Finset.sum_mul, ← Finset.sum_mul, hK₀ i, one_mul]
+  rw [h1, h2]
 
 /-! ### Sanity checks -/
 
