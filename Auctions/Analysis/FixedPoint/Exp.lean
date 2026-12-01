@@ -80,25 +80,64 @@ and `expH_le_exp ht` give `Horner ≤ exp t * 2 ^ W`; `sqDown_le` with `x = exp 
 power as `exp (t * 2 ^ k)`. -/
 theorem expCoreLo_le (ht : 0 ≤ t) (hT : (T : ℝ) ≤ t * 2 ^ W) :
     (expCoreLo W k N T : ℝ) ≤ Real.exp (t * 2 ^ k) * 2 ^ W := by
-  sorry
+  have h1 : (expHornerLo W T (N + 1) (Nat.shiftLeft 1 W) : ℝ) ≤ expH t (N + 1) 1 * 2 ^ W :=
+    expHornerLo_le ht zero_le_one hT (by rw [shl_one]; push_cast; simp)
+  have h2 : (expHornerLo W T (N + 1) (Nat.shiftLeft 1 W) : ℝ) ≤ Real.exp t * 2 ^ W :=
+    h1.trans (by gcongr; exact expH_le_exp ht _)
+  have h3 := sqDown_le (n := k) (Real.exp_pos t).le h2
+  have h4 : Real.exp t ^ 2 ^ k = Real.exp (t * 2 ^ k) := by
+    rw [← Real.exp_nat_mul]; push_cast; ring_nf
+  rw [h4] at h3
+  exact h3
 
 /-- Proof: as `expCoreLo_le`, with `le_expHornerHi` (start value `2 * 2 ^ W`),
 `exp_le_expH ht0 ht1 N` and `le_sqUp`. -/
 theorem le_expCoreHi (ht0 : 0 ≤ t) (ht1 : t ≤ 1) (hT : t * 2 ^ W ≤ (T : ℝ)) :
     Real.exp (t * 2 ^ k) * 2 ^ W ≤ (expCoreHi W k N T : ℝ) := by
-  sorry
+  have h1 : expH t (N + 1) 2 * 2 ^ W ≤ (expHornerHi W T (N + 1) (Nat.shiftLeft 2 W) : ℝ) :=
+    le_expHornerHi ht0 zero_le_two hT (by rw [shl_two]; push_cast; rw [pow_succ]; ring_nf; rfl)
+  have h2 : Real.exp t * 2 ^ W ≤ (expHornerHi W T (N + 1) (Nat.shiftLeft 2 W) : ℝ) :=
+    le_trans (by gcongr; exact exp_le_expH ht0 ht1 N) h1
+  have h3 := le_sqUp (n := k) (Real.exp_pos t).le h2
+  have h4 : Real.exp t ^ 2 ^ k = Real.exp (t * 2 ^ k) := by
+    rw [← Real.exp_nat_mul]; push_cast; ring_nf
+  rw [h4] at h3
+  exact h3
 
 /-- Proof: two inductions. `2 ^ W ≤ h → 2 ^ W ≤ expHornerLo W T n h` (each step returns
 `2 ^ W + _`, `expHornerLo_succ`, `Nat.shiftLeft_eq`); `2 ^ W ≤ y → 2 ^ W ≤ sqDown W n y`
 (`sqDown_succ`: `y * y ≥ 2 ^ W * 2 ^ W`, so `(y * y) / 2 ^ W ≥ 2 ^ W` by
 `Nat.le_div_iff_mul_le`). -/
 theorem pow_le_expCoreLo (W k N T : ℕ) : 2 ^ W ≤ expCoreLo W k N T := by
-  sorry
+  have hH : ∀ n h, 2 ^ W ≤ h → 2 ^ W ≤ expHornerLo W T n h := by
+    intro n
+    induction n with
+    | zero => intro h hh; exact hh
+    | succ n ih =>
+      intro h _
+      rw [expHornerLo_succ]
+      apply ih
+      rw [Nat.shiftLeft_eq, Nat.one_mul]
+      exact Nat.le_add_right _ _
+  have hS : ∀ n y, 2 ^ W ≤ y → 2 ^ W ≤ sqDown W n y := by
+    intro n
+    induction n with
+    | zero => intro y hy; exact hy
+    | succ n ih =>
+      intro y hy
+      rw [sqDown_succ]
+      apply ih
+      show 2 ^ W ≤ (y * y) >>> W
+      rw [Nat.shiftRight_eq_div_pow, Nat.le_div_iff_mul_le (Nat.two_pow_pos W)]
+      exact Nat.mul_le_mul hy hy
+  exact hS _ _ (hH _ _ (by rw [shl_one]))
 
 /-- Proof: `Nat.lt_log2_self : v < 2 ^ (v.log2 + 1)` and `Nat.pow_le_pow_right`, since
 `v.log2 + 1 ≤ P + (k0 + (v.log2 + 1 - P))` (`omega`). -/
 theorem le_expK (P k0 v : ℕ) : v ≤ 2 ^ (P + expK P k0 v) := by
-  sorry
+  refine (Nat.lt_log2_self (n := v)).le.trans (Nat.pow_le_pow_right (by norm_num) ?_)
+  show v.log2 + 1 ≤ P + (k0 + (v.log2 + 1 - P))
+  omega
 
 /-- The reduced argument is exact. Proof: unfold `expNatLo` (`Nat.shiftLeft_eq`, casts); apply
 `expCoreLo_le` with `W = P + k + g`, `t = v / 2 ^ (P + k) ≥ 0`: `T = v * 2 ^ g = t * 2 ^ W` and
