@@ -296,6 +296,13 @@ integral `J z k = ∫_0^z t^(-k) (1 - t)^(-k) dt` on `0 <= z <= 1/2`, `0 <= k < 
 (`Auctions.Extremal.J_lower`, `Auctions.Extremal.J_upper`, files under
 `Auctions/Partnership/Scalar/`).
 
+For the constant at equal shares the paper reduces the question to a two-variable inequality
+`c * Dxy x y k <= psi (x^k) (y^k)`, whose diagonal is the ratio `UB (1/2) x k / FB (1/2) x k`
+(`Auctions.Extremal.UB_div_FB_half_eq`). The library proves this inequality for every
+`c <= 31/32` outside the bounded box `1/2 <= x^k`, `1/2 <= y^k`, `1/32 <= k <= 1/2`, `x + y < 1`
+(`Auctions.Extremal.mul_Dxy_le_psi_of_not_box`, files under `Auctions/Partnership/Scalar/`);
+the inequality inside the box is not formalized.
+
 ## Relation to earlier work
 
 The value at the endpoints is due to Liu, Qin, Ren and Wang (arXiv:2606.03849): `rho(1) =

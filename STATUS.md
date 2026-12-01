@@ -338,6 +338,20 @@ standard axioms `propext`, `Classical.choice` and `Quot.sound`.
   `2 (1 - k)` times the first best of the family at equal shares
   (`Extremal.Dxy_self_eq_firstBest`) (`PairInterior.lean`, `Pair.lean`). The sharp constant at
   equal shares, which these results prepare, is not formalized.
+- The scalar problem behind the constant at equal shares: `Auctions/Partnership/Scalar/` and
+  `Auctions/Analysis/ChebyshevIntegral.lean` (namespace `Extremal`). With `A = x^k`, `B = y^k`
+  for `x, y` in `[0, 1]` and `0 < k < 1`, the numerator is `psi A B = 1 - A - B + 2AB` and the
+  denominator `Dxy x y k` is the closed form of `(1 - k) E|V_x + V_y - 1|` for two laws of the
+  family (`Defs.lean`). On the diagonal, `UB (1/2) x k / FB (1/2) x k = psi / Dxy`
+  (`Extremal.UB_div_FB_half_eq`, `Diagonal.lean`). Proved in `Boundary.lean`: `0 ≤ Dxy`
+  (`Extremal.Dxy_nonneg`); `Dxy ≤ psi` when `1 ≤ x + y` (`Extremal.Dxy_le_psi_of_ordered`),
+  when `A ≤ 1/2` or `B ≤ 1/2` (`Extremal.Dxy_le_psi_of_mass_le_half`, a derivative argument in
+  `Slope.lean` and `MassHalf.lean`), and when `A, B, k ≥ 1/2`
+  (`Extremal.Dxy_le_psi_of_half_le`); `(1 - k) Dxy ≤ psi` everywhere
+  (`Extremal.one_sub_mul_Dxy_le_psi`, with Chebyshev's integral inequality); hence, for every
+  `c ≤ 31/32`, `c · Dxy ≤ psi` outside the bounded box `1/2 ≤ A`, `1/2 ≤ B`,
+  `1/32 ≤ k ≤ 1/2`, `x + y < 1` (`Extremal.mul_Dxy_le_psi_of_not_box`). The inequality inside
+  the box is not formalized. Explained in section 10, Step 10, of `docs/how-the-proofs-work.md`.
 
 ## Not formalized
 

@@ -8,6 +8,7 @@ import Auctions.Affiliation.Density
 import Auctions.Affiliation.DiagonalHazard
 import Auctions.Affiliation.LogSupermodular
 import Auctions.Affiliation.StochasticOrder
+import Auctions.Analysis.ChebyshevIntegral
 import Auctions.Analysis.DeviationPayoff
 import Auctions.Analysis.FactorAverage
 import Auctions.Analysis.FixedPoint.Basic
@@ -221,6 +222,14 @@ import Auctions.Partnership.Scalar.Pair
 import Auctions.Partnership.Scalar.PairInterior
 import Auctions.Partnership.Scalar.Potential
 import Auctions.Partnership.Scalar.PowerMeasure
+import Auctions.Partnership.Scalar.Boundary
+import Auctions.Partnership.Scalar.Bounds
+import Auctions.Partnership.Scalar.Diagonal
+import Auctions.Partnership.Scalar.MassHalf
+import Auctions.Partnership.Scalar.Overlap
+import Auctions.Partnership.Scalar.Reverse
+import Auctions.Partnership.Scalar.Slope
+import Auctions.Partnership.Scalar.Survival
 import Auctions.Partnership.SpecialCases
 import Auctions.Partnership.TradingMechanism
 import Auctions.Partnership.TwoLot
@@ -847,6 +856,24 @@ parameters `x` and `y`):
   power laws on `[0, 1]` including the two point masses, and the potential `E|V_x - τ|`.
 * `Auctions.Partnership.Scalar.PairInterior`, `Auctions.Partnership.Scalar.Pair` —
   `(1 - k) * E|V_x + V_y - 1| = Dxy x y k` and `(1 - k) * E[(V_x - V_y)⁺] ≤ x ^ k * (1 - y ^ k)`.
+
+The scalar problem behind the constant at equal shares (`A = x ^ k`, `B = y ^ k`; the numerator
+`psi A B` and the denominator `Dxy x y k`, the closed form of `(1 - k) * E|V_x + V_y - 1|` for
+two laws of the family):
+
+* `Auctions.Partnership.Scalar.Defs` — `psi`, `Hint`, `Dxy`, `DAB`.
+* `Auctions.Partnership.Scalar.Diagonal` — symmetry, and on the diagonal
+  `psi / Dxy = UB (1 / 2) / FB (1 / 2)`.
+* `Auctions.Partnership.Scalar.Overlap`, `Auctions.Partnership.Scalar.Reverse`,
+  `Auctions.Partnership.Scalar.Survival`, `Auctions.Partnership.Scalar.Bounds` — the two
+  formulas of `Dxy`, the integrals behind them and the bounds for each formula.
+* `Auctions.Analysis.ChebyshevIntegral` — Chebyshev's integral inequality on an interval.
+* `Auctions.Partnership.Scalar.Slope`, `Auctions.Partnership.Scalar.MassHalf` — the derivative
+  argument for an atom mass at most one half.
+* `Auctions.Partnership.Scalar.Boundary` — `0 ≤ Dxy ≤ 1 - k`, `(1 - k) * Dxy ≤ psi`, and
+  `Dxy ≤ psi` on the ordered region, for a mass at most one half, and for both masses and `k` at
+  least one half; for `c ≤ 31 / 32`, `c * Dxy ≤ psi` outside the bounded box `1 / 2 ≤ A`,
+  `1 / 2 ≤ B`, `1 / 32 ≤ k ≤ 1 / 2`, `x + y < 1`.
 
 Symmetric auctions with affiliated signals (Milgrom and Weber):
 
