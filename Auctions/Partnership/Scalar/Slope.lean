@@ -152,7 +152,22 @@ theorem hasDerivAt_psi_sub_DxyOverlap (hx : 0 < x) (hx1 : x < 1) (hy : 0 < y) (h
     (k : ℝ) :
     HasDerivAt (fun s : ℝ => psi (x ^ k) (s ^ k) - DxyOverlap x s k)
       (k * y ^ (k - 1) * overlapSlope x k y) y := by
-  sorry
+  have hA := (hasDerivAt_one_sub_rpow hy1 k).const_mul (2 * x ^ k)
+  have hl := ((hasDerivAt_id y).const_mul k).const_sub (k - k * x - 2 * x ^ k)
+  have hp := Real.hasDerivAt_rpow_const (x := y) (p := k) (Or.inl hy.ne')
+  have hb := hasDerivAt_overlapSlope_add hx hx1 hy hy1 k
+  have h := (hl.add hA).add (hp.mul hb)
+  have e1 : y ^ (k - 1) * y ^ (1 - k) = 1 := by
+    rw [← Real.rpow_add hy]
+    norm_num
+  have e2 : y ^ k * y ^ (-k) = 1 := by
+    rw [← Real.rpow_add hy]
+    norm_num
+  convert h using 1
+  · funext s
+    rw [psi_sub_DxyOverlap_eq]
+    simp only [id, Pi.add_apply, Pi.mul_apply]
+  · linear_combination (-k) * e1 - 2 * x ^ k * (1 - k) * (1 - y) ^ (-k) * e2
 
 /-- The integrand of `Hint` is interval integrable from `x` up to the endpoint `1`, for `0 < x`
 and `k < 1`.
@@ -188,7 +203,15 @@ Then `intervalIntegral.continuousOn_primitive_interval` gives continuity of
 `uIcc x 1 = Icc x 1` (`ContinuousOn.comp`, `MapsTo`). -/
 theorem continuousOn_Hint (hx : 0 < x) (hx1 : x < 1) (hk1 : k < 1) :
     ContinuousOn (fun s : ℝ => Hint x s k) (Icc 0 (1 - x)) := by
-  sorry
+  have hG := intervalIntegral.continuousOn_primitive_interval'
+    (intervalIntegrable_hintIntegrand_one hx hk1) (left_mem_uIcc (a := x) (b := 1))
+  have hc : ContinuousOn (fun s : ℝ => 1 - s) (Icc 0 (1 - x)) :=
+    (continuous_const.sub continuous_id).continuousOn
+  have hmaps : MapsTo (fun s : ℝ => 1 - s) (Icc 0 (1 - x)) (uIcc x 1) := by
+    intro s hs
+    rw [uIcc_of_le hx1.le]
+    exact ⟨by linarith [hs.2], by linarith [hs.1]⟩
+  exact hG.comp hc hmaps
 
 /-- `s ↦ psi (x ^ k) (s ^ k) - DxyOverlap x s k` is continuous on `[0, 1 - x]` for `0 < x < 1`
 and `0 < k < 1`.
@@ -200,7 +223,25 @@ with `ContinuousOn.add`, `.sub`, `.mul`, `continuousOn_const` (or `fun_prop` aft
 the three facts). -/
 theorem continuousOn_psi_sub_DxyOverlap (hx : 0 < x) (hx1 : x < 1) (hk : 0 < k) (hk1 : k < 1) :
     ContinuousOn (fun s : ℝ => psi (x ^ k) (s ^ k) - DxyOverlap x s k) (Icc 0 (1 - x)) := by
-  sorry
+  have hs : ContinuousOn (fun s : ℝ => s ^ k) (Icc 0 (1 - x)) :=
+    (Real.continuous_rpow_const hk.le).continuousOn
+  have h1 : ContinuousOn (fun s : ℝ => (1 - s) ^ (1 - k)) (Icc 0 (1 - x)) :=
+    ((continuous_const.sub continuous_id).rpow_const
+      (fun _ => Or.inr (by linarith))).continuousOn
+  have hH := continuousOn_Hint hx hx1 hk1
+  have hc : ∀ c : ℝ, ContinuousOn (fun _ : ℝ => c) (Icc 0 (1 - x)) := fun c => continuousOn_const
+  have hi : ContinuousOn (fun s : ℝ => s) (Icc 0 (1 - x)) := continuousOn_id
+  have e : (fun s : ℝ => psi (x ^ k) (s ^ k) - DxyOverlap x s k) = fun s =>
+      (1 - x ^ k - s ^ k + 2 * x ^ k * s ^ k) - (1 - k + k * (x + s) + x ^ k + s ^ k
+        - 2 * x ^ k * (1 - s) ^ (1 - k) - 2 * s ^ k * (1 - x) ^ (1 - k)
+        + 2 * (1 - k) * (x ^ k * s ^ k) * Hint x s k) := by
+    funext s
+    rfl
+  rw [e]
+  exact (((hc _).sub hs).add ((hc _).mul hs)).sub
+    (((((((hc _).add ((hc _).mul ((hc _).add hi))).add (hc _)).add hs).sub
+      ((hc _).mul h1)).sub (((hc _).mul hs).mul (hc _))).add
+        (((hc _).mul ((hc _).mul hs)).mul hH))
 
 /-- The value at `y = 0`, for `0 < k` and every real `x`:
 `psi (x ^ k) (0 ^ k) - DxyOverlap x 0 k = k * (1 - x)`.
@@ -208,7 +249,9 @@ theorem continuousOn_psi_sub_DxyOverlap (hx : 0 < x) (hx1 : x < 1) (hk : 0 < k) 
 Proof sketch.  `DxyOverlap_zero_right hk x`, `Real.zero_rpow hk.ne'`, unfold `psi`, `ring`. -/
 theorem psi_sub_DxyOverlap_zero (hk : 0 < k) (x : ℝ) :
     psi (x ^ k) ((0 : ℝ) ^ k) - DxyOverlap x 0 k = k * (1 - x) := by
-  sorry
+  rw [DxyOverlap_zero_right hk x, Real.zero_rpow hk.ne']
+  unfold psi
+  ring
 
 /-- The value on the seam `y = 1 - x`, for `x ∈ [0, 1]` and every real `k`:
 `psi (x ^ k) ((1 - x) ^ k) - DxyOverlap x (1 - x) k = 2 * (1 - x ^ k) * (1 - (1 - x) ^ k)`.
@@ -219,7 +262,9 @@ Proof sketch.  `DxyOverlap_of_add_eq_one hx (by linarith) (by ring) k` gives
 theorem psi_sub_DxyOverlap_seam (hx : 0 ≤ x) (hx1 : x ≤ 1) (k : ℝ) :
     psi (x ^ k) ((1 - x) ^ k) - DxyOverlap x (1 - x) k =
       2 * (1 - x ^ k) * (1 - (1 - x) ^ k) := by
-  sorry
+  rw [DxyOverlap_of_add_eq_one hx (by linarith) (by ring) k]
+  unfold psi
+  ring
 
 /-- Sanity check: on the seam `y = 1 - x` the integral in `overlapSlope` is over a degenerate
 interval, so `overlapSlope x k (1 - x) = 2 * x ^ k - 2 + (1 - x) ^ (1 - k)`. -/
