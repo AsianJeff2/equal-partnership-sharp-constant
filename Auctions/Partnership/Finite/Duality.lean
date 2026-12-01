@@ -39,7 +39,9 @@ Proof sketch. `(isCompact_anchors N).exists_isMaxOn (anchors_nonempty hN)
 `IsMaxOn (fun M => sideRent v w M X) (anchors N) M`; unfold with `isMaxOn_iff`. -/
 theorem exists_isMaxOn_sideRent {N : ℕ} (hN : 0 < N) (v w X : Fin N → ℝ) :
     ∃ M ∈ anchors N, ∀ M' ∈ anchors N, sideRent v w M' X ≤ sideRent v w M X := by
-  sorry
+  obtain ⟨M, hM, hmax⟩ := (isCompact_anchors N).exists_isMaxOn (anchors_nonempty hN)
+    (continuous_sideRent_anchor v w X).continuousOn
+  exact ⟨M, hM, fun M' hM' => isMaxOn_iff.1 hmax M' hM'⟩
 
 namespace Instance
 
@@ -65,7 +67,16 @@ vanish (`I.gains_half`).  The net shares vanish (`funext I.slope₀_half`,
 (`simp [rent₀, sideRent, ext]` after rewriting, or `sideRent_combo` with `s = t = 0`), so the
 second condition reads `0 ≤ 0 - 0 - 0`. -/
 theorem zero_mem_attainable : ((0, 0) : ℝ × ℝ) ∈ I.attainable := by
-  sorry
+  refine ⟨_, I.half_mem_monotoneRules, ?_, fun M₀ _ M₁ _ => ?_⟩
+  · rw [I.gains_half]
+  · have h0 : I.slope₀ (fun _ _ => (1 / 2 : ℝ)) = 0 := funext I.slope₀_half
+    have h1 : I.slope₁ (fun _ _ => (1 / 2 : ℝ)) = 0 := funext I.slope₁_half
+    have hz : ∀ {N : ℕ} (v w M : Fin N → ℝ), sideRent v w M 0 = 0 := by
+      intro N v w M
+      have := sideRent_combo v w M 0 0 0 0
+      simpa using this
+    simp only [rent₀, rent₁, h0, h1, hz, I.gains_half]
+    norm_num
 
 /-- The set `I.attainable` is convex.
 
@@ -77,7 +88,15 @@ Rewrite its gains and rents with `I.gains_combo`, `I.rent₀_combo`, `I.rent₁_
 `mul_le_mul_of_nonneg_left` applied to `hg`, `hg'`, `hr M₀ h₀ M₁ h₁`, `hr' M₀ h₀ M₁ h₁`
 (`nlinarith` or `linarith`). -/
 theorem convex_attainable : Convex ℝ I.attainable := by
-  sorry
+  rintro z ⟨y, hy, hg, hr⟩ z' ⟨y', hy', hg', hr'⟩ s t hs ht hst
+  refine ⟨s • y + t • y', I.convex_monotoneRules hy hy' hs ht hst, ?_, fun M₀ h₀ M₁ h₁ => ?_⟩
+  · rw [I.gains_combo y y' hst]
+    simp only [Prod.fst_add, Prod.smul_fst, smul_eq_mul]
+    nlinarith [mul_le_mul_of_nonneg_left hg hs, mul_le_mul_of_nonneg_left hg' ht]
+  · rw [I.gains_combo y y' hst, I.rent₀_combo y y' M₀ hst, I.rent₁_combo y y' M₁ hst]
+    simp only [Prod.snd_add, Prod.smul_snd, smul_eq_mul]
+    nlinarith [mul_le_mul_of_nonneg_left (hr M₀ h₀ M₁ h₁) hs,
+      mul_le_mul_of_nonneg_left (hr' M₀ h₀ M₁ h₁) ht]
 
 /-- The set `I.attainable` is closed.
 
@@ -109,7 +128,10 @@ Proof sketch. `obtain ⟨y, hy, hg, hr⟩ := hz`.  For all anchor weights
 `hg.trans (I.gains_le_secondBest hf)`. -/
 theorem fst_le_secondBest_of_mem_attainable {z : ℝ × ℝ} (hz : z ∈ I.attainable)
     (h0 : 0 ≤ z.2) : z.1 ≤ I.secondBest := by
-  sorry
+  obtain ⟨y, hy, hg, hr⟩ := hz
+  obtain ⟨u₀, u₁, hf⟩ := (I.exists_isFeasible_iff hy).2 fun M₀ h₀ M₁ h₁ => by
+    linarith [hr M₀ h₀ M₁ h₁]
+  exact hg.trans (I.gains_le_secondBest hf)
 
 /-- Every rule with nondecreasing interim net shares gives a point of `I.attainable`: its gains
 together with its budget surplus at anchor weights that maximize the two rents.
@@ -121,7 +143,13 @@ is `linarith` from the two maximality statements (after unfolding `rent₀`, `re
 theorem exists_mem_attainable {y : Fin n → Fin m → ℝ} (hy : y ∈ I.monotoneRules) :
     ∃ M₀ ∈ anchors n, ∃ M₁ ∈ anchors m,
       ((I.gains y, I.gains y - I.rent₀ y M₀ - I.rent₁ y M₁) : ℝ × ℝ) ∈ I.attainable := by
-  sorry
+  obtain ⟨M₀, h₀, hM₀⟩ := exists_isMaxOn_sideRent I.pos_left I.a I.p (I.slope₀ y)
+  obtain ⟨M₁, h₁, hM₁⟩ := exists_isMaxOn_sideRent I.pos_right I.b I.q (I.slope₁ y)
+  refine ⟨M₀, h₀, M₁, h₁, y, hy, le_rfl, fun M₀' h₀' M₁' h₁' => ?_⟩
+  have e₀ := hM₀ M₀' h₀'
+  have e₁ := hM₁ M₁' h₁'
+  simp only [rent₀, rent₁] at e₀ e₁ ⊢
+  linarith
 
 /-- **A budget multiplier above the second best.**  If `I.secondBest < c`, some multiplier
 `κ ≥ 0` has `z.1 + κ * z.2 < c` for every attainable pair `z`. -/
