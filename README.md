@@ -183,8 +183,8 @@ exact statements and the paper's numbering.
 
    It builds the library and fails on any `sorry` (in the build output or in the sources),
    `admit`, `native_decide` or `axiom` declaration. It then runs `AxiomAudit.lean`, which prints
-   the axioms behind each of the 194 headline theorems; `AxiomAuditAll.lean`, which checks all
-   5904 declarations of the library; and `Results.lean`. Only the three standard axioms of Lean
+   the axioms behind each of the 198 headline theorems; `AxiomAuditAll.lean`, which checks all
+   10400 declarations of the library; and `Results.lean`. Only the three standard axioms of Lean
    and mathlib, `propext`, `Classical.choice` and `Quot.sound`, appear: no `sorry` and no added
    axiom. The last line of a successful run is `check.sh: all checks passed`. Continuous
    integration on GitHub runs the same check on every push.
@@ -357,8 +357,18 @@ The library proves that if the test returns `true`, then `c * DAB A B k <= psi A
 point of the box (`Auctions.Scalar.checkLeaf_sound`); likewise `checkUpper` at a rational point
 gives `psi a b <= c * DAB a b k` (`Auctions.Scalar.checkUpper_sound`), and `checkAnti` on a box
 gives `4 <= c (1 - k) antiS A B k` and `A^(1/k) + B^(1/k) < 1` there
-(`Auctions.Scalar.checkAnti_sound`; files under `Auctions/Partnership/Scalar/Eval/`). The cover
-of the box by such tests is not yet formalized.
+(`Auctions.Scalar.checkAnti_sound`; files under `Auctions/Partnership/Scalar/Eval/`).
+
+**Covers of the scalar problem.** The files under `Auctions/Partnership/Scalar/Cover/` apply
+that test to covers of boxes, each box evaluated by the kernel. They prove
+`968582/10^6 * DAB A B k <= psi A B` for `A, B` in `[1/2, 1]` and `k` in `[1/32, 1/2]` outside
+the open box `(163/200, 7/8)^2 x (3/50, 1/10)` (`Auctions.Scalar.outer_cover`), the convexity
+condition along antidiagonals on the closed box (`Auctions.Scalar.anti_cover`),
+`968579669716/10^12 * DAB A A k <= psi A A` on the diagonal (`Auctions.Scalar.diag_cover`) and
+`psi a a <= 968579669717/10^12 * DAB a a k` at one rational point
+(`Auctions.Scalar.upper_point`). The cover files are generated (`scripts/gen_cover.py`); the
+generator is not trusted, since Lean checks its output. The step from these inequalities to
+the sharp constant is not yet formalized.
 
 ## Relation to earlier work
 

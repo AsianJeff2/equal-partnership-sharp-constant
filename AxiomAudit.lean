@@ -277,3 +277,8 @@ While a headline theorem still depends on an unproved lemma, its line reports
 #print axioms Auctions.Scalar.checkLeaf_sound
 #print axioms Auctions.Scalar.checkUpper_sound
 #print axioms Auctions.Scalar.checkAnti_sound
+-- The scalar problem at equal shares: the certified covers:
+#print axioms Auctions.Scalar.outer_cover
+#print axioms Auctions.Scalar.anti_cover
+#print axioms Auctions.Scalar.diag_cover
+#print axioms Auctions.Scalar.upper_point

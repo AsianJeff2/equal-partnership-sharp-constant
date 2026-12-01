@@ -239,6 +239,37 @@ import Auctions.Partnership.Scalar.HarmBounds
 import Auctions.Partnership.Scalar.JDerivK
 import Auctions.Partnership.Scalar.JKBasic
 import Auctions.Partnership.Scalar.JSeriesK
+import Auctions.Partnership.Scalar.Cover.Assemble
+import Auctions.Partnership.Scalar.Cover.Basic
+import Auctions.Partnership.Scalar.Cover.Conv.Leaves00
+import Auctions.Partnership.Scalar.Cover.Conv.Tree
+import Auctions.Partnership.Scalar.Cover.Diag.Leaves00
+import Auctions.Partnership.Scalar.Cover.Diag.Leaves01
+import Auctions.Partnership.Scalar.Cover.Diag.Leaves02
+import Auctions.Partnership.Scalar.Cover.Diag.Leaves03
+import Auctions.Partnership.Scalar.Cover.Diag.Tree
+import Auctions.Partnership.Scalar.Cover.OuterHighA.Leaves00
+import Auctions.Partnership.Scalar.Cover.OuterHighA.Leaves01
+import Auctions.Partnership.Scalar.Cover.OuterHighA.Tree
+import Auctions.Partnership.Scalar.Cover.OuterHighB.Leaves00
+import Auctions.Partnership.Scalar.Cover.OuterHighB.Leaves01
+import Auctions.Partnership.Scalar.Cover.OuterHighB.Leaves02
+import Auctions.Partnership.Scalar.Cover.OuterHighB.Tree
+import Auctions.Partnership.Scalar.Cover.OuterHighC.Leaves00
+import Auctions.Partnership.Scalar.Cover.OuterHighC.Tree
+import Auctions.Partnership.Scalar.Cover.OuterLow.Leaves00
+import Auctions.Partnership.Scalar.Cover.OuterLow.Leaves01
+import Auctions.Partnership.Scalar.Cover.OuterLow.Leaves02
+import Auctions.Partnership.Scalar.Cover.OuterLow.Tree
+import Auctions.Partnership.Scalar.Cover.OuterMidLeft.Leaves00
+import Auctions.Partnership.Scalar.Cover.OuterMidLeft.Leaves01
+import Auctions.Partnership.Scalar.Cover.OuterMidLeft.Leaves02
+import Auctions.Partnership.Scalar.Cover.OuterMidLeft.Tree
+import Auctions.Partnership.Scalar.Cover.OuterMidRight.Leaves00
+import Auctions.Partnership.Scalar.Cover.OuterMidRight.Tree
+import Auctions.Partnership.Scalar.Cover.OuterMidTop.Leaves00
+import Auctions.Partnership.Scalar.Cover.OuterMidTop.Leaves01
+import Auctions.Partnership.Scalar.Cover.OuterMidTop.Tree
 import Auctions.Partnership.Scalar.Eval.Formula
 import Auctions.Partnership.Scalar.Eval.JSum
 import Auctions.Partnership.Scalar.Eval.Leaf
@@ -920,6 +951,14 @@ The derivative of the scalar denominator in the exponent `k`, and series bounds 
   evaluates.
 * `Auctions.Partnership.Scalar.Eval.Real`, `Auctions.Partnership.Scalar.Eval.SoundPre`,
   `Auctions.Partnership.Scalar.Eval.Sound` — soundness of the evaluator.
+* `Auctions.Partnership.Scalar.Cover.Basic` — statements on boxes, lists of leaves tested by the
+  evaluator, and the lemmas that cut a box in two.
+* `Auctions.Partnership.Scalar.Cover.Assemble` — the certified inequalities of the scalar
+  problem: the outer cover at `968582 / 10 ^ 6`, the convexity condition on a box, the cover
+  of the diagonal at `968579669716 / 10 ^ 12` and the upper bound `968579669717 / 10 ^ 12` at
+  one point.  The generated files `Auctions.Partnership.Scalar.Cover.<Region>.Leaves<nn>` and
+  `Auctions.Partnership.Scalar.Cover.<Region>.Tree` hold the leaves and the subdivision of each
+  region.
 
 Symmetric auctions with affiliated signals (Milgrom and Weber):
 

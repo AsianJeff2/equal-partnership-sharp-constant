@@ -29,7 +29,7 @@ open Auctions.Scalar Auctions.FixedPoint
 
 def parseRat (s : String) : ℚ :=
   match s.splitOn "/" with
-  | [n] => (n.toInt!.toNat : ℚ) * (if n.startsWith "-" then -1 else 1)
+  | [n] => (n.toInt! : ℚ)
   | [n, d] => (n.toInt! : ℚ) / (d.toNat! : ℚ)
   | _ => 0
 

@@ -2859,8 +2859,8 @@ and another when `1 ≤ x + y` (`Scalar/Defs.lean`).
 ### Step 16. An evaluator of the scalar inequality on boxes (`Partnership/Scalar/Eval/`)
 
 Inside the bounded box of Step 15 the paper checks `c · DAB ≤ psi` by interval arithmetic on a
-cover by small boxes. The library provides the test for one box and proves it sound; the cover
-itself is not formalized.
+cover by small boxes. The library provides the test for one box and proves it sound; Step 17
+applies it to covers.
 
 - The test (`Leaf.lean`). A `Box` is three rational intervals for `A`, `B` and `k`.
   `checkLeaf P c kind b` computes, with the integer intervals of Step 13 at scale `2^P`, one of
@@ -2881,15 +2881,38 @@ itself is not formalized.
   `4 ≤ c (1 − k) antiS` and `x + y < 1` on the box (`Scalar.checkAnti_sound`), the hypothesis of
   the reduction to the diagonal.
 
+### Step 17. Covers of the scalar problem (`Partnership/Scalar/Cover/`)
+
+The test of Step 16 is applied to every box of four covers. Write
+`K = [1/2, 1]² × [1/32, 1/2]` for the box of `(A, B, k)` and
+`C = [163/200, 7/8]² × [3/50, 1/10]`.
+
+- What is proved (`Assemble.lean`). `968582/10^6 · DAB A B k ≤ psi A B` on `K` outside the
+  interior of `C` (`Scalar.outer_cover`); `4 ≤ 7/8 (1 − k) antiS A B k` and `x + y < 1` on `C`
+  (`Scalar.anti_cover`); `968579669716/10^12 · DAB A A k ≤ psi A A` for `A ∈ [1/2, 1]`,
+  `k ∈ [1/32, 1/2]` (`Scalar.diag_cover`); and `psi a a ≤ 968579669717/10^12 · DAB a a k` at
+  one rational point of `C` (`Scalar.upper_point`).
+- Leaves (`<Region>/Leaves*.lean`, generated). A theorem `checkLeaves P c [...] = true` holds
+  up to 8 boxes and is proved by `decide +kernel`: the kernel runs the test on each box.
+  There are 11,152 boxes for the outer cover (the half `A ≤ B`; the other half follows from
+  the symmetry of `DAB` and `psi`), 3,300 for the diagonal and 64 for the convexity condition.
+- Covering (`Basic.lean`, `<Region>/Tree.lean`). A statement on a box follows from the
+  statements on its two parts cut at a point of one coordinate; the proof is a comparison of
+  two real numbers. The generated trees apply these lemmas from the leaves up to the whole
+  region, so no separate check that the boxes cover the region is needed.
+- The generator (`scripts/gen_cover.lean`, `scripts/gen_cover.py`) finds the subdivisions by
+  running the library's test and bisecting a box when the test fails. It is not trusted: a
+  wrong subdivision or a rejected box makes the build fail.
+
 ## 11. What "machine-checked" means here
 
 - Every definition and every step above, except the steps marked as informal or as not
   proved, is written in Lean 4 and checked by Lean's kernel. `lake build` re-checks all of
   it.
 - The library contains no `sorry` (Lean's placeholder for a missing proof) and declares
-  no axioms. `AxiomAudit.lean` prints the axioms each of the 194 headline theorems depends
+  no axioms. `AxiomAudit.lean` prints the axioms each of the 198 headline theorems depends
   on; they are the three standard ones (`propext`, `Classical.choice`, `Quot.sound`).
-  `AxiomAuditAll.lean` checks the same for every declaration of the library, 5904 in all.
+  `AxiomAuditAll.lean` checks the same for every declaration of the library, 10400 in all.
   `scripts/check.sh` runs the build, the scan and both audits.
 - The examples show the hypotheses can be met, so the theorems are not empty: the
   uniform two-partner example is dissolvable with equal shares and not with a single
