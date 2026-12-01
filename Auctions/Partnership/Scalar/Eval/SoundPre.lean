@@ -171,7 +171,15 @@ theorem root_sound (h : boxOk P A B K = true) (hA : A.Contains P a) (hB : B.Cont
     (hK : K.Contains P k) :
     (rootI P (A.logI P) K).Contains P (a ^ (1 / k)) ∧
       (rootI P (B.logI P) K).Contains P (b ^ (1 / k)) := by
-  sorry
+  obtain ⟨ha, hb, -, hA0, hB0, hK0, -⟩ := boxOk_real h hA hB hK
+  exact ⟨rootI_sound ha.1 (Ivl.log_sound hA hA0) hK hK0,
+    rootI_sound hb.1 (Ivl.log_sound hB hB0) hK hK0⟩
+
+/-- A real number contained in an interval with positive lower end is positive. -/
+theorem pos_of_contains {a : Ivl} (ha : a.Contains P r) (h0 : 0 < a.lo) : 0 < r := by
+  have hp : (0:ℝ) < 2 ^ P := by positivity
+  have h0' : (0:ℝ) < a.lo := by exact_mod_cast h0
+  exact pos_of_mul_pos_left (h0'.trans_le ha.1) hp.le
 
 /-- The shared quantities.  Proof: `root_sound`; `sub_sound` with `one_sound` for `u`, `v`,
 `omk`; from `hp` (`Bool.and_eq_true`, `posB_iff`) the four lower ends are positive, so
@@ -182,7 +190,22 @@ the last test of `preOk` is `p.x.hi + p.y.hi + 1 ≤ 2 ^ P` (unfold `ltB`, `Ivl.
 theorem pre_spec (h : boxOk P A B K = true) (hp : preOk P (pre P A B K) = true)
     (hA : A.Contains P a) (hB : B.Contains P b) (hK : K.Contains P k) :
     (pre P A B K).Spec P a b k := by
-  sorry
+  obtain ⟨-, -, -, hA0, hB0, -, -⟩ := boxOk_real h hA hB hK
+  obtain ⟨hx, hy⟩ := root_sound h hA hB hK
+  simp only [preOk, Bool.and_eq_true, posB_iff] at hp
+  obtain ⟨⟨⟨⟨hx0, hy0⟩, hu0⟩, hv0⟩, hlt⟩ := hp
+  have hu : (pre P A B K).u.Contains P (1 - a ^ (1 / k)) := sub_sound (one_sound (P := P)) hx
+  have hv : (pre P A B K).v.Contains P (1 - b ^ (1 / k)) := sub_sound (one_sound (P := P)) hy
+  have homk : (pre P A B K).omk.Contains P (1 - k) := sub_sound (one_sound (P := P)) hK
+  have hlu : (pre P A B K).lu.Contains P (Real.log (1 - a ^ (1 / k))) := Ivl.log_sound hu hu0
+  have hlv : (pre P A B K).lv.Contains P (Real.log (1 - b ^ (1 / k))) := Ivl.log_sound hv hv0
+  have hsum : (pre P A B K).x.hi + (pre P A B K).y.hi < 2 ^ P := by
+    have h' := (intLe_iff _ _).1 hlt
+    simp only [Ivl.add, iadd_eq, Int.ofNat_eq_natCast, Nat.cast_one, (one_lo_hi (P := P)).1] at h'
+    linarith
+  exact ⟨Ivl.log_sound hA hA0, Ivl.log_sound hB hB0, hx, hy, hu, hv, hlu, hlv, homk,
+    expMul_sound (pos_of_contains hu hu0) homk hlu, expMul_sound (pos_of_contains hv hv0) homk hlv,
+    hx0, hy0, hu0, hv0, hsum, lt_of_ltB (add_sound hx hy) one_sound hlt⟩
 
 /-- The natural enclosures of `Hint` and `HintK`: `hintI_sound` with the fields of `hs`. -/
 theorem hint_pre_sound {p : Pre} (h : boxOk P A B K = true) (hs : p.Spec P a b k)
@@ -203,7 +226,22 @@ theorem hintI_pt_sound {m n κ : ℤ} (hm : 0 < m) (hn : 0 < n) (hmn : m + n < 2
         (Hint ((m : ℝ) / 2 ^ P) ((n : ℝ) / 2 ^ P) ((κ : ℝ) / 2 ^ P)) ∧
       (hintI P ⟨m, m⟩ ⟨n, n⟩ ((one P).sub ⟨m, m⟩) ((one P).sub ⟨n, n⟩) ⟨κ, κ⟩).jk.Contains P
         (HintK ((m : ℝ) / 2 ^ P) ((n : ℝ) / 2 ^ P) ((κ : ℝ) / 2 ^ P)) := by
-  sorry
+  have hp : (0:ℝ) < 2 ^ P := by positivity
+  have o1 := (one_lo_hi (P := P)).1
+  have hu := sub_sound (one_sound (P := P)) (pt_sound (P := P) m)
+  have hv := sub_sound (one_sound (P := P)) (pt_sound (P := P) n)
+  have hu0 : 0 < ((one P).sub ⟨m, m⟩).lo := by
+    show 0 < iadd (one P).lo (ineg m)
+    rw [iadd_eq, ineg_eq, o1]
+    linarith
+  have hv0 : 0 < ((one P).sub ⟨n, n⟩).lo := by
+    show 0 < iadd (one P).lo (ineg n)
+    rw [iadd_eq, ineg_eq, o1]
+    linarith
+  have hxy : (m : ℝ) / 2 ^ P + (n : ℝ) / 2 ^ P ≤ 1 := by
+    rw [← add_div, div_le_one hp]
+    exact_mod_cast hmn.le
+  exact hintI_sound (pt_sound m) (pt_sound n) hu hv (pt_sound κ) hm hn hu0 hv0 h0 h1 hxy
 
 /-- The enclosures of `Hint` and `HintK` on a box from two corners.  Proof: with
 `x⁻ = X.lo / 2 ^ P`, `x⁺ = X.hi / 2 ^ P` and likewise for `Y`, `K`
@@ -217,7 +255,38 @@ theorem hintC_sound {X Y : Ivl} {x y : ℝ} (hx : X.Contains P x) (hy : Y.Contai
     (hk : K.Contains P k) (hx0 : 0 < X.lo) (hy0 : 0 < Y.lo) (hxy : X.hi + Y.hi < 2 ^ P)
     (h0 : 0 < K.lo) (h1 : K.hi < 2 ^ P) :
     (hintC P X Y K).j.Contains P (Hint x y k) ∧ (hintC P X Y K).jk.Contains P (HintK x y k) := by
-  sorry
+  have hp : (0:ℝ) < 2 ^ P := by positivity
+  have hxl := hx.lo_le_hi
+  have hyl := hy.lo_le_hi
+  have hkl := hk.lo_le_hi
+  obtain ⟨x1, x2⟩ := mem_Icc_of_contains hx
+  obtain ⟨y1, y2⟩ := mem_Icc_of_contains hy
+  obtain ⟨k1, k2⟩ := mem_Icc_of_contains hk
+  have Hhi := hintI_pt_sound (P := P) (m := X.hi) (n := Y.hi) (κ := K.lo) (by omega) (by omega)
+    hxy h0 (by omega)
+  have Hlo := hintI_pt_sound (P := P) (m := X.lo) (n := Y.lo) (κ := K.hi) hx0 hy0 (by omega)
+    (by omega) h1
+  have hxpos : (0:ℝ) < (X.lo : ℝ) / 2 ^ P := div_pos (by exact_mod_cast hx0) hp
+  have hypos : (0:ℝ) < (Y.lo : ℝ) / 2 ^ P := div_pos (by exact_mod_cast hy0) hp
+  have hsum : (X.hi : ℝ) / 2 ^ P + (Y.hi : ℝ) / 2 ^ P ≤ 1 := by
+    rw [← add_div, div_le_one hp]
+    exact_mod_cast hxy.le
+  have hk1 : (K.hi : ℝ) / 2 ^ P < 1 := by
+    rw [div_lt_one hp]
+    exact_mod_cast h1
+  have hx0' : 0 < x := hxpos.trans_le x1
+  have hy0' : 0 < y := hypos.trans_le y1
+  have hxy' : x + y ≤ 1 := by linarith
+  have hkk : k < 1 := k2.trans_lt hk1
+  have m1 := Hint_le_Hint hx0' x2 hy0' y2 hsum k1 hkk
+  have m2 := Hint_le_Hint hxpos x1 hypos y1 hxy' k2 hk1
+  have n1 := HintK_le_HintK hx0' x2 hy0' y2 hsum k1 hkk
+  have n2 := HintK_le_HintK hxpos x1 hypos y1 hxy' k2 hk1
+  refine ⟨⟨?_, ?_⟩, ⟨?_, ?_⟩⟩
+  · exact Hhi.1.1.trans (mul_le_mul_of_nonneg_right m1 hp.le)
+  · exact (mul_le_mul_of_nonneg_right m2 hp.le).trans Hlo.1.2
+  · exact Hhi.2.1.trans (mul_le_mul_of_nonneg_right n1 hp.le)
+  · exact (mul_le_mul_of_nonneg_right n2 hp.le).trans Hlo.2.2
 
 /-- The enclosures of `Hint` and `HintK` on a box from two corners, with the shared
 quantities: `hintC_sound` with the fields of `hs`. -/
