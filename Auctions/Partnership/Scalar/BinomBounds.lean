@@ -95,7 +95,20 @@ theorem hasDerivAt_rpow_mul_sum_add (k : ℝ) (M : ℕ) {v : ℝ} (hv : v < 1) :
       (fun w : ℝ => (1 - w) ^ k * ∑ j ∈ Finset.range (M + 1), binomCoeff k j * w ^ j
         + (1 - w) ^ (k - 1) * (binomCoeff k (M + 1) * w ^ (M + 1)))
       (binomCoeff k (M + 1) * (1 - k) * (1 - v) ^ (k - 2) * v ^ (M + 1)) v := by
-  sorry
+  have h1 : HasDerivAt (fun w : ℝ => 1 - w) (-1) v := by
+    simpa using (hasDerivAt_id v).const_sub 1
+  have h2 := h1.rpow_const (p := k - 1) (Or.inl (by linarith))
+  have h3 := (hasDerivAt_pow (M + 1) v).const_mul (binomCoeff k (M + 1))
+  convert (hasDerivAt_rpow_mul_sum k M hv).add (h2.mul h3) using 1
+  have hpos : 0 < 1 - v := by linarith
+  have he : (1 - v) ^ (k - 1) = (1 - v) ^ (k - 2) * (1 - v) := by
+    rw [← Real.rpow_add_one hpos.ne']; ring_nf
+  have he2 : k - 1 - 1 = k - 2 := by ring
+  have hc : binomCoeff k (M + 1) * ((M : ℝ) + 1) = binomCoeff k M * (k + M) := by
+    rw [binomCoeff_succ]; field_simp
+  rw [he2, he]
+  simp only [Nat.add_sub_cancel, Nat.cast_add, Nat.cast_one, pow_succ]
+  linear_combination (-((1 - v) ^ (k - 2) * (1 - v) * v ^ M)) * hc
 
 /-- For `0 ≤ k ≤ 1` and `0 ≤ u < 1`,
 `1 ≤ (1 - u) ^ k * ∑ j ≤ M, c j * u ^ j + (1 - u) ^ (k - 1) * (c (M + 1) * u ^ (M + 1))`.
