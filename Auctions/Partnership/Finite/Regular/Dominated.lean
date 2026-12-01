@@ -75,7 +75,18 @@ the weights add up to `1 - cum w j` (the same splitting applied to `w`, with `hw
 theorem sum_mul_abs_indicator_sub (w : Fin N → ℝ) (hw1 : ∑ i, w i = 1) (j : Fin N) (τ : ℝ) :
     ∑ i, w i * |(if j < i then (1 : ℝ) else 0) - τ| =
       cum w j * |τ| + (1 - cum w j) * |1 - τ| := by
-  sorry
+  have h2 := Finset.sum_filter_add_sum_filter_not Finset.univ (fun i : Fin N => i ≤ j) w
+  have e : ∀ i, w i * |(if j < i then (1 : ℝ) else 0) - τ| =
+      if i ≤ j then w i * |τ| else w i * |1 - τ| := by
+    intro i
+    by_cases h : i ≤ j
+    · simp [h, not_lt.2 h, abs_neg]
+    · simp [h, not_le.1 h]
+  simp only [e, Finset.sum_ite, ← Finset.sum_mul]
+  unfold cum
+  rw [hw1] at h2
+  rw [← h2]
+  ring
 
 /-- The probability of the types above `j`.
 
