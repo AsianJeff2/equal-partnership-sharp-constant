@@ -315,7 +315,35 @@ The last term is `2 * (1 - k)` times the function of `continuousOn_rpow_mul_Hint
 `continuousOn_fst`, `continuousOn_snd` (or `fun_prop` for the polynomial part). -/
 theorem continuousOn_DxyOverlap :
     ContinuousOn DxyOverlap (overlapRegion ∩ {p | p.2.2 < 1}) := by
-  sorry
+  rintro p ⟨hreg, hk1⟩
+  have hk0 : 0 < p.2.2 := hreg.2.2.2
+  have hk1' : 0 < 1 - p.2.2 := sub_pos.2 hk1
+  have hk' : ContinuousAt (fun p : ℝ × ℝ × ℝ => p.2.2) p :=
+    (continuous_snd.comp continuous_snd).continuousAt
+  have hy' : ContinuousAt (fun p : ℝ × ℝ × ℝ => p.2.1) p :=
+    (continuous_fst.comp continuous_snd).continuousAt
+  have h1 : ContinuousAt (fun p : ℝ × ℝ × ℝ => p.1 ^ p.2.2) p :=
+    continuousAt_fst.rpow hk' (Or.inr hk0)
+  have h2 : ContinuousAt (fun p : ℝ × ℝ × ℝ => p.2.1 ^ p.2.2) p := hy'.rpow hk' (Or.inr hk0)
+  have h3 : ContinuousAt (fun p : ℝ × ℝ × ℝ => (1 - p.2.1) ^ (1 - p.2.2)) p :=
+    (continuousAt_const.sub hy').rpow (continuousAt_const.sub hk') (Or.inr hk1')
+  have h4 : ContinuousAt (fun p : ℝ × ℝ × ℝ => (1 - p.1) ^ (1 - p.2.2)) p :=
+    (continuousAt_const.sub continuousAt_fst).rpow (continuousAt_const.sub hk') (Or.inr hk1')
+  have h5 : ContinuousWithinAt
+      (fun p : ℝ × ℝ × ℝ => p.1 ^ p.2.2 * p.2.1 ^ p.2.2 * Hint p.1 p.2.1 p.2.2)
+      (overlapRegion ∩ {p | p.2.2 < 1}) p :=
+    (continuousOn_rpow_mul_Hint p hreg).mono inter_subset_left
+  have h6 : ContinuousAt (fun p : ℝ × ℝ × ℝ =>
+      1 - p.2.2 + p.2.2 * (p.1 + p.2.1) + p.1 ^ p.2.2 + p.2.1 ^ p.2.2
+        - 2 * p.1 ^ p.2.2 * (1 - p.2.1) ^ (1 - p.2.2)
+        - 2 * p.2.1 ^ p.2.2 * (1 - p.1) ^ (1 - p.2.2)) p :=
+    (((((continuousAt_const.sub hk').add (hk'.mul (continuousAt_fst.add hy'))).add h1).add
+      h2).sub ((continuousAt_const.mul h1).mul h3)).sub ((continuousAt_const.mul h2).mul h4)
+  have h7 : ContinuousAt (fun p : ℝ × ℝ × ℝ => 2 * (1 - p.2.2)) p :=
+    continuousAt_const.mul (continuousAt_const.sub hk')
+  have h8 := h6.continuousWithinAt.add (h7.continuousWithinAt.mul h5)
+  refine h8.congr (fun q _ => ?_) ?_ <;> simp only [DxyOverlap, Pi.add_apply, Pi.mul_apply] <;>
+    ring
 
 /-- The ordered formula is continuous where `0 < k`.
 
@@ -323,7 +351,18 @@ Proof sketch.  Unfold `DxyOrdered`.  `p.1 ^ p.2.2` and `p.2.1 ^ p.2.2` are conti
 point with `0 < p.2.2` (`ContinuousOn.rpow` with `Or.inr`, or `Real.continuousAt_rpow`); the
 remaining terms are polynomial in the coordinates. -/
 theorem continuousOn_DxyOrdered : ContinuousOn DxyOrdered {p | 0 < p.2.2} := by
-  sorry
+  intro p hp
+  have hk' : ContinuousAt (fun p : ℝ × ℝ × ℝ => p.2.2) p :=
+    (continuous_snd.comp continuous_snd).continuousAt
+  have hy' : ContinuousAt (fun p : ℝ × ℝ × ℝ => p.2.1) p :=
+    (continuous_fst.comp continuous_snd).continuousAt
+  have h1 : ContinuousAt (fun p : ℝ × ℝ × ℝ => p.1 ^ p.2.2) p :=
+    continuousAt_fst.rpow hk' (Or.inr hp)
+  have h2 : ContinuousAt (fun p : ℝ × ℝ × ℝ => p.2.1 ^ p.2.2) p := hy'.rpow hk' (Or.inr hp)
+  have h : ContinuousAt DxyOrdered p := by
+    unfold DxyOrdered
+    exact (((h1.add h2).sub (hk'.mul (continuousAt_fst.add hy'))).sub continuousAt_const).add hk'
+  exact h.continuousWithinAt
 
 /-- `Dxy` is jointly continuous in `(x, y, k)` on `[0, 1] × [0, 1] × (0, 1)`, including across
 the line `x + y = 1`.
@@ -366,7 +405,27 @@ Proof sketch.  `DAB p.1 p.2.1 p.2.2 = Dxy (p.1 ^ (1 / p.2.2)) (p.2.1 ^ (1 / p.2.
 theorem continuousOn_DAB :
     ContinuousOn (fun p : ℝ × ℝ × ℝ => DAB p.1 p.2.1 p.2.2)
       (Icc (0:ℝ) 1 ×ˢ Icc (0:ℝ) 1 ×ˢ Ioo (0:ℝ) 1) := by
-  sorry
+  have hmap : ContinuousOn
+      (fun p : ℝ × ℝ × ℝ => (p.1 ^ (1 / p.2.2), p.2.1 ^ (1 / p.2.2), p.2.2))
+      (Icc (0:ℝ) 1 ×ˢ Icc (0:ℝ) 1 ×ˢ Ioo (0:ℝ) 1) := by
+    rintro p ⟨-, -, hk⟩
+    have hk' : ContinuousAt (fun p : ℝ × ℝ × ℝ => p.2.2) p :=
+      (continuous_snd.comp continuous_snd).continuousAt
+    have hy' : ContinuousAt (fun p : ℝ × ℝ × ℝ => p.2.1) p :=
+      (continuous_fst.comp continuous_snd).continuousAt
+    have hinv : ContinuousAt (fun p : ℝ × ℝ × ℝ => 1 / p.2.2) p :=
+      continuousAt_const.div hk' hk.1.ne'
+    have hpos : 0 < 1 / p.2.2 := one_div_pos.2 hk.1
+    exact ((continuousAt_fst.rpow hinv (Or.inr hpos)).prodMk
+      ((hy'.rpow hinv (Or.inr hpos)).prodMk hk')).continuousWithinAt
+  have hmaps : MapsTo (fun p : ℝ × ℝ × ℝ => (p.1 ^ (1 / p.2.2), p.2.1 ^ (1 / p.2.2), p.2.2))
+      (Icc (0:ℝ) 1 ×ˢ Icc (0:ℝ) 1 ×ˢ Ioo (0:ℝ) 1)
+      (Icc (0:ℝ) 1 ×ˢ Icc (0:ℝ) 1 ×ˢ Ioo (0:ℝ) 1) := by
+    rintro p ⟨hx, hy, hk⟩
+    have hpos : 0 ≤ 1 / p.2.2 := (one_div_pos.2 hk.1).le
+    exact ⟨⟨Real.rpow_nonneg hx.1 _, Real.rpow_le_one hx.1 hx.2 hpos⟩,
+      ⟨Real.rpow_nonneg hy.1 _, Real.rpow_le_one hy.1 hy.2 hpos⟩, hk⟩
+  exact (continuousOn_Dxy.comp hmap hmaps).congr fun p _ => rfl
 
 /-- Sanity check: `hintWeighted` vanishes at and below the lower limit. -/
 example (x y k : ℝ) : hintWeighted (x, y, k) x = 0 := by

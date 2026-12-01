@@ -94,7 +94,22 @@ theorem hasDerivAt_Hint_comp {k : ℝ} {u v : ℝ → ℝ} {u' v' s : ℝ}
     (hus : u s ∈ Ioo (0:ℝ) 1) (hvs : v s ∈ Ioo (0:ℝ) 1) :
     HasDerivAt (fun r => Hint (u r) (v r) k)
       (-(u s ^ (-k) * (1 - u s) ^ (-k)) * u' - (1 - v s) ^ (-k) * v s ^ (-k) * v') s := by
-  sorry
+  have hw : (1 - v s) ∈ Ioo (0:ℝ) 1 := ⟨sub_pos.2 hvs.2, by linarith [hvs.1]⟩
+  have hint := intervalIntegrable_hintIntegrand hus hw k
+  have hcu := (continuousOn_hintIntegrand k).continuousAt (Ioo_mem_nhds hus.1 hus.2)
+  have hcw := (continuousOn_hintIntegrand k).continuousAt (Ioo_mem_nhds hw.1 hw.2)
+  have hmu := (continuousOn_hintIntegrand k).stronglyMeasurableAtFilter (μ := volume)
+    isOpen_Ioo _ hus
+  have hmw := (continuousOn_hintIntegrand k).stronglyMeasurableAtFilter (μ := volume)
+    isOpen_Ioo _ hw
+  have hF := intervalIntegral.integral_hasFDerivAt hint hmu hmw hcu hcw
+  have hg : HasDerivAt (fun r => (u r, 1 - v r)) (u', -v') s := hu.prodMk (hv.const_sub 1)
+  have h := hF.comp_hasDerivAt s hg
+  have h' : HasDerivAt (fun r => Hint (u r) (v r) k) _ s := h
+  convert h' using 1
+  simp only [sub_apply, ContinuousLinearMap.smulRight_apply,
+    ContinuousLinearMap.coe_snd', ContinuousLinearMap.coe_fst', smul_eq_mul, sub_sub_cancel]
+  ring
 
 /-- For `0 < k` and an atom mass `A ∈ (0, 1)`, the lower end `A ^ (1 / k)` of the support lies
 in `(0, 1)`.
@@ -144,14 +159,23 @@ Proof sketch.  `hasDerivAt_Hint_comp` with `u r = a r ^ (1 / k)`, `v r = b r ^ (
 whose derivatives are `x / (k * a s) * a'` and `y / (k * b s) * b'`
 (`hasDerivAt_rpow_one_div_comp`) and whose values at `s` lie in `(0, 1)`
 (`rpow_one_div_mem_Ioo`).  Rewrite `x ^ (-k) = (a s)⁻¹` and `y ^ (-k) = (b s)⁻¹`
-(`rpow_one_div_rpow_neg`), then `field_simp` and `ring` (use `convert … using 1`). -/
+(`rpow_one_div_rpow_neg`), then `convert … using 1` and `field_simp`. -/
 theorem hasDerivAt_Hint_rpow_comp {k : ℝ} (hk : 0 < k) {a b : ℝ → ℝ} {a' b' s : ℝ}
     (ha : HasDerivAt a a' s) (hb : HasDerivAt b b' s)
     (has : a s ∈ Ioo (0:ℝ) 1) (hbs : b s ∈ Ioo (0:ℝ) 1) :
     HasDerivAt (fun r => Hint (a r ^ (1 / k)) (b r ^ (1 / k)) k)
       (-((1 - a s ^ (1 / k)) ^ (-k) * a s ^ (1 / k) / (k * a s ^ 2)) * a'
         - (1 - b s ^ (1 / k)) ^ (-k) * b s ^ (1 / k) / (k * b s ^ 2) * b') s := by
-  sorry
+  have hx := rpow_one_div_mem_Ioo hk has
+  have hy := rpow_one_div_mem_Ioo hk hbs
+  have h := hasDerivAt_Hint_comp (k := k) (hasDerivAt_rpow_one_div_comp (k := k) ha has.1)
+    (hasDerivAt_rpow_one_div_comp (k := k) hb hbs.1) hx hy
+  rw [rpow_one_div_rpow_neg hk.ne' has.1.le, rpow_one_div_rpow_neg hk.ne' hbs.1.le] at h
+  convert h using 1
+  have h1 := has.1.ne'
+  have h2 := hbs.1.ne'
+  have h3 := hk.ne'
+  field_simp
 
 /-- Sanity check: `Hint x (1 - x) k` is an integral over a degenerate interval. -/
 example (x k : ℝ) : Hint x (1 - x) k = 0 := by
