@@ -56,33 +56,37 @@ theorem measurable_coarseRule (hy : Measurable y) : Measurable (coarseRule L₀ 
 variable {y} in
 /-- The interim slope of the rule `y ∘ coarseMap` for the laws `L₀`, `L₁` at the valuation `t` is
 the interim slope of `y` for the coarsened laws at the rounded valuation.  The identity holds at
-every `t`.
-
-Proof sketch.  Unfold `Environment.interimSlope` and `interim`; the measure on the left is
-`prior L₀ L₁` and on the right `prior (L₀.coarsen N) (L₁.coarsen N)` (both by `rfl`; use
-`change` or `show`).  Apply `integral_prior_coarsen L₀ L₁ N` to
-`F θ' := (env r (L₀.coarsen N) (L₁.coarsen N)).q i (y (update θ' i (gridFloor (laws L₀ L₁ i).lo N
-t)))`, which is measurable (`Environment.measurable_q`, `hy`, `measurable_update_left`), and
-rewrite `F (coarseMap L₀ L₁ N θ)` with `coarseMap_update` (read from right to left) and
-`coarseRule_apply`.  The slopes `q` of the two environments are the same function (`rfl`). -/
+every `t`: the integral over the profiles of the laws is an integral over their rounded
+profiles (`integral_prior_coarsen`), and rounding commutes with replacing the own valuation
+(`coarseMap_update`). -/
 theorem interimSlope_coarseRule (hy : Measurable y) (i : Fin 2) (t : ℝ) :
     (env r L₀ L₁).interimSlope (coarseRule L₀ L₁ N y) i t =
       (env r (L₀.coarsen N) (L₁.coarsen N)).interimSlope y i
         (gridFloor (laws L₀ L₁ i).lo N t) := by
-  sorry
+  have hF : Measurable fun θ' : Fin 2 → ℝ => (env r (L₀.coarsen N) (L₁.coarsen N)).q i
+      (y (update θ' i (gridFloor (laws L₀ L₁ i).lo N t))) :=
+    ((env r _ _).measurable_q i).comp (hy.comp measurable_update_left)
+  have h := integral_prior_coarsen L₀ L₁ N hF
+  simp only [← coarseMap_update] at h
+  exact h.symm
 
 variable {y} in
 /-- If the interim slopes of `y` are monotone for the coarsened laws, the interim slopes of
-`y ∘ coarseMap` are monotone for the laws.
-
-Proof sketch.  Fix `i` and `s ≤ t` in the type interval `Icc (laws L₀ L₁ i).lo (laws L₀ L₁ i).hi`.
-Rewrite both slopes with `interimSlope_coarseRule`.  The rounded valuations are ordered
-(`monotone_gridFloor`) and lie in the same interval (`gridFloor_mem_Icc`), which is the type
-interval of the environment of the coarsened laws (`rfl` after `fin_cases i`); apply `hm i`. -/
+`y ∘ coarseMap` are monotone for the laws: by `interimSlope_coarseRule` they are the slopes of
+`y` at the rounded valuations, and rounding is nondecreasing and maps each type interval into
+itself. -/
 theorem isInterimMonotone_coarseRule (hy : Measurable y)
     (hm : IsInterimMonotone r (L₀.coarsen N) (L₁.coarsen N) y) :
     IsInterimMonotone r L₀ L₁ (coarseRule L₀ L₁ N y) := by
-  sorry
+  intro i s hs t ht hst
+  rw [interimSlope_coarseRule r L₀ L₁ N hy, interimSlope_coarseRule r L₀ L₁ N hy]
+  have e : (env r (L₀.coarsen N) (L₁.coarsen N)).typeSet i =
+      Icc (laws L₀ L₁ i).lo (laws L₀ L₁ i).hi := by
+    fin_cases i <;> rfl
+  have hs' : s ∈ Icc (laws L₀ L₁ i).lo (laws L₀ L₁ i).hi := hs
+  have ht' : t ∈ Icc (laws L₀ L₁ i).lo (laws L₀ L₁ i).hi := ht
+  exact hm i (e ▸ gridFloor_mem_Icc hs' N) (e ▸ gridFloor_mem_Icc ht' N)
+    (monotone_gridFloor _ N hst)
 
 /-! ### Gains and the first best -/
 

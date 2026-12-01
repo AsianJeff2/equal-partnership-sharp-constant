@@ -180,7 +180,8 @@ example (a b : ℝ) (u : ℝ) (hu : u ∈ Icc a b) :
 vanish. -/
 example (i : Fin 2) :
     envelope r L₀ L₁ (coarseRule L₀ L₁ N y) i ((env r L₀ L₁).lo i) =
-      envelope r (L₀.coarsen N) (L₁.coarsen N) y i ((env r (L₀.coarsen N) (L₁.coarsen N)).lo i) := by
+      envelope r (L₀.coarsen N) (L₁.coarsen N) y i
+        ((env r (L₀.coarsen N) (L₁.coarsen N)).lo i) := by
   rw [envelope_lo, envelope_lo]
 
 end LawTwoPartner

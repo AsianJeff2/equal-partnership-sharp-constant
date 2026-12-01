@@ -221,16 +221,21 @@ theorem coarseMap_update (θ : Fin 2 → ℝ) (i : Fin 2) (t : ℝ) :
   exact apply_update (fun k (u : ℝ) => gridFloor (laws L₀ L₁ k).lo N u) θ i t j
 
 /-- The prior of the two coarsened laws is the image of the prior of the two laws under the
-rounding of both coordinates.
-
-Proof sketch.  Unfold `prior`; rewrite the family of the coarsened laws with `laws_coarsen` and
-`ValueLaw.coarsen_law` (`funext`), then `(Measure.pi_map_pi fun i =>
-(measurable_gridFloor _ N).aemeasurable).symm`; the map `fun θ i => gridFloor (laws L₀ L₁ i).lo N
-(θ i)` is `coarseMap L₀ L₁ N` by `rfl`.  The images are probability measures
-(`Measure.isProbabilityMeasure_map`), hence sigma-finite. -/
+rounding of both coordinates. -/
 theorem prior_coarsen :
     prior (L₀.coarsen N) (L₁.coarsen N) = (prior L₀ L₁).map (coarseMap L₀ L₁ N) := by
-  sorry
+  unfold prior
+  have h : (fun i => (laws (L₀.coarsen N) (L₁.coarsen N) i).law) =
+      fun i => ((laws L₀ L₁ i).law).map (gridFloor (laws L₀ L₁ i).lo N) := by
+    funext i
+    rw [laws_coarsen]
+    rfl
+  rw [h]
+  have inst : ∀ i,
+      IsProbabilityMeasure (((laws L₀ L₁ i).law).map (gridFloor (laws L₀ L₁ i).lo N)) :=
+    fun i => (Measure.isProbabilityMeasure_map_iff (measurable_gridFloor _ N).aemeasurable).2
+      inferInstance
+  exact (Measure.pi_map_pi fun i => (measurable_gridFloor _ N).aemeasurable).symm
 
 /-- Integrals for the prior of the coarsened laws are integrals of the function at the rounded
 profile. -/
