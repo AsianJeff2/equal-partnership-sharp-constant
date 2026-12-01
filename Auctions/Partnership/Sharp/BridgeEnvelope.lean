@@ -38,7 +38,9 @@ Proof sketch.  `intervalIntegral.integral_of_le hst`, `integral_Ioc_eq_integral_
 `Real.volume_real_Ioo_of_le hst`, `smul_eq_mul`, `mul_comm`. -/
 theorem intervalIntegral_eq_of_eqOn_Ioo {f : ℝ → ℝ} {c s t : ℝ} (hst : s ≤ t)
     (hf : ∀ x ∈ Set.Ioo s t, f x = c) : ∫ x in s..t, f x = c * (t - s) := by
-  sorry
+  rw [intervalIntegral.integral_of_le hst, integral_Ioc_eq_integral_Ioo,
+    setIntegral_congr_fun measurableSet_Ioo hf, setIntegral_const, Real.volume_real_Ioo_of_le hst,
+    smul_eq_mul, mul_comm]
 
 /-- The net share of the mixture of rows is interval integrable: it is nondecreasing. -/
 theorem intervalIntegrable_bridgeSlope {v X u : Fin N → ℝ} (hv : StrictMono v)
@@ -56,7 +58,8 @@ theorem integral_bridgeSlope_gap {v X u : Fin N → ℝ} (hv : StrictMono v)
     (hIC : ∀ i i', u i' + X i' * (v i - v i') ≤ u i) {h : ℕ} (hh : h + 1 < N) {s t : ℝ}
     (hs : ext v h ≤ s) (hst : s ≤ t) (ht : t ≤ ext v (h + 1)) :
     ∫ x in s..t, bridgeSlope v X u x = chordSlope v u h * (t - s) := by
-  sorry
+  exact intervalIntegral_eq_of_eqOn_Ioo hst fun x hx =>
+    bridgeSlope_gap hv hIC hh (lt_of_le_of_lt hs hx.1) (lt_of_lt_of_le hx.2 ht)
 
 /-- The integral over an interval below the lowest type.
 
@@ -65,7 +68,8 @@ Proof sketch.  `intervalIntegral_eq_of_eqOn_Ioo hst`: for `x ∈ Set.Ioo s t`, `
 theorem integral_bridgeSlope_below {v : Fin N → ℝ} (hv : StrictMono v) (X u : Fin N → ℝ)
     (hN : 0 < N) {s t : ℝ} (hst : s ≤ t) (ht : t ≤ ext v 0) :
     ∫ x in s..t, bridgeSlope v X u x = min (ext X 0) 0 * (t - s) := by
-  sorry
+  exact intervalIntegral_eq_of_eqOn_Ioo hst fun x hx =>
+    bridgeSlope_below hv X u hN (lt_of_lt_of_le hx.2 ht)
 
 /-- The integral over an interval above the highest type.
 
@@ -74,7 +78,8 @@ Proof sketch.  `intervalIntegral_eq_of_eqOn_Ioo hst`: for `x ∈ Set.Ioo s t`,
 theorem integral_bridgeSlope_above {v : Fin N → ℝ} (hv : StrictMono v) (X u : Fin N → ℝ)
     (hN : 0 < N) {s t : ℝ} (hs : ext v (N - 1) ≤ s) (hst : s ≤ t) :
     ∫ x in s..t, bridgeSlope v X u x = max (ext X (N - 1)) 0 * (t - s) := by
-  sorry
+  exact intervalIntegral_eq_of_eqOn_Ioo hst fun x hx =>
+    bridgeSlope_above hv X u hN (lt_of_le_of_lt hs hx.1)
 
 /-! ### From type to type -/
 
@@ -85,7 +90,10 @@ consecutive values from `hv`, `ext_of_lt`), then `chordSlope_mul hv u hh`. -/
 theorem integral_bridgeSlope_succ {v X u : Fin N → ℝ} (hv : StrictMono v)
     (hIC : ∀ i i', u i' + X i' * (v i - v i') ≤ u i) {h : ℕ} (hh : h + 1 < N) :
     ∫ x in ext v h..ext v (h + 1), bridgeSlope v X u x = ext u (h + 1) - ext u h := by
-  sorry
+  have hle : ext v h ≤ ext v (h + 1) := by
+    rw [ext_of_lt v (by omega : h < N), ext_of_lt v hh]
+    exact hv.monotone (by simp [Fin.le_def])
+  rw [integral_bridgeSlope_gap hv hIC hh le_rfl hle le_rfl, chordSlope_mul hv u hh]
 
 /-- The integral between two types is the difference of their utilities.
 
@@ -98,7 +106,23 @@ step).  Then `intervalIntegral.integral_interval_sub_left` with the two integral
 theorem integral_bridgeSlope_atoms {v X u : Fin N → ℝ} (hv : StrictMono v)
     (hIC : ∀ i i', u i' + X i' * (v i - v i') ≤ u i) (i j : Fin N) :
     ∫ x in v i..v j, bridgeSlope v X u x = u j - u i := by
-  sorry
+  have key : ∀ k, k < N →
+      ∫ x in ext v 0..ext v k, bridgeSlope v X u x = ext u k - ext u 0 := by
+    intro k
+    induction k with
+    | zero => intro _; simp
+    | succ k ih =>
+      intro hk
+      rw [← intervalIntegral.integral_add_adjacent_intervals
+        (intervalIntegrable_bridgeSlope hv hIC _ _) (intervalIntegrable_bridgeSlope hv hIC _ _),
+        ih (by omega), integral_bridgeSlope_succ hv hIC hk]
+      ring
+  have hi := key i i.isLt
+  have hj := key j j.isLt
+  simp only [ext_val] at hi hj
+  rw [← intervalIntegral.integral_interval_sub_left (intervalIntegrable_bridgeSlope hv hIC _ _)
+    (intervalIntegrable_bridgeSlope hv hIC _ _), hj, hi]
+  ring
 
 /-! ### From an arbitrary value to a type -/
 
@@ -114,7 +138,17 @@ theorem integral_bridgeSlope_gap_le {v X u : Fin N → ℝ} (hv : StrictMono v)
     (hIC : ∀ i i', u i' + X i' * (v i - v i') ≤ u i) (hu : ∀ i, 0 ≤ u i) {h : ℕ}
     (hh : h + 1 < N) {t : ℝ} (h1 : ext v h ≤ t) (h2 : t ≤ ext v (h + 1)) :
     ∫ x in t..ext v (h + 1), bridgeSlope v X u x ≤ ext u (h + 1) := by
-  sorry
+  rw [integral_bridgeSlope_gap hv hIC hh h1 h2 le_rfl]
+  have hm := chordSlope_mul hv u hh
+  have hu1 : 0 ≤ ext u (h + 1) := by rw [ext_of_lt u hh]; exact hu _
+  have hu0 : 0 ≤ ext u h := by rw [ext_of_lt u (by omega)]; exact hu _
+  rcases le_total (chordSlope v u h) 0 with hc | hc
+  · have := mul_nonpos_of_nonpos_of_nonneg hc (sub_nonneg.2 h2)
+    linarith
+  · have : chordSlope v u h * (ext v (h + 1) - t) ≤
+        chordSlope v u h * (ext v (h + 1) - ext v h) :=
+      mul_le_mul_of_nonneg_left (by linarith) hc
+    linarith
 
 /-- From every real number there is a type such that the integral from the number to the type
 is at most the utility of the type, when the utilities are nonnegative.
@@ -129,7 +163,24 @@ At a type `v j`: the type `j`, `intervalIntegral.integral_same` and `hu j`.  Str
 theorem exists_integral_bridgeSlope_le {v X u : Fin N → ℝ} (hv : StrictMono v)
     (hIC : ∀ i i', u i' + X i' * (v i - v i') ≤ u i) (hu : ∀ i, 0 ≤ u i) (hN : 0 < N)
     (t : ℝ) : ∃ j : Fin N, ∫ x in t..v j, bridgeSlope v X u x ≤ u j := by
-  sorry
+  rcases exists_position hv hN t with ht | ht | ⟨j, rfl⟩ | ⟨h, hh, h1, h2⟩
+  · refine ⟨⟨0, hN⟩, ?_⟩
+    rw [← ext_of_lt v hN, integral_bridgeSlope_below hv X u hN ht.le le_rfl]
+    have := hu ⟨0, hN⟩
+    have : min (ext X 0) 0 * (ext v 0 - t) ≤ 0 :=
+      mul_nonpos_of_nonpos_of_nonneg (min_le_right _ _) (by linarith)
+    linarith
+  · refine ⟨⟨N - 1, by omega⟩, ?_⟩
+    rw [← ext_of_lt v (by omega : N - 1 < N), intervalIntegral.integral_symm,
+      integral_bridgeSlope_above hv X u hN le_rfl ht.le]
+    have := hu ⟨N - 1, by omega⟩
+    have : 0 ≤ max (ext X (N - 1)) 0 * (t - ext v (N - 1)) :=
+      mul_nonneg (le_max_right _ _) (by linarith)
+    linarith
+  · exact ⟨j, by simp [hu j]⟩
+  · refine ⟨⟨h + 1, hh⟩, ?_⟩
+    rw [← ext_of_lt v hh, ← ext_of_lt u hh]
+    exact integral_bridgeSlope_gap_le hv hIC hu hh h1.le h2.le
 
 /-- For nonnegative utilities that satisfy the incentive constraints, the integral of the net
 share of the mixture of rows from an arbitrary real number to a type is at most the utility of
