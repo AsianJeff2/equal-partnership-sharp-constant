@@ -12,23 +12,27 @@ guard bits.
 
 | file | content | open statements |
 |---|---|---|
-| `Round.lean` | `shrUp`, `divUp`, `natMax`, `mulFl`, `mulCl` on `ℕ` (R1 to R6) | 6 |
+| `Round.lean` | `shrUp`, `divUp`, `natMax`, `mulFl`, `mulCl` on `ℕ` (R0 to R6) | 6 |
 | `IntOps.lean` | `negOf`, `subNat`, `iadd`, `ineg`, `intLe`, `intNeg`, `natOf` (I1 to I6) | 6 |
 | `IntRound.lean` | `shrDownInt`, `shrUpInt`, `divLo`, `divHi` (Q1 to Q4) | 4 |
 | `Basic.lean` | `Ivl`, `Contains`, `ofDiv`, `ofRat`, sum, quotient, tests (B1 to B10) | 10 |
-| `Mul.lean` | `mul`, `sqr` (M1 to M6) | 6 |
+| `Mul.lean` | `mul`, `sqr` (M0 to M6) | 12 |
 | `ExpSeries.lean` | Horner form of the exponential series, squarings (E1 to E7) | 7 |
-| `Exp.lean` | `expI`, `expWith` (E8 to E13, headline `exp_sound`) | 6 |
-| `LogSeries.lean` | series of `log ((1 + u) / (1 - u))`, `logRatioLo`, `logRatioHi` (L1 to L7) | 7 |
-| `Log.lean` | `logI`, `logWith` (L8 to L14, headline `log_sound`) | 7 |
-| `Pow.lean` | `powI`, `powOk` (P1, headline `pow_sound`) | 2 |
+| `Exp.lean` | `expI`, `expWith` (E8 to E13, headline `exp_sound`) | 14 |
+| `LogSeries.lean` | series of `log ((1 + u) / (1 - u))`, `logRatioLo`, `logRatioHi` (L1 to L7) | 14 |
+| `Log.lean` | `logI`, `logWith` (L8 to L14, headline `log_sound`) | 13 |
+| `Pow.lean` | `powI`, `powOk`, `rangeOk` (P1, P2, headline `pow_sound`) | 2 |
 | `Series.lean` | truncated power series, recursively computed coefficient (S1 to S6) | 6 |
 | `Bench.lean` | nine enclosures checked by the kernel | 0 |
 
 Dependencies between files: `Round → IntOps → IntRound → Basic → Mul → Series`;
 `Round → ExpSeries`, `Basic + ExpSeries → Exp`; `Round → LogSeries`, `Basic + LogSeries → Log`;
 `Exp + Log + Mul → Pow → Bench`. The statements of a file use only statements of earlier files,
-so the files can be proved independently.
+so the files can be proved independently. The product and the square are in `Mul.lean`, which
+imports `Basic.lean`: a file that needs `mul_sound` imports `Mul.lean` (or `Pow.lean`,
+`Series.lean`). A statement that is at most one step from earlier statements carries its proof
+already (`shl_one`, `shl_two`, the two real bounds M0, `pow_le_expNatLo`, `cast_sub_sub_cast`,
+`powOk_iff`, `expWith_sound` and the three headlines), so the counts are those of the open ones.
 
 ## 1. Design for the kernel
 
@@ -46,6 +50,8 @@ microsecond on every other reduction step (unfolding a definition, a case analys
   and the soundness proofs use only these statements.
 
 ## 2. Rounding primitives (`Round.lean`, `IntOps.lean`, `IntRound.lean`)
+
+**R0 `shl_one`, `shl_two`.** `1 <<< s = 2 ^ s` and `2 <<< s = 2 ^ (s + 1)` (proved).
 
 **R1 `shr_mul_le`.** `(n >>> s) * 2 ^ s ≤ n`. *Proof.* `n >>> s = n / 2 ^ s` and
 `(n / d) * d ≤ n`.
@@ -93,18 +99,32 @@ contains `r / s`. *Proof.* `σ = s * S ∈ [b.lo, b.hi]`, `σ > 0`, and
 **M1 `contains_of_mul_bounds`.** If `lo * S ≤ (r * S) * (s * S) ≤ hi * S` then `[lo, hi]`
 contains `r * s`. *Proof.* Divide by `S`.
 
+**M0 `neg_max_le_mul_of_mem`, `mul_le_max_of_mem`** (proved). For real `x ∈ [-A, B]`,
+`y ∈ [-C, D]` with `A, B, C, D ≥ 0`: `-max (A * D, B * C) ≤ x * y ≤ max (A * C, B * D)`.
+*Proof.* By the signs of `x` and `y`: in each of the four cases one corner product bounds
+`x * y`; the upper bound is the lower bound at `-y`.
+
+**M1a endpoint statements.** For natural `m`, `n` and real `z`:
+`ofNat_mulFl_le`: `m * n ≤ z` implies `⌊m * n / S⌋ * S ≤ z`;
+`negOf_mulCl_le`: `-(m * n) ≤ z` implies `-⌈m * n / S⌉ * S ≤ z`;
+`le_ofNat_mulCl`: `z ≤ m * n` implies `z ≤ ⌈m * n / S⌉ * S`;
+`le_negOf_mulFl`: `z ≤ -(m * n)` implies `z ≤ -⌊m * n / S⌋ * S`;
+`negOf_shrUp_natMax_le`, `le_ofNat_shrUp_natMax`: the same for `-⌈max (m * n, m' * n') / S⌉`
+and `⌈max (m * n, m' * n') / S⌉`. *Proof.* R5, R6 (R2 and R4 for the maxima) and I1; each is a
+few lines.
+
 **M2 `mulPos_sound`, M3 `mulMix_sound`, M4 `mulNeg_sound`.** Soundness of the product when the
 first factor is `[al, ah]`, `[-(al + 1), ah]`, `[-(al + 1), -(ah + 1)]` (`al`, `ah` natural).
 *Proof.* Let `x = r * S`, `y = s * S`. For each sign pattern of `b` (`b.lo ≥ 0`; `b.lo < 0 ≤ b.hi`;
 `b.hi < 0`; the fourth pattern contradicts `b.lo ≤ b.hi`) the product `x * y` lies between two
-corner products, for instance `al * bl ≤ x * y ≤ ah * bh` when both are nonnegative; when both
-intervals contain zero the bounds are `-max ((al + 1) * bh, ah * (bl + 1))` and
-`max ((al + 1) * (bl + 1), ah * bh)`, by the signs of `x` and `y`. R5, R6, I1 and M1 finish.
+corner products, for instance `al * bl ≤ x * y ≤ ah * bh` when both are nonnegative, and the
+case is M1 applied to two statements of M1a at these corner bounds; when both intervals contain
+zero the bounds are those of M0 with `A = al + 1`, `B = ah`, `C = bl + 1`, `D = bh`.
 
 **M5 `mul_sound`.** *Proof.* Case analysis on the signs of `a.lo`, `a.hi`; M2, M3, M4.
 
 **M6 `sqr_sound`.** `a.sqr P` contains `r ^ 2`. *Proof.* As M2 to M4 with `y = x`; when `a`
-contains zero, `0 ≤ x ^ 2 ≤ max ((al + 1) ^ 2, ah ^ 2)`.
+contains zero, `0 ≤ x ^ 2 ≤ max ((al + 1) ^ 2, ah ^ 2)` (M0 with `A = C`, `B = D`).
 
 ## 5. Exponential (`ExpSeries.lean`, `Exp.lean`)
 
@@ -144,13 +164,27 @@ exp (2 ^ k * t)`.
 **E11 `le_expK`.** `v ≤ 2 ^ (P + expK P k0 v)`. *Proof.* `v < 2 ^ (log2 v + 1)` and
 `log2 v + 1 ≤ P + k0 + (log2 v + 1 - P)`.
 
+**E11a `expNatLo_le`, `le_expNatHi`, `pow_le_expNatLo`.** With `W = P + k + g`:
+`expNatLo P N g k v ≤ exp (v / S) * 2 ^ W`; if `v ≤ 2 ^ (P + k)` then
+`exp (v / S) * 2 ^ W ≤ expNatHi P N g k v`; and `2 ^ W ≤ expNatLo P N g k v`. *Proof.* The reduced
+argument `t = v / 2 ^ (P + k)` is exact at the scale `2 ^ W`: `T = v * 2 ^ g = t * 2 ^ W`, and
+`t * 2 ^ k = v / S`; E8 (E9, with `t ≤ 1` from the hypothesis); E10.
+
+**E11b `div_le_exp_neg`, `exp_neg_le_divUp`.** For a natural `D` and a real `y`: if
+`exp y * 2 ^ W ≤ D` then `⌊2 ^ (P + W) / D⌋ ≤ exp (-y) * S`; if `0 < D ≤ exp y * 2 ^ W` then
+`exp (-y) * S ≤ ⌈2 ^ (P + W) / D⌉`. *Proof.* `exp (-y) = 1 / exp y`, rounding of the quotient (R3
+for the second), and one division inequality.
+
+**E12a the four endpoint statements.** `expDown_ofNat_le`: `expDown P k0 N g v ≤ exp (v / S) * S`
+for a natural `v`; `expDown_negSucc_le`: `expDown P k0 N g (-(v + 1)) ≤ exp (-(v + 1) / S) * S`;
+`le_expUp_ofNat`, `le_expUp_negSucc`: the reverse inequalities for `expUp`. *Proof.* For `v ≥ 0`:
+`k = expK P k0 v`, E11a (with E11 for the hypothesis of the upper bound) and the final shift by
+`k + g` (R1, R2). For `-(v + 1)`: E11a at `v + 1` and E11b at `y = (v + 1) / S`; the divisor of
+the upper bound is positive by `pow_le_expNatLo`.
+
 **E12 `expDown_le`, E13 `le_expUp`.** If `x ≤ r * S` then `expDown P k0 N g x ≤ exp r * S`; if
-`r * S ≤ x` then `exp r * S ≤ expUp P k0 N g x`. *Proof.* For `x = v ≥ 0`: `k = expK P k0 v`,
-`W = P + k + g`, `t = v / 2 ^ (P + k) ≤ 1` (E11), `T = v * 2 ^ g = t * 2 ^ W` exactly and
-`t * 2 ^ k = v / S`; E8 (E9), the final shift by `k + g` (R1, R2) and monotonicity of `exp`. For
-`x = -(v + 1)`: `exp (x / S) = 1 / exp ((v + 1) / S)`; the lower bound is
-`⌊2 ^ (P + W) / D⌋` with `D` the upper bound of `exp ((v + 1) / S) * 2 ^ W` (E9), the upper bound
-is `⌈2 ^ (P + W) / D'⌉` with `D'` the lower bound (E8), positive by E10.
+`r * S ≤ x` then `exp r * S ≤ expUp P k0 N g x`. *Proof.* Case analysis on the sign of `x`, E12a
+and monotonicity of `exp`.
 
 **Headline `exp_sound`** (and `expWith_sound` for all parameters). If `a` contains `r`, then
 `a.expI P` contains `exp r`. *Proof.* E12 at `a.lo`, E13 at `a.hi`. The two range hypotheses of
@@ -168,23 +202,55 @@ the statement are not needed, because the number of squarings adapts to the endp
 (`Real.hasSum_log_sub_log_of_abs_lt_one`) has nonnegative terms, so its partial sums are below
 its sum; L1.
 
+**L2a `hasSum_atanh_series`.** For `0 ≤ u < 1` the series with the terms
+`2 * u * ((u ^ 2) ^ j / (2 * j + 1))` has the sum `log ((1 + u) / (1 - u))`. *Proof.* The series
+of mathlib with its terms rewritten; L2 is its consequence for partial sums.
+
+**L2b `sub_sum_le_two_mul_of_geometric`.** If `f` has the sum `L`, `c ≥ 0`, `0 ≤ ρ ≤ 1 / 2` and
+`f (j + n) ≤ c * ρ ^ j` for all `j`, then `L - ∑ i < n, f i ≤ 2 * c`. *Proof.* The tail
+`j ↦ f (j + n)` has the sum `L - ∑ i < n, f i` (`hasSum_nat_add_iff'`); it is dominated termwise
+by the geometric series with the sum `c / (1 - ρ) ≤ 2 * c` (`hasSum_le`).
+
+**L2c `log_sub_sum_le`.** For `0 ≤ u`, `u ^ 2 ≤ 1 / 2`:
+`log ((1 + u) / (1 - u)) - ∑ j < n, 2 * u * ((u ^ 2) ^ j / (2 * j + 1)) ≤
+2 * (2 * u * ((u ^ 2) ^ n / (2 * n + 1)))`. *Proof.* L2a and L2b with `ρ = u ^ 2`,
+`c = 2 * u * (u ^ 2) ^ n / (2 * n + 1)`, since `2 * (j + n) + 1 ≥ 2 * n + 1`.
+
 **L3 `log_le_two_mul_atanhH`.** For `0 ≤ u`, `u ^ 2 ≤ 1 / 2`:
-`log ((1 + u) / (1 - u)) ≤ 2 * u * atanhH (u ^ 2) n (2 / (2 * n + 1))`. *Proof.* The tail from
-the index `n` is at most `2 * u * (u ^ 2) ^ n / (2 * n + 1) * ∑ k, (u ^ 2) ^ k` and
-`1 / (1 - u ^ 2) ≤ 2`; L1.
+`log ((1 + u) / (1 - u)) ≤ 2 * u * atanhH (u ^ 2) n (2 / (2 * n + 1))`. *Proof.* L1 and L2c.
 
 **L4 `atanhHornerLo_le`, L5 `le_atanhHornerHi`.** As E4, E5 for the steps
 `h ↦ ⌊2 ^ W / (2 * j + 1)⌋ + ⌊w * h / 2 ^ W⌋` and their rounding up.
 
+**L5a `logULo_le`, `le_logUHi`.** For a natural `U` and real `0 ≤ u`: if `u < 1` and
+`U ≤ u * 2 ^ W` then `logULo W J U ≤ log ((1 + u) / (1 - u)) * 2 ^ W`; if `u ^ 2 ≤ 1 / 2` and
+`u * 2 ^ W ≤ U` then `log ((1 + u) / (1 - u)) * 2 ^ W ≤ logUHi W J U`. *Proof.* The square of `U`
+rounded down (up) bounds `u ^ 2 * 2 ^ W`; L4 with L2 (L5 with L3, from the start value
+`⌈2 * 2 ^ W / (2 * J + 1)⌉`), and the final product `2 * U * H / 2 ^ W` rounded the same way.
+
+**L5b `one_add_div_one_sub_eq`, `sub_div_add_le_third`.** For real `0 < y ≤ x` and
+`u = (x - y) / (x + y)`: `(1 + u) / (1 - u) = x / y`; if moreover `x ≤ 2 * y` then `u ≤ 1 / 3`.
+
 **L6 `logRatioLo_le`, L7 `le_logRatioHi`.** For natural `0 < q ≤ p`:
 `logRatioLo W J p q ≤ log (p / q) * 2 ^ W`; if moreover `p ≤ 2 * q`:
 `log (p / q) * 2 ^ W ≤ logRatioHi W J p q`. *Proof.* `u = (p - q) / (p + q) ∈ [0, 1)` and
-`(1 + u) / (1 - u) = p / q`. The quotient `U` rounded down (up) bounds `u * 2 ^ W`, its square
-rounded the same way bounds `u ^ 2 * 2 ^ W`; L4 with L2 (L5 with L3, where `p ≤ 2 * q` gives
-`u ≤ 1 / 3`, so `u ^ 2 ≤ 1 / 2`), and the final product `2 * U * H / 2 ^ W` rounded the same way.
+`(1 + u) / (1 - u) = p / q` (L5b). The quotient `U` rounded down (up) bounds `u * 2 ^ W`; L5a,
+where `p ≤ 2 * q` gives `u ≤ 1 / 3`, so `u ^ 2 ≤ 1 / 2`.
 
 **L8 `ln2Lo_le`, L9 `le_ln2Hi`.** `ln2Lo W J ≤ log 2 * 2 ^ W ≤ ln2Hi W J`. *Proof.* L6, L7 at
 `p = 2`, `q = 1`.
+
+**L9a `log_div_two_pow`, `log_div_two_pow'`, `cast_sub_sub_cast`.** For real `x > 0` and natural
+`P`, `b`: `log (x / 2 ^ P) = log (x / 2 ^ b) + (b - P) * log 2` and
+`log (x / 2 ^ P) = (b - P) * log 2 - log (2 ^ b / x)`; for natural `m`, `n` the real number
+`m - n` is the difference of the casts of the truncated differences `m ∸ n` and `n ∸ m`.
+
+**L9b the four forms.** `logLoW_form1`: if `2 ^ b ≤ v` then
+`logRatioLo W J v (2 ^ b) + (b ∸ P) * ln2Lo - (P ∸ b) * ln2Hi ≤ log (v / S) * 2 ^ W`;
+`logLoW_form2`: if `0 < v ≤ 2 ^ c ≤ 2 * v` then
+`(c ∸ P) * ln2Lo - (logRatioHi W J (2 ^ c) v + (P ∸ c) * ln2Hi) ≤ log (v / S) * 2 ^ W`;
+`le_logHiW_form1` (for `2 ^ b ≤ v ≤ 2 * 2 ^ b`) and `le_logHiW_form2` (for `0 < v ≤ 2 ^ c`): the
+reverse inequalities with the bounds exchanged. *Proof.* L9a, L6, L7, L8, L9 and I2.
 
 **L10 `logLoW_le`, L11 `le_logHiW`.** For `0 < v`:
 `logLoW P W J J2 v ≤ log (v / S) * 2 ^ W ≤ logHiW P W J J2 v`. *Proof.* With `b = log2 v`,
@@ -193,7 +259,8 @@ L7 (`q = 2 ^ b ≤ p = v ≤ 2 * q`), or `log (v / S) = (b + 1 - P) * log 2 - lo
 bounded by L6, L7 (`q = v ≤ p = 2 ^ (b + 1) ≤ 2 * q`); both hold for every `v`, so the Boolean
 that selects the form plays no role. The integer `b - P` is the difference of the truncated
 differences `b ∸ P` and `P ∸ b`; the positive one multiplies the bound of `log 2` in the
-direction of the estimate, the negative one the opposite bound (L8, L9); I2.
+direction of the estimate, the negative one the opposite bound (L8, L9); I2. In Lean: R0 for
+the shifts, then L9b at `b = log2 v` or at `c = log2 v + 1`.
 
 **L12 `logDown_le`, L13 `le_logUp`.** If `0 < x ≤ r * S` then `logDown P g J J2 x ≤ log r * S`;
 if `0 < r`, `0 < x` and `r * S ≤ x` then `log r * S ≤ logUp P g J J2 x`. *Proof.* L10 (L11) at
@@ -204,12 +271,17 @@ if `0 < r`, `0 < x` and `r * S ≤ x` then `log r * S ≤ logUp P g J J2 x`. *Pr
 
 ## 7. Powers (`Pow.lean`)
 
-**P1 `powOk_iff`.** `a.powOk P b = true` if and only if the interval `b * log a` lies in
-`[-128 * S, 128 * S]`. *Proof.* I5, I1.
+**P1 `rangeOk_iff`, `powOk_iff`.** `c.rangeOk P = true` if and only if `c` lies in
+`[-128 * S, 128 * S]`; `a.powOk P b` is this test for the interval `a.powArg P b` of `b * log a`.
+*Proof.* I5, I1.
+
+**P2 `powI_sound`.** If `a` contains `r`, `b` contains `s` and `0 < a.lo`, then `a.powI P b`
+contains `r ^ s`. *Proof.* `r > 0`, so `r ^ s = exp (log r * s)`; `log_sound`, M5 and
+`expWith_sound`. No range test is needed, so a checker that uses P2 evaluates the logarithm and
+the product once.
 
 **Headline `pow_sound`.** If `a` contains `r`, `b` contains `s`, `0 < a.lo` and
-`a.powOk P b = true`, then `a.powI P b` contains `r ^ s`. *Proof.* `r > 0`, so
-`r ^ s = exp (log r * s)`; `log_sound`, M5 and `exp_sound` with the bounds of P1.
+`a.powOk P b = true`, then `a.powI P b` contains `r ^ s`. *Proof.* P2; the test is not used.
 
 ## 8. Truncated power series (`Series.lean`)
 
@@ -235,7 +307,10 @@ interval with the upper end raised by `τ` contains `L`. *Proof.* S4, S5, I3.
 
 Enclosures between consecutive decimal fractions, checked by `decide +kernel`, of `exp 1`,
 `log 2` and `(11 / 13) ^ (1 / 13)`: 12 digits at `P = 48`, 17 digits at `P = 64`, 30 digits at
-`P = 110`. Default parameters: exponential with 8 base squarings, `P / 9 + 2` Horner steps and 10
-guard bits; logarithm with 12 guard bits, `2 * (P + 12) / 9 + 1` terms and `(P + 12) / 3 + 1`
-terms for `log 2`. The intervals of `exp 1` and `log 2` have width one unit of `2 ^ (-P)`, that
-of the power two units.
+`P = 110`. The statements are written with plain real numerals, for instance
+`2718281828459 / 10 ^ 12 ≤ Real.exp 1`; every interval computation and comparison of integers is
+an evaluation by the kernel, and the casts of the numerals are rewritten by cast lemmas. Default
+parameters: exponential with 8 base squarings, `P / 9 + 2` Horner steps and 10 guard bits;
+logarithm with 12 guard bits, `2 * (P + 12) / 9 + 1` terms and `(P + 12) / 3 + 1` terms for
+`log 2`. The intervals of `exp 1` and `log 2` have width one unit of `2 ^ (-P)`, that of the
+power two units.
