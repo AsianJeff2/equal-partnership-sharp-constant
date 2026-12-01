@@ -77,22 +77,30 @@ variable {P W g J J2 v : ℕ} {a : Ivl} {r : ℝ} {x : ℤ}
 
 /-- Proof: `logRatioLo_le` with `p = 2`, `q = 1` (`Nat.cast_ofNat`, `div_one`). -/
 theorem ln2Lo_le (W J : ℕ) : (ln2Lo W J : ℝ) ≤ Real.log 2 * 2 ^ W := by
-  sorry
+  have h := logRatioLo_le (W := W) (J := J) (p := 2) (q := 1) one_pos (by norm_num)
+  simpa [ln2Lo] using h
 
 /-- Proof: `le_logRatioHi` with `p = 2`, `q = 1`. -/
 theorem le_ln2Hi (W J : ℕ) : Real.log 2 * 2 ^ W ≤ (ln2Hi W J : ℝ) := by
-  sorry
+  have h := le_logRatioHi (W := W) (J := J) (p := 2) (q := 1) one_pos (by norm_num) (by norm_num)
+  simpa [ln2Hi] using h
 
 /-- Change of the power of two in the denominator. Proof: `Real.log_div`, `Real.log_pow`
 (`hx.ne'`, `pow_ne_zero`), `ring`. -/
 theorem log_div_two_pow {x : ℝ} (hx : 0 < x) (P b : ℕ) :
     Real.log (x / 2 ^ P) = Real.log (x / 2 ^ b) + ((b : ℝ) - P) * Real.log 2 := by
-  sorry
+  have h2 : (0 : ℝ) < 2 := two_pos
+  rw [Real.log_div hx.ne' (pow_ne_zero _ h2.ne'), Real.log_div hx.ne' (pow_ne_zero _ h2.ne'),
+    Real.log_pow, Real.log_pow]
+  ring
 
 /-- The same with the reciprocal ratio. Proof: as `log_div_two_pow`. -/
 theorem log_div_two_pow' {x : ℝ} (hx : 0 < x) (P c : ℕ) :
     Real.log (x / 2 ^ P) = ((c : ℝ) - P) * Real.log 2 - Real.log (2 ^ c / x) := by
-  sorry
+  have h2 : (0 : ℝ) < 2 := two_pos
+  rw [Real.log_div hx.ne' (pow_ne_zero _ h2.ne'), Real.log_div (pow_ne_zero _ h2.ne') hx.ne',
+    Real.log_pow, Real.log_pow]
+  ring
 
 /-- The integer `m - n` from the two truncated differences. -/
 theorem cast_sub_sub_cast (m n : ℕ) : ((m - n : ℕ) : ℝ) - ((n - m : ℕ) : ℝ) = (m : ℝ) - n := by
@@ -108,14 +116,47 @@ nonnegative casts (`mul_le_mul_of_nonneg_left`), `linarith`. -/
 theorem logLoW_form1 (W J J2 P : ℕ) {b : ℕ} (hb : 2 ^ b ≤ v) :
     ((subNat (logRatioLo W J v (2 ^ b) + (b - P) * ln2Lo W J2) ((P - b) * ln2Hi W J2) : ℤ) : ℝ) ≤
       Real.log ((v : ℝ) / 2 ^ P) * 2 ^ W := by
-  sorry
+  have hv : 0 < v := lt_of_lt_of_le ((Nat.two_pow_pos b)) hb
+  have hvR : (0 : ℝ) < v := by exact_mod_cast hv
+  rw [subNat_eq]
+  push_cast
+  rw [log_div_two_pow hvR P b]
+  have h1 := logRatioLo_le (W := W) (J := J) (p := v) (q := 2 ^ b) ((Nat.two_pow_pos b)) hb
+  push_cast at h1
+  have hlo := ln2Lo_le W J2
+  have hhi := le_ln2Hi W J2
+  have hc := cast_sub_sub_cast b P
+  have e1 : ((b - P : ℕ) : ℝ) * (ln2Lo W J2 : ℝ) ≤ ((b - P : ℕ) : ℝ) * (Real.log 2 * 2 ^ W) :=
+    mul_le_mul_of_nonneg_left hlo (Nat.cast_nonneg _)
+  have e2 : ((P - b : ℕ) : ℝ) * (Real.log 2 * 2 ^ W) ≤ ((P - b : ℕ) : ℝ) * (ln2Hi W J2 : ℝ) :=
+    mul_le_mul_of_nonneg_left hhi (Nat.cast_nonneg _)
+  have key : ((b : ℝ) - P) * Real.log 2 * 2 ^ W =
+      ((b - P : ℕ) : ℝ) * (Real.log 2 * 2 ^ W) - ((P - b : ℕ) : ℝ) * (Real.log 2 * 2 ^ W) := by
+    rw [← hc]; ring
+  nlinarith
 
 /-- The lower bound in the second form. Proof: as `logLoW_form1`, with `log_div_two_pow' hv P c`
 and `le_logRatioHi` (`p = 2 ^ c`, `q = v`). -/
 theorem logLoW_form2 (W J J2 P : ℕ) {c : ℕ} (hv : 0 < v) (h1 : v ≤ 2 ^ c) (h2 : 2 ^ c ≤ 2 * v) :
     ((subNat ((c - P) * ln2Lo W J2) (logRatioHi W J (2 ^ c) v + (P - c) * ln2Hi W J2) : ℤ) : ℝ) ≤
       Real.log ((v : ℝ) / 2 ^ P) * 2 ^ W := by
-  sorry
+  have hvR : (0 : ℝ) < v := by exact_mod_cast hv
+  rw [subNat_eq]
+  push_cast
+  rw [log_div_two_pow' hvR P c]
+  have h1 := le_logRatioHi (W := W) (J := J) (p := 2 ^ c) (q := v) hv h1 h2
+  push_cast at h1
+  have hlo := ln2Lo_le W J2
+  have hhi := le_ln2Hi W J2
+  have hc := cast_sub_sub_cast c P
+  have e1 : ((c - P : ℕ) : ℝ) * (ln2Lo W J2 : ℝ) ≤ ((c - P : ℕ) : ℝ) * (Real.log 2 * 2 ^ W) :=
+    mul_le_mul_of_nonneg_left hlo (Nat.cast_nonneg _)
+  have e2 : ((P - c : ℕ) : ℝ) * (Real.log 2 * 2 ^ W) ≤ ((P - c : ℕ) : ℝ) * (ln2Hi W J2 : ℝ) :=
+    mul_le_mul_of_nonneg_left hhi (Nat.cast_nonneg _)
+  have key : ((c : ℝ) - P) * Real.log 2 * 2 ^ W =
+      ((c - P : ℕ) : ℝ) * (Real.log 2 * 2 ^ W) - ((P - c : ℕ) : ℝ) * (Real.log 2 * 2 ^ W) := by
+    rw [← hc]; ring
+  nlinarith
 
 /-- The upper bound in the first form. Proof: the mirror image of `logLoW_form1`, with
 `le_logRatioHi` (`q = 2 ^ b ≤ p = v ≤ 2 * q`). -/
@@ -123,7 +164,25 @@ theorem le_logHiW_form1 (W J J2 P : ℕ) {b : ℕ} (hb : 2 ^ b ≤ v) (hb' : v �
     Real.log ((v : ℝ) / 2 ^ P) * 2 ^ W ≤
       ((subNat (logRatioHi W J v (2 ^ b) + (b - P) * ln2Hi W J2)
         ((P - b) * ln2Lo W J2) : ℤ) : ℝ) := by
-  sorry
+  have hv : 0 < v := lt_of_lt_of_le ((Nat.two_pow_pos b)) hb
+  have hvR : (0 : ℝ) < v := by exact_mod_cast hv
+  rw [subNat_eq]
+  push_cast
+  rw [log_div_two_pow hvR P b]
+  have h1 := le_logRatioHi (W := W) (J := J) (p := v) (q := 2 ^ b) ((Nat.two_pow_pos b))
+    hb hb'
+  push_cast at h1
+  have hlo := ln2Lo_le W J2
+  have hhi := le_ln2Hi W J2
+  have hc := cast_sub_sub_cast b P
+  have e1 : ((b - P : ℕ) : ℝ) * (Real.log 2 * 2 ^ W) ≤ ((b - P : ℕ) : ℝ) * (ln2Hi W J2 : ℝ) :=
+    mul_le_mul_of_nonneg_left hhi (Nat.cast_nonneg _)
+  have e2 : ((P - b : ℕ) : ℝ) * (ln2Lo W J2 : ℝ) ≤ ((P - b : ℕ) : ℝ) * (Real.log 2 * 2 ^ W) :=
+    mul_le_mul_of_nonneg_left hlo (Nat.cast_nonneg _)
+  have key : ((b : ℝ) - P) * Real.log 2 * 2 ^ W =
+      ((b - P : ℕ) : ℝ) * (Real.log 2 * 2 ^ W) - ((P - b : ℕ) : ℝ) * (Real.log 2 * 2 ^ W) := by
+    rw [← hc]; ring
+  nlinarith
 
 /-- The upper bound in the second form. Proof: the mirror image of `logLoW_form2`, with
 `logRatioLo_le` (`q = v ≤ p = 2 ^ c`). -/
@@ -131,7 +190,23 @@ theorem le_logHiW_form2 (W J J2 P : ℕ) {c : ℕ} (hv : 0 < v) (h1 : v ≤ 2 ^ 
     Real.log ((v : ℝ) / 2 ^ P) * 2 ^ W ≤
       ((subNat ((c - P) * ln2Hi W J2)
         (logRatioLo W J (2 ^ c) v + (P - c) * ln2Lo W J2) : ℤ) : ℝ) := by
-  sorry
+  have hvR : (0 : ℝ) < v := by exact_mod_cast hv
+  rw [subNat_eq]
+  push_cast
+  rw [log_div_two_pow' hvR P c]
+  have h1 := logRatioLo_le (W := W) (J := J) (p := 2 ^ c) (q := v) hv h1
+  push_cast at h1
+  have hlo := ln2Lo_le W J2
+  have hhi := le_ln2Hi W J2
+  have hc := cast_sub_sub_cast c P
+  have e1 : ((c - P : ℕ) : ℝ) * (Real.log 2 * 2 ^ W) ≤ ((c - P : ℕ) : ℝ) * (ln2Hi W J2 : ℝ) :=
+    mul_le_mul_of_nonneg_left hhi (Nat.cast_nonneg _)
+  have e2 : ((P - c : ℕ) : ℝ) * (ln2Lo W J2 : ℝ) ≤ ((P - c : ℕ) : ℝ) * (Real.log 2 * 2 ^ W) :=
+    mul_le_mul_of_nonneg_left hlo (Nat.cast_nonneg _)
+  have key : ((c : ℝ) - P) * Real.log 2 * 2 ^ W =
+      ((c - P : ℕ) : ℝ) * (Real.log 2 * 2 ^ W) - ((P - c : ℕ) : ℝ) * (Real.log 2 * 2 ^ W) := by
+    rw [← hc]; ring
+  nlinarith
 
 /-- Proof: let `b = v.log2`, so `2 ^ b ≤ v < 2 ^ (b + 1)` (`Nat.log2_self_le hv.ne'`,
 `Nat.lt_log2_self`). Unfold `logLoW`, rewrite the shifts with `shl_one`, `shl_two`, and take
@@ -139,12 +214,26 @@ cases on the Boolean test (its value is not used): the first case is `logLoW_for
 second `logLoW_form2` at `c = b + 1` (`2 ^ (b + 1) = 2 * 2 ^ b ≤ 2 * v`, `pow_succ`). -/
 theorem logLoW_le (hv : 0 < v) :
     (logLoW P W J J2 v : ℝ) ≤ Real.log ((v : ℝ) / 2 ^ P) * 2 ^ W := by
-  sorry
+  have hb := Nat.log2_self_le hv.ne'
+  have hb1 := (Nat.lt_log2_self (n := v)).le
+  unfold logLoW
+  rw [shl_one, shl_two]
+  generalize Nat.ble _ _ = t
+  cases t
+  · exact logLoW_form1 W J J2 P hb
+  · exact logLoW_form2 W J J2 P hv hb1 (by rw [pow_succ]; omega)
 
 /-- Proof: the mirror image of `logLoW_le`, from `le_logHiW_form1` and `le_logHiW_form2`. -/
 theorem le_logHiW (hv : 0 < v) :
     Real.log ((v : ℝ) / 2 ^ P) * 2 ^ W ≤ (logHiW P W J J2 v : ℝ) := by
-  sorry
+  have hb := Nat.log2_self_le hv.ne'
+  have hb1 := (Nat.lt_log2_self (n := v)).le
+  unfold logHiW
+  rw [shl_one, shl_two]
+  generalize Nat.ble _ _ = t
+  cases t
+  · exact le_logHiW_form1 W J J2 P hb (by rw [← pow_succ']; exact hb1)
+  · exact le_logHiW_form2 W J J2 P hv hb1
 
 /-- Proof: `natOf_eq`, `Int.toNat_of_nonneg`: `v = natOf x > 0` and `(v : ℝ) = x`. By
 `logLoW_le` at `W = P + g` and `shrDownInt_mul_le` (cast to `ℝ`),
@@ -152,18 +241,65 @@ theorem le_logHiW (hv : 0 < v) :
 `Real.log_le_log` with `0 < v / 2 ^ P ≤ r`. -/
 theorem logDown_le (g J J2 : ℕ) (hx0 : 0 < x) (hx : (x : ℝ) ≤ r * 2 ^ P) :
     (logDown P g J J2 x : ℝ) ≤ Real.log r * 2 ^ P := by
-  sorry
+  have hvx : ((natOf x : ℕ) : ℝ) = (x : ℝ) := by
+    rw [natOf_eq]; exact_mod_cast Int.toNat_of_nonneg hx0.le
+  have hv : 0 < natOf x := by rw [natOf_eq]; omega
+  have hxR : (0 : ℝ) < x := by exact_mod_cast hx0
+  have h2 : (0 : ℝ) < 2 ^ P := by positivity
+  have h2g : (0 : ℝ) < 2 ^ g := by positivity
+  have hL := logLoW_le (P := P) (W := P + g) (J := J) (J2 := J2) hv
+  have hS : ((shrDownInt (logLoW P (P + g) J J2 (natOf x)) g : ℤ) : ℝ) * 2 ^ g ≤
+      (logLoW P (P + g) J J2 (natOf x) : ℝ) := by
+    exact_mod_cast shrDownInt_mul_le (logLoW P (P + g) J J2 (natOf x)) g
+  have hlog : Real.log ((natOf x : ℝ) / 2 ^ P) ≤ Real.log r := by
+    rw [hvx]
+    apply Real.log_le_log (div_pos hxR h2)
+    rw [div_le_iff₀ h2]; exact hx
+  unfold logDown
+  rw [pow_add] at hL
+  refine le_of_mul_le_mul_right ?_ h2g
+  calc _ ≤ _ := hS
+    _ ≤ _ := hL
+    _ ≤ Real.log r * 2 ^ P * 2 ^ g := by
+      rw [← mul_assoc]
+      exact mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right hlog h2.le) h2g.le
 
 /-- Proof: as `logDown_le`, with `le_logHiW`, `le_shrUpInt_mul` and `Real.log_le_log hr`. -/
 theorem le_logUp (g J J2 : ℕ) (hx0 : 0 < x) (hr : 0 < r) (hx : r * 2 ^ P ≤ (x : ℝ)) :
     Real.log r * 2 ^ P ≤ (logUp P g J J2 x : ℝ) := by
-  sorry
+  have hvx : ((natOf x : ℕ) : ℝ) = (x : ℝ) := by
+    rw [natOf_eq]; exact_mod_cast Int.toNat_of_nonneg hx0.le
+  have hv : 0 < natOf x := by rw [natOf_eq]; omega
+  have h2 : (0 : ℝ) < 2 ^ P := by positivity
+  have h2g : (0 : ℝ) < 2 ^ g := by positivity
+  have hL := le_logHiW (P := P) (W := P + g) (J := J) (J2 := J2) hv
+  have hS : (logHiW P (P + g) J J2 (natOf x) : ℝ) ≤
+      ((shrUpInt (logHiW P (P + g) J J2 (natOf x)) g : ℤ) : ℝ) * 2 ^ g := by
+    exact_mod_cast le_shrUpInt_mul (logHiW P (P + g) J J2 (natOf x)) g
+  have hlog : Real.log r ≤ Real.log ((natOf x : ℝ) / 2 ^ P) := by
+    rw [hvx]
+    apply Real.log_le_log hr
+    rw [le_div_iff₀ h2]; exact hx
+  unfold logUp
+  rw [pow_add] at hL
+  refine le_of_mul_le_mul_right ?_ h2g
+  calc Real.log r * 2 ^ P * 2 ^ g ≤ Real.log ((natOf x : ℝ) / 2 ^ P) * (2 ^ P * 2 ^ g) := by
+        rw [← mul_assoc]
+        exact mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right hlog h2.le) h2g.le
+    _ ≤ _ := hL
+    _ ≤ _ := hS
 
 /-- The logarithm interval contains the logarithm, for all parameters. Proof: `0 < r` because
 `0 < a.lo ≤ r * 2 ^ P`; `0 < a.hi` by `ha.lo_le_hi`; then `logDown_le` and `le_logUp`. -/
 theorem Ivl.logWith_sound (g J J2 : ℕ) (ha : a.Contains P r) (h0 : 0 < a.lo) :
     (a.logWith P g J J2).Contains P (Real.log r) := by
-  sorry
+  have hlo : (0 : ℝ) < a.lo := by exact_mod_cast h0
+  have hhi : 0 < a.hi := lt_of_lt_of_le h0 ha.lo_le_hi
+  have h2 : (0 : ℝ) < 2 ^ P := by positivity
+  have hr : 0 < r := by
+    have := lt_of_lt_of_le hlo ha.1
+    exact pos_of_mul_pos_left this h2.le
+  exact ⟨logDown_le g J J2 h0 ha.1, le_logUp g J J2 hhi hr ha.2⟩
 
 /-- **Headline** The logarithm interval contains the logarithm. -/
 theorem Ivl.log_sound (ha : a.Contains P r) (h0 : 0 < a.lo) :
