@@ -116,7 +116,7 @@ of the anchored mechanism, which constant shifts preserve; `Uᵢ(t) ≥ 0` by P3
 **P6 `gains_mem_feasibleGains_of_surplus_nonneg`** (headline; proved from P4, P5). If `y` is
 measurable with monotone slopes and `surplus y ≥ 0`, then `G(y)` is a feasible gain: the
 mechanism of the worst-off types is incentive compatible and individually rational with
-expected payments of nonnegative sum, and the budget lemma for two agents
+expected payments of nonnegative sum, and the ex ante budget lemma
 (`Mechanism.exists_isBIC_isIR_isBudgetBalanced_of_sum_expectedPayment_nonneg`) gives an ex post
 balanced mechanism with the same rule.
 
