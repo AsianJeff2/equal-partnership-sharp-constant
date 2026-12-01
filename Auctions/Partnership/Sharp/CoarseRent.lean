@@ -160,7 +160,34 @@ theorem abs_envelope_coarseRule_sub_le (hy : Measurable y)
     (ht : t ∈ (env r L₀ L₁).typeSet i) :
     |envelope r L₀ L₁ (coarseRule L₀ L₁ N y) i t -
         envelope r (L₀.coarsen N) (L₁.coarsen N) y i t| ≤ 1 / ((N : ℝ) + 1) := by
-  sorry
+  set a := (laws L₀ L₁ i).lo with ha
+  set b := (laws L₀ L₁ i).hi with hb
+  have hlo : (env r (L₀.coarsen N) (L₁.coarsen N)).lo i = a := by
+    show (laws (L₀.coarsen N) (L₁.coarsen N) i).lo = _
+    rw [laws_coarsen]; rfl
+  have hhi : (env r (L₀.coarsen N) (L₁.coarsen N)).hi i = b := by
+    show (laws (L₀.coarsen N) (L₁.coarsen N) i).hi = _
+    rw [laws_coarsen]; rfl
+  have hts : (env r (L₀.coarsen N) (L₁.coarsen N)).typeSet i = Icc a b := by
+    unfold Environment.typeSet; rw [hlo, hhi]
+  have ht' : t ∈ Icc a b := ht
+  set Q := (env r (L₀.coarsen N) (L₁.coarsen N)).interimSlope y i with hQdef
+  have hQ : MonotoneOn Q (Icc a b) := hts ▸ hm i
+  have hz : (env r L₀ L₁).interimSlope (coarseRule L₀ L₁ N y) i =
+      fun u => Q (gridFloor a N u) := funext (interimSlope_coarseRule r L₀ L₁ N hy i)
+  have hQm : IntervalIntegrable (fun u => Q (gridFloor a N u)) volume a b :=
+    hz ▸ (env r L₀ L₁).intervalIntegrable_interimSlope (measurable_coarseRule L₀ L₁ N hy) i a b
+  have hδ : (0 : ℝ) ≤ 1 / ((N : ℝ) + 1) := by positivity
+  have key := abs_integral_comp_sub_integral_le hδ hQ
+    (fun u hu => ⟨le_gridFloor hu.1 N, gridFloor_le a N u, (sub_lt_gridFloor a N u).le⟩) hQm ht'
+  have hQab : Q b - Q a ≤ 1 :=
+    interimSlope_sub_interimSlope_le_one r (L₀.coarsen N) (L₁.coarsen N) hy i a b
+  have e1 : envelope r L₀ L₁ (coarseRule L₀ L₁ N y) i t = ∫ u in a..t, Q (gridFloor a N u) := by
+    unfold envelope; rw [hz]; rfl
+  have e2 : envelope r (L₀.coarsen N) (L₁.coarsen N) y i t = ∫ u in a..t, Q u := by
+    unfold envelope; rw [hlo]
+  rw [e1, e2]
+  exact key.trans (mul_le_of_le_one_right hδ hQab)
 
 variable {r y} in
 /-- For `r ∈ [0, 1]` and a valuation `t` of the type interval, the envelope of `y ∘ coarseMap`
