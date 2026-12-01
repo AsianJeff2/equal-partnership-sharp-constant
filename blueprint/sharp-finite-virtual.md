@@ -27,12 +27,14 @@ depend on its lower neighbour" means `d_i = 0`; "does not depend on its upper ne
 
 ## 0. Files
 
+Status: every statement of the seven files below is proved; no leaf remains open.
+
 | file | content | depends on |
 |---|---|---|
-| `Finite/Cum.lean` | `ext`, sums over a range, `cum`, `gap`, summation by parts (C1-C5) | `Model` |
-| `Finite/Virtual.lean` | (17), the rent identity, identity (19), the Lagrangian identity (V1-V6) | `Cum` |
+| `Finite/Cum.lean` | `ext`, sums over a range, `cum`, `gap`, summation by parts, products over intervals (C1-C7) | `Model` |
+| `Finite/Virtual.lean` | (17), its weights and the criteria for virtual values, the rent identity, identity (19), the Lagrangian identity (V1-V6) | `Cum` |
 | `Finite/VirtualMap.lean` | linearity, constants, minimum principle, injectivity (M1-M5) | `Virtual` |
-| `Finite/Kernel.lean` | monotone vectors, bijectivity, the kernel (K1-K7) | `VirtualMap` |
+| `Finite/Kernel.lean` | monotone vectors, bijectivity, the kernel (K0-K7) | `VirtualMap` |
 | `Finite/ThresholdPos.lean` | the threshold vector at a positive crossing (P1-P7) | `VirtualMap` |
 | `Finite/ThresholdNeg.lean` | the threshold vector at a negative crossing (N1-N7) | `VirtualMap` |
 | `Finite/Threshold.lean` | bounds (25), the three threshold statements (T1-T5) | `ThresholdPos`, `ThresholdNeg` |
@@ -60,18 +62,48 @@ as a range sum; the rest are properties of range sums and of sums over subsets.
 **C4 (`gap_succ`, `gap_zero`, `gap_last`).** `D_j = D_i + (M_j - w_j)` for `j = i + 1`;
 `D_0 = M_0 - w_0`; the last gap is zero when `M` and `w` have the same total. *Proof.* C3.
 
-**C5 (`sum_gap_mul_sub`).** If `M` and `w` have the same total,
-`Σ_{h < N-1} D_h (v_{h+1} - v_h) = Σ_i (w_i - M_i) v_i`. *Proof.* Induction on `n`: for
-`n + 1 ≤ N`, `Σ_{h < n} D_h (v_{h+1} - v_h) = D_n v_n - Σ_{h ≤ n} (M_h - w_h) v_h` (the step is
-C4). At `n = N - 1` the first term vanishes by C4.
+**C5 (`ext_gap_zero`, `ext_gap_succ`, `sum_range_gap_mul_sub`, `sum_gap_mul_sub`).** For
+`n < N`, `Σ_{h < n} D_h (v_{h+1} - v_h) = D_n v_n - Σ_{h ≤ n} (M_h - w_h) v_h`
+(`sum_range_gap_mul_sub`). If `M` and `w` have the same total,
+`Σ_{h < N-1} D_h (v_{h+1} - v_h) = Σ_i (w_i - M_i) v_i` (`sum_gap_mul_sub`). *Proof.* The first
+identity by induction on `n`; the base and the step are C4 on natural indices (`ext_gap_zero`,
+`ext_gap_succ`). The second is the first at `n = N - 1`, where the first term vanishes by C4.
 
 **C6 (`monotone_of_forall_succ_le`).** A sequence on `Fin N` with `f i ≤ f j` whenever
 `j = i + 1` is nondecreasing. *Proof.* Induction on the difference of the indices.
 
+**C7 (`ext_succ_of_eq`, `ext_pred_of_eq`, `prod_Icc_fin`, `prod_Ioc_fin`).** For `j = i + 1` in
+`Fin N`, `ext f (i + 1) = f j` and `ext f (j - 1) = f i`. A product over `Icc i j` or `Ioc i j`
+in `Fin N` of a function of the value of the index is the product over the interval of natural
+numbers. *Proof.* `ext_val`; the image of an interval of `Fin N` under the value map is the
+interval of the values (`Fin.map_valEmbedding_Icc`, `Fin.map_valEmbedding_Ioc`).
+
 ## V. Virtual values and the Lagrangian (`Virtual.lean`)
 
-**V1 (`mul_virtualValue`).** Formula (17) for `w_i ≠ 0`. *Proof.* Multiply the definition by
-`w_i`.
+**V1 (`mul_virtualValue`, `upWeight`, `downWeight`, `mul_virtualValue_eq`).** For `w_i ≠ 0`,
+`mul_virtualValue` is the definition multiplied by `w_i` (the bracket form), and
+`mul_virtualValue_eq` is (17) with the named weights `c = upWeight k w M`, `d = downWeight k w M`,
+which are nonnegative for `k ≥ 0` (`upWeight_nonneg`, `downWeight_nonneg`). Their values:
+`c_i = 0` at the last type or if `D_i ≤ 0`, `c_i = k D_i` if `D_i ≥ 0` and `i` is not the last
+type; `d_i = 0` at the first type or if `D_{i-1} ≥ 0`, `d_i = -k D_{i-1}` if `D_{i-1} ≤ 0`
+(`upWeight_of_*`, `downWeight_of_*`). Rearrangements of (17): `mul_self_sub_virtualValue`
+(`w_i (v_i - α_i) = c_i (v_{i+1} - v_i) - d_i (v_i - v_{i-1})`) and `weights_mul_self`
+(`(w_i + c_i + d_i) v_i = w_i α_i + c_i v_{i+1} + d_i v_{i-1}`). *Proof.* Multiply the
+definition by `w_i` and split the two guards.
+
+**V1' (criteria: `virtualValue_eq_of_three_term`, `virtualValue_eq_self_of_eq_zero`,
+`virtualValue_restrict_eq`, `virtualValue_restrict_eq_self`,
+`virtualValue_restrict_eq_zero_of_up`, `virtualValue_restrict_eq_zero_of_down`).** Converse of
+(17), used to check that a given vector has given virtual values. (a) If
+`(w_i + c_i + d_i) v_i = w_i t + c_i v_{i+1} + d_i v_{i-1}` and `w_i ≠ 0` then `α_i = t`.
+(b) If `c_i (v_{i+1} - v_i) = 0` and `d_i (v_i - v_{i-1}) = 0` then `α_i = v_i` (no condition on
+`w_i`). (c) For the restriction to `Fin N` of a sequence `g` on the natural numbers, (a) and (b)
+hold with `g (i + 1)`, `g (i - 1)` in place of the extensions (`upWeight_mul_ext`,
+`downWeight_mul_ext`: the weight of a missing neighbour is zero). (d) If `w_i > 0`, `k ≥ 0`,
+`d_i g_{i-1} = 0` and `g_i = c_i / (w_i + c_i + d_i) · g_{i+1}` then `α_i = 0`; the same with
+the roles of the two neighbours exchanged. *Proof.* (a) cancels `w_i` in V1; (b) rewrites the
+bracket of the definition as `(c_i (v_{i+1} - v_i) - d_i (v_i - v_{i-1})) / w_i`; (d) is (a)
+after cancelling the denominator, which is positive (`weights_pos`).
 
 **V2 (`sum_mul_virtualValue`).** For `w_i ≠ 0` and every `X`,
 `Σ_i w_i α_i X_i = Σ_i w_i v_i X_i - k · sideRent v w M X`. *Proof.* By V1 the left side is
@@ -121,40 +153,55 @@ No property of `M` is used in this part, and `k ≥ 0` suffices.
 
 ## K. The inverse kernel (`Kernel.lean`)
 
-Assume `k ≥ 0`, `w > 0` and `α` nondecreasing.
+Assume `k ≥ 0`, `w > 0` and `α` nondecreasing. By V1 (`weights_mul_self`) the value `v_i` is a
+weighted mean of `α_i`, `v_{i+1}` and `v_{i-1}` with weights `w_i > 0`, `c_i ≥ 0`, `d_i ≥ 0`.
 
-**K1 (`virtualValue_le_self_of_monotone`).** If the type `i` does not depend on its lower
-neighbour (`D_{i-1} ≥ 0`, or `i` is the first type), then `α_i ≤ v_i`. *Proof.* Downward
-induction on `i`. Here (17) reads `w_i (v_i - α_i) = c_i (v_{i+1} - v_i)`. If `c_i = 0` then
-`v_i = α_i`. Otherwise `D_i > 0`, so the type `i + 1` does not depend on `i`, and by induction
-`v_{i+1} ≥ α_{i+1} ≥ α_i`; then `(w_i + c_i)(v_i - α_i) = c_i (v_{i+1} - α_i) ≥ 0`.
+**K0 (`le_mean_of_le`, `mean_le_of_le`).** Let `(w + c + d) x = w α + c y + d z` with `w > 0`,
+`c, d ≥ 0`. If `m ≤ α`, `m ≤ y` or `c = 0`, and `m ≤ z` or `d = 0`, then `m ≤ x`; the same with
+all inequalities reversed. *Proof.* `(w + c + d) m ≤ (w + c + d) x` term by term.
 
-**K2 (`self_le_virtualValue_of_monotone`).** If the type `i` does not depend on its upper
-neighbour (`D_i ≤ 0`, or `i` is the last type), then `v_i ≤ α_i`. *Proof.* Mirror image of K1,
-by upward induction.
+**K0' (`upWeight_eq_zero_or_le_succ`, `downWeight_eq_zero_or_pred_le`,
+`downWeight_eq_zero_of_forall`, `upWeight_eq_zero_of_imp`).** If `α_{i+1} ≤ v_{i+1}` whenever
+`D_i > 0`, then `c_i = 0` or `α_i ≤ v_{i+1}`. If `v_{i-1} ≤ α_{i-1}` whenever `D_{i-1} < 0`, then
+`d_i = 0` or `v_{i-1} ≤ α_i`. A type that does not depend on its lower (upper) neighbour has
+`d_i = 0` (`c_i = 0`). *Proof.* The values of the weights (V1) and the monotonicity of `α`.
 
-**K3 (`le_succ_of_gap_pos`).** If `D_i > 0` then `v_i ≤ v_{i+1}`. *Proof.* `α_{i+1} ≤ v_{i+1}`
-by K1. By (17), `(w_i + c_i + d_i) v_i = w_i α_i + c_i v_{i+1} + d_i v_{i-1}`; here
-`α_i ≤ α_{i+1} ≤ v_{i+1}`, and if `d_i ≠ 0` then `D_{i-1} < 0`, so by K2
-`v_{i-1} ≤ α_{i-1} ≤ α_{i+1} ≤ v_{i+1}`. Hence `v_i ≤ v_{i+1}`.
+**K1 (`virtualValue_le_self_of_succ`, `virtualValue_le_self_of_monotone`).** If the type `i`
+does not depend on its lower neighbour (`D_{i-1} ≥ 0`, or `i` is the first type), then
+`α_i ≤ v_i`. *Proof.* The step `virtualValue_le_self_of_succ` assumes the statement at `i + 1`
+when `D_i > 0`: then `d_i = 0`, and `c_i = 0` or `α_i ≤ v_{i+1}` (K0'), so K0 with `m = α_i`
+gives `α_i ≤ v_i`. The statement follows by strong induction on `N - i`: if `D_i > 0` the type
+`i + 1` does not depend on `i`.
 
-**K4 (`le_succ_of_gap_neg`).** If `D_i < 0` then `v_i ≤ v_{i+1}`. *Proof.* Mirror image of K3:
-`v_i ≤ α_i` by K2, and (17) at `i + 1` writes `v_{i+1}` as a weighted mean of `α_{i+1} ≥ v_i`,
-of `v_i`, and (if `D_{i+1} > 0`) of `v_{i+2} ≥ α_{i+2} ≥ α_i ≥ v_i` (K1).
+**K2 (`self_le_virtualValue_of_pred`, `self_le_virtualValue_of_monotone`).** If the type `i` does
+not depend on its upper neighbour (`D_i ≤ 0`, or `i` is the last type), then `v_i ≤ α_i`.
+*Proof.* Mirror image of K1: a step from `i - 1` to `i` and strong induction on `i`.
 
-**K5 (`le_succ_of_monotone_virtualValue`, `monotone_of_monotone_virtualValue`).** `v` is
-nondecreasing. *Proof.* For each edge: K3 if `D_i > 0`, K4 if `D_i < 0`; if `D_i = 0` then
-`v_i ≤ α_i ≤ α_{i+1} ≤ v_{i+1}` by K2 and K1. Then C6.
+**K3 (`le_succ_of_gap_pos`).** If `D_i > 0` and `j = i + 1` then `v_i ≤ v_j`. *Proof.* The type
+`j` does not depend on `i`, so `α_j ≤ v_j` (K1) and `α_i ≤ α_j ≤ v_j`. By K0' and K2, `d_i = 0`
+or `v_{i-1} ≤ α_i ≤ v_j`. K0 at `i` with `m = v_j` (upper bound).
+
+**K4 (`le_succ_of_gap_neg`).** If `D_i < 0` and `j = i + 1` then `v_i ≤ v_j`. *Proof.* The type
+`i` does not depend on `j`, so `v_i ≤ α_i ≤ α_j` (K2). By K0' and K1, `c_j = 0` or
+`α_j ≤ v_{j+1}`, hence `v_i ≤ v_{j+1}`. K0 at `j` with `m = v_i` (lower bound).
+
+**K5 (`le_succ_of_monotone_virtualValue`, `monotone_of_monotone_virtualValue`).** `v_i ≤ v_j`
+for `j = i + 1`, hence `v` is nondecreasing. *Proof.* K3 if `D_i > 0`, K4 if `D_i < 0`; if
+`D_i = 0` then `v_i ≤ α_i ≤ α_j ≤ v_j` by K2 and K1. Then C6.
 
 **K6 (`exists_linearEquiv_virtualValue`, `exists_virtualValue_eq`).** The virtual map is a linear
-bijection. *Proof.* An injective linear map of a finite dimensional space into itself is
-bijective (M5).
+bijection of `Fin N → ℝ`. *Proof.* It is linear (M1) and injective (M5) on a finite-dimensional
+space (`LinearEquiv.ofInjectiveEndo`).
 
-**K7 (`exists_kernel`, headline).** There is a matrix `K` with nonnegative entries and row sums
-one such that `K α(v) = v` for all `v`, `α(K f) = f` for all `f`, and `K f` is nondecreasing for
-nondecreasing `f`. *Proof.* `K` is the matrix of the inverse (K6). The column `j` of `K` is
-`K e_j`, whose virtual values are `e_j ≥ 0`, so it is nonnegative (M4). `K 1 = 1` because the
-virtual values of `1` are `1` (M2). Monotone vectors: K5 applied to `v = K f`.
+**K7 (`toMatrix'_symm_nonneg`, `toMatrix'_symm_row_sum`, `exists_kernel_of_nonneg`;
+`exists_kernel`, headline).** Let `e` be the linear bijection of K6 and `K` the matrix of
+`e.symm` (`LinearMap.toMatrix'`), so that `K.mulVec f = e.symm f`. The entry `K i j` is the
+value at `i` of the vector whose virtual values are the indicator of `j`, which is nonnegative by
+M4. The row sum `Σ_j K i j` is the value at `i` of `e.symm 1 = 1` (M2). `K` is a two-sided
+inverse of the virtual map and preserves nondecreasing vectors by K5.
+`exists_kernel_of_nonneg` states this for `k ≥ 0` and `w > 0` with no condition on `M`; the
+headline `exists_kernel` is the special case with the hypotheses in the form in which it is
+applied (`k ∈ (0, 1)`, `M` anchor weights, `Σ w = 1`), three of which are not used.
 
 ## P. A positive crossing (`ThresholdPos.lean`)
 
@@ -181,13 +228,18 @@ interval of the values.
 **P4 (`virtualValue_posThreshold_of_gt`).** `α(u)_i = 1` for `i > j`. *Proof.* `u_i = u_{i+1}
 = 1`; `u_{i-1} = 1` unless `i - 1 = j`, and then `D_j⁻ = 0`.
 
-**P5 (`virtualValue_posThreshold_of_mem`).** `α(u)_i = 0` for `i₀ < i ≤ j`. *Proof.*
-`D_{i-1} > 0`, so (17) reads `w_i α_i = (w_i + k D_i) u_i - k D_i u_{i+1}`, which is zero by P1
-(`r_i = k D_i / (w_i + k D_i)`).
+**P5 (`downWeight_eq_of_mem_stretch`, `posFactor_eq_weights`).** For `i₀ ≤ i ≤ j`, the lower
+weight `d_i` is the extra weight of the factor at `i`: `k (D_{i₀-1})⁻` if `i = i₀` and zero
+otherwise (for `i₀ = 0` both are zero, because `D_0 > 0`). Hence the factor at `i` is
+`c_i / (w_i + c_i + d_i)`, with `c_i = k D_i`. *Proof.* The values of the weights (V1) and the
+signs of the gaps on the stretch.
 
-**P6 (`virtualValue_posThreshold_start`).** `α(u)_{i₀} = 0`. *Proof.* `u_{i₀-1} = 0`, so (17)
-reads `w α = (w + k D_{i₀} + k D_{i₀-1}⁻) u_{i₀} - k D_{i₀} u_{i₀+1}`, zero by P1; for `i₀ = 0`
-there is no lower neighbour and the extra weight in `r_0` is zero.
+**P6 (`virtualValue_posThreshold_of_mem_stretch`, `virtualValue_posThreshold_of_mem`,
+`virtualValue_posThreshold_start`).** For `i₀ ≤ i ≤ j` the virtual value of the threshold vector
+at `i` is zero. *Proof.* V1'(d): the vector at `i` is its factor times its value at `i + 1` (P1),
+the factor is `c_i / (w_i + c_i + d_i)` (P5), and `d_i u_{i-1} = 0` because `d_i = 0` for
+`i > i₀` or `i = 0`, and `u_{i₀-1} = 0`. The two named cases (strictly inside, at the start) are
+instances.
 
 **P7 (`virtualValue_posThreshold`).** The virtual values of `u` are the indicator of `{i > j}`.
 *Proof.* P3-P6.
@@ -213,12 +265,18 @@ product.
 **N4 (`virtualValue_negThreshold_of_gt`).** `α(u)_i = 0` for `i > i₁`. *Proof.* `u_i = u_{i+1}
 = 0`; `u_{i-1} = 0` unless `i - 1 = i₁`, and then `D_{i₁}⁻ = 0`.
 
-**N5 (`virtualValue_negThreshold_of_mem`).** `α(u)_i = 0` for `j < i < i₁`. *Proof.* `D_i < 0`,
-so (17) reads `w_i α_i = (w_i + k (-D_{i-1})) u_i - k (-D_{i-1}) u_{i-1}`, zero by N1.
+**N5 (`upWeight_eq_of_mem_stretch`, `negFactor_eq_weights`).** For `j < i ≤ i₁`, the upper
+weight `c_i` is the extra weight of the factor at `i`: `k (D_{i₁})⁺` if `i = i₁` and zero
+otherwise (if `i₁` is the last type both are zero, because then `D_{i₁} ≤ 0`). Hence the factor
+at `i` is `d_i / (w_i + c_i + d_i)`, with `d_i = -k D_{i-1}`. *Proof.* The values of the weights
+(V1) and the signs of the gaps on the stretch.
 
-**N6 (`virtualValue_negThreshold_end`).** `α(u)_{i₁} = 0`. *Proof.* `u_{i₁+1} = 0`, so (17)
-reads `w α = (w + k D_{i₁}⁺ + k (-D_{i₁-1})) u_{i₁} - k (-D_{i₁-1}) u_{i₁-1}`, zero by N1; if
-`i₁` is the last type the term `k D_{i₁}⁺` is absent from (17) and zero in `s_{i₁}`.
+**N6 (`virtualValue_negThreshold_of_mem_stretch`, `virtualValue_negThreshold_of_mem`,
+`virtualValue_negThreshold_end`).** For `j < i ≤ i₁` the virtual value of the vector at `i` is
+zero. *Proof.* V1'(d) with the roles of the neighbours exchanged: the vector at `i` is its
+factor times its value at `i - 1` (N1), the factor is `d_i / (w_i + c_i + d_i)` (N5), and
+`c_i u_{i+1} = 0` because `c_i = 0` for `i < i₁` and `u_{i₁+1} = 0`. The two named cases
+(strictly inside, at the end) are instances.
 
 **N7 (`virtualValue_negThreshold`).** The virtual values of `u` are the indicator of `{i ≤ j}`.
 *Proof.* N3-N6.
@@ -228,9 +286,9 @@ reads `w α = (w + k D_{i₁}⁺ + k (-D_{i₁-1})) u_{i₁} - k (-D_{i₁-1}) u
 In T2-T4, `k ∈ (0, 1)`, `w > 0` with sum one, `M` anchor weights, and `v` is a vector whose
 virtual values are the indicator of `{i > j}`.
 
-**T1 (`gap_le_one_sub_cum`, `gap_le_gap_add`, `neg_gap_le_cum`; the bounds (25)).**
-`D_j ≤ 1 - F_j`, `D_i ≤ D_{i+1} + w_{i+1}`, `-D_i ≤ F_i`. *Proof.* `cum M ≤ 1`, `M ≥ 0`,
-`cum M ≥ 0` (C3, C4).
+**T1 (`gap_le_one_sub_cum`, `gap_le_gap_add`, `neg_gap_le_cum`, `max_neg_gap_le_cum`; the
+bounds (25)).** `D_j ≤ 1 - F_j`, `D_i ≤ D_{i+1} + w_{i+1}`, `-D_i ≤ F_i`, and for `w ≥ 0` also
+`D_i⁻ ≤ F_i`. *Proof.* `cum M ≤ 1`, `M ≥ 0`, `cum M ≥ 0` (C3, C4); the last one adds `F_i ≥ 0`.
 
 **T2 (`virtualValue_indicator_of_gap_eq_zero`, `threshold_of_gap_eq_zero`).** If `D_j = 0`, the
 indicator of `{i > j}` is its own vector of virtual values, hence `v` is this indicator.
