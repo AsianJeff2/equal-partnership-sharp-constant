@@ -2580,15 +2580,51 @@ every feasible mechanism, not only for the mechanisms one can write down.
   0.968580 is at numerically optimized parameters; the limit of the bound at the endpoints, the
   attainment of the bound and the conjecture that the family is extremal are not formalized.
 
+### Step 10. The budget surplus of a rule (`Probability/FiniteSupport.lean`, `Partnership/Law/SurplusDefs.lean`, `SurplusMix.lean`, `Surplus.lean`, `GapPrice.lean`, `SurplusSlater.lean`)
+
+For arbitrary laws and every share, this step describes the feasible gains through the
+reallocation rule alone, with the incentive and participation constraints imposed at every value
+of each law's interval.
+
+- The surplus (`SurplusDefs.lean`). For a rule `y`, the envelope of partner `i` is the integral
+  of its interim slope from the bottom of its interval; it is continuous, so its infimum on the
+  interval is attained. The least rent of partner `i` is the expected envelope minus that
+  infimum: the expected utility when the worst-off type gets utility `0`. It is at least the
+  rent with any anchor of the interval, with equality for some anchor. The surplus is the gains
+  of `y` minus the two least rents (`LawTwoPartner.surplus`).
+- Both directions (`Surplus.lean`). If `y` is measurable, its interim slopes are monotone on the
+  intervals and its surplus is nonnegative, then its gains are feasible
+  (`LawTwoPartner.gains_mem_feasibleGains_of_surplus_nonneg`): each partner pays the envelope
+  payment shifted so that its worst-off type gets utility `0`, and the step from a nonnegative
+  expected surplus to ex post budget balance of Step 8 finishes. Conversely, the allocation rule
+  of every feasible mechanism is measurable, has monotone interim slopes and a nonnegative
+  surplus (`LawTwoPartner.exists_surplus_nonneg_of_mem_feasibleGains`), since participation at
+  every type bounds each partner's expected utility below by its least rent and budget balance
+  makes the gains the sum of the two expected utilities. Together:
+  `LawTwoPartner.mem_feasibleGains_iff`.
+- Concavity (`SurplusMix.lean`). Interim slopes are affine in the rule and the least rent is
+  convex, so the surplus of a pointwise mixture of two rules is at least the mixture of their
+  surpluses (`LawTwoPartner.surplus_mix_ge`).
+- A rule with positive surplus (`GapPrice.lean`, `SurplusSlater.lean`). For a share in `(0, 1)`
+  and a positive first best, two posted prices with a gap, which are dominant-strategy incentive
+  compatible and individually rational at every value and sell with positive probability, give a
+  rule with positive surplus (`LawTwoPartner.exists_slater`). Mixing a rule whose surplus is at
+  least `-δ` with this rule gives a constant `C ≥ 0` with `gains(y) - C · δ ≤ SB`
+  (`LawTwoPartner.exists_const_sub_le_secondBest`).
+- Laws with finite support (`FiniteSupport.lean`). A law that gives mass `0` to the complement of
+  a finite set is a finite sum of point masses at strictly increasing points of its interval
+  with positive weights summing to `1`, and integrals against it are the corresponding finite
+  sums.
+
 ## 11. What "machine-checked" means here
 
 - Every definition and every step above, except the steps marked as informal or as not
   proved, is written in Lean 4 and checked by Lean's kernel. `lake build` re-checks all of
   it.
 - The library contains no `sorry` (Lean's placeholder for a missing proof) and declares
-  no axioms. `AxiomAudit.lean` prints the axioms each of the 153 headline theorems depends
+  no axioms. `AxiomAudit.lean` prints the axioms each of the 156 headline theorems depends
   on; they are the three standard ones (`propext`, `Classical.choice`, `Quot.sound`).
-  `AxiomAuditAll.lean` checks the same for every declaration of the library, 4243 in all.
+  `AxiomAuditAll.lean` checks the same for every declaration of the library, 4335 in all.
   `scripts/check.sh` runs the build, the scan and both audits.
 - The examples show the hypotheses can be met, so the theorems are not empty: the
   uniform two-partner example is dissolvable with equal shares and not with a single

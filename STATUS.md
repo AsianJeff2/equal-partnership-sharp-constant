@@ -7,7 +7,7 @@ each result lives, and what it does not prove. `RESULTS.md` summarizes the main 
 ## Audit
 
 `scripts/check.sh` builds the library and finds no `sorry`, `admit`, `native_decide` or `axiom`
-declaration; the 153 headline theorems in `AxiomAudit.lean`, all 4243 declarations of the library
+declaration; the 156 headline theorems in `AxiomAudit.lean`, all 4335 declarations of the library
 (checked by `AxiomAuditAll.lean`) and the statements of `Results.lean` depend only on the three
 standard axioms `propext`, `Classical.choice` and `Quot.sound`.
 
@@ -218,6 +218,20 @@ standard axioms `propext`, `Classical.choice` and `Quot.sound`.
   outside its support. Explained in section 10, Steps 7 and 8, of `docs/how-the-proofs-work.md`.
   Not formalized for arbitrary laws: the bounds that use the bilateral one-half theorem
   (`FB(r) / 2 ≤ SB(r)` and `FB(r) / (2R) ≤ SB(r)`).
+- The budget surplus of a reallocation rule, for arbitrary laws and every share:
+  `Auctions/Partnership/Law/SurplusDefs.lean`, `SurplusMix.lean`, `Surplus.lean`,
+  `GapPrice.lean`, `SurplusSlater.lean`, and `Auctions/Probability/FiniteSupport.lean`. The
+  surplus of a rule is its gains minus the least expected rents of the two partners. A real
+  number is a feasible gain exactly when it is the gain of a measurable rule with monotone
+  interim slopes and nonnegative surplus (`LawTwoPartner.gains_mem_feasibleGains_of_surplus_nonneg`,
+  `LawTwoPartner.exists_surplus_nonneg_of_mem_feasibleGains`, `LawTwoPartner.mem_feasibleGains_iff`).
+  The surplus is concave under pointwise mixtures of rules (`LawTwoPartner.surplus_mix_ge`); for
+  a share in `(0, 1)` and a positive first best, a rule built from two posted prices with a gap
+  has positive surplus (`LawTwoPartner.exists_slater`), and there is a constant `C ≥ 0` such that
+  every such rule with surplus at least `-δ` has gains at most `SB + C · δ`
+  (`LawTwoPartner.exists_const_sub_le_secondBest`). Laws with finite support are finite sums of
+  point masses (`ValueLaw.HasFiniteSupport.exists_strictMono`). Explained in section 10, Step 10,
+  of `docs/how-the-proofs-work.md`.
 - Upper bounds on the worst-case ratio from an explicit family of laws:
   `Auctions/Partnership/Extremal/` (namespace `Extremal`) and `Auctions/Partnership/Law/Rent.lean`.
   For `0 < x < 1/2` and `0 < k < 1`, partner `0`'s law has the survival function
