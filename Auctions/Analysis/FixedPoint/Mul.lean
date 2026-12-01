@@ -87,7 +87,16 @@ variable {P : ℕ} {a b : Ivl} {r s : ℝ}
 theorem contains_of_mul_bounds {lo hi : ℤ}
     (h1 : (lo : ℝ) * 2 ^ P ≤ r * 2 ^ P * (s * 2 ^ P))
     (h2 : r * 2 ^ P * (s * 2 ^ P) ≤ (hi : ℝ) * 2 ^ P) : Contains P ⟨lo, hi⟩ (r * s) := by
-  sorry
+  have hP : (0 : ℝ) < 2 ^ P := by positivity
+  constructor
+  · show (lo : ℝ) ≤ r * s * 2 ^ P
+    refine le_of_mul_le_mul_right ?_ hP
+    calc (lo : ℝ) * 2 ^ P ≤ r * 2 ^ P * (s * 2 ^ P) := h1
+      _ = r * s * 2 ^ P * 2 ^ P := by ring
+  · show r * s * 2 ^ P ≤ (hi : ℝ)
+    refine le_of_mul_le_mul_right ?_ hP
+    calc r * s * 2 ^ P * 2 ^ P = r * 2 ^ P * (s * 2 ^ P) := by ring
+      _ ≤ (hi : ℝ) * 2 ^ P := h2
 
 /-- The lower bound of a product of two numbers of either sign: for `x ∈ [-A, B]` and
 `y ∈ [-C, D]` with `A, B, C, D ≥ 0`, `-max (A * D) (B * C) ≤ x * y`. -/
@@ -117,25 +126,33 @@ theorem mul_le_max_of_mem {A B C D x y : ℝ} (hA : 0 ≤ A) (hB : 0 ≤ B) (hC 
 `Int.ofNat_eq_natCast`, `Int.cast_natCast`, `le_trans`. -/
 theorem ofNat_mulFl_le {m n : ℕ} {z : ℝ} (h : (m : ℝ) * n ≤ z) :
     ((Int.ofNat (mulFl m n P) : ℤ) : ℝ) * 2 ^ P ≤ z := by
-  sorry
+  have := mulFl_le m n P
+  rw [Int.ofNat_eq_natCast, Int.cast_natCast]
+  linarith
 
 /-- A lower end `-⌈m * n / 2 ^ P⌉` from a lower bound `-(m * n) ≤ z`. Proof: `le_mulCl m n P`,
 `negOf_eq`, `Int.cast_neg`, `Int.cast_natCast`, `neg_mul`, `linarith`. -/
 theorem negOf_mulCl_le {m n : ℕ} {z : ℝ} (h : -((m : ℝ) * n) ≤ z) :
     ((negOf (mulCl m n P) : ℤ) : ℝ) * 2 ^ P ≤ z := by
-  sorry
+  have := le_mulCl m n P
+  rw [negOf_eq, Int.cast_neg, Int.cast_natCast, neg_mul]
+  linarith
 
 /-- An upper end `⌈m * n / 2 ^ P⌉` from an upper bound `z ≤ m * n`. Proof: `le_mulCl m n P`,
 casts as in `ofNat_mulFl_le`. -/
 theorem le_ofNat_mulCl {m n : ℕ} {z : ℝ} (h : z ≤ (m : ℝ) * n) :
     z ≤ ((Int.ofNat (mulCl m n P) : ℤ) : ℝ) * 2 ^ P := by
-  sorry
+  have := le_mulCl m n P
+  rw [Int.ofNat_eq_natCast, Int.cast_natCast]
+  linarith
 
 /-- An upper end `-⌊m * n / 2 ^ P⌋` from an upper bound `z ≤ -(m * n)`. Proof: `mulFl_le m n P`,
 casts as in `negOf_mulCl_le`. -/
 theorem le_negOf_mulFl {m n : ℕ} {z : ℝ} (h : z ≤ -((m : ℝ) * n)) :
     z ≤ ((negOf (mulFl m n P) : ℤ) : ℝ) * 2 ^ P := by
-  sorry
+  have := mulFl_le m n P
+  rw [negOf_eq, Int.cast_neg, Int.cast_natCast, neg_mul]
+  linarith
 
 /-- A lower end `-⌈max (m * n) (m' * n') / 2 ^ P⌉`. Proof: `natMax_eq`, `Nat.cast_max`,
 `Nat.cast_mul` identify the cast of the maximum; `le_shrUp_mul` (cast to `ℝ`) and `negOf_eq` as
@@ -143,13 +160,27 @@ in `negOf_mulCl_le`. -/
 theorem negOf_shrUp_natMax_le {m n m' n' : ℕ} {z : ℝ}
     (h : -max ((m : ℝ) * n) ((m' : ℝ) * n') ≤ z) :
     ((negOf (shrUp (natMax (Nat.mul m n) (Nat.mul m' n')) P) : ℤ) : ℝ) * 2 ^ P ≤ z := by
-  sorry
+  have h1 := le_shrUp_mul (natMax (Nat.mul m n) (Nat.mul m' n')) P
+  rw [natMax_eq] at h1 ⊢
+  have h2 : ((max (Nat.mul m n) (Nat.mul m' n') : ℕ) : ℝ) = max ((m : ℝ) * n) ((m' : ℝ) * n') := by
+    rw [Nat.cast_max]; simp only [Nat.mul_eq, Nat.cast_mul]
+  have h3 : ((max (Nat.mul m n) (Nat.mul m' n') : ℕ) : ℝ) ≤
+      (shrUp (max (Nat.mul m n) (Nat.mul m' n')) P : ℝ) * 2 ^ P := by exact_mod_cast h1
+  rw [negOf_eq, Int.cast_neg, Int.cast_natCast, neg_mul]
+  linarith
 
 /-- An upper end `⌈max (m * n) (m' * n') / 2 ^ P⌉`. Proof: as `negOf_shrUp_natMax_le`. -/
 theorem le_ofNat_shrUp_natMax {m n m' n' : ℕ} {z : ℝ}
     (h : z ≤ max ((m : ℝ) * n) ((m' : ℝ) * n')) :
     z ≤ ((Int.ofNat (shrUp (natMax (Nat.mul m n) (Nat.mul m' n')) P) : ℤ) : ℝ) * 2 ^ P := by
-  sorry
+  have h1 := le_shrUp_mul (natMax (Nat.mul m n) (Nat.mul m' n')) P
+  rw [natMax_eq] at h1 ⊢
+  have h2 : ((max (Nat.mul m n) (Nat.mul m' n') : ℕ) : ℝ) = max ((m : ℝ) * n) ((m' : ℝ) * n') := by
+    rw [Nat.cast_max]; simp only [Nat.mul_eq, Nat.cast_mul]
+  have h3 : ((max (Nat.mul m n) (Nat.mul m' n') : ℕ) : ℝ) ≤
+      (shrUp (max (Nat.mul m n) (Nat.mul m' n')) P : ℝ) * 2 ^ P := by exact_mod_cast h1
+  rw [Int.ofNat_eq_natCast, Int.cast_natCast]
+  linarith
 
 /-- Proof: write `x = r * 2 ^ P ∈ [al, ah]`, `y = s * 2 ^ P ∈ [b.lo, b.hi]`, `0 ≤ al`. Cases on
 `b.lo`, `b.hi` (`Int.ofNat`, `Int.negSucc`; `Int.cast_natCast`, `Int.cast_negSucc` in `hb`); the
