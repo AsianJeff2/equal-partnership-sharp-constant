@@ -105,7 +105,11 @@ Proof sketch.  Unfold `harmCoeff`; `binomCoeff_succ` and `harm_succ`; then `fiel
 denominators `k + n` and `n + 1` are positive) and `ring`. -/
 theorem harmCoeff_succ_mul (hk : 0 < k) (n : ℕ) :
     harmCoeff k (n + 1) * (n + 1) = (k + n) * harmCoeff k n + binomCoeff k n := by
-  sorry
+  unfold harmCoeff
+  rw [binomCoeff_succ, harm_succ]
+  have h1 : k + (n : ℝ) ≠ 0 := by positivity
+  have h2 : (n : ℝ) + 1 ≠ 0 := by positivity
+  field_simp
 
 /-- The polynomials `P w = ∑ n < N, harmCoeff k n * w ^ n` satisfy
 `(1 - u) * P' - k * P = ∑ n < N, c n * u ^ n - N * harmCoeff k N * u ^ (N - 1)`, where `P'` is
@@ -122,7 +126,22 @@ theorem one_sub_mul_sum_harmCoeff_deriv (hk : 0 < k) (u : ℝ) (N : ℕ) :
     (1 - u) * ∑ n ∈ Finset.range N, harmCoeff k n * (n * u ^ (n - 1))
         - k * ∑ n ∈ Finset.range N, harmCoeff k n * u ^ n =
       ∑ n ∈ Finset.range N, binomCoeff k n * u ^ n - N * harmCoeff k N * u ^ (N - 1) := by
-  sorry
+  induction N with
+  | zero => simp
+  | succ N ih =>
+    rw [Finset.sum_range_succ, Finset.sum_range_succ (fun n => harmCoeff k n * u ^ n),
+      Finset.sum_range_succ (fun n => binomCoeff k n * u ^ n)]
+    have hrec := harmCoeff_succ_mul hk N
+    have hp : (N : ℝ) * u ^ (N - 1) * u = N * u ^ N := by
+      rcases Nat.eq_zero_or_pos N with rfl | hN
+      · simp
+      · obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hN.ne'
+        simp [pow_succ]
+        ring
+    have e : N + 1 - 1 = N := by omega
+    rw [e]
+    push_cast
+    linear_combination ih + u ^ N * hrec - harmCoeff k N * hp
 
 /-- The derivative of `w ↦ (1 - w) ^ k * P w`, where `P w = ∑ n < N, harmCoeff k n * w ^ n`, at
 a point `v < 1`: `(1 - v) ^ (k - 1) * (∑ n < N, c n * v ^ n - N * harmCoeff k N * v ^ (N - 1))`.
@@ -137,7 +156,20 @@ theorem hasDerivAt_rpow_mul_sum_harmCoeff (hk : 0 < k) (N : ℕ) {v : ℝ} (hv :
       (fun w : ℝ => (1 - w) ^ k * ∑ n ∈ Finset.range N, harmCoeff k n * w ^ n)
       ((1 - v) ^ (k - 1) *
         (∑ n ∈ Finset.range N, binomCoeff k n * v ^ n - N * harmCoeff k N * v ^ (N - 1))) v := by
-  sorry
+  have h1 : HasDerivAt (fun w : ℝ => 1 - w) (-1) v := by
+    simpa using (hasDerivAt_id v).const_sub 1
+  have h2 := h1.rpow_const (p := k) (Or.inl (by linarith))
+  have h3 : HasDerivAt (fun w : ℝ => ∑ n ∈ Finset.range N, harmCoeff k n * w ^ n)
+      (∑ n ∈ Finset.range N, harmCoeff k n * (n * v ^ (n - 1))) v := by
+    have := HasDerivAt.fun_sum (u := Finset.range N)
+      (fun n _ => (hasDerivAt_pow n v).const_mul (harmCoeff k n))
+    simpa using this
+  convert h2.mul h3 using 1
+  have hpos : 0 < 1 - v := by linarith
+  have hk' : (1 - v) ^ k = (1 - v) ^ (k - 1) * (1 - v) := by
+    rw [← Real.rpow_add_one hpos.ne']; ring_nf
+  rw [hk']
+  linear_combination (-(1 - v) ^ (k - 1)) * one_sub_mul_sum_harmCoeff_deriv hk v N
 
 /-- A function with a nonnegative derivative on `[0, 1)` is at least its value at `0`: if `W`
 has the derivative `W' v` at every `v ∈ [0, 1)` and `0 ≤ W' v` there, then `W 0 ≤ W u` for
@@ -234,7 +266,11 @@ twice with `k - 2 = k - 1 - 1`); then `pow_succ`, `field_simp`, `ring`. -/
 theorem rpow_mul_harmRemainder_eq (k : ℝ) (N : ℕ) {w : ℝ} (hw : w < 1) :
     (1 - w) ^ k * (w ^ N * ((1 / k + N) / (1 - w) + w / (1 - w) ^ 2)) =
       (1 / k + N) * (w ^ N * (1 - w) ^ (k - 1)) + w ^ (N + 1) * (1 - w) ^ (k - 2) := by
-  sorry
+  have hx : 0 < 1 - w := sub_pos.2 hw
+  rw [Real.rpow_sub hx, Real.rpow_sub hx, Real.rpow_one, Real.rpow_two]
+  have : (1 - w) ≠ 0 := hx.ne'
+  field_simp
+  ring
 
 /-- The derivative at `v < 1` of the right side of `rpow_mul_harmRemainder_eq`, as the product
 and chain rules give it.
@@ -253,7 +289,19 @@ theorem hasDerivAt_harmRemainder_expanded (k : ℝ) (N : ℕ) {v : ℝ} (hv : v 
           (N * v ^ (N - 1) * (1 - v) ^ (k - 1) + v ^ N * ((1 - k) * (1 - v) ^ (k - 2)))
         + ((N + 1) * v ^ N * (1 - v) ^ (k - 2)
           + v ^ (N + 1) * ((2 - k) * (1 - v) ^ (k - 3)))) v := by
-  sorry
+  have h1 : HasDerivAt (fun w : ℝ => 1 - w) (-1) v := by
+    simpa using (hasDerivAt_id v).const_sub 1
+  have hne : 1 - v ≠ 0 := (sub_pos.2 hv).ne'
+  have h2 := h1.rpow_const (p := k - 1) (Or.inl hne)
+  have h3 := h1.rpow_const (p := k - 2) (Or.inl hne)
+  rw [show k - 1 - 1 = k - 2 by ring] at h2
+  rw [show k - 2 - 1 = k - 3 by ring] at h3
+  have hp := hasDerivAt_pow N v
+  have hq := hasDerivAt_pow (N + 1) v
+  simp only [Nat.add_sub_cancel] at hq
+  convert ((hp.mul h2).const_mul (1 / k + N)).add (hq.mul h3) using 1
+  push_cast
+  ring
 
 /-- For `v < 1` the derivative of `hasDerivAt_harmRemainder_expanded` is `(1 - v) ^ (k - 1)`
 times
@@ -271,7 +319,15 @@ theorem harmRemainder_deriv_eq (k : ℝ) (N : ℕ) {v : ℝ} (hv : v < 1) :
       (1 - v) ^ (k - 1) *
         ((1 / k + N) * (N * v ^ (N - 1)) + ((1 / k + N) * (1 - k) + N + 1) * v ^ N / (1 - v)
           + (2 - k) * v ^ (N + 1) / (1 - v) ^ 2) := by
-  sorry
+  have hx : 0 < 1 - v := sub_pos.2 hv
+  have e2 : (1 - v) ^ (k - 2) = (1 - v) ^ (k - 1) / (1 - v) := by
+    rw [show k - 2 = k - 1 - 1 by ring, Real.rpow_sub_one hx.ne']
+  have e3 : (1 - v) ^ (k - 3) = (1 - v) ^ (k - 1) / (1 - v) ^ 2 := by
+    rw [show k - 3 = k - 1 - 2 by ring, Real.rpow_sub hx, Real.rpow_two]
+  rw [e2, e3]
+  have : (1 - v) ≠ 0 := hx.ne'
+  field_simp
+  ring
 
 /-- The derivative of `w ↦ (1 - w) ^ k * R w` at `v < 1`, where
 `R w = w ^ N * ((1 / k + N) / (1 - w) + w / (1 - w) ^ 2)` is the remainder of
@@ -307,7 +363,23 @@ theorem harmRemainder_bracket_ge (hk0 : 0 < k) (hk1 : k ≤ 1) (N : ℕ) {v : �
     N * harmCoeff k N * v ^ (N - 1) + binomCoeff k N * v ^ N / (1 - v) ≤
       (1 / k + N) * (N * v ^ (N - 1)) + ((1 / k + N) * (1 - k) + N + 1) * v ^ N / (1 - v)
         + (2 - k) * v ^ (N + 1) / (1 - v) ^ 2 := by
-  sorry
+  have hx : 0 < 1 - v := sub_pos.2 hv1
+  have hNv : (0:ℝ) ≤ N * v ^ (N - 1) := mul_nonneg (Nat.cast_nonneg N) (pow_nonneg hv0 _)
+  have t1 : N * harmCoeff k N * v ^ (N - 1) ≤ (1 / k + N) * (N * v ^ (N - 1)) := by
+    have := mul_le_mul_of_nonneg_right (harmCoeff_le hk0 hk1 N) hNv
+    linarith [this]
+  have hkN : (0:ℝ) ≤ 1 / k + N := add_nonneg (by positivity) (Nat.cast_nonneg N)
+  have hM : binomCoeff k N ≤ (1 / k + N) * (1 - k) + N + 1 := by
+    have := binomCoeff_le_one hk0.le hk1 N
+    have := mul_nonneg hkN (sub_nonneg.2 hk1)
+    have := (Nat.cast_nonneg N : (0:ℝ) ≤ N)
+    linarith
+  have t2 : binomCoeff k N * v ^ N / (1 - v) ≤
+      ((1 / k + N) * (1 - k) + N + 1) * v ^ N / (1 - v) :=
+    div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_right hM (pow_nonneg hv0 N)) hx.le
+  have t3 : 0 ≤ (2 - k) * v ^ (N + 1) / (1 - v) ^ 2 :=
+    div_nonneg (mul_nonneg (by linarith) (pow_nonneg hv0 _)) (sq_nonneg _)
+  linarith
 
 /-- The derivative at `v < 1` of the function
 `W w = (1 - w) ^ k * (P w + R w) + log (1 - w)` of the upper bound, with
@@ -395,7 +467,18 @@ theorem le_sum_harmCoeff_add_two_mul (hk0 : 0 < k) (hk1 : k ≤ 1) (hu0 : 0 ≤ 
     (hu2 : u ≤ 1 / 2) (N : ℕ) :
     -Real.log (1 - u) * (1 - u) ^ (-k) ≤
       ∑ n ∈ Finset.range N, harmCoeff k n * u ^ n + 2 * (1 / k + N + 1) * u ^ N := by
-  sorry
+  have hu1 : u < 1 := by linarith
+  have h := le_sum_harmCoeff_add hk0 hk1 hu0 hu1 N
+  have hx : 0 < 1 - u := by linarith
+  have hkN : (0:ℝ) ≤ 1 / k + N := add_nonneg (by positivity) (Nat.cast_nonneg N)
+  have a1 : (1 / k + N) / (1 - u) ≤ 2 * (1 / k + N) := by
+    rw [div_le_iff₀ hx]; nlinarith
+  have a2 : u / (1 - u) ^ 2 ≤ 2 := by
+    rw [div_le_iff₀ (by positivity)]; nlinarith
+  have hb : u ^ N * ((1 / k + N) / (1 - u) + u / (1 - u) ^ 2) ≤ 2 * (1 / k + N + 1) * u ^ N := by
+    have := mul_le_mul_of_nonneg_left (add_le_add a1 a2) (pow_nonneg hu0 N)
+    linarith
+  linarith
 
 /-- Sanity check: the first values of `harm`. -/
 example (k : ℝ) : harm k 2 = 1 / k + 1 / (k + 1) := by
