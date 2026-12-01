@@ -26,6 +26,9 @@ and takes equal values at `0` and `1`; hence its value at `1 / 2`, the value of 
 diagonal point `((A + B) / 2, (A + B) / 2)`, is at most its value at `1`, which is `F c A B`.
 This is `psi_sub_mul_DAB_antidiag`; both conditions on the segment are hypotheses of it.
 
+The first and second derivative of `antiSeg c k A B` are `hasDerivAt_antiSeg` (on the overlap
+region) and `hasDerivAt_antiSegDeriv`; convexity is `convexOn_antiSeg`.
+
 The file also records the first and second derivative of the diagonal function
 `z ↦ psi z z - c * DAB z z k` (`hasDerivAt_psi_sub_mul_DAB_diag`,
 `hasDerivAt_psi_sub_mul_DAB_diag_deriv`, `deriv_deriv_psi_sub_mul_DAB_diag`).
@@ -98,6 +101,30 @@ theorem antiSeg_endpoints (c k A B : ℝ) :
     have h' : (1 - 1 / 2 : ℝ) * A + 1 / 2 * B = (A + B) / 2 := by ring
     rw [antiSeg, h, h']
 
+/-- The two coordinates of the segment from `(B, A)` to `(A, B)`: `r ↦ r * A + (1 - r) * B` has
+derivative `A - B` and `r ↦ (1 - r) * A + r * B` has derivative `B - A`, and for `t ∈ [0, 1]`
+both values at `t` lie in `(0, 1)`.
+
+Proof sketch.  `HasDerivAt.mul_const`, `HasDerivAt.const_sub`, `HasDerivAt.add` from
+`hasDerivAt_id'`, then `convert … using 1; ring`.  The two memberships are `segment_mem_Ioo` at
+`t` and at `1 - t` (`sub_sub_cancel`). -/
+theorem hasDerivAt_segment {A B t : ℝ} (hA : A ∈ Ioo (0:ℝ) 1) (hB : B ∈ Ioo (0:ℝ) 1)
+    (ht : t ∈ Icc (0:ℝ) 1) :
+    HasDerivAt (fun r : ℝ => r * A + (1 - r) * B) (A - B) t ∧
+      HasDerivAt (fun r : ℝ => (1 - r) * A + r * B) (B - A) t ∧
+      t * A + (1 - t) * B ∈ Ioo (0:ℝ) 1 ∧ (1 - t) * A + t * B ∈ Ioo (0:ℝ) 1 := by
+  refine ⟨?_, ?_, segment_mem_Ioo hA hB ht, ?_⟩
+  · have h : HasDerivAt (fun r : ℝ => r * A + (1 - r) * B) (1 * A + -1 * B) t :=
+      ((hasDerivAt_id' t).mul_const A).add (((hasDerivAt_id' t).const_sub 1).mul_const B)
+    convert h using 1
+    ring
+  · have h : HasDerivAt (fun r : ℝ => (1 - r) * A + r * B) (-1 * A + 1 * B) t :=
+      (((hasDerivAt_id' t).const_sub 1).mul_const A).add ((hasDerivAt_id' t).mul_const B)
+    convert h using 1
+    ring
+  · have h := segment_mem_Ioo hA hB (t := 1 - t) ⟨sub_nonneg.2 ht.2, by linarith [ht.1]⟩
+    rwa [sub_sub_cancel] at h
+
 /-- The first derivative of `antiSeg c k A B` at a point `t ∈ [0, 1]` of the segment that lies
 in the overlap region.
 
@@ -114,7 +141,14 @@ theorem hasDerivAt_antiSeg {c k A B t : ℝ} (hk : k ∈ Ioo (0:ℝ) 1) (hA : A 
     (hB : B ∈ Ioo (0:ℝ) 1) (ht : t ∈ Icc (0:ℝ) 1)
     (hov : (t * A + (1 - t) * B) ^ (1 / k) + ((1 - t) * A + t * B) ^ (1 / k) < 1) :
     HasDerivAt (antiSeg c k A B) (antiSegDeriv c k A B t) t := by
-  sorry
+  obtain ⟨hat, hbt, hsa, hsb⟩ := hasDerivAt_segment hA hB ht
+  have hD := hasDerivAt_DAB_comp hk.1 hat hbt hsa hsb hov
+  have hpsi : HasDerivAt (fun r : ℝ => psi (r * A + (1 - r) * B) ((1 - r) * A + r * B)) _ t :=
+    ((hat.const_sub 1).sub hbt).add ((hat.const_mul 2).mul hbt)
+  have h : HasDerivAt (antiSeg c k A B) _ t := hpsi.sub (hD.const_mul c)
+  convert h using 1
+  unfold antiSegDeriv
+  ring
 
 /-- The second derivative of `antiSeg c k A B`: the derivative of `antiSegDeriv c k A B` at
 `t ∈ [0, 1]` is `(A - B) ^ 2 * (c * (1 - k) * antiS a b k - 4)` at the point
@@ -134,7 +168,18 @@ theorem hasDerivAt_antiSegDeriv {c k A B t : ℝ} (hk : k ∈ Ioo (0:ℝ) 1) (hA
     HasDerivAt (antiSegDeriv c k A B)
       ((A - B) ^ 2
         * (c * (1 - k) * antiS (t * A + (1 - t) * B) ((1 - t) * A + t * B) k - 4)) t := by
-  sorry
+  obtain ⟨hat, hbt, hsa, hsb⟩ := hasDerivAt_segment hA hB ht
+  have h1 := hasDerivAt_dDAB_comp hk.1 hat hbt hsa hsb
+  have h2 := hasDerivAt_dDAB_comp hk.1 hbt hat hsb hsa
+  have h3 : HasDerivAt
+      (fun r : ℝ => 2 * (A - B) * (((1 - r) * A + r * B) - (r * A + (1 - r) * B))) _ t :=
+    (hbt.sub hat).const_mul (2 * (A - B))
+  have h4 : HasDerivAt (antiSegDeriv c k A B) _ t :=
+    h3.sub (((h1.mul_const (A - B)).add (h2.mul_const (B - A))).const_mul c)
+  convert h4 using 1
+  simp only [antiS]
+  rw [Hint_comm (((1 - t) * A + t * B) ^ (1 / k))]
+  ring
 
 /-- If the whole segment lies in the overlap region and `4 ≤ c * (1 - k) * antiS` on it, then
 `antiSeg c k A B` is convex on `[0, 1]`.
@@ -214,7 +259,14 @@ whose derivative `simp` computes).  Combine with `HasDerivAt.sub` and `HasDerivA
 theorem hasDerivAt_psi_sub_mul_DAB_diag {c k a : ℝ} (hk : k ∈ Ioo (0:ℝ) 1)
     (ha : a ∈ Ioo (0:ℝ) 1) (hov : a ^ (1 / k) < 1 / 2) :
     HasDerivAt (fun z => psi z z - c * DAB z z k) (4 * a - 2 - 2 * c * dDAB a a k) a := by
-  sorry
+  have hid := hasDerivAt_id' a
+  have hD := hasDerivAt_DAB_comp hk.1 (a := fun r => r) (b := fun r => r) hid hid ha ha
+    (show a ^ (1 / k) + a ^ (1 / k) < 1 by linarith)
+  have hpsi : HasDerivAt (fun z : ℝ => psi z z) _ a :=
+    ((hid.const_sub 1).sub hid).add ((hid.const_mul 2).mul hid)
+  have h : HasDerivAt (fun z => psi z z - c * DAB z z k) _ a := hpsi.sub (hD.const_mul c)
+  convert h using 1
+  ring
 
 /-- The derivative of the first derivative `z ↦ 4 * z - 2 - 2 * c * dDAB z z k` of the diagonal
 function: with `x = a ^ (1 / k)` it is
@@ -233,7 +285,12 @@ theorem hasDerivAt_psi_sub_mul_DAB_diag_deriv {c k a : ℝ} (hk : k ∈ Ioo (0:�
       (4 - 4 * c * (1 - k) * Hint (a ^ (1 / k)) (a ^ (1 / k)) k
         + 2 * c * (1 - k) * a ^ (1 / k) / (k * a ^ 2)
           * (2 * a * (1 - a ^ (1 / k)) ^ (-k) - 1)) a := by
-  sorry
+  have hid := hasDerivAt_id' a
+  have hD := hasDerivAt_dDAB_comp hk.1 (a := fun r => r) (b := fun r => r) hid hid ha ha
+  have h : HasDerivAt (fun z : ℝ => 4 * z - 2 - 2 * c * dDAB z z k) _ a :=
+    ((hid.const_mul 4).sub_const 2).sub (hD.const_mul (2 * c))
+  convert h using 1
+  ring
 
 /-- The second derivative of the diagonal function `z ↦ psi z z - c * DAB z z k` at a point `a`
 with `a ^ (1 / k) < 1 / 2`: with `x = a ^ (1 / k)` it is
@@ -253,7 +310,14 @@ theorem deriv_deriv_psi_sub_mul_DAB_diag {c k a : ℝ} (hk : k ∈ Ioo (0:ℝ) 1
       = 4 - 4 * c * (1 - k) * Hint (a ^ (1 / k)) (a ^ (1 / k)) k
         + 2 * c * (1 - k) * a ^ (1 / k) / (k * a ^ 2)
           * (2 * a * (1 - a ^ (1 / k)) ^ (-k) - 1) := by
-  sorry
+  have hev : deriv (fun z => psi z z - c * DAB z z k)
+      =ᶠ[𝓝 a] fun z => 4 * z - 2 - 2 * c * dDAB z z k := by
+    have hc : ContinuousAt (fun z : ℝ => z ^ (1 / k)) a :=
+      Real.continuousAt_rpow_const a (1 / k) (Or.inl ha.1.ne')
+    filter_upwards [Ioo_mem_nhds ha.1 ha.2, hc.eventually (gt_mem_nhds hov)] with z hz hz'
+    exact (hasDerivAt_psi_sub_mul_DAB_diag hk hz hz').deriv
+  rw [hev.deriv_eq]
+  exact (hasDerivAt_psi_sub_mul_DAB_diag_deriv hk ha).deriv
 
 /-- Sanity check: `antiS` unfolds to the stated closed form. -/
 example (A B k : ℝ) :

@@ -241,10 +241,12 @@ Fix `c`, `A, B ∈ (0, 1)`, and for `t ∈ [0, 1]` let
 So `a + b = A + B`, `a' = A - B = -b'`, and `psi(a, b) = psi(m, m) - (A-B)²(2t-1)²/2` with
 `m = (A+B)/2`.
 
-**Lemma A1** (`segment_mem_Ioo`, `antiSeg_endpoints`). `a(t), b(t) ∈ (0, 1)`;
+**Lemma A1** (`segment_mem_Ioo`, `hasDerivAt_segment`, `antiSeg_endpoints`).
+`a(t), b(t) ∈ (0, 1)`; `a` and `b` are differentiable with `a' = A - B` and `b' = B - A`;
 `g(1) = F_c(A, B) = g(0)` and `g(1/2) = F_c(m, m)`.
 
-*Proof.* Convex combinations; `F_c` is symmetric by D1.1 and the symmetry of `psi`.
+*Proof.* Convex combinations; `a` and `b` are affine in `t`; `F_c` is symmetric by D1.1 and the
+symmetry of `psi`.
 
 **Lemma A2** (`hasDerivAt_antiSeg`). If `a(t)^(1/k) + b(t)^(1/k) < 1`, then `g` is differentiable
 at `t` with
