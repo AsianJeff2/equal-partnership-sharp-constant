@@ -1,0 +1,42 @@
+{
+ "part": 0,
+ "nparts": 8,
+ "tiling_PASS": true,
+ "local_leaves": 32,
+ "local_inside_paper_N": true,
+ "local_inside_Nprime": false,
+ "local_hull": [
+  [
+   "13845/16384",
+   "3463/4096"
+  ],
+  [
+   "13845/16384",
+   "3463/4096"
+  ],
+  [
+   "10141/131072",
+   "5093/65536"
+  ]
+ ],
+ "local_hull_float": [
+  [
+   0.84503173828125,
+   0.845458984375
+  ],
+  [
+   0.84503173828125,
+   0.845458984375
+  ],
+  [
+   0.07736968994140625,
+   0.0777130126953125
+  ]
+ ],
+ "bound_leaves_checked": 671,
+ "proved_whole": 224,
+ "proved_after_split": 447,
+ "max_pieces": 46,
+ "failed": [],
+ "secs": 169.18648386001587
+}

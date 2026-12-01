@@ -1,0 +1,1 @@
+{'PASS': True, 'cases': 150, 'seed': 54008, 'comparison': 'exact interval overlap, automatic differentiation versus explicit derivatives'}

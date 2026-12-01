@@ -1,0 +1,10 @@
+{
+ "part": 4,
+ "nparts": 8,
+ "bound_leaves_checked": 672,
+ "proved_whole": 221,
+ "proved_after_split": 451,
+ "max_pieces": 64,
+ "failed": [],
+ "secs": 181.57620406150818
+}

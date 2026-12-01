@@ -1,0 +1,10 @@
+{
+  "PASS": true,
+  "parameter_ratio_lower": "242144917429/250000000000",
+  "parameter_ratio_upper": "968579669717/1000000000000",
+  "universal_upper": "968579669717/1000000000000",
+  "series_terms": 100,
+  "log_terms": 240,
+  "exp_terms": 100,
+  "seconds": 0.1785750389099121
+}
