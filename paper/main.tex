@@ -86,19 +86,34 @@ with the known fact that the first best is attainable at some share for every pa
 distributions, we show that $\rho(r)\ge 2\sqrt{1-R}/(1+\sqrt{1-R})$ with $R=\max\{r,1-r\}$, a
 bound that does not rely on any result for bilateral trade. In particular equal ownership
 guarantees at least $2\sqrt2-2\approx0.828$ of the first-best gains whatever the
-distributions. Together with the bilateral theorem, $\rho(r)>1/2$ at every interior share, so
+distributions. A second mechanism gives more. At equal shares it allocates the asset to the
+partner with the higher value, except on two squares of the value plane determined by the
+partners' medians, where the partner with the lower median receives it; its budget surplus is
+then used to pay for a mixture with the efficient rule. This gives $\rho(1/2)\ge7/8$ by a
+proof that is checked by hand, and $\rho(1/2)\ge463/500=0.926$ by a proof whose last step is a
+finite computation in exact integer arithmetic. With quantiles in place of medians the same
+mechanism gives, at every interior share, a bound that is larger than the square-root bound.
+Together
+with the bilateral theorem, $\rho(r)>1/2$ at every interior share, so
 bilateral trade is the unique worst ownership structure. An explicit family of distributions,
-solved in closed form, gives $\rho(1/2)\le0.968580$ and $\limsup_{r\to1}\rho(r)\le1/2$;
-numerical evidence suggests that this family is extremal. The second part of the paper
-reports a formalization in the Lean proof assistant for values with continuous positive
-densities on compact intervals. For this class the following are machine checked: the
+solved in closed form, gives $\rho(1/2)\le0.968580$, more precisely
+$\rho(1/2)\le968579669717/10^{12}$ by rational interval arithmetic, and
+$\limsup_{r\to1}\rho(r)\le1/2$;
+numerical evidence suggests that this family is extremal. Whether it is remains open: at equal
+shares what is proved is $0.926\le\rho(1/2)\le0.96858$. The second part of the paper
+reports a formalization in the Lean proof assistant. For values with continuous positive
+densities on compact intervals the following are machine checked: the
 theorem that second-best bilateral trade captures at least half of the first-best gains,
 with a proof that, to the author's knowledge, differs from the available ones, and its
-tightness; and the partnership
-lower bounds above, as inequalities for each pair of distributions in the class
-(Section~\ref{sec:formal} names the Lean statements). The
-statements about $\rho$ itself, which ranges over distributions with atoms, are not machine
-checked.
+tightness; and the square-root lower bound above and the bound one half at every share, as
+inequalities for each pair of distributions in the class. For arbitrary probability laws on
+compact intervals, atoms allowed, with the incentive and participation constraints imposed on
+the whole interval of each law rather than on its support, the worst-case ratio is defined
+formally, and its symmetry, its quasi-concavity, the square-root lower bound, the upper bound
+given by the family and the enclosure of its value at equal shares between $7/8$ and $0.968582$
+are machine checked (Section~\ref{sec:formal} names the Lean statements). The bound $463/500$,
+the bound at unequal shares, the rational upper bound and, for distributions with atoms, the
+results that use the cited bilateral theorem are proved on paper only.
 \end{abstract}
 
 \input{sections/intro}
@@ -106,6 +121,7 @@ checked.
 \part{Partnership dissolution}
 \input{sections/partnership-model}
 \input{sections/partnership-lower}
+\input{sections/partnership-median}
 \input{sections/partnership-upper}
 \input{sections/partnership-open}
 \part{Bilateral trade: a machine-checked proof}
@@ -120,6 +136,7 @@ checked.
 \appendix
 \input{sections/appendix}
 \input{sections/appendix-further}
+\input{sections/appendix-median}
 
 \begin{thebibliography}{99}
 

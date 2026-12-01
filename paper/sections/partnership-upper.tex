@@ -282,8 +282,11 @@ not identical, the first best can fail, and about $3.1\%$ of the first-best gain
 \end{corollary}
 
 That $\rho(\frac12)<1$ also follows in exact arithmetic from the small instance of
-Proposition~\ref{prop:pd-2x2} below. Figure~\ref{fig:pd-bounds} shows the proved lower bound
-of Theorem~\ref{thm:pd-uniform} and the upper bounds of Table~\ref{tab:pd-B}.
+Proposition~\ref{prop:pd-2x2} below. Proposition~\ref{prop:pd-rational} at the end of this
+section replaces the floating-point evaluation at equal shares by an enclosure in rational
+arithmetic, $\rho(\frac12)\le968579669717/10^{12}$, and a slightly weaker constant is machine
+checked. Figure~\ref{fig:pd-bounds} shows the proved lower bounds
+of Theorems~\ref{thm:pd-uniform} and~\ref{thm:pd-L2} and the upper bounds of Table~\ref{tab:pd-B}.
 
 \begin{figure}[t]
 \centering
@@ -294,7 +297,7 @@ of Theorem~\ref{thm:pd-uniform} and the upper bounds of Table~\ref{tab:pd-B}.
   xtick={0,0.25,0.5,0.75,1}, ytick={0.5,0.6,0.7,0.8,0.9,1},
   xlabel={share $r$ of partner~1}, ylabel={bounds on $\rho(r)$},
   tick label style={font=\small}, label style={font=\small},
-  legend style={at={(0.5,0.12)}, anchor=south, font=\small, draw=none, fill=white},
+  legend style={at={(0.5,-0.22)}, anchor=north, font=\small, draw=none, fill=none, legend columns=2},
   legend cell align=left,
 ]
 \addplot[forget plot, gray, densely dashed, domain=0:1] {0.5};
@@ -307,6 +310,27 @@ of Theorem~\ref{thm:pd-uniform} and the upper bounds of Table~\ref{tab:pd-B}.
 \addplot[thick, black, domain=0:1, samples=401]
   {(max(x,1-x)<=0.75) ? 2*sqrt(1-max(x,1-x))/(1+sqrt(1-max(x,1-x))) : 1/(2*max(x,1-x))};
 \addlegendentry{lower bound $L(r)$}
+\addplot[thick, black, densely dashed] coordinates {
+  (0.04,0.470422) (0.05,0.499882) (0.06,0.524936) (0.07,0.546803) (0.08,0.566245)
+  (0.09,0.583773) (0.1,0.599749) (0.11,0.614438) (0.12,0.628040) (0.13,0.640711)
+  (0.14,0.652576) (0.15,0.663735) (0.16,0.674269) (0.17,0.684247) (0.18,0.693726)
+  (0.19,0.702755) (0.2,0.711376) (0.21,0.719624) (0.22,0.727532) (0.23,0.735127)
+  (0.24,0.742432) (0.25,0.749470) (0.26,0.756259) (0.27,0.762817) (0.28,0.769159)
+  (0.29,0.775299) (0.3,0.781250) (0.31,0.787022) (0.32,0.792626) (0.33,0.798072)
+  (0.34,0.803368) (0.35,0.808522) (0.36,0.813543) (0.37,0.818435) (0.38,0.823206)
+  (0.39,0.827862) (0.4,0.832408) (0.41,0.836849) (0.42,0.841189) (0.43,0.845433)
+  (0.44,0.849586) (0.45,0.853650) (0.46,0.857630) (0.47,0.861529) (0.48,0.865350)
+  (0.49,0.889686) (0.5,0.926000) (0.51,0.889686) (0.52,0.865350) (0.53,0.861529)
+  (0.54,0.857630) (0.55,0.853650) (0.56,0.849586) (0.57,0.845433) (0.58,0.841189)
+  (0.59,0.836849) (0.6,0.832408) (0.61,0.827862) (0.62,0.823206) (0.63,0.818435)
+  (0.64,0.813543) (0.65,0.808522) (0.66,0.803368) (0.67,0.798072) (0.68,0.792626)
+  (0.69,0.787022) (0.7,0.781250) (0.71,0.775299) (0.72,0.769159) (0.73,0.762817)
+  (0.74,0.756259) (0.75,0.749470) (0.76,0.742432) (0.77,0.735127) (0.78,0.727532)
+  (0.79,0.719624) (0.8,0.711376) (0.81,0.702755) (0.82,0.693726) (0.83,0.684247)
+  (0.84,0.674269) (0.85,0.663735) (0.86,0.652576) (0.87,0.640711) (0.88,0.628040)
+  (0.89,0.614438) (0.9,0.599749) (0.91,0.583773) (0.92,0.566245) (0.93,0.546803)
+  (0.94,0.524936) (0.95,0.499882) (0.96,0.470422)};
+\addlegendentry{lower bound $L_2(r)$}
 \addplot[only marks, mark=*, mark size=1.5pt] coordinates {
   (0.00001,0.635564) (0.001,0.715980) (0.01,0.787717) (0.05,0.8557913772)
   (0.1,0.8890669766) (0.2,0.9235559823) (0.3,0.9437484771) (0.4,0.9578556031)
@@ -318,8 +342,11 @@ of Theorem~\ref{thm:pd-uniform} and the upper bounds of Table~\ref{tab:pd-B}.
 \addlegendentry{$\rho(0)=\rho(1)=\frac12$}
 \end{axis}
 \end{tikzpicture}
-\caption{Bounds on $\rho(r)$. The curve is the proved lower bound $L(r)$ of
-Theorem~\ref{thm:pd-uniform}, which uses (H) only for $\max(r,1-r)>\frac34$; the dots are the upper bounds $B(\min(r,1-r))$ of
+\caption{Bounds on $\rho(r)$. The solid curve is the proved lower bound $L(r)$ of
+Theorem~\ref{thm:pd-uniform}, which uses (H) only for $\max(r,1-r)>\frac34$; the dashed curve
+is the lower bound $L_2(r)$ of Theorem~\ref{thm:pd-L2}, which does not use (H), drawn for
+$0.04\le r\le0.96$ through its values at multiples of $0.01$ (rounded down), with
+$L_2(\frac12)=\frac{463}{500}$; the dots are the upper bounds $B(\min(r,1-r))$ of
 Table~\ref{tab:pd-B}, computed only at the marked shares (the dotted line joins them to guide
 the eye). The dots near $r=0$ and $r=1$ are at $q=0.01$, $10^{-3}$ and $10^{-5}$. The endpoint
 values use (H). Conjecture~\ref{conj:pd-K1} states that the upper bound is the value of $\rho$.}
@@ -525,3 +552,39 @@ is $\frac9{64}$ \citep{CS83,MS83}, so the two-lot bound of Theorem~\ref{thm:pd-t
 $\frac12(\frac9{64}+\frac9{64})=\frac9{64}<\frac16$. (With each value uniform on the 60-point
 grid $\{(i-\frac12)/60:i=1,\dots,60\}$, the linear program gives $0.16662$ and $0.14287$.) In particular $r\mapsto\SB_r$ is not affine:
 $\SB_0=\SB_1=\frac9{64}<\SB_{1/2}$.
+
+\subsection{A rational bound at equal shares}
+\label{sec:pd-rational}
+
+The constant $0.968580$ of Corollary~\ref{cor:pd-equal} is a floating-point evaluation. At
+rational parameters close to the minimizer of Table~\ref{tab:pd-B} the ratio can be enclosed in
+rational arithmetic.
+
+\begin{proposition}[Rational enclosure]
+\label{prop:pd-rational}
+Let $x_0=\dfrac{114415951}{10^{9}}$ and $k_0=\dfrac{387774069}{5\cdot10^{9}}$. Then
+$(x_0,k_0)$ is admissible for $q=\frac12$, and
+\[
+  \frac{968579669716}{10^{12}}\ \le\ \mathcal R(\tfrac12,x_0,k_0)=\frac{\SB_{1/2}}{\FB_{1/2}}\bigl(I(x_0,k_0)\bigr)
+  \ \le\ \frac{968579669717}{10^{12}} .
+\]
+Consequently $\rho(\frac12)\le\dfrac{968579669717}{10^{12}}$.
+\end{proposition}
+
+The proof, by interval arithmetic with rational endpoints, is in Appendix~\ref{app:rational}; it
+is a computation outside the formal development, and no floating-point evaluation enters it. The
+proposition certifies one instance. It does not show that $(x_0,k_0)$ minimizes $\mathcal R(\frac12,\cdot,\cdot)$, so
+it gives $B(\frac12)\le968579669717/10^{12}$ and no lower bound on $B(\frac12)$; and it says
+nothing about whether the family is extremal (Conjecture~\ref{conj:pd-K1}).
+
+A weaker constant is machine checked. In the model of Section~\ref{sec:formal} with arbitrary
+laws, the bound $\SB_q\le\UB_q$ of Theorem~\ref{thm:pd-family}(a) and the closed form of
+$\FB_q$ are formalized for the laws of $I(x,k)$ (\lean{Extremal.secondBest_le_UB},
+\lean{Extremal.firstBest_family}), and at the parameters $x=(\frac{11}{13})^{13}$,
+$k=\frac1{13}$, for which $A=x^k=\frac{11}{13}$ is rational, comparisons of rational numbers
+give $\rho_{\mathrm{int}}(\frac12)\le\frac{968582}{1000000}$ for the worst-case ratio
+$\rho_{\mathrm{int}}$ of that model (\lean{Extremal.rho_half_le}; Section~\ref{sec:pd-bench}).
+In the formal development the intervals of the two laws of $I(x,k)$ are their supports $[x,1]$
+and $[0,1-x]$, so for these instances the formal model and the model of this paper impose the
+same constraints, and the constant is also an upper bound on $\rho(\frac12)$. The equality
+$\SB_q=\UB_q$ of Theorem~\ref{thm:pd-family}(b) is not formalized.

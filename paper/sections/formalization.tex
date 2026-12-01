@@ -18,8 +18,10 @@ results are formalized for distributions in $\Dcal$: the mirror symmetry of bila
 which gives, independently of Section~\ref{sec:general}, the lower bound for buyers whose
 virtual value is nondecreasing, and the results of Part~I listed at the end of this section, whose
 formal proofs use the same mechanisms as Section~\ref{sec:pd-lower}, with
-Corollary~\ref{cor:lower-all} in place of the cited bilateral theorem. Tables~\ref{tab:lean},
-\ref{tab:lean-gen} and~\ref{tab:lean-pd} give the Lean names and files, and Appendix~\ref{app:statements} quotes
+Corollary~\ref{cor:lower-all} in place of the cited bilateral theorem. A third group, added
+after the initial release, concerns partnerships with arbitrary laws and the worst-case ratio
+itself; it is described in the paragraph ``Arbitrary laws'' below. Tables~\ref{tab:lean},
+\ref{tab:lean-gen}, \ref{tab:lean-pd} and~\ref{tab:lean-law} give the Lean names and files, and Appendix~\ref{app:statements} quotes
 the headline statements. The development pins Lean \texttt{v4.36.0} and mathlib tag
 \texttt{v4.36.0}. The part specific to this paper consists of 63 files with about 11{,}700 lines
 of Lean (the directory \texttt{Auctions/HalfEfficiency}, with 51 files and about 8{,}800 lines,
@@ -29,7 +31,10 @@ belongs to a larger library on mechanism design that also contains other classic
 discussed here.
 The Lean code, with instructions for checking it, is available at
 \url{https://github.com/AsianJeff2/partnership-dissolution-lean}; the counts above refer to the
-initial release of that repository.
+initial release of that repository. The part on arbitrary laws that was added since consists of
+the directories \texttt{Auctions/Partnership/Law} (21 files) and
+\texttt{Auctions/Partnership/Extremal} (9 files), with about 7{,}000 lines of Lean, plus a few
+supporting files.
 
 \paragraph{Sellers without regularity.} The formal proof of Theorem~\ref{thm:certificate-all} and
 Corollary~\ref{cor:lower-all} (the theorems \lean{Discrete.hasGeneralCertificate} and
@@ -49,6 +54,61 @@ cost function. With Theorem~\ref{thm:tight} this yields a formal proof that
 $\inf\SB/\FB=\tfrac12$ over $\Dcal\times\Dcal$ as a statement about lower bounds: no constant
 larger than $\tfrac12$ is valid and $\tfrac12$ is.
 
+\paragraph{Arbitrary laws.} For Part~I the library contains a second model; its namespace is
+\lean{Auctions.LawTwoPartner}. A value law (\lean{ValueLaw}) is a probability measure on $\R$
+together with numbers $\ell$ and $h$ such that the interval $[\ell,h]$ has probability one; no
+density is assumed, and atoms and gaps are allowed. The first best and the second best of a pair
+of laws at a share $r$ are defined as for the class $\Dcal$ (\lean{LawTwoPartner.firstBest},
+\lean{LawTwoPartner.secondBest}), over measurable direct mechanisms with integrable payments
+that are Bayesian incentive compatible, interim individually rational and budget balanced at
+every profile, and the worst-case ratio is defined formally: the value of
+\lean{LawTwoPartner.rho} at $r$ is the infimum, over the pairs of value laws with positive first
+best at the share $r$, of the ratio of the second best to the first best. This is the function
+$\rho_{\mathrm{int}}$ of Section~\ref{sec:pd-bench}.
+
+\emph{The difference from the model of the paper.} In Section~\ref{sec:pd-mech} the type space
+of a partner is the support of his distribution, and BIC and IIR are imposed there. In the
+formal model they are imposed at every type and every report of the interval $[\ell,h]$, which
+may contain points outside the support. The formal constraints are therefore at least as strong,
+the formal second best of a pair of laws is at most the second best of
+Section~\ref{sec:pd-bench}, and $\rho_{\mathrm{int}}\le\rho$. Consequently a machine-checked
+lower bound on $\rho_{\mathrm{int}}$ is a lower bound on $\rho$, while a machine-checked upper
+bound on $\rho_{\mathrm{int}}$ transfers to $\rho$ only when it comes from laws whose intervals
+are their supports. This is the case for the family of Section~\ref{sec:pd-family}: its laws are
+formalized on the intervals $[x,1]$ and $[0,1-x]$. The comparison of the two models in this
+paragraph is an argument of this paper and is not itself formalized; the model of
+Section~\ref{sec:pd-mech}, with constraints on the supports, is not defined in Lean. Whether
+$\rho_{\mathrm{int}}=\rho$ we do not know.
+
+\emph{Statements.} The following are machine checked, for $r\in[0,1]$ and
+$R=\max(r,1-r)$ (Table~\ref{tab:lean-law}; Appendix~\ref{app:statements} quotes them):
+\begin{itemize}
+  \item $\frac78\le\rho_{\mathrm{int}}(\frac12)\le\frac{968582}{1000000}$, and
+  $\frac78\FB_{1/2}\le\SB^{\mathrm{int}}_{1/2}$ for every pair of value laws
+  (Theorem~\ref{thm:pd-seven});
+  \item $\rho_{\mathrm{int}}(1-r)=\rho_{\mathrm{int}}(r)$ for every real $r$, and
+  $\rho_{\mathrm{int}}(r)\le1$;
+  \item quasi-concavity: $\min(\rho_{\mathrm{int}}(r'),\rho_{\mathrm{int}}(r''))\le
+  \rho_{\mathrm{int}}(ar'+(1-a)r'')$ for $a,r',r''\in[0,1]$;
+  \item $\rho_{\mathrm{int}}(q)\le\inf\{\UB_q/\FB_q:0<x<\frac12,\ 0<k<1\}$ for $q\in[0,1]$,
+  with $\UB_q$ and $\FB_q$ the closed forms of Section~\ref{sec:pd-family}. The formal function
+  \lean{Extremal.B} is this infimum over all parameters; the function $B$ of
+  Theorem~\ref{thm:pd-family}(c) is the infimum over the admissible ones, so the formal
+  function is at most $B$ and the formal statement implies $\rho_{\mathrm{int}}(q)\le B(q)$;
+  \item $\Lambda_0(R)\le\rho_{\mathrm{int}}(r)$, the bound of Theorem~\ref{thm:pd-uniform}(a).
+\end{itemize}
+For each pair of value laws the library also proves concavity of the second best in the share,
+the exchange of names, the first best at a common quantile and on the whole interval $E^\ast$ of
+Lemma~\ref{lem:pd-estar}, and the posted-price bounds. The proof of $\frac78$ follows
+Sections~\ref{sec:pd-anchor}--\ref{sec:pd-seven}: anchored payments, the median-split rule
+with its gains and its budget, and the inequality $7J-8M\le T$ of
+Lemma~\ref{lem:pd-scalar}(c). The upper bound $\frac{968582}{1000000}$ is proved at the
+parameters $x=(\frac{11}{13})^{13}$, $k=\frac1{13}$ by comparisons of rational numbers, with a
+truncated series for the integral in $J$; no floating-point evaluation is used. The bounds that
+use the bilateral one-half theorem ($\rho\ge\frac12$, the branch $1/(2R)$ of $L$, and the value
+$\frac12$ at the endpoints) are not machine checked for arbitrary laws, because the bilateral
+theorem is formalized only for the class $\Dcal$.
+
 \paragraph{How it is checked.} Lean's kernel checks every proof step against the rules of the
 underlying type theory. A check script, run by continuous integration on every push and pull
 request, makes four tests. (1) It builds the whole library; the build fails if any proof does not
@@ -56,19 +116,20 @@ check. (2) It fails if the build reports a declaration that uses the placeholder
 \texttt{sorry}, and it scans every Lean source file for the tokens \texttt{sorry},
 \texttt{admit} and \texttt{native\_decide} and for any \texttt{axiom} declaration: the
 development contains no unproved placeholder and adds no axiom of its own. (3) For each of the
-126 theorems listed as headlines in an audit file (for this paper: Lemma~\ref{lem:ms}(b),
+153 theorems listed as headlines in an audit file (for this paper: Lemma~\ref{lem:ms}(b),
 Theorems~\ref{thm:weak-duality}, \ref{thm:tight}, \ref{thm:lower}, \ref{thm:reduction}
 and~\ref{thm:certificate}, the first part of Corollary~\ref{cor:half},
 Proposition~\ref{prop:decomposition}, Lemma~\ref{lem:planar}, the mirror symmetry and the two
 lower bounds derived from it, Theorem~\ref{thm:certificate-all} and
 Corollary~\ref{cor:lower-all} with the reduction of the latter to the former, the buyer-wise
 identity for rules without the triangular restriction, two theorems that relate the certificate
-property for all sellers to Definition~\ref{def:certificate}, and sixteen theorems on
-partnerships for Part~I), it prints the axioms on which the proof depends and fails unless they
+property for all sellers to Definition~\ref{def:certificate}, sixteen theorems on
+partnerships for Part~I with distributions in $\Dcal$, and twenty-seven on partnerships with
+arbitrary laws), it prints the axioms on which the proof depends and fails unless they
 are among \texttt{propext}, \texttt{Classical.choice} and \texttt{Quot.sound}, the three
 standard axioms of Lean's logic (propositional extensionality, choice, and soundness of
 quotients). (4) It performs the same axiom test on every declaration of every module of the
-library, 3{,}552 declarations in all, including auxiliary ones generated by Lean.
+library, 4{,}243 declarations in all, including auxiliary ones generated by Lean.
 
 \paragraph{What the check does not certify.} A machine check certifies that the formal
 statements follow from the formal definitions, not that the definitions mean what the economics
@@ -81,7 +142,11 @@ are nonempty and bounded above (Lemma~\ref{lem:bench} and its analogue for partn
 trade rules that are integrated are measurable and bounded, weak regularity is cross-multiplied,
 threshold rows use the convention only where $f_s=0$, where it gives the intended value $0$,
 the uniform bound takes square roots only of $1-R\ge0$, and the bound $1/(2R)$ divides only by
-$2R\ge\frac32$.
+$2R\ge\frac32$. The infimum of an empty set of real numbers, or of one that is not bounded
+below, is also $0$ in mathlib; for $r\in[0,1]$ the set of ratios whose infimum is
+$\rho_{\mathrm{int}}(r)$ is nonempty and bounded below (\lean{LawTwoPartner.ratioSet_nonempty},
+\lean{LawTwoPartner.bddBelow_ratioSet}), and nothing is claimed for $r$ outside $[0,1]$ beyond
+the symmetry.
 
 \paragraph{Other formalizations.} The Myerson--Satterthwaite impossibility theorem has been
 formalized in Lean before this work. The descriptions below are taken from the sources
@@ -296,10 +361,62 @@ relative to \texttt{Auctions/Partnership/}, except those marked $^\dagger$, whic
 \label{tab:lean-pd}
 \end{table}
 
-\paragraph{Scope and limits.} All formal results concern distributions with continuous
+\begin{table}[tbp]
+\centering
+\footnotesize
+\renewcommand{\arraystretch}{1.08}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.19\textwidth}
+  >{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{0.21\textwidth}@{}}
+\toprule
+Result & Lean declarations & Files \\
+\midrule
+Laws on intervals; $\FB_r$, $\SB^{\mathrm{int}}_r$, $\rho_{\mathrm{int}}$
+  & \lean{ValueLaw}; \lean{firstBest}, \lean{secondBest}; \lean{ratioSet}, \lean{rho}
+  & \lean{Probability/ValueLaw}$^\dagger$, \lean{Basic}, \lean{Ratio} \\
+Theorem~\ref{thm:pd-shape}: concavity, symmetry, quasi-concavity; $\rho_{\mathrm{int}}\le1$
+  & \lean{concaveOn_secondBest}, \lean{firstBest_mix}, \lean{secondBest_relabel};
+  \lean{rho_one_sub}, \lean{min_rho_le_rho_mix}, \lean{rho_le_one}
+  & \lean{Mixing}, \lean{Basic}, \lean{Relabel}, \lean{Ratio} \\
+Proposition~\ref{prop:pd-quantile}, Lemma~\ref{lem:pd-estar}
+  & \lean{exists_isEfficient_of_isCommonQuantile},
+  \lean{secondBest_eq_firstBest_of_isCommonQuantile}, \lean{secondBest_eq_firstBest_of_mem_Icc}
+  & \lean{Quantile}, \lean{EfficientShare} \\
+Theorem~\ref{thm:pd-uniform}(a)
+  & \lean{lowerRatio_mul_firstBest_le_secondBest}, \lean{sqrt_two_mul_firstBest_le_secondBest};
+  \lean{lowerRatio_le_rho}, \lean{sqrt_two_le_rho_half}
+  & \lean{UniformBound}, \lean{Ratio} \\
+Lemma~\ref{lem:pd-anchor}; Proposition~\ref{prop:pd-split} at $r=\frac12$
+  & \lean{gains_mem_feasibleGains_of_anchored}; \lean{gains_splitRule},
+  \lean{splitRule_gains_mem_feasibleGains}
+  & \lean{Anchored}, \lean{MedianSplitGains}, \lean{MedianSplitBudget} \\
+Lemma~\ref{lem:pd-scalar}(c); Theorem~\ref{thm:pd-seven}
+  & \lean{MonotonePair.seven_mul_sub_eight_mul_le};
+  \lean{seven_eighths_mul_firstBest_le_secondBest}, \lean{seven_eighths_le_rho_half}
+  & \lean{Analysis/MonotonePairBound}$^\dagger$, \lean{SevenEighths} \\
+Theorem~\ref{thm:pd-family}(a),(c), without admissibility; $\rho_{\mathrm{int}}(\frac12)\le0.968582$
+  & \lean{Extremal.secondBest_le_UB}, \lean{Extremal.firstBest_family},
+  \lean{Extremal.rho_le_UB_div_FB}, \lean{Extremal.rho_le_B}; \lean{Extremal.rho_half_le}
+  & \lean{Extremal/Dual}$^\ddagger$, \lean{Extremal/FirstBest}$^\ddagger$,
+  \lean{Extremal/Main}$^\ddagger$, \lean{Extremal/Numeric}$^\ddagger$ \\
+\bottomrule
+\end{tabularx}
+\caption{Results of Part~I for arbitrary laws on compact intervals, with the constraints on the
+whole interval of each law, and their formal counterparts. Names are relative to
+\texttt{Auctions.LawTwoPartner}, except those prefixed by \texttt{MonotonePair.} or
+\texttt{Extremal.}, which are relative to \texttt{Auctions}. Files are relative to
+\texttt{Auctions/Partnership/Law/}, except those marked $^\dagger$, which are relative to
+\texttt{Auctions/}, and those marked $^\ddagger$, which are relative to
+\texttt{Auctions/Partnership/}; the extension \texttt{.lean} is omitted.}
+\label{tab:lean-law}
+\end{table}
+
+\paragraph{Scope and limits.} Apart from the results on arbitrary laws described above, all
+formal results concern distributions with continuous
 densities that are positive on a compact interval (the class $\Dcal$ of
 Definition~\ref{def:vd}), for both traders and for both partners. Distributions with atoms, gaps
-in the support, densities vanishing inside the support, or unbounded supports are not covered;
+in the support or densities vanishing inside the support are covered only by the results on
+arbitrary laws, in the model with the constraints on the whole interval, and only for
+partnerships, not for the bilateral one-half theorem; unbounded supports are not covered;
 in particular the tightness of $\tfrac12$ is established within this class, through a smoothed
 variant of the extremal family of \citet{LQRW26}, and nothing about that paper's own family is
 formalized. The second best is defined over direct mechanisms with Bayesian
@@ -307,8 +424,12 @@ incentive compatibility, interim individual rationality and ex post budget balan
 trade also weak budget balance, which gives the same value); no statement about indirect
 mechanisms is formalized. Within these limits the results of the paper fall into three groups.
 
-\emph{Machine checked} (Tables~\ref{tab:lean}, \ref{tab:lean-gen} and~\ref{tab:lean-pd}):
+\emph{Machine checked} (Tables~\ref{tab:lean}, \ref{tab:lean-gen}, \ref{tab:lean-pd}
+and~\ref{tab:lean-law}):
 \begin{itemize}
+  \item for arbitrary laws on compact intervals and the ratio $\rho_{\mathrm{int}}$, the
+  statements listed in the paragraph ``Arbitrary laws'' above, among them
+  $\frac78\le\rho_{\mathrm{int}}(\frac12)\le\frac{968582}{1000000}$;
   \item every theorem, proposition and lemma of Sections~\ref{sec:model}--\ref{sec:cert}, some
   under auxiliary names not listed in Table~\ref{tab:lean}: the
   benchmarks, the Myerson--Satterthwaite characterization, weak and strong duality, the
@@ -356,17 +477,28 @@ mechanisms is formalized. Within these limits the results of the paper fall into
 \emph{Proved in this paper but not machine checked:}
 \begin{itemize}
   \item Part~I for distributions outside $\Dcal$. Part~I is stated for arbitrary distributions
-  with bounded support, atoms allowed, and its formal counterparts cover only $\Dcal$; in
-  particular the interval $E^\ast$ of common-quantile shares of Lemma~\ref{lem:pd-estar}, which
-  has more than one point only when there are atoms, is not formalized, and for instances outside $\Dcal$ the hypothesis
+  with bounded support, atoms allowed, and its formal counterparts cover only $\Dcal$; for
+  arbitrary laws only the statements of the paragraph ``Arbitrary laws'' are formalized, in the
+  model with the constraints on the whole interval (among them the interval $E^\ast$ of
+  common-quantile shares of Lemma~\ref{lem:pd-estar}, which has more than one point only when
+  there are atoms), and for instances outside $\Dcal$ the hypothesis
   (H) rests on the cited bilateral theorem.
-  \item Statements about $\rho$. The worst-case ratio $\rho(r)$ is an infimum over all
-  instances, atoms included, so instance-wise formal bounds on $\Dcal$ do not bound it, and
-  $\rho$ is not defined formally: the claims on $\rho$ in Theorems~\ref{thm:pd-twolots},
-  \ref{thm:pd-shape} and~\ref{thm:pd-uniform} and Corollary~\ref{cor:pd-uniform}, including the
-  symmetry and the quasi-concavity of $\rho$, are not machine checked; nor is the reflection
-  $I\mapsto I^c$ of Theorem~\ref{thm:pd-shape}(b) at interior shares. Only their counterparts
-  for each pair in $\Dcal$, listed above, are.
+  \item Statements about $\rho$ in the model of Section~\ref{sec:pd-mech}. That model, with
+  the constraints on the supports, is not defined formally; what is defined is
+  $\rho_{\mathrm{int}}$. The symmetry, the quasi-concavity and the bounds of
+  $\rho_{\mathrm{int}}$ listed above are machine checked, and its lower bounds imply the same
+  lower bounds for $\rho$ by the comparison $\rho_{\mathrm{int}}\le\rho$, which is not
+  formalized. Not machine checked for laws outside $\Dcal$: the claims that use (H), namely
+  $\rho\ge\frac12$ (Theorem~\ref{thm:pd-twolots}), Theorem~\ref{thm:pd-uniform}(b) and
+  Corollary~\ref{cor:pd-uniform}(b); nor is the reflection
+  $I\mapsto I^c$ of Theorem~\ref{thm:pd-shape}(b) at interior shares.
+  \item The results of Sections~\ref{sec:pd-seven}--\ref{sec:pd-finite} other than the bound
+  $\frac78$: the bound~\eqref{eq:pd-88117}; Proposition~\ref{prop:pd-mixloss},
+  Lemma~\ref{lem:pd-scalar-mix} and Theorem~\ref{thm:pd-463}, that is,
+  $\rho(\frac12)\ge\frac{463}{500}$, whose last step is the exact computation of
+  Appendix~\ref{app:cert}; Theorem~\ref{thm:pd-L2} and the quantile-split rule at shares other
+  than $\frac12$; Theorem~\ref{thm:pd-effint}; Theorem~\ref{thm:pd-finite}; and
+  Proposition~\ref{prop:pd-staircase}.
   \item Other results of Part~I: Lemma~\ref{lem:pd-budget} on weak budget balance,
   Proposition~\ref{prop:pd-necessity} (necessity of the budget test for interval supports),
   the two-uniforms case of Example~\ref{ex:pd-estar}(i), and
@@ -375,9 +507,11 @@ mechanisms is formalized. Within these limits the results of the paper fall into
   \item The intermediate lemmas of Section~\ref{sec:general} in the form stated there. The
   formal proof of its two main results uses the variants described above; for instance, the
   formal envelope is not shown to be the greatest convex minorant of Lemma~\ref{lem:gen-pava}.
-  \item The upper bound: the family of Section~\ref{sec:pd-family}, the closed form of its second
-  best (Theorem~\ref{thm:pd-family}), the bound $B$, and the other results of
-  Section~\ref{sec:pd-upper}.
+  \item The upper bound beyond what is listed above: the equality $\SB_q=\UB_q$ at admissible
+  parameters (Theorem~\ref{thm:pd-family}(b)), the rational enclosure of
+  Proposition~\ref{prop:pd-rational}, the endpoints (Corollary~\ref{cor:pd-endpoints}), and the
+  other results of Section~\ref{sec:pd-upper}. Machine checked are only $\SB_q\le\UB_q$, the
+  closed form of $\FB_q$, and the resulting bounds on $\rho_{\mathrm{int}}$.
   \item The remarks of both parts.
 \end{itemize}
 
@@ -385,7 +519,10 @@ mechanisms is formalized. Within these limits the results of the paper fall into
 $\rho(\frac12)\le0.968580$ of Corollary~\ref{cor:pd-equal} are floating-point evaluations of the
 closed form; the exact certificates in the last column of that table, among them
 $\rho(\frac12)\le0.970403$, are computations in rational arithmetic outside the formal
-development. The linear-programming computations of Sections~\ref{sec:pd-numbers}
+development. So are the certificates of Appendix~\ref{app:cert} behind~\eqref{eq:pd-88117} and
+Theorem~\ref{thm:pd-463} and the enclosure of Proposition~\ref{prop:pd-rational}: they are exact
+computations, not floating-point evaluations, but they are carried out by programs outside the
+formal development and are not machine checked in the sense of this section. The linear-programming computations of Sections~\ref{sec:pd-numbers}
 and~\ref{sec:pd-open}, Remark~\ref{rem:pd-2x2-numerical}, and the other values marked as
 numerical, are numerical evidence only; the results of Appendix~\ref{app:further}, among them
 the shoot-out bound quoted in Section~\ref{sec:pd-open}, are proved on paper only; Conjectures~\ref{conj:pd-K1} and~\ref{conj:pd-shootout} and the other

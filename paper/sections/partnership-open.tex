@@ -2,7 +2,18 @@
 \label{sec:pd-open}
 
 The results of Sections~\ref{sec:pd-lower} and~\ref{sec:pd-upper} give
-$L(r)\le\rho(r)\le B(\min(r,1-r))$; at equal shares, $0.828427\le\rho(\frac12)\le0.968580$.
+$\max\{L(r),L_2(r)\}\le\rho(r)\le B(\min(r,1-r))$, where $L$ uses (H) for
+$\max(r,1-r)>\frac34$ and $L_2$ does not use it. At equal shares,
+\[
+  \frac{463}{500}\ \le\ \rho(\tfrac12)\ \le\ \frac{968579669717}{10^{12}},\qquad\text{that is,}\qquad
+  0.926\le\rho(\tfrac12)\le0.96858
+\]
+with the upper end rounded up (Theorem~\ref{thm:pd-463}, Proposition~\ref{prop:pd-rational}).
+This is the enclosure proved on paper; its lower end rests on an exact computation outside the
+formal development. The enclosure that is machine checked is
+$\frac78\le\rho_{\mathrm{int}}(\frac12)\le\frac{968582}{1000000}$, that is,
+$[0.875,\,0.968582]$ (Section~\ref{sec:formal}). The exact value of $\rho(\frac12)$ is not
+known.
 
 \begin{conjecture}
 \label{conj:pd-K1}
@@ -38,6 +49,35 @@ below $1$, the worst being $0.9921$, and local descent from the 8 worst of these
 at a one-directional instance (ratios $0.984$ to $0.990$). (6) On the family itself the linear
 program confirms that the dual bound is tight, as Theorem~\ref{thm:pd-family}(b) proves.
 
+(7) \emph{A further adversarial search.} A second round of searches, made after the upper bound
+was found and aimed at instances below $B$, used four methods at the shares
+$r=0.5,\,0.6,\,0.75,\,0.9,\,0.95$ (by symmetry, $q=0.5,\,0.4,\,0.25,\,0.1,\,0.05$, with
+$B(0.25)\le0.9346968987$ from the closed form): (i) random restarts, with instances of $2$ to
+$40$ atoms per partner polished by gradient descent on the value of the linear program,
+differential evolution on small supports, and basin hopping started from a discretization of
+$I(x,k)$; (ii) local descent using the dual variables of the linear program, with insertion of
+support points, reaching $40$ to $44$ atoms per partner; (iii) deformations of $I(x,k)$:
+different parameters for the two partners, moved or split atoms, changed atom mass, bent or
+kinked exponents, offsets in the tails, mixtures with a uniform law, and changes of the grid,
+evaluated on discretizations with up to $480$ atoms per partner; (iv) searches constrained to
+instances in which a partner's worst-off type is interior, with at least $2\%$ of the mass on
+each side, at $r\le0.9$. The lowest instance of each method at each share was then re-evaluated
+by a separately written linear program and bracketed in exact rational arithmetic, between the
+gains of an exactly feasible mechanism and an exact dual bound; all $23$ brackets have width
+below $1.5\cdot10^{-9}$. No instance below $B(\min(r,1-r))$ was found. The lowest ratios (exact
+lower ends, truncated) are $0.968685$, $0.957998$, $0.934923$, $0.889472$ and $0.856340$ at the
+five shares; each exceeds the corresponding $B(q)$ by more than $10^{-4}$, and each is attained
+by a $480$-point discretization of a member of the family. With free supports of about $40$
+atoms the lowest ratios found are about $0.001$ to $0.008$ above $B$, depending on the share,
+and with a strongly interior worst-off type about $0.011$ to $0.024$ above $B$. This is numerical evidence, not a
+proof, and its scope is limited: only the five shares were searched, and none with $q<0.05$;
+method~(iv) was not run at $r=0.95$; free supports above about $44$ atoms were not searched;
+the number of linear programs solved was smaller than planned and was not recorded; the descent
+methods are local and their good starting points were shaped like the family; deformations at
+length scales below the grid spacing are only partly probed; and continuous distributions are
+reached only through discretizations. The search works with the ex ante form of the budget
+constraint, which gives the same second best by Lemma~\ref{lem:pd-budget}.
+
 \emph{Caveats.} (i) The searches are local or small. For bilateral trade ($r=1$) the same tools reach
 only $0.77$, far from the true value $\frac12$, because the extremal instances there are extremely
 skewed. At interior shares the extremal instance is well conditioned ($\FB$ about $0.4$, atoms
@@ -55,7 +95,9 @@ to what the method can give ($0.828$ against at most about $0.840$), and no refi
 prices or of the choice of $r^\ast\in E^\ast$ can bring it near $0.9686$. The worst instances for
 the method have nearly ordered supports with a small overlap carrying most of the mass: the
 common-quantile share is far from $\frac12$ and no single price trades both tails. Going further
-requires mechanisms other than posted prices at the endpoints. A proof that $\rho=B$ would need,
+requires mechanisms other than posted prices at the endpoints;
+Sections~\ref{sec:pd-split}--\ref{sec:pd-mix} use one, the median-split rule and its mixtures
+with the efficient rule, and reach $\frac{463}{500}$. A proof that $\rho=B$ would need,
 for every instance, a dual-feasible point of the general problem with endogenous worst-off
 types, an analogue for interior shares of the duality arguments used for bilateral trade.
 
@@ -92,6 +134,10 @@ captures at least $0.9\,\FB_{1/2}$ at $r=\frac12$; in particular $\rho(\frac12)\
 This is supported by numerical evidence only.
 \end{conjecture}
 
+The consequence $\rho(\frac12)\ge0.9$ stated in the conjecture is now a theorem, by a different
+mechanism (Theorem~\ref{thm:pd-463}). The statement about the two shoot-outs and the refined
+interpolation bound themselves remains a conjecture.
+
 \emph{The rate at the endpoints.} $B(q)-\frac12$ decays slowly: it is approximately $0.2160$ at
 $q=10^{-3}$, $0.1356$ at $10^{-5}$, $0.0521$ at $10^{-12}$ and $0.0005$ at $10^{-300}$. A heuristic
 expansion of the closed form for small $x$ and $1-k$, which we have not made rigorous, suggests
@@ -99,12 +145,17 @@ $B(q)-\frac12=\Theta\bigl((\ln\ln(1/q))^2/(\ln(1/q))^2\bigr)$ with constant $4\p
 Numerically the normalized quantity $(B(q)-\frac12)(\ln(1/q))^2/(\ln\ln(1/q))^2$ rises from
 $2.76$ at $q=10^{-3}$ to $5.61$ at $q=10^{-300}$, which supports the order but does not confirm the
 constant. The lower bound proved here gives only $\rho(1-q)-\frac12\ge q/(2(1-q))$, linear in
-$q$, and for $q\le\frac19$ even the strict inequality $\rho(1-q)>\frac12$ uses (H)
-(Corollary~\ref{cor:pd-uniform}). The true rate of $\rho(r)-\frac12$ at the endpoints is open.
+$q$, and for $q<0.051$ even the strict inequality $\rho(1-q)>\frac12$ uses (H)
+(Corollary~\ref{cor:pd-uniform} and Theorem~\ref{thm:pd-L2}). The true rate of $\rho(r)-\frac12$ at the endpoints is open.
 
 \emph{Further open problems.}
 (a) \emph{Equal shares.} Is $\rho(\frac12)$ equal to $0.9685796697\ldots$, the minimum of the
-explicit function $\mathcal R(\frac12,x,k)$ over admissible parameters? We did not recognize a closed form for this number: an
+explicit function $\mathcal R(\frac12,x,k)$ over admissible parameters? What is proved is
+$\frac{463}{500}\le\rho(\frac12)\le968579669717/10^{12}$; the gap, of about $0.0426$, is open, and
+Conjecture~\ref{conj:pd-K1} is neither proved nor refuted. By Theorem~\ref{thm:pd-finite} it
+would suffice to prove the lower bound for instances with finite supports, and by
+Proposition~\ref{prop:pd-staircase} for staircase rules; we do not know how to choose, for a
+general instance, the multipliers of the participation constraints of a dual argument. We did not recognize a closed form for this number: an
 integer-relation search against $\pi$, $e$, $\log2$, $\sqrt2$, $\sqrt3$, $\sqrt5$ and products
 of small primes returned only spurious matches of high complexity.
 (b) \emph{Uniqueness.} Is $I(x,k)$, up to the symmetries of Theorem~\ref{thm:pd-shape}(b), the

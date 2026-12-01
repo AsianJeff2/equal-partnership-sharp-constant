@@ -147,3 +147,48 @@ theorem firstBest\_div\_two\_mul\_max\_le\_secondBest (hr : r $\in$ Icc (0 : $\m
 \lii (hR : 3 / 4 $\le$ max r (1 - r)) :
 \lii firstBest r D$_0$ D$_1$ / (2 * max r (1 - r)) $\le$ secondBest r D$_0$ D$_1$
 \end{leancode}
+
+\paragraph{Arbitrary laws and the worst-case ratio.} The following declarations are in the
+namespace \texttt{Auctions.LawTwoPartner}, except the last two, which are in
+\texttt{Auctions.Extremal}; \texttt{L$_0$ L$_1$ : ValueLaw} are the laws of partners~1 and~2,
+\texttt{rho} is $\rho_{\mathrm{int}}$, and in the environment \texttt{env r L$_0$ L$_1$} the
+type set of each partner is the interval \texttt{Icc lo hi} of his law.
+
+\begin{leancode}
+structure ValueLaw where
+\li lo : $\mathbb{R}$
+\li hi : $\mathbb{R}$
+\li law : Measure $\mathbb{R}$
+\li [isProbabilityMeasure\_law : IsProbabilityMeasure law]
+\li law\_Icc : law (Icc lo hi) = 1
+\medskip
+def ratioSet (r : $\mathbb{R}$) : Set $\mathbb{R}$ :=
+\li \{x | $\exists$ L$_0$ L$_1$ : ValueLaw,
+\lii 0 < firstBest r L$_0$ L$_1$ $\wedge$ secondBest r L$_0$ L$_1$ / firstBest r L$_0$ L$_1$ = x\}
+noncomputable def rho (r : $\mathbb{R}$) : $\mathbb{R}$ :=
+\li sInf (ratioSet r)
+\medskip
+theorem seven\_eighths\_mul\_firstBest\_le\_secondBest :
+\lii 7 / 8 * firstBest (1 / 2) L$_0$ L$_1$ $\le$ secondBest (1 / 2) L$_0$ L$_1$
+\medskip
+theorem seven\_eighths\_le\_rho\_half : 7 / 8 $\le$ rho (1 / 2)
+\medskip
+theorem lowerRatio\_le\_rho (hr : r $\in$ Icc (0 : $\mathbb{R}$) 1) :
+\lii lowerRatio (max r (1 - r)) $\le$ rho r
+\medskip
+theorem rho\_one\_sub (r : $\mathbb{R}$) : rho (1 - r) = rho r
+\medskip
+theorem rho\_le\_one (hr : r $\in$ Icc (0 : $\mathbb{R}$) 1) : rho r $\le$ 1
+\medskip
+theorem min\_rho\_le\_rho\_mix \{a r' r'' : $\mathbb{R}$\} (ha : a $\in$ Icc (0 : $\mathbb{R}$) 1)
+\lii (hr' : r' $\in$ Icc (0 : $\mathbb{R}$) 1) (hr'' : r'' $\in$ Icc (0 : $\mathbb{R}$) 1) :
+\lii min (rho r') (rho r'') $\le$ rho (a * r' + (1 - a) * r'')
+\medskip
+theorem rho\_le\_B (hq : q $\in$ Icc (0 : $\mathbb{R}$) 1) : rho q $\le$ B q
+\medskip
+theorem rho\_half\_le : LawTwoPartner.rho (1 / 2) $\le$ 968582 / 1000000
+\end{leancode}
+
+Here \texttt{lowerRatio R} is $2\surd(1-R)/(1+\surd(1-R))$, and \texttt{B q} is the infimum
+of \texttt{UB q x k / FB q x k} over $0<x<\frac12$, $0<k<1$.
+

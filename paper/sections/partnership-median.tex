@@ -1,0 +1,760 @@
+% Continuation of Section pd-lower: the median-split mechanism, its mixtures with the efficient
+% rule, unequal shares, an interval of efficient shares, finite supports. No \section here, so
+% that the numbering of Sections pd-upper and pd-open is unchanged.
+
+\subsection{Rules on the whole line and anchored payments}
+\label{sec:pd-anchor}
+
+The bounds of Theorem~\ref{thm:pd-uniform} come from interpolation between an efficient share and
+posted prices at the endpoints. The remaining subsections of this section use a different
+mechanism, which works at the given share and is not a posted price, and obtain larger
+constants: $\frac78$ at equal shares by a proof that is checked by hand
+(Theorem~\ref{thm:pd-seven}), $\frac{463}{500}$ at equal shares by a proof whose last step is a
+finite computation in exact arithmetic (Theorem~\ref{thm:pd-463}), and a bound at every interior
+share that exceeds $\Lambda_0(R)$ (Theorem~\ref{thm:pd-L2}). None of them uses (H). To the
+author's knowledge these bounds are new. Of the results of
+Sections~\ref{sec:pd-anchor}--\ref{sec:pd-finite}, only the bound $\frac78$ is machine checked,
+for the model of Section~\ref{sec:formal} with arbitrary laws; all the others are proved on paper
+only.
+
+It is convenient to define allocation rules at all real reports and to verify the incentive
+constraints there; restricting to the supports then gives a mechanism in the sense of
+Definition~\ref{def:pd-mech}. For a measurable rule $y:\R\times\R\to[0,1]$ and a share
+$r\in[0,1]$, the \emph{net interim shares} are
+\[
+  x_1(s)=\Ex[y(s,v_2)]-r,\qquad x_2(s)=r-\Ex[y(v_1,s)]\qquad(s\in\R);
+\]
+on $S_i$ they are $Y_i-r_i$. The following lemma extends Lemma~\ref{lem:app-anchor} of
+Appendix~\ref{app:further} to every share and to different anchors for the two partners.
+
+\begin{lemma}[Anchored payments]
+\label{lem:pd-anchor}
+Let $r\in[0,1]$ and let $y:\R\times\R\to[0,1]$ be measurable with $x_1$ and $x_2$ nondecreasing
+on $\R$. Let $\zeta_1,\zeta_2\in\R$ be such that, for $i=1,2$, $x_i(s)\le0$ for $s<\zeta_i$ and
+$x_i(s)\ge0$ for $s>\zeta_i$. Put
+\[
+  U_i(s)=\int_{\zeta_i}^{s}x_i(u)\dd u,\qquad t_i(v)=U_i(v_i)-x_i(v_i)\,v_i .
+\]
+\begin{enumerate}[label=(\alph*)]
+  \item $U_i\ge0$ on $\R$ and $U_i(s)\ge U_i(w)+(s-w)\,x_i(w)$ for all $s,w\in\R$. Hence the
+  restriction of $(y,t)$ to $S_1\times S_2$ is BIC and IIR at share $r$, with interim
+  utilities $U_i$.
+  \item $\Ex[U_i(v_i)]=\int_{\zeta_i}^{\infty}x_i(s)\bigl(1-F_i(s)\bigr)\dd s
+  -\int_{-\infty}^{\zeta_i}x_i(s)\,F_i(s)\dd s$, and
+  \[
+    \Ex[t_1+t_2]=\Delta,\qquad \Delta=\Ex[U_1(v_1)]+\Ex[U_2(v_2)]-G_r(y).
+  \]
+  \item If $\Delta\le0$, then $\SB_r\ge G_r(y)$.
+\end{enumerate}
+We call $\Delta$ the \emph{deficit} of $y$ at the anchors $(\zeta_1,\zeta_2)$ and $-\Delta$ its
+\emph{surplus}.
+\end{lemma}
+
+\begin{proof}
+(a) The sign condition gives $U_i\ge0$, and since $x_i$ is nondecreasing,
+$U_i(s)-U_i(w)=\int_w^sx_i\ge(s-w)\,x_i(w)$ for $s\ge w$ and for $s<w$. On $S_i$ we have
+$Y_i=x_i+r_i$, so the type $v_i$ who reports $w$ obtains
+$u_i(w\mid v_i)=v_i(x_i(w)+r_i)+U_i(w)-x_i(w)\,w-r_iv_i=U_i(w)+(v_i-w)\,x_i(w)\le U_i(v_i)$,
+with equality at $w=v_i$. The payments are bounded on the bounded supports and depend only on
+the partner's own report, so the integrability conditions hold.
+(b) The formula for $\Ex[U_i(v_i)]$ is Fubini's theorem, since $\Pr(v_i>s)=1-F_i(s)$ and
+$\Pr(v_i<s)=F_i(s)$ for all but countably many $s$; the second claim is~\eqref{eq:pd-budget}.
+(c) Lemma~\ref{lem:pd-budget}.
+\end{proof}
+
+The lemma proves the incentive and participation constraints at every real type, not only on the
+supports. A mechanism obtained from it is therefore also feasible when these constraints are
+imposed on an interval containing the support, which is the model of the formal development for
+arbitrary laws (Section~\ref{sec:formal}).
+
+\begin{lemma}[Funding a deficit]
+\label{lem:pd-fund}
+Let $(y',t')$ and $(y'',t'')$ be BIC and IIR at share $r$ (not necessarily budget balanced), with
+$\Ex[t_1'+t_2']=-e\le0$ and $\Ex[t_1''+t_2'']=D>0$. Then, with $\theta=e/(D+e)$,
+\[
+  \SB_r\ \ge\ (1-\theta)\,G_r(y')+\theta\,G_r(y'')
+  \;=\;G_r(y'')-\frac{D}{D+e}\,\bigl(G_r(y'')-G_r(y')\bigr).
+\]
+\end{lemma}
+
+\begin{proof}
+As in the proof of Lemma~\ref{lem:pd-mixing}, the net utilities are linear in the pair
+(allocation, payments) at the fixed share $r$, so
+$(y,t)=(1-\theta)(y',t')+\theta(y'',t'')$ is BIC and IIR, and
+$\Ex[t_1+t_2]=-(1-\theta)e+\theta D=0$. Lemma~\ref{lem:pd-budget} gives a mechanism in
+$\Mr{r}(I)$ with the rule $y$, and $G_r$ is linear in the rule.
+\end{proof}
+
+In the applications below the two components are built from Lemma~\ref{lem:pd-anchor} with
+different anchors. Each component is IIR by itself with its own anchors; the mixture is not
+re-anchored, and it need not have a type of zero utility common to the two components.
+
+\subsection{The quantile-split rule}
+\label{sec:pd-split}
+
+Let $0<r<1$. Call $s\in\R$ a \emph{$\pi$-quantile} of a distribution function $F$ if
+$F(s-)\le\pi\le F(s)$; the $\pi$-quantiles form a nonempty compact interval. Let $\mathcal Q_1$
+be the set of $(1-r)$-quantiles of $F_1$ and $\mathcal Q_2$ the set of $r$-quantiles of $F_2$.
+If $\mathcal Q_1$ and $\mathcal Q_2$ intersect, then $\SB_r=\FB_r$ by
+Proposition~\ref{prop:pd-quantile}. Otherwise one of the two intervals lies entirely below the
+other. If $\mathcal Q_1$ lies below $\mathcal Q_2$ we say that the instance is \emph{oriented} at
+share $r$; if not, the instance $I^{\mathrm{sw}}=(F_2,F_1)$ is oriented at share $1-r$, and it
+has the same second best and first best there as $I$ at share $r$
+(Theorem~\ref{thm:pd-shape}(b)). At $r=\frac12$ the two sets are the sets of medians, and the
+instance or its exchange is oriented unless the two distributions have a common median.
+
+Let the instance be oriented at share $r$; choose $a\in\mathcal Q_1$ and $b\in\mathcal Q_2$, so
+that $a<b$, and a \emph{cut} $p\in(a,b)$ that is an atom of neither distribution (all but
+countably many points of $(a,b)$ qualify). Let $\underline\chi(s)=1$ for $s<a$,
+$\underline\chi(s)=0$ for $s>a$, and choose $\underline\chi(a)\in[0,1]$ such that
+$\Ex[\underline\chi(v_1)]=1-r$, which is possible because $F_1(a-)\le1-r\le F_1(a)$: the function
+$\underline\chi$ selects the lowest mass $1-r$ of $F_1$, splitting an atom at $a$ by a lottery if
+necessary. In the same way let $\bar\chi(s)=0$ for $s<b$, $\bar\chi(s)=1$ for $s>b$, and
+$\bar\chi(b)\in[0,1]$ such that $\Ex[\bar\chi(v_2)]=1-r$: it selects the highest mass $1-r$ of
+$F_2$. The \emph{quantile-split rule} with cut $p$ is $y_p=1-q_p$, where the probability $q_p$
+that partner~2 ends up with the asset is
+\begin{equation}
+\label{eq:pd-split}
+  q_p(v_1,v_2)=\ind\{v_1<v_2\}\cdot
+  \begin{cases}
+  \underline\chi(v_1) & \text{if } v_1\le p \text{ and } v_2\le p,\\
+  \bar\chi(v_2) & \text{if } v_1>p \text{ and } v_2>p,\\
+  1 & \text{otherwise.}
+  \end{cases}
+\end{equation}
+In words: the asset goes to the partner with the higher value (to partner~1 in a tie), except
+that when both values are at most $p$, partner~2 can win only against values in the selected
+lowest part of $F_1$, and when both values exceed $p$, partner~2 can win only with a value in the
+selected highest part of $F_2$; in the two exceptional regions the whole asset goes to
+partner~1 although his value is the lower one. At $r=\frac12$, where $a$ and $b$ are medians, we
+call $y_p$ the \emph{median-split rule}. The rule moves the asset in the wrong direction at some
+profiles; this loss is accounted for below.
+
+On $(a,b)$ let
+\begin{equation}
+\label{eq:pd-XY}
+  X(z)=\frac{F_1(z)-(1-r)}{r},\qquad Y(z)=\frac{r-F_2(z)}{r};\qquad\text{at } r=\tfrac12:\quad
+  X=2F_1-1,\ \ Y=1-2F_2 .
+\end{equation}
+Since $F_1\ge F_1(a)\ge1-r$ and $F_2\le F_2(b-)\le r$ on $(a,b)$, both functions take values in
+$[0,1]$; $X$ is nondecreasing and $Y$ is nonincreasing. Put
+\begin{equation}
+\label{eq:pd-JK}
+  T=b-a,\quad J=\int_a^bXY\dd z,\quad A(z)=\int_a^zX,\quad C(z)=\int_z^bY,\quad
+  K(z)=Y(z)\,A(z)+X(z)\,C(z),
+\end{equation}
+and $\Omega=\int_{-\infty}^{a}F_1F_2\dd z+\int_b^{\infty}(1-F_1)(1-F_2)\dd z\ge0$.
+
+\begin{proposition}[Quantile split]
+\label{prop:pd-split}
+Let $0<r<1$, let the instance be oriented at share $r$, and let $a$, $b$ and $p$ be as above,
+with $\alpha=F_1(p)$ and $\beta=F_2(p)$. Then:
+\begin{enumerate}[label=(\alph*)]
+  \item The rule $y_p$ satisfies the hypotheses of Lemma~\ref{lem:pd-anchor} with the common
+  anchor $\zeta_1=\zeta_2=p$.
+  \item $G_r(y_p)=\FB_r-r^2\bigl(J-K(p)\bigr)$, and $0\le K(p)\le J$.
+  \item The surplus of $y_p$ at the anchors $(p,p)$ is
+  $e_p=\Omega+(1-r)\bigl[\beta\,(p-a)+(1-\alpha)(b-p)\bigr]\ge0$.
+  \item $\FB_r\ge r(1-r)\,T+r^2J$.
+\end{enumerate}
+Consequently $\SB_r\ge\FB_r-r^2(J-K(p))$ for every admissible cut $p$.
+\end{proposition}
+
+\begin{proof}
+(a) Write $Y_1(s)=\Ex[y_p(s,v_2)]$ and $Y_2(s)=\Ex[q_p(v_1,s)]$ for the two partners' expected
+final shares at the report $s\in\R$, so that $x_1=Y_1-r$ and $x_2=Y_2-(1-r)$. For $s\le p$,
+$\Ex[q_p(s,v_2)]=\underline\chi(s)\Pr(s<v_2\le p)+\Pr(v_2>p)$, and for $s>p$,
+$\Ex[q_p(s,v_2)]=\Ex[\bar\chi(v_2)\ind\{v_2>s\}]$. Hence
+\[
+  Y_1(s)=\begin{cases}
+  \beta-\underline\chi(s)\bigl(\beta-F_2(s)\bigr), & s\le p,\\
+  1-\Ex\bigl[\bar\chi(v_2)\ind\{v_2>s\}\bigr], & s>p,
+  \end{cases}
+  \qquad\text{so}\qquad
+  Y_1(s)=\begin{cases}
+  F_2(s), & s<a \text{ or } s\ge b,\\
+  \beta, & a<s\le p,\\
+  r, & p<s<b,
+  \end{cases}
+\]
+and $Y_1(a)\in[F_2(a),\beta]$. Since $F_2(s)\le\beta$ for $s\le p$, $\beta\le F_2(b-)\le r$, and
+$F_2(s)\ge F_2(b)\ge r$ for $s\ge b$, the function $Y_1$ is nondecreasing on $\R$, at most $r$ on
+$(-\infty,p]$ and at least $r$ on $(p,\infty)$. For partner~2, if $s\le p$ then
+$Y_2(s)=\Ex[\underline\chi(v_1)\ind\{v_1<s\}]$, and if $s>p$ then partner~2 wins against every
+$v_1\le p$ and, with probability $\bar\chi(s)$, against $v_1\in(p,s)$:
+\[
+  Y_2(s)=\begin{cases}
+  F_1(s-), & s\le a,\\
+  1-r, & a<s\le p,\\
+  \alpha+\bar\chi(s)\bigl(F_1(s-)-\alpha\bigr), & s>p,
+  \end{cases}
+\]
+which equals $\alpha$ on $(p,b)$ and $F_1(s-)$ for $s>b$. As
+$F_1(s-)\le F_1(a-)\le1-r$ for $s\le a$ and $\alpha\ge F_1(a)\ge1-r$, the function $Y_2$ is
+nondecreasing, at most $1-r$ on $(-\infty,p]$ and at least $1-r$ on $(p,\infty)$.
+
+(b) The efficient rule $y_e=\ind\{v_1\ge v_2\}$ has $G_r(y_e)=\FB_r$, and $y_p-y_e=\ind\{v_1<v_2\}-q_p\ge0$.
+So $G_r(y_p)=\FB_r-\ell_p$ with the loss
+\[
+  \ell_p=\Ex\bigl[\pos{v_2-v_1}\,(1-\underline\chi(v_1))\,\ind\{v_1\le p,\,v_2\le p\}\bigr]
+  +\Ex\bigl[\pos{v_2-v_1}\,(1-\bar\chi(v_2))\,\ind\{v_1>p,\,v_2>p\}\bigr].
+\]
+Write $\pos{v_2-v_1}=\int\ind\{v_1\le z<v_2\}\dd z$ and use independence. For $z\ge a$,
+$\Ex[(1-\underline\chi(v_1))\ind\{v_1\le z\}]=F_1(z)-(1-r)$, and this expectation vanishes for
+$z<a$; for $z<b$, $\Ex[(1-\bar\chi(v_2))\ind\{v_2>z\}]=(1-F_2(z))-(1-r)=r-F_2(z)$, and it
+vanishes for $z\ge b$. Therefore
+\begin{align*}
+  \ell_p&=\int_a^p\bigl(F_1-(1-r)\bigr)\bigl(\beta-F_2\bigr)\dd z
+  +\int_p^b\bigl(F_1-\alpha\bigr)\bigl(r-F_2\bigr)\dd z\\
+  &=r^2\Bigl[\int_a^pX\,(Y-Y(p))\dd z+\int_p^b(X-X(p))\,Y\dd z\Bigr],
+\end{align*}
+which is $r^2(J-K(p))$. Both integrands are nonnegative by monotonicity, so $K(p)\le J$.
+
+(c) By Lemma~\ref{lem:pd-anchor}(b) with $\zeta_1=\zeta_2=p$, the deficit is the integral over
+$z$ of $x_1(1-F_1)+x_2(1-F_2)$ for $z>p$ and of $-x_1F_1-x_2F_2$ for $z<p$, minus the gains.
+By~\eqref{eq:pd-fb}, $\FB_r=\int\bigl[rF_1(1-F_2)+(1-r)F_2(1-F_1)\bigr]\dd z$, and the loss
+$\ell_p$ has the density found in~(b). Using the values of $x_1$ and $x_2$ from~(a), which hold
+for all but countably many $z$, the density of the deficit is, for $z<a$,
+\[
+  -(F_2-r)F_1-(F_1-1+r)F_2-rF_1(1-F_2)-(1-r)F_2(1-F_1)=-F_1F_2 ;
+\]
+for $a<z<p$, where $x_1=\beta-r$ and $x_2=0$,
+\[
+  -(\beta-r)F_1-rF_1(1-F_2)-(1-r)F_2(1-F_1)+(F_1-1+r)(\beta-F_2)=-(1-r)\,\beta ;
+\]
+for $p<z<b$, where $x_1=0$ and $x_2=\alpha-(1-r)$,
+\[
+  (\alpha-1+r)(1-F_2)-rF_1(1-F_2)-(1-r)F_2(1-F_1)+(F_1-\alpha)(r-F_2)=-(1-r)(1-\alpha);
+\]
+and for $z>b$,
+\[
+  (F_2-r)(1-F_1)+(F_1-1+r)(1-F_2)-rF_1(1-F_2)-(1-r)F_2(1-F_1)=-(1-F_1)(1-F_2).
+\]
+Integration gives $\Delta=-e_p$ with $e_p$ as stated.
+
+(d) On $(a,b)$, $F_1=1-r+rX$ and $F_2=r(1-Y)$, so
+$rF_1(1-F_2)+(1-r)F_2(1-F_1)=r(1-r+rX)(1-r+rY)+(1-r)r^2(1-X)(1-Y)=r(1-r)+r^2XY$; outside
+$(a,b)$ the integrand of $\FB_r$ is nonnegative. The last claim is
+Lemma~\ref{lem:pd-anchor}(c).
+\end{proof}
+
+Atoms need no separate treatment: the selections $\underline\chi$ and $\bar\chi$ have exactly
+the masses $1-r$, and all identities are integrals over $z$ of functions that are determined up
+to countably many points. At $r=\frac12$, parts (b)--(d) read
+\begin{equation}
+\label{eq:pd-split-half}
+  G_{1/2}(y_p)=\FB_{1/2}-\tfrac14\bigl(J-K(p)\bigr),\quad
+  e_p=\Omega+\tfrac14\bigl[T-(p-a)Y(p)-(b-p)X(p)\bigr],\quad
+  \FB_{1/2}\ge\tfrac14(T+J),
+\end{equation}
+because $\beta=\frac12(1-Y(p))$ and $1-\alpha=\frac12(1-X(p))$.
+
+\subsection{Seven eighths at equal shares}
+\label{sec:pd-seven}
+
+By Proposition~\ref{prop:pd-split}, the loss of the best quantile-split rule relative to the
+first best is controlled by two monotone functions on an interval. The following lemma is the
+only analytic input.
+
+\begin{lemma}[A monotone pair]
+\label{lem:pd-scalar}
+Let $a<b$ and $T=b-a$, let $X,Y:(a,b)\to[0,1]$ with $X$ nondecreasing and $Y$ nonincreasing, and
+define $J$, $A$, $C$ and $K$ by~\eqref{eq:pd-JK}. Let $N\subset(a,b)$ be countable and
+$M=\sup\{K(z):z\in(a,b)\setminus N\}$. Then:
+\begin{enumerate}[label=(\alph*)]
+  \item $0\le M\le J\le T$, and $M>0$ if $J>0$.
+  \item If $J>0$ and $c=M/J$, then
+  \[
+    \frac TJ\ \ge\ H_0(c),\qquad H_0(c)=\frac{2}{3c^2}-1+\frac{4c}{3}+2\,(1-c)\ln2 ,
+  \]
+  and if moreover $c\le\frac23$, then
+  $T/J\ge H_0(c)+\frac1{2c}-\frac54+\frac{19c}{24}$.
+  \item $7J-8M\le T$.
+  \item $J\,(2J^2+M^2)\le3M^2\,T$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(a) For $z\in(a,b)$, monotonicity gives $Y(z)A(z)\le\int_a^zXY$ and $X(z)C(z)\le\int_z^bXY$, so
+$K\le J$; and $J\le T$ because $XY\le1$. The set $\{XY>0\}$ is an interval, since $\{X>0\}$ is an
+upper set and $\{Y>0\}$ a lower set; let $(z_0,z_1)$ be its interior. If $J>0$ this interval is
+nonempty, and for $z\in(z_0,z_1)\setminus N$ we have $A(z)>0$ and $Y(z)>0$, so $K(z)>0$.
+
+(b) Let $u(z)=J^{-1}\int_a^zXY$ for $z\in(z_0,z_1)$. On every compact subinterval $XY$ is bounded
+away from $0$, so $u$ is an increasing bijection from $(z_0,z_1)$ onto $(0,1)$ that is locally
+Lipschitz with a locally Lipschitz inverse $u\mapsto z(u)$, and for measurable $g\ge0$,
+$\int_{z_0}^{z_1}g\,XY\dd z=J\int_0^1g(z(u))\dd u$. With $g=1/(XY)$,
+\begin{equation}
+\label{eq:pd-length}
+  \frac TJ\ \ge\ \frac{z_1-z_0}{J}=\int_0^1\frac{\dd u}{X\,Y},
+\end{equation}
+where here and below $X$, $Y$, $A$, $C$ are evaluated at $z(u)$. Since $Y\le1$ and $X\le1$,
+$A(z)\ge\int_a^zXY=Ju$ and $C(z)\ge J(1-u)$. For all $u$ outside a countable set, $K\le M=cJ$,
+that is,
+\begin{equation}
+\label{eq:pd-constraint}
+  Y\,\frac AJ+X\,\frac CJ\le c,\qquad\text{in particular}\qquad u\,Y+(1-u)\,X\le c .
+\end{equation}
+We bound $XY$ from above under the second inequality and $0<X,Y\le1$. By the inequality between
+the arithmetic and geometric means, $u(1-u)XY\le c^2/4$. If $u<\frac c2$, then
+$XY\le Y(c-uY)/(1-u)$, and $Y\mapsto Y(c-uY)$ is increasing on $[0,1]$ because $c/(2u)>1$; so
+$XY\le(c-u)/(1-u)$. Symmetrically $XY\le(c-1+u)/u$ if $u>1-\frac c2$. Hence
+\[
+  \frac1{XY}\ \ge\
+  \begin{cases}
+  (1-u)/(c-u), & 0<u<\frac c2,\\[1pt]
+  4u(1-u)/c^2, & \frac c2\le u\le1-\frac c2,\\[1pt]
+  u/(c-1+u), & 1-\frac c2<u<1 .
+  \end{cases}
+\]
+Now $\int_0^{c/2}\frac{1-u}{c-u}\dd u=\frac c2+(1-c)\ln2$, the third range gives the same value,
+and $\frac4{c^2}\int_{c/2}^{1-c/2}u(1-u)\dd u=\frac4{c^2}\bigl(\frac16-\frac{c^2}4+\frac{c^3}{12}\bigr)
+=\frac2{3c^2}-1+\frac c3$. By~\eqref{eq:pd-length}, $T/J\ge H_0(c)$.
+
+Let now $c\le\frac23$. The function $\mathcal C(u)=C(z(u))/J$ is locally Lipschitz with
+$\mathcal C'(u)=-1/X$ almost everywhere, because $\dd z/\dd u=J/(XY)$. By the first inequality
+in~\eqref{eq:pd-constraint}, $X\mathcal C\le c$, so $-\mathcal C'\ge\mathcal C/c$ and
+$u\mapsto\mathcal C(u)\,e^{u/c}$ is nonincreasing. Since $\mathcal C(1-c)\ge c$, for
+$0<u\le1-c$
+\[
+  \mathcal C(u)\ \ge\ c\,\exp\Bigl(\frac{1-c-u}{c}\Bigr)\ \ge\
+  c\Bigl(1+\frac{1-c-u}{c}+\frac{(1-c-u)^2}{2c^2}\Bigr)=(1-u)+\frac{(1-c-u)^2}{2c} .
+\]
+For $u<\frac c2$ (so that $u\le1-c$) the first inequality in~\eqref{eq:pd-constraint} and
+$A/J\ge u$ give $uY+\mathcal C X\le c$, and the argument above gives $XY\le(c-u)/\mathcal C$.
+So
+\[
+  \frac1{XY}\ \ge\ \frac{\mathcal C}{c-u}\ \ge\ \frac{1-u}{c-u}+\frac{(1-c-u)^2}{2c\,(c-u)}
+  \ \ge\ \frac{1-u}{c-u}+\frac{(1-c-u)^2}{2c^2}\qquad(0<u<\tfrac c2).
+\]
+The additional term integrates to $\frac{1}{6c^2}\bigl[(1-c)^3-(1-\frac{3c}2)^3\bigr]$ over
+$(0,\frac c2)$. The same argument applies to $A/J$ on $(1-\frac c2,1)$, and
+\[
+  \frac{(1-c)^3-(1-\frac{3c}2)^3}{3c^2}=\frac1{2c}-\frac54+\frac{19c}{24} .
+\]
+
+(c) If $J\le M$, in particular if $J=0$, the claim follows from $J\le T$. Let $J>M$, so that
+$J>0$ and $c\in(0,1)$; we show $T/J\ge7-8c$. We use $\ln2\ge\frac23$, which holds because
+$\ln2=2\operatorname{artanh}\frac13\ge\frac23$. If $c\ge\frac23$, part~(b) gives
+$T/J\ge\frac2{3c^2}+\frac13$, and
+$3c^2\bigl(\frac{2}{3c^2}+\frac13-7+8c\bigr)=2-20c^2+24c^3$, which equals $\frac29$ at
+$c=\frac23$ and is increasing for $c\ge\frac59$. If $c\le\frac23$, part~(b) gives
+$T/J\ge\frac2{3c^2}+\frac13+\frac1{2c}-\frac54+\frac{19c}{24}$, and
+\[
+  24c^2\Bigl(\frac2{3c^2}+\frac13+\frac1{2c}-\frac54+\frac{19c}{24}-7+8c\Bigr)
+  =P(c),\qquad P(c)=16+12c-190c^2+211c^3 .
+\]
+The coefficients of $P$ in the Bernstein basis of degree~$3$ are
+$(16,\,18,\,\frac{25}6,\,\frac78)$ on $[0,\frac12]$,
+$(\frac78,\,\frac{47}{144},\,\frac{61}{864},\,\frac{397}{1728})$ on $[\frac12,\frac7{12}]$, and
+$(\frac{397}{1728},\,\frac7{18},\,\frac{26}{27},\,\frac{56}{27})$ on $[\frac7{12},\frac23]$. They
+are positive, and the Bernstein basis polynomials of an interval are nonnegative on it, so
+$P>0$ on $[0,\frac23]$.
+
+(d) We may assume $J>0$. By~(b) and $\ln2\ge\frac23$, $T/J\ge\frac2{3c^2}+\frac13=(2+c^2)/(3c^2)$
+for every $c\in(0,1]$.
+\end{proof}
+
+\begin{theorem}[Seven eighths at equal shares]
+\label{thm:pd-seven}
+For every instance, $\SB_{1/2}\ge\frac78\,\FB_{1/2}$. Hence $\rho(\frac12)\ge\frac78$. The proof
+uses neither (H) nor any theorem on bilateral trade.
+\end{theorem}
+
+\begin{proof}
+If the two distributions have a common median, $\SB_{1/2}=\FB_{1/2}$ by
+Proposition~\ref{prop:pd-quantile}. Otherwise we may assume, by
+Theorem~\ref{thm:pd-shape}(b), that the instance is oriented at share $\frac12$. Let $N$ be the
+set of atoms in $(a,b)$ and $M$ as in Lemma~\ref{lem:pd-scalar}. By
+Proposition~\ref{prop:pd-split} and~\eqref{eq:pd-split-half}, for every cut $p\notin N$,
+\[
+  \SB_{1/2}\ \ge\ \FB_{1/2}-\tfrac14\bigl(J-K(p)\bigr),\qquad\text{hence}\qquad
+  \SB_{1/2}\ \ge\ \FB_{1/2}-\tfrac14\,(J-M).
+\]
+By Lemma~\ref{lem:pd-scalar}(c), $J-M\le\frac18(T+J)$, and $\frac14(T+J)\le\FB_{1/2}$. So
+$\SB_{1/2}\ge\frac78\FB_{1/2}$.
+\end{proof}
+
+The supremum over cuts need not be attained; the theorem uses only that $\SB_{1/2}$ is a
+supremum. In the model of Section~\ref{sec:formal} with arbitrary probability laws on compact
+intervals, Theorem~\ref{thm:pd-seven} is machine checked: the inequality for each pair of laws is
+\lean{LawTwoPartner.seven_eighths_mul_firstBest_le_secondBest}, the bound
+$\rho_{\mathrm{int}}(\frac12)\ge\frac78$ on the worst-case ratio of that model is
+\lean{LawTwoPartner.seven_eighths_le_rho_half}, and Lemma~\ref{lem:pd-scalar}(c) is
+\lean{MonotonePair.seven_mul_sub_eight_mul_le}. Since $\rho_{\mathrm{int}}\le\rho$
+(Section~\ref{sec:pd-bench}), the formal statement implies $\rho(\frac12)\ge\frac78$.
+
+The analysis of the split rules by themselves can be pushed further. Using also that
+$X\ge A/T$ and $Y\ge C/T$ on $(a,b)$, the bound on $A/J$ and $C/J$ in the proof of
+Lemma~\ref{lem:pd-scalar}(b) improves, and one obtains
+\begin{equation}
+\label{eq:pd-88117}
+  \SB_{1/2}\ \ge\ \tfrac{88117}{100000}\,\FB_{1/2}\qquad\text{for every instance,}
+\end{equation}
+where the last step is the positivity of an explicit function of $c$ on $(0,1]$, verified in
+rational arithmetic through $197$ Bernstein coefficients (Appendix~\ref{app:cert}). The split
+rules cannot give much more: for the instance in which $v_1$ takes the values
+$0$, $\frac{4501}{10000}$, $\frac{2751}{5000}$ with probabilities
+$\frac7{10}$, $\frac18$, $\frac7{40}$ and $v_2$ takes the values
+$\frac9{20}$, $\frac{5501}{10000}$, $\frac{5001}{5000}$ with probabilities
+$\frac7{40}$, $\frac18$, $\frac7{10}$, the best median-split rule attains exactly
+$\frac{639121}{701251}<0.911402$ of the first best, although the efficient rule is feasible
+there and $\SB_{1/2}=\FB_{1/2}$ (exact rational computation). The split rule keeps a common
+zero-utility type for both partners and leaves its surplus $e_p$ unused; the next subsection
+spends it.
+
+\subsection{Spending the surplus: the bound $463/500$}
+\label{sec:pd-mix}
+
+Throughout this subsection $r=\frac12$, the instance is oriented, $a<b$ are medians of $F_1$
+and $F_2$, and $X=2F_1-1$, $Y=1-2F_2$ on $(a,b)$. The efficient rule
+$y_e=\ind\{v_1\ge v_2\}$ has the net interim shares $x_1(s)=F_2(s)-\frac12$ and
+$x_2(s)=F_1(s-)-\frac12$, which are nondecreasing; $x_1$ changes sign at $b$ and $x_2$ at $a$.
+So Lemma~\ref{lem:pd-anchor} applies to $y_e$ with the anchors $(\zeta_1,\zeta_2)=(b,a)$: the
+efficient rule with these payments is BIC and IIR, and only its budget can fail. With the
+normalized quantities
+\begin{equation}
+\label{eq:pd-jd}
+  \begin{gathered}
+  j=\frac JT,\qquad d=\frac1T\int_a^b(X+Y+XY-1)\dd z,\qquad k(p)=\frac{K(p)}T,\\
+  E(p)=1-\frac{(p-a)\,Y(p)+(b-p)\,X(p)}{T},
+  \end{gathered}
+\end{equation}
+we have $0\le k(p)\le j\le1$ and $E(p)\ge0$.
+
+\begin{proposition}[Mixing the split with the efficient rule]
+\label{prop:pd-mixloss}
+The deficit of $y_e$ at the anchors $(b,a)$ is $\Delta_e=\frac14Td-\Omega$. If $\Delta_e\le0$,
+then $\SB_{1/2}=\FB_{1/2}$. If $\Delta_e>0$, then $d>0$, $\FB_{1/2}>0$, and for every cut
+$p\in(a,b)$ that is not an atom,
+\[
+  \SB_{1/2}\ \ge\ \FB_{1/2}-\frac{J-K(p)}4\cdot\frac{\Delta_e}{\Delta_e+e_p},\qquad
+  1-\frac{\SB_{1/2}}{\FB_{1/2}}\ \le\ \frac{\bigl(j-k(p)\bigr)\,d}{(1+j)\,\bigl(d+E(p)\bigr)} .
+\]
+\end{proposition}
+
+\begin{proof}
+By Lemma~\ref{lem:pd-anchor}(b), the density of the deficit of $y_e$ is $-F_1F_2$ for $z<a$ and
+$-(1-F_1)(1-F_2)$ for $z>b$, as in the proof of Proposition~\ref{prop:pd-split}(c) with
+$r=\frac12$, and for $a<z<b$ it is
+\[
+  -(F_2-\tfrac12)F_1+(F_1-\tfrac12)(1-F_2)-\tfrac12\bigl[F_1(1-F_2)+F_2(1-F_1)\bigr]
+  =F_1(1-F_2)-\tfrac12=\tfrac14\,(X+Y+XY-1).
+\]
+This gives $\Delta_e$. If $\Delta_e\le0$, Lemma~\ref{lem:pd-anchor}(c) gives
+$\SB_{1/2}\ge G_{1/2}(y_e)=\FB_{1/2}$. If $\Delta_e>0$, then $Td>4\Omega\ge0$, and
+$\FB_{1/2}\ge\frac14(T+J)>0$. Apply Lemma~\ref{lem:pd-fund} to the split rule $y_p$ with its
+payments, whose surplus is $e=e_p\ge0$, and to $y_e$ with its payments, whose deficit is
+$D=\Delta_e$; by~\eqref{eq:pd-split-half} the difference of the gains is $\frac14(J-K(p))\ge0$.
+This is the first inequality. For the second, $D/(D+e)$ is nondecreasing in $D$ and
+nonincreasing in $e$; by~\eqref{eq:pd-split-half} and $\Omega\ge0$ we have
+$\Delta_e\le\frac14Td$ and $e_p\ge\frac14TE(p)$, so
+$\Delta_e/(\Delta_e+e_p)\le d/(d+E(p))$, and $\FB_{1/2}\ge\frac14T(1+j)$.
+\end{proof}
+
+Inside a formerly censored square the mixed rule allocates a fraction of the asset, and the two
+partners' zero-utility types differ. The remaining step is an inequality for a monotone pair.
+
+\begin{lemma}[Computer-assisted]
+\label{lem:pd-scalar-mix}
+Let $a<b$, let $X,Y:(a,b)\to[0,1]$ with $X$ nondecreasing and $Y$ nonincreasing, let
+$N\subset(a,b)$ be countable, and define $j$, $d$, $k$ and $E$ by~\eqref{eq:pd-JK}
+and~\eqref{eq:pd-jd}. If $d>0$, then
+\[
+  \inf_{p\in(a,b)\setminus N}\ \frac{\bigl(j-k(p)\bigr)\,d}{(1+j)\,\bigl(d+E(p)\bigr)}\ \le\ \frac{37}{500}.
+\]
+\end{lemma}
+
+The proof is in Appendix~\ref{app:cert}. It derives, by hand, necessary conditions that a pair
+$(X,Y)$ violating the lemma would satisfy, and refutes them by a finite cover of the space of
+three scalar parameters of such a pair by $3{,}222$ boxes, each excluded by integer interval
+arithmetic with outward rounding. The cover was verified by a checking program
+($10{,}785{,}875{,}447$ integer tests) and re-proved by a second program written separately. This
+computation is not part of the Lean development.
+
+\begin{theorem}[Equal shares]
+\label{thm:pd-463}
+For every instance, $\SB_{1/2}\ge\frac{463}{500}\,\FB_{1/2}$. Hence
+\[
+  \rho(\tfrac12)\ \ge\ \frac{463}{500}=0.926 .
+\]
+The proof uses neither (H) nor any theorem on bilateral trade; its last step is
+Lemma~\ref{lem:pd-scalar-mix}.
+\end{theorem}
+
+\begin{proof}
+With a common median, $\SB_{1/2}=\FB_{1/2}$. Otherwise assume the instance oriented. If
+$\Delta_e\le0$, then $\SB_{1/2}=\FB_{1/2}$. If $\Delta_e>0$, then $d>0$ and, by
+Proposition~\ref{prop:pd-mixloss}, $1-\SB_{1/2}/\FB_{1/2}$ is at most the infimum in
+Lemma~\ref{lem:pd-scalar-mix}, taken over the cuts that are not atoms.
+\end{proof}
+
+Theorem~\ref{thm:pd-463} is the best lower bound at equal shares that is proved in this paper. It
+was reached in steps, each with its own certificate; Table~\ref{tab:pd-constants} lists them. The
+bounds $\frac{23}{25}$ and $\frac{37}{40}$ are special cases of Theorem~\ref{thm:pd-463}; they are
+listed because their certificates are smaller and were verified separately. For the first of
+them the relaxation $d\le2j$, which follows from $(1-X)(1-Y)\ge0$, suffices; the second keeps in
+addition the two values of $X$ and $Y$ at the midpoint of the product mass $\int XY$; the third
+replaces $d\le2j$ by the sharper inequality of Lemma~\ref{lem:app-necessary}(b). The constant
+$\frac{463}{500}$ is what the certificate proves; it is not claimed to be the best constant for
+this family of mechanisms, and numerical searches over step functions found no pair $(X,Y)$ for
+which the infimum in Lemma~\ref{lem:pd-scalar-mix} exceeds $0.0641$ (numerical). The family
+cannot reach the upper bound of Section~\ref{sec:pd-upper}: by Theorem~\ref{thm:pd-family} the
+second best itself is below $0.9686\,\FB_{1/2}$ on some of the instances $I(x,k)$ there.
+
+\begin{table}[t]
+\centering
+\caption{Lower bounds on $\rho(\frac12)$ proved in Sections~\ref{sec:pd-uniform}--\ref{sec:pd-mix},
+none of which uses (H). ``Tests'' counts the exact integer or rational comparisons made by the
+program that verified the certificate. Each computer-assisted certificate was also reproduced
+or re-proved by a second, separately written program (Appendix~\ref{app:cert}). Only the first
+two rows are machine checked in Lean (for $\rho_{\mathrm{int}}(\frac12)$, hence for
+$\rho(\frac12)$ by $\rho_{\mathrm{int}}\le\rho$).}
+\label{tab:pd-constants}
+\footnotesize
+\renewcommand{\arraystretch}{1.1}
+\begin{tabularx}{\textwidth}{@{}l>{\raggedright\arraybackslash}p{0.25\textwidth}
+  >{\raggedright\arraybackslash}X@{}}
+\toprule
+Constant & Mechanism & Last step of the proof\\
+\midrule
+$2\sqrt2-2=0.8284\ldots$ & interpolation (Theorem~\ref{thm:pd-uniform}) & by hand; machine
+  checked\\
+$\frac78=0.875$ & median split (Theorem~\ref{thm:pd-seven}) & by hand
+  (Lemma~\ref{lem:pd-scalar}); machine checked\\
+$\frac{88117}{100000}=0.88117$ & median split,~\eqref{eq:pd-88117} & positivity of $197$
+  Bernstein coefficients on nine intervals, in rational arithmetic\\
+$\frac{23}{25}=0.92$ & split mixed with the efficient rule & cover of $j\in[0,1]$ by $262$
+  intervals; $51{,}624{,}166$ tests\\
+$\frac{37}{40}=0.925$ & the same & cover of $[0,1]^3$ by $2{,}358$ boxes;
+  $1{,}853{,}847{,}806$ tests\\
+$\frac{463}{500}=0.926$ & the same (Theorem~\ref{thm:pd-463}) & cover of $[0,1]^3$ by
+  $3{,}222$ boxes; $10{,}785{,}875{,}447$ tests\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Unequal shares}
+\label{sec:pd-L2}
+
+For $R\in[\frac12,1]$ let
+\[
+  S(R)=1-\max_{0\le c\le1}\frac{3R\,c^2(1-c)}{2(1-R)+(1+2R)\,c^2},
+\]
+and for $r\in[0,1]$, with $R=\max(r,1-r)$ and $q=1-R$, let
+\[
+  L_2(r)=\max\Bigl\{S(R),\ \frac{463\,q}{500\,R}\Bigr\}.
+\]
+For $R<1$ the maximum in $S(R)$ is attained at the unique root $c_R\in(0,\frac23)$ of
+$(1+2R)c^3+6(1-R)c-4(1-R)=0$: the derivative of the maximand has the sign of
+$-c\,[(1+2R)c^3+6(1-R)c-4(1-R)]$, and the cubic is increasing, negative at $0$ and positive at
+$\frac23$.
+
+\begin{theorem}[Every share]
+\label{thm:pd-L2}
+Let $0<r<1$, $R=\max(r,1-r)$ and $q=1-R$.
+\begin{enumerate}[label=(\alph*)]
+  \item $\rho(r)\ge S(R)$, by the quantile-split rules alone.
+  \item $\rho(r)\ge\dfrac{q}{R}\,\rho(\tfrac12)$; hence $\rho(r)\ge\dfrac{463\,q}{500\,R}$ by
+  Theorem~\ref{thm:pd-463}, and $\rho(r)\ge\dfrac{7q}{8R}$ by Theorem~\ref{thm:pd-seven} alone.
+  \item $S(R)>\Lambda_0(R)$.
+\end{enumerate}
+Consequently $\rho(r)\ge L_2(r)>\Lambda_0(R)$ for every interior share, and
+$L_2(\frac12)=\frac{463}{500}$. The proofs use neither (H) nor any theorem on bilateral trade;
+part~(a) and part~(c) are proved by hand, and the constant $\frac{463}{500}$ in part~(b) rests on
+Lemma~\ref{lem:pd-scalar-mix}.
+\end{theorem}
+
+\begin{proof}
+(a) Fix an instance with $\FB_r>0$. If $\mathcal Q_1\cap\mathcal Q_2\ne\emptyset$ the ratio is
+$1$. Otherwise the instance is oriented at a share $r'\in\{r,1-r\}$, after exchanging the names
+if necessary, with the same ratio (Section~\ref{sec:pd-split}). With $M$ the supremum of $K$
+over the cuts that are not atoms, Proposition~\ref{prop:pd-split} gives
+\[
+  1-\frac{\SB_{r'}}{\FB_{r'}}\ \le\ \frac{r'^2\,(J-M)}{r'(1-r')\,T+r'^2J}
+  =\frac{j\,(1-c)}{(1-r')/r'+j},\qquad j=\frac JT,\quad c=\frac MJ,
+\]
+if $J>0$, and the ratio is $1$ if $J=0$. The right side is increasing in $j$, and
+$j\le3c^2/(2+c^2)$ by Lemma~\ref{lem:pd-scalar}(d); substituting,
+\[
+  1-\frac{\SB_{r'}}{\FB_{r'}}\ \le\ \frac{3r'c^2(1-c)}{2(1-r')+(1+2r')\,c^2} .
+\]
+For fixed $c$ this is nondecreasing in $r'$ (it equals $j_c(1-c)/((1-r')/r'+j_c)$ with
+$j_c=3c^2/(2+c^2)$), and $r'\le R$.
+
+(b) Let $e\in\{0,1\}$ be the endpoint nearer to $r$, so that $r=2q\cdot\frac12+(1-2q)\,e$. By
+Theorem~\ref{thm:pd-shape}(a) and $\SB_e\ge0$, $\SB_r\ge2q\,\SB_{1/2}\ge2q\,\rho(\frac12)\FB_{1/2}$;
+and by~\eqref{eq:pd-fb-affine}, $\FB_r=r\FB_1+(1-r)\FB_0\le R\,(\FB_0+\FB_1)=2R\,\FB_{1/2}$.
+
+(c) Let $t=\sqrt{1-R}\in(0,1)$, so that $R=(1-t)(1+t)$ and $1-\Lambda_0(R)=(1-t)/(1+t)$. The
+claim is that $3R\,c^2(1-c)(1+t)<(1-t)\,[2t^2+(3-2t^2)c^2]$ for every $c\in[0,1]$; after division
+by $1-t$ this reads
+\[
+  P_t(c)=2t^2-(6t+5t^2)\,c^2+3(1+t)^2c^3>0 .
+\]
+On $[0,\infty)$ the cubic $P_t$ is minimized at $c^\ast=2t(6+5t)/(9(1+t)^2)$, where
+\[
+  P_t(c^\ast)=2t^2-\frac{4t^3(6+5t)^3}{243\,(1+t)^4}
+  =2t^2\Bigl[1-\frac{2}{243}\cdot\frac{t}{1+t}\cdot\Bigl(\frac{6+5t}{1+t}\Bigr)^{3}\Bigr]
+  \ \ge\ 2t^2\Bigl[1-\frac{216}{243}\Bigr]=\frac{2t^2}9>0,
+\]
+because $t/(1+t)\le\frac12$ and $(6+5t)/(1+t)\le6$.
+
+Finally $S(\frac12)\le1-\frac{3\cdot\frac12\cdot\frac14\cdot\frac12}{1+2\cdot\frac14}=\frac78<\frac{463}{500}$
+(take $c=\frac12$ in the maximum), so $L_2(\frac12)=\frac{463}{500}$.
+\end{proof}
+
+\begin{table}[t]
+\centering
+\caption{The lower bound $L_2$ of Theorem~\ref{thm:pd-L2} at selected shares
+($L_2(r)=L_2(1-r)$), with its two terms, and the bound $L$ of Theorem~\ref{thm:pd-uniform},
+which uses (H) for $R>\frac34$. Decimals are rounded down.}
+\label{tab:pd-L2}
+\small
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{@{}lcccccccc@{}}
+\toprule
+$r$ & $0.5$ & $0.6$ & $0.7$ & $0.75$ & $0.8$ & $0.9$ & $0.95$ & $0.99$\\
+\midrule
+$S(R)$ & $0.872770$ & $0.832408$ & $0.781250$ & $0.749470$ & $0.711376$ & $0.599749$ & $0.499882$
+  & $0.316646$\\
+$463q/(500R)$ & $0.926000$ & $0.617333$ & $0.396857$ & $0.308666$ & $0.231500$ & $0.102888$
+  & $0.048736$ & $0.009353$\\
+$L_2(r)$ & $0.926000$ & $0.832408$ & $0.781250$ & $0.749470$ & $0.711376$ & $0.599749$ & $0.499882$
+  & $0.316646$\\
+$L(r)$ & $0.828427$ & $0.774851$ & $0.707778$ & $0.666666$ & $0.625000$ & $0.555555$ & $0.526315$
+  & $0.505050$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:pd-L2} lists the bound. The term $463q/(500R)$ is the larger of the two only for
+$R<0.5166$ (numerical), that is, within about $0.017$ of equal shares; elsewhere $L_2(r)=S(R)$,
+which does not depend on Theorem~\ref{thm:pd-463}. Near the endpoints $L_2$ is weak: it tends to
+$0$ as $R\to1$ and is below $\frac12$ for $R\ge0.95$, so that there the bound $L(r)$ of
+Theorem~\ref{thm:pd-uniform}(b), which uses (H), is the better one. Under (H),
+$\rho(r)\ge\max\{L_2(r),L(r)\}$. The function $S$ is nonincreasing, because the maximand in its
+definition is nondecreasing in $R$ for every $c$, and $S(0.949)>\frac12$: with
+$R=\frac{949}{1000}$,
+\[
+  \tfrac12\bigl[2(1-R)+(1+2R)\,c^2\bigr]-3R\,c^2(1-c)
+  =\frac{51}{1000}-\frac{699}{500}\,c^2+\frac{2847}{1000}\,c^3 ,
+\]
+whose minimum over $c\ge0$, attained at $c=\frac{932}{2847}$, is
+$\frac{343883}{324216360}>0$, so the maximand in $S(0.949)$ is below $\frac12$ for every $c$
+(numerically $S(0.949)=0.50256\ldots$);
+so $\rho(r)>\frac12$ for $0.051\le r\le0.949$ without (H), a larger range than the range
+$\frac19<r<\frac89$ of Corollary~\ref{cor:pd-uniform}(a). No sharp bound at unequal shares is
+claimed.
+
+\subsection{An interval of efficient shares}
+\label{sec:pd-effint}
+
+The set of shares at which the first best is attainable contains the common-quantile shares
+$E^\ast$ of Lemma~\ref{lem:pd-estar}. The budget test $\FB_r\le\kappa_1+\kappa_2$ of
+Proposition~\ref{prop:pd-quantile} gives a larger explicit interval, in terms of the probability
+with which a posted price trades. For an instance let
+\begin{align*}
+  M_1&=\sup_{s\in\R}F_1(s)\bigl(1-F_2(s)\bigr)=\sup_s\Pr(v_1\le s<v_2),\\
+  M_0&=\sup_{s\in\R}F_2(s)\bigl(1-F_1(s)\bigr)=\sup_s\Pr(v_2\le s<v_1).
+\end{align*}
+
+\begin{theorem}[First best on an interval of shares]
+\label{thm:pd-effint}
+For every instance:
+\begin{enumerate}[label=(\alph*)]
+  \item $M_0+M_1\le1$;
+  \item $\SB_r=\FB_r$ for every $r\in[M_0,\,1-M_1]$;
+  \item $E^\ast\subseteq[M_0,\,1-M_1]$.
+\end{enumerate}
+In particular, at $r=\frac12$ the first best is attainable whenever no posted price trades with
+probability above $\frac12$ in either direction, that is, whenever $M_0\le\frac12$ and
+$M_1\le\frac12$.
+\end{theorem}
+
+\begin{proof}
+With $h_2(s)=\Ex[\varphi_r(s-v_2)]$ and $h_1(s)=\Ex[\varphi_r(v_1-s)]$ as in the proof of
+Proposition~\ref{prop:pd-quantile},
+\[
+  h_2(s)=(1-r)\!\int_{-\infty}^{s}\!F_2+r\!\int_s^{\infty}\!(1-F_2),\qquad
+  h_1(s)=(1-r)\!\int_s^{\infty}\!(1-F_1)+r\!\int_{-\infty}^{s}\!F_1,
+\]
+and $\FB_r=\int[rF_1(1-F_2)+(1-r)F_2(1-F_1)]\dd z$. Let $s_1,s_2\in\R$. Comparing integrands on
+the three ranges of $z$ determined by $s_1$ and $s_2$ gives the identity
+\begin{equation}
+\label{eq:pd-twoanchor}
+  h_2(s_1)+h_1(s_2)-\FB_r=\int_{-\infty}^{\min(s_1,s_2)}\!F_1F_2\dd z
+  +\int_{\max(s_1,s_2)}^{\infty}\!(1-F_1)(1-F_2)\dd z+\Theta,
+\end{equation}
+where $\Theta=\int_{s_2}^{s_1}\bigl[(1-r)-F_1(1-F_2)\bigr]\dd z$ if $s_2\le s_1$ and
+$\Theta=\int_{s_1}^{s_2}\bigl[r-F_2(1-F_1)\bigr]\dd z$ if $s_1\le s_2$. Indeed, below both points
+the integrand of $h_2(s_1)+h_1(s_2)$ is $(1-r)F_2+rF_1$, which exceeds that of $\FB_r$ by
+$F_1F_2$; above both it is $r(1-F_2)+(1-r)(1-F_1)$, which exceeds it by $(1-F_1)(1-F_2)$; for
+$s_2<z<s_1$ it is $(1-r)(F_2+1-F_1)$, and the difference is $(1-r)-F_1(1-F_2)$; for
+$s_1<z<s_2$ it is $r(1-F_2+F_1)$, and the difference is $r-F_2(1-F_1)$.
+
+(b) If $M_0\le r\le1-M_1$, then $F_1(1-F_2)\le M_1\le1-r$ and $F_2(1-F_1)\le M_0\le r$
+everywhere, so every term on the right of~\eqref{eq:pd-twoanchor} is nonnegative for all
+$s_1,s_2$. Hence $\kappa_1+\kappa_2\ge\inf h_2+\inf h_1\ge\FB_r$, and the pivot mechanism of
+the proof of Proposition~\ref{prop:pd-quantile} attains the first best.
+
+(a) For $s\le s'$, $F_1(s)(1-F_2(s))+F_2(s')(1-F_1(s'))\le F_1(s)+1-F_1(s')\le1$, and for
+$s>s'$ the sum is at most $(1-F_2(s))+F_2(s')\le1$. Take suprema.
+
+(c) With $m$, $\underline r$ and $\bar r$ as in Lemma~\ref{lem:pd-estar}: for $s<m$,
+$F_2(s)(1-F_1(s))\le F_2(m-)\le\underline r$, and for $s\ge m$ it is at most
+$1-F_1(m)\le\underline r$; so $M_0\le\underline r$. Likewise $F_1(s)(1-F_2(s))\le F_1(m-)\le1-\bar r$
+for $s<m$ and at most $1-F_2(m)\le1-\bar r$ for $s\ge m$; so $\bar r\le1-M_1$.
+\end{proof}
+
+Parts (a) and (b) give another proof that an efficient share always exists. The criterion is
+sufficient only: with $v_1\in\{0,1\}$ and $v_2\in\{1,2\}$ the posted price $1$ is efficient at
+every share, although $M_1=\max\{\Pr(v_1=0),\Pr(v_2=2)\}$ can be close to $1$. The interval
+$[M_0,1-M_1]$ can be strictly larger than $E^\ast$. The theorem is not machine checked.
+
+\subsection{Finite supports suffice; staircases}
+\label{sec:pd-finite}
+
+Two structural facts are recorded here because a proof of Conjecture~\ref{conj:pd-K1} could rest
+on them; they are not used in the proofs above. Both are proved in Appendix~\ref{app:finite},
+on paper only.
+
+\begin{theorem}[Finite supports suffice]
+\label{thm:pd-finite}
+Let $r\in[0,1]$ and $c\ge0$. If $\SB_r(I)\ge c\,\FB_r(I)$ for every instance $I$ whose two
+distributions have finite supports, then $\SB_r(I)\ge c\,\FB_r(I)$ for every instance. Hence
+$\rho(r)$ equals the infimum of $\SB_r/\FB_r$ over the instances with finite supports and
+$\FB_r>0$.
+\end{theorem}
+
+The theorem concerns the model of Section~\ref{sec:pd-mech}, in which the incentive and
+participation constraints are imposed on the supports. Its proof needs only upper
+semicontinuity of the second best along a discretization of the values; the second best of the
+discretized instance may exceed that of the instance it approximates. No bound on the size of
+the supports is obtained.
+
+For an instance with finite supports let $v^1_1<\dots<v^1_n$ and $v^2_1<\dots<v^2_{n'}$ be the
+values of the two partners, with probabilities $f_i>0$ and $g_l>0$, and write $y_{il}$ for the
+allocation at $(v^1_i,v^2_l)$. Call a rule a \emph{staircase} if $y_{il}$ is nondecreasing in
+$i$ and nonincreasing in $l$: each superlevel set $\{y\ge\theta\}$ is then a staircase region,
+and the rule is monotone in each partner's value at every report of the other, which is
+stronger than the monotonicity of the interim allocations that BIC requires.
+
+\begin{proposition}[Staircases]
+\label{prop:pd-staircase}
+Let $I$ have finite supports and let $(y,t)\in\Mr{r}(I)$. Then there is a mechanism
+$(y',t')\in\Mr{r}(I)$ with the same interim allocations $Y_1$, $Y_2$, the same interim utilities
+and the same gains, whose rule is a staircase of the form
+\[
+  y'_{il}=\max\bigl(0,\min(1,\,\sigma_i-\tau_l)\bigr)
+\]
+with nondecreasing scores $\sigma_1\le\dots\le\sigma_n$ and $\tau_1\le\dots\le\tau_{n'}$. In
+particular, on an instance with finite supports the second best is attained by such a rule.
+\end{proposition}
+
+So on finite supports an optimal rule is described by two monotone score sequences: the asset
+goes to partner~1 where his score exceeds the other's by at least~$1$, to partner~2 where it
+does not exceed it, and is shared in the band between. The optimal rules on the family of
+Section~\ref{sec:pd-family} are of this form (corner one, a constant or two-level value on the
+two edges, zero elsewhere), and so is the efficient rule. No regularity of the distributions is
+assumed, and the zero-utility types of the two partners are not restricted.

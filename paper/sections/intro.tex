@@ -44,7 +44,7 @@ read; a result stated inside a paper on another topic, as Section~5.1 of \citet{
 missed by them.}
 
 \paragraph{Results on partnerships.}
-Our results are of three kinds.
+Our results are of four kinds.
 
 \emph{Structure.} For every pair of distributions the second-best value $\mathrm{SB}_r$ is a
 concave function of the share, because mechanisms for two ownership structures can be mixed
@@ -83,15 +83,56 @@ theorem improves it to $\rho(r)\ge 1/(2R)$. Together with the bilateral theorem,
 $\rho(r)>1/2$ for every interior share, so the bilateral case is the unique worst ownership
 structure.
 
+\emph{Larger constants from a median-split mechanism.} Numerical evidence indicates that
+interpolation through an efficient share cannot give more than about $0.84$ at equal shares
+(Section~\ref{sec:pd-open}). A different mechanism gives more. Suppose the shares are equal and partner~1 has the lower median. The
+\emph{median-split rule} gives the asset to the partner with the higher value, except in two
+squares of the value plane cut out by the two medians and a point between them, where partner~1
+receives it; with envelope payments anchored at the cut it is incentive compatible and
+individually rational and leaves a budget surplus. Its loss is governed by an inequality for a
+nondecreasing and a nonincreasing function on an interval, which we prove by hand:
+\[
+  \rho(1/2)\ \ge\ \frac78\qquad\text{(Theorem~\ref{thm:pd-seven}).}
+\]
+Mixing the split rule with the efficient rule, so that the surplus of the first pays for the
+deficit of the second, gives the best lower bound proved in this paper,
+\[
+  \rho(1/2)\ \ge\ \frac{463}{500}=0.926\qquad\text{(Theorem~\ref{thm:pd-463}).}
+\]
+The reduction of this bound to an inequality for a monotone pair is proved by hand; the
+inequality itself is established by a finite computation in exact integer arithmetic, a cover of
+a three-dimensional parameter domain by $3{,}222$ boxes, verified by a checking program and
+re-proved by a second program written separately (Appendix~\ref{app:cert}). With quantiles in
+place of medians the split rule works at every share and gives, with $q=1-R$,
+\[
+  \rho(r)\ \ge\ L_2(r)=\max\Bigl\{S(R),\ \frac{463\,q}{500\,R}\Bigr\},\qquad
+  S(R)=1-\max_{0\le c\le1}\frac{3R\,c^2(1-c)}{2(1-R)+(1+2R)\,c^2}
+\]
+(Theorem~\ref{thm:pd-L2}); the first term is proved by hand and exceeds the square-root bound
+above at every interior share. None of these bounds uses a result on bilateral trade. To the
+author's knowledge they are new. We also show that the first best is attainable on the interval
+of shares $[M_0,1-M_1]$, where $M_1$ and $M_0$ are the largest probabilities with which a posted
+price trades in the two directions (Theorem~\ref{thm:pd-effint}); that $\rho(r)$ is the infimum
+over distributions with finite supports (Theorem~\ref{thm:pd-finite}); and that on finite
+supports an optimal rule can be taken to be a staircase given by two monotone score sequences
+(Proposition~\ref{prop:pd-staircase}).
+
 \emph{An upper bound and a conjecture.} Equal shares do not restore efficiency when
 distributions differ. We exhibit a two-parameter family of distributions, compute its second
 best in closed form by a duality argument, and obtain an upper bound $B$ on $\rho$
-(Theorem~\ref{thm:pd-family}); at equal shares $\rho(1/2)\le 0.968580$. The same family
+(Theorem~\ref{thm:pd-family}); at equal shares $\rho(1/2)\le 0.968580$, and
+$\rho(1/2)\le968579669717/10^{12}$ by an evaluation in rational interval arithmetic
+(Proposition~\ref{prop:pd-rational}). The same family
 shows that $\limsup_{r\to1}\rho(r)\le 1/2$; with the bilateral theorem, $\rho(r)\to 1/2$ as
 $r\to1$ and $\rho$ is continuous at the endpoints. A
 numerical search, by linear programming over discretized distributions, found no pair of
-distributions below this bound, and we conjecture that $\rho(r)=B(\min\{r,1-r\})$
-(Conjecture~\ref{conj:pd-K1}). The gap between $0.828$ and $0.969$ at equal shares is open.
+distributions below this bound (Section~\ref{sec:pd-open} describes the methods and their
+scope), and we conjecture that $\rho(r)=B(\min\{r,1-r\})$
+(Conjecture~\ref{conj:pd-K1}). The conjecture is open. At equal shares what is proved is
+\[
+  0.926\ \le\ \rho(1/2)\ \le\ 0.96858
+\]
+(the upper end rounded up), and the gap between the two is open.
 
 \paragraph{Machine-checked results.}
 The second part of the paper reports a formalization in the Lean~4 proof assistant, on top of
@@ -141,9 +182,36 @@ $\mathrm{SB}_r\ge\mathrm{FB}_r/(2R)$ for $R\ge3/4$
 $\rho_{\Dcal}(r)\ge L(r)$ for every $r$, where $L$ is the lower bound of
 Theorem~\ref{thm:pd-uniform}, and, with the formal tightness theorem,
 $\rho_{\Dcal}(0)=\rho_{\Dcal}(1)=1/2$; the function $\rho_{\Dcal}$ itself is not defined in the
-formal development. The statements about $\rho$ are not machine checked: they need the cited
-bilateral theorem for distributions with atoms, and the family behind the upper bound $B$ has
-atoms, so $B$ is an upper bound on $\rho$ only. Table~\ref{tab:ledger} summarizes, and
+formal development.
+
+The formal development also contains a version of Part~I for arbitrary probability laws on
+compact intervals, atoms allowed. In that version the incentive and participation constraints
+are imposed at every type of the interval of each law, not only on its support, and the
+worst-case ratio, which we write $\rho_{\mathrm{int}}$, is defined formally
+(\lean{LawTwoPartner.rho}); since the constraints are stronger,
+$\rho_{\mathrm{int}}\le\rho$ (Section~\ref{sec:pd-bench}). For this ratio the following are
+machine checked: the enclosure at equal shares
+\[
+  \frac78\ \le\ \rho_{\mathrm{int}}(1/2)\ \le\ \frac{968582}{1000000}
+\]
+(\lean{LawTwoPartner.seven_eighths_le_rho_half}, \lean{Extremal.rho_half_le}); the symmetry
+$\rho_{\mathrm{int}}(1-r)=\rho_{\mathrm{int}}(r)$ and $\rho_{\mathrm{int}}\le1$
+(\lean{LawTwoPartner.rho_one_sub}, \lean{LawTwoPartner.rho_le_one}); quasi-concavity
+(\lean{LawTwoPartner.min_rho_le_rho_mix}); the upper bound by the family,
+$\rho_{\mathrm{int}}(q)\le B(q)$ (\lean{Extremal.rho_le_B}); and the square-root lower bound
+$\rho_{\mathrm{int}}(r)\ge\frac{2\sqrt{1-R}}{1+\sqrt{1-R}}$
+(\lean{LawTwoPartner.lowerRatio_le_rho}). The lower bounds hold for $\rho$ as well, because
+$\rho_{\mathrm{int}}\le\rho$; the upper bounds come from the family, for which the two models
+impose the same constraints (Section~\ref{sec:pd-rational}). So $[0.875,\,0.968582]$ is machine checked as an enclosure of
+$\rho_{\mathrm{int}}(\frac12)$, and holds for $\rho(\frac12)$ by the comparison of the two
+models, which is an argument of this paper; the enclosure proved on paper is
+$[0.926,\,0.96858]$.
+Not machine checked, and proved on paper only: the bounds $\frac{463}{500}$ and $L_2$, the
+rational upper bound of Proposition~\ref{prop:pd-rational}, the equality of the second best of
+the family with its closed form, Theorems~\ref{thm:pd-effint} and~\ref{thm:pd-finite},
+Proposition~\ref{prop:pd-staircase}, and, for distributions outside $\Dcal$, every statement
+that uses the cited bilateral theorem, among them $\rho\ge\frac12$ and
+$\rho(0)=\rho(1)=\frac12$. Table~\ref{tab:ledger} summarizes, and
 Section~\ref{sec:formal} states exactly which results of the paper are machine checked and
 which are not.
 
@@ -199,7 +267,9 @@ the model, the lower bounds, the upper bound, and open problems. Part~II contain
 bilateral trade theorem and its formal proof: the model and duality, tightness, the reduction
 to a discrete certificate, the certificate for regular sellers, the extension to all sellers,
 and the description of the formalization. Part~II has its own notation, set out in
-Section~\ref{sec:model}. Table~\ref{tab:ledger} lists the main results of Part~I, the
+Section~\ref{sec:model}. Appendix~\ref{app:further} proves further bounds for each instance, and
+Appendix~\ref{app:median} contains the certificates and the deferred proofs of
+Section~\ref{sec:pd-lower}. Table~\ref{tab:ledger} lists the main results of Part~I, the
 distributions for which each is proved, whether it uses the cited bilateral theorem, and
 whether it is machine checked.
 
@@ -209,7 +279,12 @@ whether it is machine checked.
 bounded supports, atoms allowed; $\Dcal$ is the class of Definition~\ref{def:vd}. ``Uses (H)''
 means that the proof uses the cited bilateral theorem (Section~\ref{sec:pd-twolots}). An entry
 for $\rho_{\Dcal}$ means that the corresponding inequality is machine checked for each pair in
-$\Dcal$; $\rho_{\Dcal}$ itself is not defined formally.}
+$\Dcal$; $\rho_{\Dcal}$ itself is not defined formally. An entry for $\rho_{\mathrm{int}}$
+means that the statement is machine checked for the worst-case ratio over arbitrary laws on
+compact intervals with the constraints imposed on the whole interval, which is defined formally
+and satisfies $\rho_{\mathrm{int}}\le\rho$ (Section~\ref{sec:pd-bench}). ``Paper only'' means
+proved in this paper and not machine checked; ``computer-assisted'' means that the last step is
+a finite computation in exact arithmetic outside the formal development.}
 \label{tab:ledger}
 \footnotesize
 \renewcommand{\arraystretch}{1.1}
@@ -221,8 +296,8 @@ Result & Distributions & Uses (H)? & Machine checked?\\
 \midrule
 $\SB_r$ concave in $r$, $\FB_r$ affine (Thm.~\ref{thm:pd-shape}(a)) & all & no & yes, for
   pairs in $\Dcal$\\
-$\rho$ symmetric and quasi-concave (Thm.~\ref{thm:pd-shape}(b),(c)) & all & no & no; the
-  exchange of names is, for pairs in $\Dcal$\\
+$\rho$ symmetric and quasi-concave (Thm.~\ref{thm:pd-shape}(b),(c)) & all & no & yes for
+  $\rho_{\mathrm{int}}$; the exchange of names also for pairs in $\Dcal$\\
 Two-lot bound $\SB_r\ge r\,\SB_1+(1-r)\,\SB_0$ (Thm.~\ref{thm:pd-twolots}) & all & no & yes,
   for pairs in $\Dcal$\\
 $\rho(r)\ge\frac12$ (Thm.~\ref{thm:pd-twolots}) & all & yes & $\rho_{\Dcal}(r)\ge\frac12$,
@@ -233,19 +308,32 @@ First best at a common quantile; common-quantile shares exist
 The budget test is necessary (Prop.~\ref{prop:pd-necessity}) & interval supports & no & no\\
 Interpolation (Thm.~\ref{thm:pd-interp}) & all & ratio form & no\\
 $\rho(r)\ge\Lambda_0(R)$, so $\rho(\frac12)\ge2\sqrt2-2$ (Thm.~\ref{thm:pd-uniform}(a))
-  & all & no & $\rho_{\Dcal}(r)\ge\Lambda_0(R)$\\
+  & all & no & $\rho_{\mathrm{int}}(r)\ge\Lambda_0(R)$ and $\rho_{\Dcal}(r)\ge\Lambda_0(R)$\\
 $\rho(r)\ge\frac1{2R}$ if $R\ge\frac34$; $\rho(r)>\frac12$ for $0<r<1$
   (Thm.~\ref{thm:pd-uniform}(b), Cor.~\ref{cor:pd-uniform}(b)) & all & yes
   & $\rho_{\Dcal}(r)\ge\frac1{2R}$ if $R\ge\frac34$, with Cor.~\ref{cor:lower-all} in place
   of (H)\\
+$\rho(\frac12)\ge\frac78$ (Thm.~\ref{thm:pd-seven}) & all & no
+  & $\rho_{\mathrm{int}}(\frac12)\ge\frac78$\\
+$\rho(\frac12)\ge\frac{463}{500}$ (Thm.~\ref{thm:pd-463}) & all & no & no; paper only,
+  computer-assisted\\
+$\rho(r)\ge L_2(r)$ (Thm.~\ref{thm:pd-L2}) & all & no & no; paper only (the term
+  $\frac{463q}{500R}$ computer-assisted)\\
+First best for $r\in[M_0,1-M_1]$ (Thm.~\ref{thm:pd-effint}) & all & no & no; paper only\\
+Finite supports suffice; staircases (Thm.~\ref{thm:pd-finite},
+  Prop.~\ref{prop:pd-staircase}) & all; finite supports & no & no; paper only\\
 Closed-form $\SB_q$ of the family; $\rho\le B$, $\rho(\frac12)\le0.968580$
-  (Thm.~\ref{thm:pd-family}, Cor.~\ref{cor:pd-equal}) & the family (atoms) & no & no; the
-  constant is a floating-point evaluation\\
+  (Thm.~\ref{thm:pd-family}, Cor.~\ref{cor:pd-equal}) & the family (atoms) & no
+  & $\SB_q\le\mathrm{UB}_q$ and $\rho_{\mathrm{int}}(q)\le B(q)$; not $\SB_q=\mathrm{UB}_q$; the constant is a
+  floating-point evaluation\\
+$\rho(\frac12)\le968579669717/10^{12}$ (Prop.~\ref{prop:pd-rational}) & one member of the
+  family & no & no; paper only, rational interval arithmetic;
+  $\rho_{\mathrm{int}}(\frac12)\le0.968582$ is machine checked\\
 $\limsup_{r\to1}\rho(r)\le\frac12$ (Cor.~\ref{cor:pd-endpoints}) & the family (atoms) & no
   & no\\
 $\rho(0)=\rho(1)=\frac12$, continuity at $0$ and $1$ (Cor.~\ref{cor:pd-endpoints}) & all & yes
   & $\rho_{\Dcal}(0)=\rho_{\Dcal}(1)=\frac12$ (Part~II)\\
-$\rho(r)=B(\min(r,1-r))$ (Conj.~\ref{conj:pd-K1}) & all & -- & no; numerical evidence\\
+$\rho(r)=B(\min(r,1-r))$ (Conj.~\ref{conj:pd-K1}) & all & -- & no; open, numerical evidence\\
 \bottomrule
 \end{tabularx}
 \end{table}

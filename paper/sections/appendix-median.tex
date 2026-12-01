@@ -1,0 +1,357 @@
+\section{Certificates and proofs for Sections~\ref{sec:pd-seven}--\ref{sec:pd-finite} and~\ref{sec:pd-rational}}
+\label{app:median}
+
+This appendix contains the parts of the proofs of Section~\ref{sec:pd-lower} that were deferred:
+the exact certificates behind~\eqref{eq:pd-88117} and Lemma~\ref{lem:pd-scalar-mix}, the proofs
+of Theorem~\ref{thm:pd-finite} and Proposition~\ref{prop:pd-staircase}, and the rational
+evaluation behind Proposition~\ref{prop:pd-rational}. Nothing in this appendix is machine
+checked in Lean. The certificates are finite computations in exact integer and rational
+arithmetic, carried out by programs outside the formal development; no floating-point
+arithmetic and no linear-programming solver enters any of them.
+
+\subsection{The exact certificates}
+\label{app:cert}
+
+\paragraph{The split rule alone: $88117/100000$.}
+Keep the notation of Lemma~\ref{lem:pd-scalar}, with $J>M>0$, $j=J/T$ and $c=M/J$, and let
+$\delta=\frac{11883}{100000}$. By Proposition~\ref{prop:pd-split} and~\eqref{eq:pd-split-half}
+it suffices to show $j(1-c)/(1+j)\le\delta$. Monotonicity gives $X\ge A/T$ and $Y\ge C/T$ on
+$(a,b)$, so $M\ge AY+CX\ge A\,(Y+C/T)$ at every admissible cut. In the variable
+$v=\int_a^zXY$, where $\dd A/\dd v=1/Y$, $A\ge v$ and $C\ge J-v$, this yields
+\[
+  \frac{\dd\ln A}{\dd v}=\frac1{AY}\ \ge\ \frac1{M-AC/T}\ \ge\ \frac1M+\frac{v\,(J-v)}{M^2T},
+\]
+and integration from $v=M$, where $A\ge M$, gives for $u=v/J\ge c$
+\[
+  \frac{A}{J}\ \ge\ c\,\exp\Bigl(\frac{u-c}{c}+\frac{j}{c^2}\int_c^uw(1-w)\dd w\Bigr),
+\]
+which improves the bound $A/J\ge c\,e^{(u-c)/c}$ used in the proof of
+Lemma~\ref{lem:pd-scalar}(b); the same holds for $C/J$ with $1-u$ in place of $u$. If the loss
+exceeded $\delta$, then $c<1-\delta$ and $j>j_0(c)=\delta/(1-c-\delta)$. Replacing $j$ by $j_0(c)$
+in the exponent and the two exponentials by their Taylor polynomials of degrees $12$ and $4$,
+which have nonnegative terms, gives a polynomial lower bound for the excess of $A/J$ over $u$.
+Inserting it into the pointwise bound for $1/(XY)$, on the end ranges as in
+Lemma~\ref{lem:pd-scalar}(b) and also on the middle range, gives $T/J\ge H_\ast(c)$ for
+$\frac25\le c\le\frac23$ with an explicit function $H_\ast$. The contradiction with
+$T/J<1/j_0(c)=(1-c)/\delta-1$ follows from the three inequalities
+\[
+  H_\ast(c)+1-\frac{1-c}{\delta}>0\ \ (\tfrac25\le c\le\tfrac23),\qquad
+  H_0(c)+\frac1{2c}-\frac54+\frac{19c}{24}+1-\frac{1-c}\delta>0\ \ (0<c\le\tfrac25),
+\]
+and $H_0(c)+1-(1-c)/\delta>0$ for $\frac23\le c\le1$. After multiplication by
+$c^{21}(1-c-\delta)^4$ the first one has the form $Q_A(c)+Q_B(c)\ln2>0$ with rational
+polynomials $Q_A$, $Q_B$ of degree at most $26$. With the rational enclosure of
+$\ln2=2\operatorname{artanh}\frac13$ by $40$ terms of its series and a geometric bound for the
+tail, the Bernstein coefficients of degree $26$ of $Q_A+Q_B\ln2$ have positive rational lower
+bounds on each of the seven intervals with endpoints
+$\frac25,\frac8{15},\frac{17}{30},\frac7{12},\frac{71}{120},\frac{143}{240},\frac35,\frac23$; the
+other two inequalities reduce, with the same rational lower bound for $\ln2$ on the left range
+and with $\ln2\ge\frac23$ on the right range, to cubics whose Bernstein coefficients on $[0,\frac25]$ and on $[\frac23,1]$ are positive. In all, $197$
+coefficients on nine intervals are checked in rational arithmetic. A second program, written
+separately, rebuilt $Q_A$ and $Q_B$ from the formulas and obtained the same polynomials and the
+positivity of all $197$ coefficients; the smallest margin of the first inequality is about
+$1.1\cdot10^{-4}$, near $c=0.595$ (numerical). We give this outline only:
+\eqref{eq:pd-88117} is also a consequence of Theorem~\ref{thm:pd-463}.
+
+\paragraph{Necessary conditions for a counterexample to Lemma~\ref{lem:pd-scalar-mix}.}
+The quantities $j$, $d$, $k$ and $E$ of~\eqref{eq:pd-jd} are unchanged when $(a,b)$ is rescaled
+to $(0,1)$, so let $a=0$, $b=1$ and $T=1$. As in the proof of Lemma~\ref{lem:pd-scalar}, let
+$(z_0,z_1)$ be the interior of $\{XY>0\}$; then $X=0$ on $(0,z_0)$ and $Y=0$ on $(z_1,1)$. If
+$j>0$ let $u(z)=j^{-1}\int_0^zXY$ on $(z_0,z_1)$, with inverse $u\mapsto\tau(u)$, and put
+\[
+  \mathfrak a(u)=\frac{A(\tau(u))}{j},\qquad\mathfrak b(u)=\frac{C(\tau(u))}{j},\qquad
+  Z=\int_0^1\frac{(1-X)(1-Y)}{XY}\dd u\ \in[0,\infty],
+\]
+where $X$ and $Y$ are evaluated at $\tau(u)$.
+
+\begin{lemma}[Necessary conditions]
+\label{lem:app-necessary}
+Let $X,Y:(0,1)\to[0,1]$ with $X$ nondecreasing and $Y$ nonincreasing, let $N$ be countable, let
+$0<\delta<1$ and $d>0$, and suppose that $(j-k(p))\,d>\delta\,(1+j)\,(d+E(p))$ for every
+$p\in(0,1)\setminus N$. Then $j>\delta(1+j)$, and:
+\begin{enumerate}[label=(\alph*)]
+  \item $\mathfrak a$, $\mathfrak b$ and $\tau$ are locally Lipschitz on $(0,1)$ with
+  $\mathfrak a'=1/Y$, $\mathfrak b'=-1/X$ and $\tau'=j/(XY)$ almost everywhere;
+  $\mathfrak a(u)\ge u$, $\mathfrak b(u)\ge1-u$, $\tau\ge j\,\mathfrak a/X$ and
+  $1-\tau\ge j\,\mathfrak b/Y$; and $\sup\mathfrak a\le1/j$, $\sup\mathfrak b\le1/j$,
+  $\sup\mathfrak a+\sup\mathfrak b\le1+1/j$.
+  \item $0\le Z<2$ and $d\le j\,(2-Z)$.
+  \item For every $\tilde z\in[0,Z]$ and every $u$ outside a countable set,
+  \[
+    \mathfrak a\,Y+\mathfrak b\,X+\theta(j,\tilde z)\,\bigl[1-\tau\,Y-(1-\tau)\,X\bigr]
+    <1-\frac{\delta\,(1+j)}{j},\qquad
+    \theta(j,\tilde z)=\frac{\delta\,(1+j)}{j^2\,(2-\tilde z)} .
+  \]
+  \item Let $x_\ast$ and $y_\ast$ be the left limits of $X$ and $Y$ at $u=\frac12$. Then
+  $X\le x_\ast$ and $Y\ge y_\ast$ for $u<\frac12$, and $X\ge x_\ast$ and $Y\le y_\ast$ for
+  $u>\frac12$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Since $k\ge0$ and $E\ge0$, the hypothesis gives $jd>\delta(1+j)d$. (a) The derivatives are
+computed as in the proof of Lemma~\ref{lem:pd-scalar}(b), which also gives the first two
+inequalities. Monotonicity gives $A(z)\le zX(z)$ and $C(z)\le(1-z)Y(z)$, which are the next two.
+Finally $A\le1$, $C\le1$, and
+$A(z_1)+C(z_0)=\int_{z_0}^{z_1}(X+Y)\le\int_{z_0}^{z_1}(1+XY)\le1+j$, because
+$(1-X)(1-Y)\ge0$.
+(b) On $(z_0,z_1)$, $\dd z=j\dd u/(XY)$ and $X+Y+XY-1=XY\,[2-(1-X)(1-Y)/(XY)]$; outside,
+$XY=0$ and $X+Y-1\le0$. Hence $d\le j\,(2-Z)$, first on compact subintervals and then by monotone
+convergence, and $Z<2$ because $d>0$.
+(c) Divide the hypothesis by $jd$ and use $k/j=\mathfrak aY+\mathfrak bX$ to obtain
+$\mathfrak aY+\mathfrak bX+\frac{\delta(1+j)}{jd}E<1-\frac{\delta(1+j)}j$; then use $E\ge0$,
+$E=1-\tau Y-(1-\tau)X$ and $d\le j(2-Z)\le j(2-\tilde z)$.
+(d) Monotonicity of $X$ and $Y$ in $u$.
+\end{proof}
+
+No symmetry of the pair $(X,Y)$ is assumed: the conditions are invariant under the reflection
+$u\mapsto1-u$, $X\leftrightarrow Y$, but a counterexample need not be.
+
+\paragraph{The box cover.}
+Fix $\delta$. By Lemma~\ref{lem:app-necessary}, a counterexample to
+Lemma~\ref{lem:pd-scalar-mix} with the constant $\delta$ determines a point
+$(j,x_\ast,y_\ast)\in[0,1]^3$. The certificate is a finite family of closed boxes
+$[l,h]\times[x_l,x_h]\times[y_l,y_h]$ with rational endpoints whose union is $[0,1]^3$, together
+with a proof, for each box, that no counterexample has its point in the box. A box with
+$h/(1+h)\le\delta$ is excluded by $j>\delta(1+j)$. For any other box, choose an even number
+$N$ of cells $[\frac iN,\frac{i+1}N]$ for $u$ and a mesh $\frac1Q$ for the values of $X$ and
+$Y$. The procedure maintains integers, at the scale $10^{-6}$, that are lower bounds for
+$\mathfrak a$, $\mathfrak b$, $\tau$ and $1-\tau$ at the nodes $\frac iN$, initially the
+integer parts of $u$, $1-u$, $lu$ and $l(1-u)$ at that scale (by part~(a); note that
+$\tau'\ge j$ gives $\tau(u)\ge ju$ and $1-\tau(u)\ge j(1-u)$), and for each cell lower and upper bounds for $X$ and
+$Y$ on the mesh, initially from part~(d). One round does the following.
+\begin{itemize}
+  \item \emph{Exclusion.} For a cell and a mesh square of values of $(X,Y)$, the node bounds and
+  part~(a) give lower bounds $t_L$ for $\tau$ and $t_R$ for $1-\tau$ on that square. The square
+  is discarded if $t_L+t_R>1$, or if the left side of~(c), with $\theta$ replaced by a rational
+  lower bound for $\theta(h,\tilde z)$ and the right side by a rational upper bound for
+  $1-\delta(1+h)/h$, exceeds that bound at all corners of the square and both endpoints of the
+  admissible range of $\tau$. The expression is affine in each of $X$, $Y$ and $\tau$
+  separately, so its minimum over the square is attained at a corner; here $\theta$ is
+  decreasing in $j$ and $1-\delta(1+j)/j$ is increasing in $j$, so the values at $j=h$ are valid
+  on the whole box. Squares outside the current monotonicity bounds are discarded as well. The
+  same test at the node $u=\frac12$ with the rectangle $[x_l,x_h]\times[y_l,y_h]$ can exclude the
+  whole box.
+  \item \emph{Propagation.} The surviving squares of a cell give upper bounds for $Y$, $X$ and
+  $XY$ on the cell. Summing the resulting lower bounds for $\int\dd u/Y$, $\int\dd u/X$ and
+  $l\int\dd u/(XY)$ over cells gives, by part~(a), new lower bounds for $\mathfrak a$,
+  $\mathfrak b$, $\tau$ and $1-\tau$ at the nodes; lower bounds for $X$ propagate to the right
+  and upper bounds to the left, and conversely for $Y$. The same upper bounds give a lower
+  bound $\tilde z$ for $Z$, because $(1-X)(1-Y)/(XY)$ is decreasing in $X$ and in $Y$; this
+  increases $\theta$ in the next round.
+\end{itemize}
+The box is excluded when a cell has no surviving square, when the rectangle at $u=\frac12$ is
+excluded, when $\tilde z\ge2$, or when the bounds contradict part~(a): the lower bound for the
+total length exceeds $1$, or the lower bound for $l\sup\mathfrak a$, for $l\sup\mathfrak b$ or
+for $l\,(\sup\mathfrak a+\sup\mathfrak b-1)$ exceeds $1$. All divisions are rounded in the
+direction that weakens the test, and equality is never counted as a contradiction; by
+induction on the rounds, every stored bound holds for every counterexample with its point in
+the box.
+
+\paragraph{The three covers and how they were verified.}
+For each constant the certificate is a file (the \emph{witness}) that lists the boxes and, for
+every round, the bounds reached; a checking program recomputes every rounding and every
+propagation step, tests every mesh square outside the stored enclosures, and verifies that the
+boxes cover the parameter domain. A second program, written separately, then proved the same
+statement again.
+\begin{itemize}
+  \item $\delta=\frac2{25}$ (bound $\frac{23}{25}$). With $\tilde z=0$ and without part~(d), so
+  that the cover is of $j\in[0,1]$ only: $262$ intervals, with $N=Q\in\{60,120,180\}$;
+  $51{,}624{,}166$ integer tests. The second program found its own cover, with $113$ intervals.
+  \item $\delta=\frac3{40}$ (bound $\frac{37}{40}$). With $\tilde z=0$ and part~(d): $2{,}358$
+  boxes with $N=Q$ between $60$ and $400$; $1{,}853{,}847{,}806$ integer tests. The second
+  program built its own cover of $[0,1]^3$, with $3{,}917$ boxes of total volume exactly $1$ and
+  $172{,}380{,}309{,}026$ integer tests.
+  \item $\delta=\frac{37}{500}$ (bound $\frac{463}{500}$, Lemma~\ref{lem:pd-scalar-mix}). With
+  the feedback through $\tilde z$: $3{,}222$ boxes with grids of $60$ to $600$ cells;
+  $10{,}785{,}875{,}447$ integer tests. Of the boxes, $15$ are excluded by $j>\delta(1+j)$,
+  $396$ at $u=\frac12$, $34$ by an empty cell and $2{,}777$ by a length contradiction; the
+  smallest excess in a length contradiction is one unit of the scale $10^{-6}$. The second
+  program proved each of the $3{,}222$ boxes again with its own propagation, without the stored
+  bounds of the witness, in $148{,}933{,}926{,}875$ integer tests, after verifying exactly that
+  the boxes lie in $[0,1]^3$, have disjoint interiors and have total volume $1$. It reused the
+  list of boxes and their grid sizes from the witness; its own attempt to build a cover by
+  bisection was stopped before completion, with $293$ of $512$ starting boxes proved and none
+  refuted.
+\end{itemize}
+The run that verified the witness for $\frac{463}{500}$ used a compiled routine in 64-bit
+integer arithmetic, with range checks, for the tests of mesh squares, and unbounded integers
+and exact fractions for everything else; a version of the checker that uses unbounded integers
+throughout agreed with it on the $309{,}941$ tests of the ten boxes on which the two were
+compared. The SHA-256 digest of that witness is
+\begin{center}
+\texttt{1b9c8790991daabcd13bd800d00fe356013a5bed4792258d3498d932b97ac3c5}.
+\end{center}
+The witnesses and the programs are not reproduced in this paper and are not part of the public
+repository of Section~\ref{sec:formal} at the time of writing. What Theorem~\ref{thm:pd-463}
+asks the reader to trust beyond the arguments printed here is therefore the correctness of
+these computations: the reduction to Lemma~\ref{lem:app-necessary} is proved above, and the
+exclusion of each box is a finite verification that two separately written programs carried
+out. Theorem~\ref{thm:pd-seven} does not depend on any of this.
+
+\subsection{Finite supports and staircases}
+\label{app:finite}
+
+\begin{proof}[Proof of Proposition~\ref{prop:pd-staircase}]
+BIC implies that $Y_1(v^1_i)=\sum_lg_l\,y_{il}$ is nondecreasing in $i$ and that partner~2's
+interim share is nondecreasing in his value, so that $Z_l=\sum_if_i\,y_{il}$ is nonincreasing in
+$l$ (proof of Lemma~\ref{lem:pd-rent}). Among the matrices $(w_{il})$ with entries in $[0,1]$,
+row means $\sum_lg_lw_{il}=Y_1(v^1_i)$ and column means $\sum_if_iw_{il}=Z_l$, a nonempty compact
+convex set, let $y'$ minimize the strictly convex function
+$\Phi(w)=\frac12\sum_{i,l}f_ig_l\,w_{il}^2$.
+
+\emph{$y'$ is a staircase.} Suppose $i<i'$ and $y'_{il}>y'_{i'l}$ for some $l$. Since the row
+mean of $i$ is at most that of $i'$, there is $l'$ with $y'_{il'}<y'_{i'l'}$. For small
+$\varepsilon>0$ change the four entries by
+$-\varepsilon/(f_ig_l)$ at $(i,l)$, $+\varepsilon/(f_{i'}g_l)$ at $(i',l)$,
+$+\varepsilon/(f_ig_{l'})$ at $(i,l')$ and $-\varepsilon/(f_{i'}g_{l'})$ at $(i',l')$. All row
+and column means are unchanged, the strict inequalities keep the entries in $[0,1]$, and the
+derivative of $\Phi$ in $\varepsilon$ at $0$ is $-y'_{il}+y'_{i'l}+y'_{il'}-y'_{i'l'}<0$, a
+contradiction. So $y'_{il}$ is nondecreasing in $i$; the same argument with the column means
+shows that it is nonincreasing in $l$.
+
+\emph{The scores.} The constraints are linear, so the Karush--Kuhn--Tucker conditions hold at
+the minimizer: there are multipliers $\sigma_i$ of the row constraints and $\tau_l$ of the column
+constraints such that $y'_{il}$ minimizes $\frac12w^2-(\sigma_i-\tau_l)\,w$ over $w\in[0,1]$, that
+is, $y'_{il}=\max(0,\min(1,\sigma_i-\tau_l))$. If $\sigma_i>\sigma_{i'}$ for some $i<i'$, then
+row $i$ is entrywise at least row $i'$, while its mean is at most that of row $i'$; so the two
+rows coincide. Hence replacing each $\sigma_i$ by $\min_{i'\ge i}\sigma_{i'}$ does not change
+the matrix and makes the scores nondecreasing. In the same way, if $\tau_l>\tau_{l'}$ for some
+$l<l'$, column $l$ is entrywise at most column $l'$ while its mean is at least as large, and
+$\tau_l$ may be replaced by $\min_{l'\ge l}\tau_{l'}$.
+
+\emph{The mechanism.} Let $T_i$ be the interim payments of $(y,t)$ and put
+$t'_i(v)=T_i(v_i)$. The rule $y'$ has the interim allocations of $y$, so with these payments
+every interim utility $u_i(w\mid v_i)$ is the same as under $(y,t)$: the mechanism $(y',t')$ is
+BIC and IIR, and $\Ex[t'_1+t'_2]=\Ex[t_1+t_2]=0$. The gains
+$G_r(y)=\Ex[v_1(Y_1(v_1)-r)]+\Ex[v_2(Y_2(v_2)-(1-r))]$ depend on the rule only through the interim
+allocations. Lemma~\ref{lem:pd-budget} gives a budget balanced mechanism with the rule $y'$,
+which changes partner~1's interim utilities by a constant that is zero here. On finite supports
+the second best is the value of a linear program with a compact feasible set of allocations and
+interim payments, so it is attained.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:pd-finite}]
+Let $I=(F_1,F_2)$ be an instance, with supports in $[-\bar B,\bar B]$, and let
+$Q_i(u)=\inf\{s:F_i(s)\ge u\}$, $u\in(0,1)$, be the quantile functions; if $u_1,u_2$ are
+independent and uniform on $(0,1)$, then $(Q_1(u_1),Q_2(u_2))$ has the law of $(v_1,v_2)$. The
+range of $Q_i$ is contained in $S_i$, contains every atom, and its closure is $S_i$; the points
+of $S_i$ outside the range are countably many (endpoints of gaps of the support and its two
+extreme points).
+
+\emph{Discretization.} For $n\ge1$ let $Q_i^n=n^{-1}\lfloor nQ_i\rfloor$, so that
+$|Q_i^n-Q_i|\le\frac1n$, and let $I^n$ be the instance of the laws of $Q_1^n(u_1)$ and
+$Q_2^n(u_2)$, which have finite supports. Since $|\varphi_r(z)-\varphi_r(z')|\le|z-z'|$,
+$|\FB_r(I^n)-\FB_r(I)|\le\frac2n$. By hypothesis there is $(y^n,t^n)\in\Mr{r}(I^n)$ with
+$G_r(y^n)\ge c\,\FB_r(I^n)-\frac1n$. Let $U_i^n$ be its interim utilities and
+$x_i^n$ its net interim shares, as functions on the support of $I^n$; BIC and IIR say
+\begin{equation}
+\label{eq:app-bic-n}
+  U_i^n(s)\ \ge\ U_i^n(w)+(s-w)\,x_i^n(w),\qquad U_i^n(s)\ge0 ,
+\end{equation}
+for $s,w$ in the support, and by~\eqref{eq:pd-budget} and budget balance
+$\Ex[U_1^n]+\Ex[U_2^n]=G_r(y^n)\le\FB_r(I^n)\le2\bar B+1$. Extend $U_i^n$ to the convex function
+$\tilde U_i^n(s)=\max_w\,[U_i^n(w)+(s-w)\,x_i^n(w)]$ on $\R$, the maximum being over the support;
+by~\eqref{eq:app-bic-n} it agrees with $U_i^n$ on the support, and it is $1$-Lipschitz because
+$|x_i^n|\le1$. As $U_i^n\ge0$ has mean at most $2\bar B+1$ and the support has diameter at most
+$2\bar B+1$, the functions $\tilde U_i^n$ are uniformly bounded on $[-\bar B-1,\bar B]$.
+
+\emph{Limits.} Each $Q_i^n$ takes finitely many values. A value that it takes on a set of ranks
+of measure zero is taken at a single rank and does not belong to the support of $I^n$, where
+alone the mechanism $(y^n,t^n)$ is defined. Let $E_i^n$ be the finite set of these ranks and
+$E=\bigcup_{n}(E_1^n\cup E_2^n)$, a countable set. Let
+$\hat y^n(u_1,u_2)=y^n(Q_1^n(u_1),Q_2^n(u_2))$, which is defined for almost every $(u_1,u_2)$, and
+$\hat x_i^n(u)=x_i^n(Q_i^n(u))$ for $u\notin E_i^n$; by BIC the function $\hat x_i^n$ is
+nondecreasing where it is defined, and at each rank of $E_i^n$ we define it by its left limit,
+which keeps it nondecreasing on $(0,1)$. Since $x_1^n=Y_1-r$ and $x_2^n=Y_2-(1-r)$ for interim
+allocations with values in $[0,1]$, the function $\hat x_1^n$ takes values in $[-r,1-r]$ and
+$\hat x_2^n$ takes values in $[r-1,r]$. Passing to a subsequence, we may assume: $\hat y^n\to\hat y$ weakly-$\ast$
+in $L^\infty((0,1)^2)$; $\hat x_i^n\to\hat x_i$ pointwise on $(0,1)$ (Helly's selection
+theorem), with $\hat x_i$ nondecreasing and with values in the same intervals; and $\tilde U_i^n\to\tilde U_i$ uniformly on
+$[-\bar B-1,\bar B]$ (Arzel\`a--Ascoli), with $\tilde U_i$ convex and $1$-Lipschitz. Testing
+against functions of one coordinate shows that $\hat x_1(u_1)=\int_0^1\hat y(u_1,u_2)\dd u_2-r$
+and $\hat x_2(u_2)=r-\int_0^1\hat y(u_1,u_2)\dd u_1$ almost everywhere.
+Evaluating~\eqref{eq:app-bic-n} at $s=Q_i^n(u)$ and $w=Q_i^n(u')$ for $u,u'\notin E$, where
+both values belong to the support of $I^n$ for every $n$, and letting $n\to\infty$ gives the
+two inequalities below for $u,u'\notin E$. Since $Q_i$ is left continuous, $\tilde U_i$ is
+continuous and $E$ is countable, they then hold for every $u\in(0,1)$ and every $u'\notin E$:
+\begin{equation}
+\label{eq:app-bic-lim}
+  \tilde U_i(Q_i(u))\ \ge\ \tilde U_i(Q_i(u'))+\bigl(Q_i(u)-Q_i(u')\bigr)\,\hat x_i(u'),\qquad
+  \tilde U_i(Q_i(u))\ge0,\qquad u\in(0,1),\ u'\in(0,1)\setminus E.
+\end{equation}
+Since $\hat y^n-r$ is bounded and $Q_1^n-Q_2^n\to Q_1-Q_2$ uniformly,
+\begin{equation}
+\label{eq:app-gain-lim}
+  \begin{gathered}
+  \int(\hat y-r)\,(Q_1-Q_2)=\lim_nG_r(y^n)\ \ge\ c\,\FB_r(I),\\
+  \int\tilde U_1(Q_1)+\int\tilde U_2(Q_2)=\lim_n\bigl(\Ex[U_1^n]+\Ex[U_2^n]\bigr)=\lim_nG_r(y^n).
+  \end{gathered}
+\end{equation}
+
+\emph{A mechanism for $I$.} For $s$ in the range of $Q_i$ let $X_i(s)$ be the average of
+$\hat x_i$ over $\{u:Q_i(u)=s\}$ if this set, an interval, has positive length (that is, if $s$
+is an atom), and the value of $\hat x_i$ at its single point $u'$ otherwise, provided
+$u'\notin E$; the countably many points $s=Q_i(u')$ of the range that are not atoms and have
+$u'\in E$ are treated below. Where it is defined so far, $X_i$ is nondecreasing, and
+$X_i(Q_i(u))$ is the conditional expectation of $\hat x_i(u)$ given $Q_i(u)$ for almost every
+$u$. Averaging~\eqref{eq:app-bic-lim} over the ranks $u'\notin E$ of $w$, which for an atom are
+almost all of its ranks, gives
+\begin{equation}
+\label{eq:app-bic-val}
+  \tilde U_i(s)\ \ge\ \tilde U_i(w)+(s-w)\,X_i(w),\qquad\tilde U_i(s)\ge0 ,
+\end{equation}
+for every $s$ in the range of $Q_i$ and every $w$ in the range at which $X_i$ has been defined.
+For each of the countably many remaining $w\in S_i$, namely the points $w=Q_i(u')$ that are not
+atoms and have $u'\in E$ and the points of $S_i$ outside the range, let $X_i(w)$ be a limit
+point of $X_i(w_m)$ along a sequence $w_m\to w$ of points of the range at
+which~\eqref{eq:app-bic-val} is already known (for $w=Q_i(u')$ take $w_m=Q_i(u_m)$ with
+$u_m\uparrow u'$ and $u_m\notin E$, using the left continuity of $Q_i$). By continuity of
+$\tilde U_i$, and because the range of $Q_i$ is dense in $S_i$, \eqref{eq:app-bic-val} holds
+for all $s,w\in S_i$. The function $X_1$ takes values in $[-r,1-r]$ and $X_2$ in $[r-1,r]$,
+since pointwise limits, averages and limit points preserve closed intervals, and each $X_i$ is
+Borel measurable on $S_i$, being nondecreasing outside a countable set. Let $y_0$ be a
+measurable function on $S_1\times S_2$ with values in $[0,1]$ such that
+$y_0(Q_1(u_1),Q_2(u_2))$ is the conditional expectation of $\hat y(u_1,u_2)$ given
+$(Q_1(u_1),Q_2(u_2))$. Then $\Ex[y_0(s,v_2)]=X_1(s)+r$ for all $s\in S_1$ outside an $F_1$-null
+Borel set $N_1$, and $\Ex[y_0(v_1,s)]=r-X_2(s)$ for all $s\in S_2$ outside an $F_2$-null Borel
+set $N_2$. Define $y=y_0$ on $(S_1\setminus N_1)\times(S_2\setminus N_2)$,
+$y(v_1,v_2)=X_1(v_1)+r$ for $v_1\in N_1$, and $y(v_1,v_2)=r-X_2(v_2)$ for
+$v_1\notin N_1$, $v_2\in N_2$. Then $y$ is measurable with values in $[0,1]$ (because $X_1+r$ and $r-X_2$ take values in
+$[0,1]$), it equals $y_0$
+almost surely, and its net interim shares are exactly $X_1$ on $S_1$ and $X_2$ on $S_2$. With the
+payments $t_i(v)=\tilde U_i(v_i)-X_i(v_i)\,v_i$, the type $v_i$ who reports $w$ obtains
+$\tilde U_i(w)+(v_i-w)X_i(w)$, so by~\eqref{eq:app-bic-val} the mechanism is BIC and IIR on the
+supports with interim utilities $\tilde U_i$. By~\eqref{eq:app-gain-lim},
+$G_r(y)=\int(\hat y-r)(Q_1-Q_2)\ge c\,\FB_r(I)$ and
+$\Ex[t_1+t_2]=\Ex[\tilde U_1(v_1)]+\Ex[\tilde U_2(v_2)]-G_r(y)=0$. Lemma~\ref{lem:pd-budget}
+gives a mechanism in $\Mr{r}(I)$ with the rule $y$, so $\SB_r(I)\ge c\,\FB_r(I)$. The statement
+about $\rho$ follows by taking for $c$ the infimum over finite instances.
+\end{proof}
+
+\subsection{Rational evaluation of the family at equal shares}
+\label{app:rational}
+
+\begin{proof}[Proof of Proposition~\ref{prop:pd-rational}]
+By Theorem~\ref{thm:pd-family}(a) and~(c), $\rho(\frac12)\le\mathcal R(\frac12,x,k)=\UB_{1/2}/\FB_{1/2}$
+for every $x\in(0,\frac12)$ and $k\in(0,1)$; no admissibility is needed for this inequality. In
+the formulas of Section~\ref{sec:pd-family} the only quantities that are not rational functions
+of $x$, $k$ and the three powers $A=x^k$, $(1-x)^k$ and $4^k$ are these powers and the integral
+in $J$. With $\sigma=1-2x$ and the substitution $\tau=\frac12(1+w)$,
+\[
+  \int_x^{1-x}\frac{\dd\tau}{\tau^k(1-\tau)^k}=4^k\int_0^{\sigma}(1-w^2)^{-k}\dd w
+  =4^k\sum_{n\ge0}\frac{k(k+1)\cdots(k+n-1)}{n!}\cdot\frac{\sigma^{2n+1}}{2n+1},
+\]
+a series with positive terms whose coefficients $k(k+1)\cdots(k+n-1)/n!$ are at most $1$ for
+$0<k<1$; so the sum of the terms with $n\ge n_0$ is at most
+$\sigma^{2n_0+1}/((2n_0+1)(1-\sigma^2))$. For positive rational arguments, logarithms are
+enclosed through the series of $2\operatorname{artanh}\frac{t-1}{t+1}$ with a geometric bound on
+the tail, and exponentials through their Taylor series with a geometric bound on the tail; this
+encloses the three powers. At the parameters $(x_0,k_0)$ of the proposition, interval arithmetic
+with rational endpoints (100 terms of the series above, 240 terms for the logarithms, 100 terms
+for the exponentials, outward rounding at $10^{-45}$), with the signs of all quantities and the
+positivity of the denominator $\FB_{1/2}$ verified, gives the stated enclosure of
+$\mathcal R(\frac12,x_0,k_0)$ and $\frac1{2A}\le\alpha\le1$. A second program, written
+separately, with more terms and outward rounding at $10^{-60}$, gives
+$\mathcal R(\frac12,x_0,k_0)=0.96857966971698709\ldots$, in agreement.
+\end{proof}

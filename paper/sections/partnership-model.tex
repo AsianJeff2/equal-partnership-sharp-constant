@@ -101,6 +101,28 @@ interval. For this class we write
 \]
 Every such pair is an instance, so $\rho(r)\le\rho_{\Dcal}(r)$.
 
+The formal development also treats arbitrary laws, in a model that differs from the one above
+in one respect (Section~\ref{sec:formal}). There a \emph{law on an interval} is a probability
+law on $\R$ together with a compact interval $[\ell,h]$ of probability one, which may be larger
+than the support, and the constraints BIC and IIR are imposed at every type and every report in
+the interval of each partner, not only on the supports. For a pair of such laws we write
+$\SB^{\mathrm{int}}_r$ for the resulting second best; the first best is unchanged. Let
+\[
+  \rho_{\mathrm{int}}(r)=\inf\Bigl\{\frac{\SB^{\mathrm{int}}_r}{\FB_r}:\ \text{pairs of laws on
+  intervals with}\ \FB_r>0\Bigr\}.
+\]
+A mechanism that satisfies the constraints on the intervals satisfies them on the supports, so
+$\SB^{\mathrm{int}}_r\le\SB_r$ for every pair of laws on intervals; and every instance becomes
+such a pair once intervals containing the supports are chosen. Hence
+\[
+  \rho_{\mathrm{int}}(r)\ \le\ \rho(r):
+\]
+every lower bound on $\rho_{\mathrm{int}}$ is a lower bound on $\rho$. An upper bound on
+$\rho_{\mathrm{int}}$ need not be one on $\rho$ in general; it is one when it is obtained from a
+pair of laws whose intervals are their supports, for which the two models impose the same
+constraints. The paper's results are stated for $\rho$; where a result is machine checked for
+arbitrary laws, it is checked for $\rho_{\mathrm{int}}$, and we say so.
+
 For every mechanism, Fubini's theorem and independence give
 $\Ex[U_1(v_1)]+\Ex[U_2(v_2)]=\Ex[(y-r)v_1+((1-y)-(1-r))v_2]+\Ex[t_1+t_2]$, that is,
 \begin{equation}

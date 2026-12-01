@@ -129,6 +129,9 @@ The upper bound that the family gives (Theorem 4.2) is machine checked for the w
 over arbitrary laws of section (L) (L5), with the constant 0.968582 at equal shares (L1). On
 paper only:
 
+- The lower bound `463/500 <= rho(1/2)` (0.926) at equal shares, whose last step is a finite
+  computation in exact integer arithmetic, and the bound `L_2(r) <= rho(r)` at interior shares
+  (Section 3 and Appendix C of the paper); the library proves `7/8` at equal shares (L1).
 - The sharper value `rho(1/2) <= 0.968580` (Corollary 4.5), the minimum of the family's bound
   at numerically optimized parameters; the library proves `0.968582` at one rational parameter
   point. The library proves that the second best of the family is at most the closed form `UB`,
