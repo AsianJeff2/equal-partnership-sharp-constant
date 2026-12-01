@@ -49,7 +49,8 @@ def intLe (x y : ℤ) : Bool :=
     (fun m => Int.casesOn (motive := fun _ => Bool) y (fun _ => true) (fun n => Nat.ble n m))
 
 /-- The test `x < 0`. -/
-def intNeg (x : ℤ) : Bool := Int.casesOn (motive := fun _ => Bool) x (fun _ => false) (fun _ => true)
+def intNeg (x : ℤ) : Bool :=
+  Int.casesOn (motive := fun _ => Bool) x (fun _ => false) (fun _ => true)
 
 /-- The natural number `max x 0`. -/
 def natOf (x : ℤ) : ℕ := Int.casesOn (motive := fun _ => ℕ) x (fun n => n) (fun _ => 0)

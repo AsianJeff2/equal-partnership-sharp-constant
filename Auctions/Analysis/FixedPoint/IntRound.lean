@@ -71,7 +71,7 @@ theorem le_divHi {x : ℤ} {P dl dh : ℕ} {t σ : ℝ} (hd : 0 < dl) (hx : t �
 
 example : shrDownInt (-5) 1 = -3 ∧ shrUpInt (-5) 1 = -2 ∧ shrDownInt 5 1 = 2 ∧ shrUpInt 5 1 = 3 ∧
     shrUpInt (-4) 2 = -1 ∧ shrDownInt (-4) 2 = -1 := by decide
-example : divLo 7 1 3 4 = 3 ∧ divHi 7 1 3 4 = 5 ∧ divLo (-7) 1 3 4 = -5 ∧ divHi (-7) 1 3 4 = -3 := by
-  decide
+example : divLo 7 1 3 4 = 3 ∧ divHi 7 1 3 4 = 5 ∧ divLo (-7) 1 3 4 = -5 ∧
+    divHi (-7) 1 3 4 = -3 := by decide
 
 end Auctions.FixedPoint

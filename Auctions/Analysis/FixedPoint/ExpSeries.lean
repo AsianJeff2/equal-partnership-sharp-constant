@@ -74,7 +74,8 @@ theorem sqUp_succ (W n y : ℕ) : sqUp W (n + 1) y = sqUp W n (shrUp (y * y) W) 
 `expH_succ`, the induction hypothesis at `1 + t * z / (n + 1)`, `Finset.sum_range_succ`,
 `Nat.factorial_succ`, `pow_succ`, then `field_simp` and `ring`. -/
 theorem expH_eq (t : ℝ) (n : ℕ) (z : ℝ) :
-    expH t n z = ∑ m ∈ Finset.range n, t ^ m / (m.factorial : ℝ) + z * t ^ n / (n.factorial : ℝ) := by
+    expH t n z =
+      ∑ m ∈ Finset.range n, t ^ m / (m.factorial : ℝ) + z * t ^ n / (n.factorial : ℝ) := by
   sorry
 
 /-- Proof: by `expH_eq`, `expH t n 1 = ∑ m < n + 1, t ^ m / m!` (`Finset.sum_range_succ`,
@@ -88,7 +89,8 @@ theorem expH_le_exp (ht : 0 ≤ t) (n : ℕ) : expH t n 1 ≤ Real.exp t := by
 theorem exp_le_expH (ht0 : 0 ≤ t) (ht1 : t ≤ 1) (n : ℕ) : Real.exp t ≤ expH t (n + 1) 2 := by
   sorry
 
-/-- Proof: induction on `n` for all `h`, `z`. Step: `expHornerLo_succ` (`Nat.shiftLeft_eq`, `Nat.shiftRight_eq_div_pow`), `expH_succ`; the new
+/-- Proof: induction on `n` for all `h`, `z`. Step: `expHornerLo_succ`
+(`Nat.shiftLeft_eq`, `Nat.shiftRight_eq_div_pow`), `expH_succ`; the new
 value satisfies `2 ^ W + ⌊⌊T * h / 2 ^ W⌋ / (n + 1)⌋ ≤ (1 + t * z / (n + 1)) * 2 ^ W` by
 `Nat.cast_div_le` twice, `hT`, `hh` and `mul_le_mul`; the new `z` is nonnegative. -/
 theorem expHornerLo_le (ht : 0 ≤ t) (hz : 0 ≤ z) (hT : (T : ℝ) ≤ t * 2 ^ W)

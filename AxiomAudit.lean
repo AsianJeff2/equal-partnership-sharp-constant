@@ -224,3 +224,7 @@ While a headline theorem still depends on an unproved lemma, its line reports
 #print axioms Auctions.BilateralTrade.Discrete.dGains_add_mul_dSurplus_sub
 #print axioms Auctions.BilateralTrade.Discrete.dGains_add_mul_dSurplus_sub_eq_sum_HFull
 #print axioms Auctions.exists_multiplier_of_convex
+-- Fixed-point interval arithmetic for kernel evaluation: exponential, logarithm, real power:
+#print axioms Auctions.FixedPoint.Ivl.exp_sound
+#print axioms Auctions.FixedPoint.Ivl.log_sound
+#print axioms Auctions.FixedPoint.Ivl.pow_sound

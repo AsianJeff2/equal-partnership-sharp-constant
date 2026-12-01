@@ -133,9 +133,10 @@ example : ofRat 4 (1 / 3) = ⟨5, 6⟩ ∧ ofRat 4 (-1 / 3) = ⟨-6, -5⟩ ∧ o
 example : (ofRat 4 (1 / 3)).add (ofRat 4 (-1 / 2)) = ⟨-3, -2⟩ ∧
     (ofRat 4 (1 / 3)).sub (ofRat 4 (1 / 2)) = ⟨-3, -2⟩ ∧ (ofRat 4 (1 / 3)).neg = ⟨-6, -5⟩ := by
   decide +kernel
-example : (ofRat 4 1).divPos 4 (ofRat 4 3) = ⟨5, 6⟩ ∧ (ofRat 4 (-1)).divPos 4 (ofRat 4 3) = ⟨-6, -5⟩ ∧
-    (ofRat 4 (1 / 3)).ltB (ofRat 4 (1 / 2)) = true ∧ (ofRat 4 (1 / 3)).leB (ofRat 4 (1 / 3)) = false :=
-  by decide +kernel
+example : (ofRat 4 1).divPos 4 (ofRat 4 3) = ⟨5, 6⟩ ∧
+    (ofRat 4 (-1)).divPos 4 (ofRat 4 3) = ⟨-6, -5⟩ ∧
+    (ofRat 4 (1 / 3)).ltB (ofRat 4 (1 / 2)) = true ∧
+    (ofRat 4 (1 / 3)).leB (ofRat 4 (1 / 3)) = false := by decide +kernel
 example : ratLeB 4 5 16 (ofRat 4 (1 / 3)) = true ∧ leRatB 4 (ofRat 4 (1 / 3)) 3 8 = true := by
   decide +kernel
 

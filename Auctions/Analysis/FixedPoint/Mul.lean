@@ -42,7 +42,8 @@ def mulMix (al ah P : ℕ) (b : Ivl) : Ivl :=
       (fun bh =>
         ⟨negOf (shrUp (natMax (Nat.mul (Nat.succ al) bh) (Nat.mul ah (Nat.succ bl))) P),
           Int.ofNat (shrUp (natMax (Nat.mul (Nat.succ al) (Nat.succ bl)) (Nat.mul ah bh)) P)⟩)
-      (fun _ => ⟨negOf (mulCl ah (Nat.succ bl) P), Int.ofNat (mulCl (Nat.succ al) (Nat.succ bl) P)⟩))
+      (fun _ => ⟨negOf (mulCl ah (Nat.succ bl) P),
+        Int.ofNat (mulCl (Nat.succ al) (Nat.succ bl) P)⟩))
 
 /-- The product of `[-(al + 1), -(ah + 1)]` and `b`. -/
 def mulNeg (al ah P : ℕ) (b : Ivl) : Ivl :=
@@ -51,7 +52,8 @@ def mulNeg (al ah P : ℕ) (b : Ivl) : Ivl :=
       (fun bh => ⟨negOf (mulCl (Nat.succ al) bh P), negOf (mulFl (Nat.succ ah) bl P)⟩)
       (fun _ => zero))
     (fun bl => Int.casesOn (motive := fun _ => Ivl) b.hi
-      (fun bh => ⟨negOf (mulCl (Nat.succ al) bh P), Int.ofNat (mulCl (Nat.succ al) (Nat.succ bl) P)⟩)
+      (fun bh => ⟨negOf (mulCl (Nat.succ al) bh P),
+        Int.ofNat (mulCl (Nat.succ al) (Nat.succ bl) P)⟩)
       (fun bh => ⟨Int.ofNat (mulFl (Nat.succ ah) (Nat.succ bh) P),
         Int.ofNat (mulCl (Nat.succ al) (Nat.succ bl) P)⟩))
 
