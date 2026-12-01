@@ -7,7 +7,7 @@ each result lives, and what it does not prove. `RESULTS.md` summarizes the main 
 ## Audit
 
 `scripts/check.sh` builds the library and finds no `sorry`, `admit`, `native_decide` or `axiom`
-declaration; the 153 headline theorems in `AxiomAudit.lean`, all 4243 declarations of the library
+declaration; the 156 headline theorems in `AxiomAudit.lean`, all 4515 declarations of the library
 (checked by `AxiomAuditAll.lean`) and the statements of `Results.lean` depend only on the three
 standard axioms `propext`, `Classical.choice` and `Quot.sound`.
 
@@ -237,6 +237,18 @@ standard axioms `propext`, `Classical.choice` and `Quot.sound`.
   `x = (11/13)^13`, `k = 1/13` the truncated binomial series of `Series.lean` and rational
   bounds give `rho (1/2) ≤ 0.968582` (`Extremal.rho_half_le`, `Numeric.lean`), with no
   floating-point evaluation. Explained in section 10, Step 9, of `docs/how-the-proofs-work.md`.
+- Interval arithmetic for kernel evaluation proved in full: `Auctions/Analysis/FixedPoint/`.
+  An interval is a pair of integers read at scale `2^P` (`Ivl.Contains`). Rational input with
+  outward rounding, sum, difference, negation, product for all sign combinations, square and
+  quotient by an interval with positive lower end (`Basic.lean`, `Mul.lean`), the exponential
+  (`Ivl.exp_sound`, `Exp.lean`, `ExpSeries.lean`), the logarithm of an interval with positive
+  lower end (`Ivl.log_sound`, `Log.lean`, `LogSeries.lean`), the real power `r ^ s` with a
+  computable range test (`Ivl.pow_sound`, `Pow.lean`) and truncated power series with a
+  recursively computed coefficient (`Series.lean`) each contain the exact real value. All
+  operations use integer and natural-number arithmetic and recursion on a natural-number
+  counter, so `decide +kernel` evaluates them; `Bench.lean` encloses
+  `exp 1`, `log 2` and `(11/13)^(1/13)` to 12, 17 and 30 digits at `P = 48`, `64` and `110`.
+  Explained in section 10, Step 10, of `docs/how-the-proofs-work.md`.
 
 ## Not formalized
 

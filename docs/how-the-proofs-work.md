@@ -2580,15 +2580,37 @@ every feasible mechanism, not only for the mechanisms one can write down.
   0.968580 is at numerically optimized parameters; the limit of the bound at the endpoints, the
   attainment of the bound and the conjecture that the family is extremal are not formalized.
 
+### Step 10. Interval arithmetic the kernel can run (`Analysis/FixedPoint/`)
+
+Numerical bounds with exponentials, logarithms and real powers need more than comparisons of
+rational numbers. `Analysis/FixedPoint/` is a small interval arithmetic for this. An interval
+`a` is a pair of integers `a.lo`, `a.hi` read at the scale `2^P`: it contains the real number
+`r` when `a.lo ≤ r · 2^P ≤ a.hi` (`Ivl.Contains`). Every operation rounds outward, so the
+result contains the exact value: rational input, sum, difference, negation, product with all
+sign combinations, square and quotient by an interval with positive lower end (`Basic.lean`,
+`Mul.lean`). The exponential (`Ivl.exp_sound`) divides the argument by a power of two, sums
+the Taylor series in Horner form with a bound on the rest, and squares the result back
+(`Exp.lean`, `ExpSeries.lean`). The logarithm of an interval with positive lower end
+(`Ivl.log_sound`) writes the argument as a power of two times a number in `[1, 2]`, uses the
+series `log((1 + u)/(1 − u)) = 2 Σ u^(2j+1)/(2j+1)` with a geometric bound on its tail, and
+gets `log 2` from the same series at `u = 1/3` (`Log.lean`, `LogSeries.lean`). The real power
+`r^s = exp(s log r)` (`Ivl.pow_sound`, `Pow.lean`) comes with a test, run by evaluation, that
+the exponent stays in the range of the exponential. `Series.lean` encloses truncated power
+series whose coefficients are computed one from the next. Every operation is ordinary
+integer and natural-number arithmetic with recursion on a natural-number counter, so the
+kernel itself evaluates it (`decide +kernel`, without `native_decide`). `Bench.lean` uses
+this to enclose `exp 1`, `log 2` and `(11/13)^(1/13)` to 12, 17 and 30 digits at
+`P = 48`, `64` and `110`.
+
 ## 11. What "machine-checked" means here
 
 - Every definition and every step above, except the steps marked as informal or as not
   proved, is written in Lean 4 and checked by Lean's kernel. `lake build` re-checks all of
   it.
 - The library contains no `sorry` (Lean's placeholder for a missing proof) and declares
-  no axioms. `AxiomAudit.lean` prints the axioms each of the 153 headline theorems depends
+  no axioms. `AxiomAudit.lean` prints the axioms each of the 156 headline theorems depends
   on; they are the three standard ones (`propext`, `Classical.choice`, `Quot.sound`).
-  `AxiomAuditAll.lean` checks the same for every declaration of the library, 4243 in all.
+  `AxiomAuditAll.lean` checks the same for every declaration of the library, 4515 in all.
   `scripts/check.sh` runs the build, the scan and both audits.
 - The examples show the hypotheses can be met, so the theorems are not empty: the
   uniform two-partner example is dissolvable with equal shares and not with a single

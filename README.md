@@ -174,8 +174,8 @@ and Section 11):
 
    It builds the library and fails on any `sorry` (in the build output or in the sources),
    `admit`, `native_decide` or `axiom` declaration. It then runs `AxiomAudit.lean`, which prints
-   the axioms behind each of the 153 headline theorems; `AxiomAuditAll.lean`, which checks all
-   4243 declarations of the library; and `Results.lean`. Only the three standard axioms of Lean
+   the axioms behind each of the 156 headline theorems; `AxiomAuditAll.lean`, which checks all
+   4515 declarations of the library; and `Results.lean`. Only the three standard axioms of Lean
    and mathlib, `propext`, `Classical.choice` and `Quot.sound`, appear: no `sorry` and no added
    axiom. The last line of a successful run is `check.sh: all checks passed`. Continuous
    integration on GitHub runs the same check on every push.
@@ -203,7 +203,10 @@ and Section 11):
     prices, the mirror symmetry that exchanges the two traders
   - `Auctions/Mechanism/`, `Auctions/Probability/`, `Auctions/MeasureTheory/`,
     `Auctions/Analysis/` — environments and mechanisms, the Krishna–Perry theorems, value
-    distributions, and general lemmas
+    distributions, and general lemmas; `Auctions/Analysis/FixedPoint/` is an interval arithmetic
+    with integer endpoints at a binary scale that the kernel evaluates with `decide +kernel`
+    (sum, product, quotient, exponential, logarithm, real power, truncated power series, each
+    with its soundness theorem; measurements in `Bench.lean`)
   - `Auctions/PublicGood/`, `Auctions/Affiliation/`, `Auctions/SymmetricAuction/`,
     `Auctions/Examples/` — public goods (Mailath and Postlewaite; Rob), auctions with affiliated
     signals (Milgrom and Weber), and worked examples
