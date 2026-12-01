@@ -106,7 +106,32 @@ largest (`Finset.exists_max_image s v`).  If `v j = t`, third case.  Otherwise `
 theorem exists_position {v : Fin N → ℝ} (hv : StrictMono v) (hN : 0 < N) (t : ℝ) :
     t < ext v 0 ∨ ext v (N - 1) < t ∨ (∃ j, t = v j) ∨
       ∃ h, h + 1 < N ∧ ext v h < t ∧ t < ext v (h + 1) := by
-  sorry
+  by_cases h0 : t < ext v 0
+  · exact Or.inl h0
+  by_cases h1 : ext v (N - 1) < t
+  · exact Or.inr (Or.inl h1)
+  push Not at h0 h1
+  right; right
+  rw [ext_of_lt v hN] at h0
+  have hs : (univ.filter fun i : Fin N => v i ≤ t).Nonempty := ⟨⟨0, hN⟩, by simp [h0]⟩
+  obtain ⟨j, hj, hjmax⟩ := Finset.exists_max_image _ v hs
+  simp only [mem_filter, mem_univ, true_and] at hj hjmax
+  rcases hj.lt_or_eq with hlt | heq
+  · right
+    have hjN : (j : ℕ) + 1 < N := by
+      by_contra hc
+      have hN1 : N - 1 = (j : ℕ) := by omega
+      rw [hN1, ext_val] at h1
+      linarith
+    refine ⟨j, hjN, by rw [ext_val]; exact hlt, ?_⟩
+    rw [ext_of_lt v hjN]
+    by_contra hc
+    push Not at hc
+    have h2 := hjmax ⟨(j : ℕ) + 1, hjN⟩ hc
+    have h3 : v j < v ⟨(j : ℕ) + 1, hjN⟩ := hv (Fin.lt_def.2 (by simp))
+    linarith
+  · left
+    exact ⟨j, heq.symm⟩
 
 /-! ### The slope of the utilities between two consecutive types -/
 
@@ -117,7 +142,15 @@ Proof sketch.  For `i < i'` add `hIC i i'` and `hIC i' i`:
 `le_of_mul_le_mul_right`). -/
 theorem monotone_of_ic {v X u : Fin N → ℝ} (hv : StrictMono v)
     (hIC : ∀ i i', u i' + X i' * (v i - v i') ≤ u i) : Monotone X := by
-  sorry
+  intro i i' hii'
+  rcases hii'.lt_or_eq with hlt | rfl
+  · have h1 := hIC i i'
+    have h2 := hIC i' i
+    have hd : 0 < v i' - v i := sub_pos.2 (hv hlt)
+    by_contra hc
+    push Not at hc
+    nlinarith [mul_pos (sub_pos.2 hc) hd]
+  · exact le_rfl
 
 /-- The slope of the utilities times the distance of two consecutive types is the difference of
 the utilities.
@@ -127,7 +160,11 @@ positive (`ext_of_lt`, `hv`, `Fin.mk_lt_mk`, `sub_pos`); `div_mul_cancel₀`. -/
 theorem chordSlope_mul {v : Fin N → ℝ} (hv : StrictMono v) (u : Fin N → ℝ) {h : ℕ}
     (hh : h + 1 < N) :
     chordSlope v u h * (ext v (h + 1) - ext v h) = ext u (h + 1) - ext u h := by
-  sorry
+  have hd : ext v h < ext v (h + 1) := by
+    rw [ext_of_lt v (by omega : h < N), ext_of_lt v hh]
+    exact hv (Fin.lt_def.2 (by simp))
+  unfold chordSlope
+  exact div_mul_cancel₀ _ (sub_pos.2 hd).ne'
 
 /-- The slope of the utilities between two consecutive types lies between their net shares.
 
@@ -137,7 +174,20 @@ reads `u (h + 1) - X (h + 1) * d ≤ u h`; conclude with `le_div_iff₀` and `di
 theorem chordSlope_mem {v X u : Fin N → ℝ} (hv : StrictMono v)
     (hIC : ∀ i i', u i' + X i' * (v i - v i') ≤ u i) {h : ℕ} (hh : h + 1 < N) :
     ext X h ≤ chordSlope v u h ∧ chordSlope v u h ≤ ext X (h + 1) := by
-  sorry
+  have hm := chordSlope_mul hv u hh
+  have hh0 : h < N := by omega
+  rw [ext_of_lt v hh0, ext_of_lt v hh, ext_of_lt u hh0, ext_of_lt u hh] at hm
+  rw [ext_of_lt X hh0, ext_of_lt X hh]
+  have hd : 0 < v ⟨h + 1, hh⟩ - v ⟨h, hh0⟩ := sub_pos.2 (hv (Fin.lt_def.2 (by simp)))
+  have h1 := hIC ⟨h + 1, hh⟩ ⟨h, hh0⟩
+  have h2 := hIC ⟨h, hh0⟩ ⟨h + 1, hh⟩
+  constructor
+  · refine le_of_mul_le_mul_right ?_ hd
+    rw [hm]
+    linarith
+  · refine le_of_mul_le_mul_right ?_ hd
+    rw [hm]
+    nlinarith
 
 /-- The mixing weight between two consecutive types lies in `[0, 1]`.
 
@@ -146,7 +196,10 @@ denominator, which is nonnegative: `div_nonneg` and `div_le_one_of_le₀`. -/
 theorem mixWeight_mem {v X u : Fin N → ℝ} (hv : StrictMono v)
     (hIC : ∀ i i', u i' + X i' * (v i - v i') ≤ u i) {h : ℕ} (hh : h + 1 < N) :
     mixWeight v X u h ∈ Set.Icc (0 : ℝ) 1 := by
-  sorry
+  obtain ⟨h1, h2⟩ := chordSlope_mem hv hIC hh
+  unfold mixWeight
+  exact ⟨div_nonneg (sub_nonneg.2 h1) (sub_nonneg.2 (h1.trans h2)),
+    div_le_one_of_le₀ (by linarith) (sub_nonneg.2 (h1.trans h2))⟩
 
 /-- The mixture of the net shares of two consecutive types with the weight `mixWeight` is the
 slope of the utilities between them.
@@ -158,7 +211,14 @@ theorem mixWeight_combo {v X u : Fin N → ℝ} (hv : StrictMono v)
     (hIC : ∀ i i', u i' + X i' * (v i - v i') ≤ u i) {h : ℕ} (hh : h + 1 < N) :
     (1 - mixWeight v X u h) * ext X h + mixWeight v X u h * ext X (h + 1) =
       chordSlope v u h := by
-  sorry
+  obtain ⟨h1, h2⟩ := chordSlope_mem hv hIC hh
+  by_cases heq : ext X (h + 1) = ext X h
+  · have hc : chordSlope v u h = ext X h := le_antisymm (heq ▸ h2) h1
+    simp [mixWeight, heq, hc]
+  · have hne : ext X (h + 1) - ext X h ≠ 0 := sub_ne_zero.2 heq
+    unfold mixWeight
+    field_simp
+    ring
 
 /-! ### The row weights -/
 
@@ -171,7 +231,19 @@ third) gives `0 ≤ mixWeight` and `mixWeight ≤ 1`. -/
 theorem rowWeight_nonneg {v X u : Fin N → ℝ} (hv : StrictMono v)
     (hIC : ∀ i i', u i' + X i' * (v i - v i') ≤ u i) (t : ℝ) (i : Fin N) :
     0 ≤ rowWeight v X u t i := by
-  sorry
+  have key : ∀ k, k + 1 < N → 0 ≤ mixWeight v X u k ∧ mixWeight v X u k ≤ 1 :=
+    fun k hk => mixWeight_mem hv hIC hk
+  unfold rowWeight
+  refine add_nonneg (add_nonneg (add_nonneg (add_nonneg ?_ ?_) ?_) ?_) ?_
+  · split_ifs <;> norm_num
+  · split_ifs with hc
+    · linarith [(key _ hc.1).2]
+    · exact le_rfl
+  · split_ifs with hc
+    · exact (key _ (by have := i.isLt; omega)).1
+    · exact le_rfl
+  · split_ifs <;> norm_num
+  · split_ifs <;> norm_num
 
 /-- Each row weight is a measurable function of the value.
 
@@ -184,7 +256,19 @@ sets are measurable: `{t | t = v i}` is a singleton (`measurableSet_singleton`, 
 `Measurable.add` four times. -/
 theorem measurable_rowWeight (v X u : Fin N → ℝ) (i : Fin N) :
     Measurable fun t => rowWeight v X u t i := by
-  sorry
+  have hlt : ∀ c : ℝ, MeasurableSet {t : ℝ | c < t} := fun c => measurableSet_Ioi
+  have hgt : ∀ c : ℝ, MeasurableSet {t : ℝ | t < c} := fun c => measurableSet_Iio
+  unfold rowWeight
+  refine Measurable.add (Measurable.add (Measurable.add (Measurable.add ?_ ?_) ?_) ?_) ?_
+  · exact Measurable.ite (measurableSet_singleton _) measurable_const measurable_const
+  · exact Measurable.ite ((MeasurableSet.const _).inter ((hlt _).inter (hgt _)))
+      measurable_const measurable_const
+  · exact Measurable.ite ((MeasurableSet.const _).inter ((hlt _).inter (hgt _)))
+      measurable_const measurable_const
+  · exact Measurable.ite ((MeasurableSet.const _).inter ((hgt _).inter (MeasurableSet.const _)))
+      measurable_const measurable_const
+  · exact Measurable.ite ((MeasurableSet.const _).inter ((hlt _).inter (MeasurableSet.const _)))
+      measurable_const measurable_const
 
 /-! ### Sanity checks -/
 
