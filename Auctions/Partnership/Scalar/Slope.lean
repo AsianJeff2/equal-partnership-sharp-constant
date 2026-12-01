@@ -14,7 +14,8 @@ Fix `0 < x < 1` and `k`, write `A = x ^ k`, and regard
 
 as a function of `y`.  This file introduces
 
-`overlapSlope x k y = 2 * A - 2 - y ^ (1 - k) + 2 * (1 - x) ^ (1 - k) - 2 * (1 - k) * A * Hint x y k`,
+`overlapSlope x k y
+  = 2 * A - 2 - y ^ (1 - k) + 2 * (1 - x) ^ (1 - k) - 2 * (1 - k) * A * Hint x y k`,
 
 the derivative of `F` with respect to the mass `B = y ^ k`, and proves for `0 < y < 1`
 

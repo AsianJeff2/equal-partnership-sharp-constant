@@ -51,7 +51,7 @@ theorem rpow_mul_rpow_one_sub_self (hx : 0 ≤ x) (k : ℝ) : x ^ k * x ^ (1 - k
 
 /-- Bernoulli's inequality for an exponent in `[0, 1]`: `x ^ k ≤ k * x + (1 - k)` for `0 ≤ x`.
 
-Proof sketch.  `Real.rpow_one_add_le_one_add_mul_self (s := x - 1) (by linarith) hk hk1` is
+Proof sketch.  `rpow_one_add_le_one_add_mul_self (s := x - 1) (by linarith) hk hk1` is
 `(1 + (x - 1)) ^ k ≤ 1 + k * (x - 1)`; rewrite `1 + (x - 1) = x` (`add_sub_cancel`) and
 `linarith`. -/
 theorem rpow_le_mul_add_one_sub (hx : 0 ≤ x) (hk : 0 ≤ k) (hk1 : k ≤ 1) :

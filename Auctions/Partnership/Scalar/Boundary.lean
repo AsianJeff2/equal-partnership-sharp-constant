@@ -97,7 +97,7 @@ theorem Dxy_le_psi_of_mass_le_half (hx : x ∈ Icc (0 : ℝ) 1) (hy : y ∈ Icc 
     Dxy x y k ≤ psi (x ^ k) (y ^ k) := by
   sorry
 
-/-- **Headline.**  Inequality (6): for `x, y ∈ [0, 1]` and `0 < k < 1`,
+/-- **Headline.**  The bound with the factor `1 - k`: for `x, y ∈ [0, 1]` and `0 < k < 1`,
 `(1 - k) * Dxy x y k ≤ psi (x ^ k) (y ^ k)`.
 
 Proof sketch.  If `1 ≤ x + y`: `Dxy ≤ psi` (`Dxy_le_psi_of_ordered`), `0 ≤ Dxy`

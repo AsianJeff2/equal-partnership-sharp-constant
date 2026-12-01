@@ -100,7 +100,8 @@ theorem upperGain_le (hx : 0 < x) (hy : 0 < y) (hxy : x + y ≤ 1) (hk : 0 < k) 
       (x ^ k - k * x) * (y ^ k - k * y) := by
   sorry
 
-/-- Inequality (6) for the overlap formula: for `0 < x`, `0 < y`, `x + y ≤ 1`, `0 < k < 1`,
+/-- The bound with the factor `1 - k` for the overlap formula: for `0 < x`, `0 < y`,
+`x + y ≤ 1`, `0 < k < 1`,
 `(1 - k) * DxyOverlap x y k ≤ psi (x ^ k) (y ^ k)`.
 
 Proof sketch.  Write `A = x ^ k`, `B = y ^ k`.  By `revPair_eq`,
