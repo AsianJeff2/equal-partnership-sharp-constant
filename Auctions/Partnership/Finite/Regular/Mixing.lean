@@ -50,7 +50,23 @@ theorem mul_sum_le_of_dominated (hk : k ∈ Ioo (0 : ℝ) 1) {ρ : Measure ℝ}
     (hq : ∀ j, 0 ≤ q j) {κ e₀ e₁ : ℝ} (hκ : 0 ≤ κ)
     (hb : ∀ x ∈ Icc (0 : ℝ) 1, κ * ∑ j, q j * potential x k (τ j) ≤ e₀ + e₁ * x ^ k) :
     κ * ∑ j, q j * ∑ i, w i * |v i - τ j| ≤ e₀ + e₁ * ∫ x, x ^ k ∂ρ := by
-  sorry
+  have hint : Integrable (fun x => κ * ∑ j, q j * potential x k (τ j)) ρ :=
+    (integrable_finsetSum _ fun j _ =>
+      (integrable_potential_left hk hρ (τ j)).const_mul (q j)).const_mul κ
+  have hint2 : Integrable (fun x : ℝ => e₀ + e₁ * x ^ k) ρ :=
+    (integrable_const _).add ((integrable_rpow_left hk.1.le hρ).const_mul _)
+  calc κ * ∑ j, q j * ∑ i, w i * |v i - τ j|
+      ≤ κ * ∑ j, q j * ∫ x, potential x k (τ j) ∂ρ :=
+        mul_le_mul_of_nonneg_left
+          (Finset.sum_le_sum fun j _ => mul_le_mul_of_nonneg_left (hdom (τ j)) (hq j)) hκ
+    _ = ∫ x, κ * ∑ j, q j * potential x k (τ j) ∂ρ := by
+        rw [integral_const_mul, integral_finsetSum _ fun j _ =>
+          (integrable_potential_left hk hρ (τ j)).const_mul (q j)]
+        simp only [integral_const_mul]
+    _ ≤ ∫ x, (e₀ + e₁ * x ^ k) ∂ρ :=
+        integral_mono_ae hint hint2
+          ((ae_mem_Icc_of_compl_eq_zero hρ).mono fun x hx => hb x hx)
+    _ = e₀ + e₁ * ∫ x, x ^ k ∂ρ := integral_add_mul_rpow hk.1.le hρ e₀ e₁
 
 /-- Domination at test points drawn from `ν`, with the integrals exchanged.
 
@@ -65,7 +81,12 @@ theorem integral_sum_le_integral_integral (hk : k ∈ Ioo (0 : ℝ) 1) {ρ : Mea
     [IsProbabilityMeasure ν] (hν : ν (Icc (0 : ℝ) 1)ᶜ = 0) {σ : ℝ → ℝ} (hσ : Continuous σ)
     (hσ01 : ∀ V ∈ Icc (0 : ℝ) 1, σ V ∈ Icc (0 : ℝ) 1) :
     ∫ V, ∑ i, w i * |v i - σ V| ∂ν ≤ ∫ y, ∫ V, potential y k (σ V) ∂ν ∂ρ := by
-  sorry
+  have F := integrable_potential_comp_prod hk hν hρ hσ hσ01
+  have hL : Integrable (fun V => ∑ i, w i * |v i - σ V|) ν :=
+    integrable_of_continuousOn_Icc hν (by fun_prop : Continuous fun V =>
+      ∑ i, w i * |v i - σ V|).continuousOn
+  rw [← integral_integral_swap F]
+  exact integral_mono hL F.integral_prod_left fun V => hdom (σ V)
 
 /-- The step with test points drawn from a probability measure `ν` on `[0, 1]`. -/
 theorem mul_integral_le_of_dominated (hk : k ∈ Ioo (0 : ℝ) 1) {ρ : Measure ℝ}
