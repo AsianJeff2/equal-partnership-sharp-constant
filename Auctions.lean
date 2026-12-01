@@ -18,6 +18,7 @@ import Auctions.Analysis.MonotonePairRefined
 import Auctions.Analysis.MonotonePrimitive
 import Auctions.Analysis.ParametricPrimitive
 import Auctions.Analysis.PlanarDuality
+import Auctions.Analysis.PlanarSeparation
 import Auctions.Analysis.PositivePartSq
 import Auctions.Analysis.PrimitiveSubst
 import Auctions.Analysis.SevenEighthsCubic
@@ -145,6 +146,17 @@ import Auctions.Partnership.Extremal.Main
 import Auctions.Partnership.Extremal.Moments
 import Auctions.Partnership.Extremal.Numeric
 import Auctions.Partnership.Extremal.Series
+import Auctions.Partnership.Finite.Cum
+import Auctions.Partnership.Finite.Duality
+import Auctions.Partnership.Finite.Model
+import Auctions.Partnership.Finite.Rent
+import Auctions.Partnership.Finite.RentAnchor
+import Auctions.Partnership.Finite.RentUtility
+import Auctions.Partnership.Finite.Rules
+import Auctions.Partnership.Finite.RulesTopology
+import Auctions.Partnership.Finite.Saddle
+import Auctions.Partnership.Finite.SecondBest
+import Auctions.Partnership.Finite.SideRent
 import Auctions.Partnership.General
 import Auctions.Partnership.HalfEfficiency
 import Auctions.Partnership.Law.Anchored
@@ -726,6 +738,25 @@ An upper bound on the worst-case ratio from an explicit family of pairs of laws 
 * `Auctions.Partnership.Extremal.Main` — `rho q ≤ UB q x k / FB q x k`.
 * `Auctions.Partnership.Extremal.Series`, `Auctions.Partnership.Extremal.Numeric` — a rational
   lower bound for the incomplete beta integral and `rho (1 / 2) ≤ 0.968582`.
+
+Finite instances of the dissolution problem at equal shares (constraints at the types of the
+instance):
+
+* `Auctions.Partnership.Finite.Model` — the instance, rents at anchor weights, the Lagrangian
+  and the second best.
+* `Auctions.Partnership.Finite.Cum`, `Auctions.Partnership.Finite.SideRent` — cumulative sums,
+  summation by parts, and the rent as a function of the net shares and of the anchor weights.
+* `Auctions.Partnership.Finite.RentUtility`, `Auctions.Partnership.Finite.RentAnchor` — the
+  utility vector and the anchor weights that attain the least expected rent.
+* `Auctions.Partnership.Finite.Rent` — weak duality, attainment and concavity of the rent; a
+  rule with nondecreasing interim net shares is feasible if and only if its gains cover the
+  rents at all anchor weights.
+* `Auctions.Partnership.Finite.SecondBest`, `Auctions.Partnership.Finite.Rules`,
+  `Auctions.Partnership.Finite.RulesTopology` — the second best as a supremum of a nonempty
+  bounded set; the rules with nondecreasing interim net shares form a convex compact set.
+* `Auctions.Analysis.PlanarSeparation` — a multiplier from strict separation in the plane.
+* `Auctions.Partnership.Finite.Saddle`, `Auctions.Partnership.Finite.Duality` — the minimax
+  step for the anchor weights, and the passage from Lagrangian values to the second best.
 
 Symmetric auctions with affiliated signals (Milgrom and Weber):
 
