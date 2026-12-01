@@ -103,7 +103,18 @@ Proof sketch.  `eq_zero_or_eq_one_or_mem_Ioo`.  At `x = 0`: `measureReal_def`,
 `Set.indicator_of_mem rfl`. -/
 theorem powerMeasure_real_singleton_one (hx : x ∈ Icc (0 : ℝ) 1) (hk : 0 < k) :
     (powerMeasure x k).real {1} = x ^ k := by
-  sorry
+  rcases eq_zero_or_eq_one_or_mem_Ioo hx with rfl | rfl | h
+  · rw [powerMeasure_zero, measureReal_def, Measure.dirac_apply' _ (measurableSet_singleton 1)]
+    simp [Real.zero_rpow hk.ne']
+  · simp
+  · rw [powerMeasure_of_mem_Ioo h, buyerMeasure_real_eq h.1 h.2 hk (measurableSet_singleton 1)]
+    have he : Ioo x 1 ∩ {1} = (∅ : Set ℝ) := by
+      ext t
+      simp only [mem_inter_iff, mem_Ioo, mem_singleton_iff, mem_empty_iff_false, iff_false]
+      rintro ⟨⟨_, h1⟩, rfl⟩
+      exact lt_irrefl _ h1
+    rw [he, Measure.restrict_empty, integral_zero_measure, indicator_of_mem rfl]
+    ring
 
 /-- The mean of `V_x` is `buyerMean x k = (x ^ k - k * x) / (1 - k)`, for every `x ∈ [0, 1]`.
 
@@ -114,7 +125,13 @@ Proof sketch.  `eq_zero_or_eq_one_or_mem_Ioo`.  At `x = 0`: `integral_dirac`, an
 `rfl` (`ValueLaw.mean`). -/
 theorem integral_id_powerMeasure (hx : x ∈ Icc (0 : ℝ) 1) (hk : k ∈ Ioo (0 : ℝ) 1) :
     ∫ v, v ∂powerMeasure x k = buyerMean x k := by
-  sorry
+  rcases eq_zero_or_eq_one_or_mem_Ioo hx with rfl | rfl | h
+  · simp [buyerMean, Real.zero_rpow hk.1.ne']
+  · have h1k : (1 : ℝ) - k ≠ 0 := by linarith [hk.2]
+    simp only [powerMeasure_one, integral_dirac, buyerMean, Real.one_rpow, mul_one]
+    exact (div_self h1k).symm
+  · rw [powerMeasure_of_mem_Ioo h]
+    exact mean_buyerLaw h.1 h.2 hk.1 hk.2
 
 /-- `∫ t in Ioo a b, t * density x k t = k * x ^ k * (b ^ (1 - k) - a ^ (1 - k)) / (1 - k)` for
 `0 < x ≤ a ≤ b` and `k < 1`.
@@ -127,7 +144,20 @@ Proof sketch.  As `integral_mul_density`: on `Ioo a b`, `t * density x k t = k *
 theorem integral_mul_density_Ioo (hx : 0 < x) (hk1 : k < 1) {a b : ℝ} (ha : x ≤ a)
     (hab : a ≤ b) :
     ∫ t in Ioo a b, t * density x k t = k * x ^ k * (b ^ (1 - k) - a ^ (1 - k)) / (1 - k) := by
-  sorry
+  have ha0 : 0 < a := hx.trans_le ha
+  have hcongr :
+      EqOn (fun t => t * density x k t) (fun t => k * x ^ k * t ^ (-k)) (Ioo a b) := by
+    intro t ht
+    have ht0 : 0 < t := ha0.trans ht.1
+    simp only [density]
+    have h := Real.rpow_add ht0 1 (-k - 1)
+    rw [Real.rpow_one, show (1 : ℝ) + (-k - 1) = -k by ring] at h
+    rw [h]
+    ring
+  rw [setIntegral_congr_fun measurableSet_Ioo hcongr, ← integral_Ioc_eq_integral_Ioo,
+    ← intervalIntegral.integral_of_le hab, intervalIntegral.integral_const_mul,
+    integral_rpow (Or.inl (by linarith)), show -k + 1 = 1 - k by ring]
+  ring
 
 /-- `∫ t in Ioo x τ, (τ - t) * density x k t = τ - x - (x ^ k * τ ^ (1 - k) - x) / (1 - k)` for
 `0 < x ≤ τ` and `0 < k < 1`.
@@ -143,7 +173,30 @@ theorem integral_sub_mul_density (hx : 0 < x) (hk : 0 < k) (hk1 : k < 1) {τ : �
     (hxτ : x ≤ τ) :
     ∫ t in Ioo x τ, (τ - t) * density x k t =
       τ - x - (x ^ k * τ ^ (1 - k) - x) / (1 - k) := by
-  sorry
+  have hτ0 : 0 < τ := hx.trans_le hxτ
+  have hc : ContinuousOn (density x k) (Icc x τ) := by
+    unfold density
+    exact continuousOn_const.mul (continuousOn_id.rpow_const fun t ht =>
+      Or.inl (ne_of_gt (lt_of_lt_of_le hx ht.1)))
+  have hi1 : IntegrableOn (density x k) (Ioo x τ) :=
+    hc.integrableOn_Icc.mono_set Ioo_subset_Icc_self
+  have hi2 : IntegrableOn (fun t => t * density x k t) (Ioo x τ) :=
+    (continuousOn_id.mul hc).integrableOn_Icc.mono_set Ioo_subset_Icc_self
+  have hsplit : (fun t => (τ - t) * density x k t) =
+      fun t => τ * density x k t - t * density x k t := by
+    funext t; ring
+  rw [hsplit, integral_sub (hi1.const_mul τ) hi2, integral_const_mul,
+    integral_density_Ioo hx hk le_rfl hxτ, integral_mul_density_Ioo hx hk1 le_rfl hxτ,
+    div_self hx.ne', Real.one_rpow]
+  have h1 : τ * (x / τ) ^ k = x ^ k * τ ^ (1 - k) := by
+    rw [Real.div_rpow hx.le hτ0.le, Real.rpow_sub hτ0, Real.rpow_one]
+    have : 0 < τ ^ k := Real.rpow_pos_of_pos hτ0 k
+    field_simp
+  have h2 : x ^ k * x ^ (1 - k) = x := by
+    rw [← Real.rpow_add hx, show k + (1 - k) = 1 by ring, Real.rpow_one]
+  have h1k : (1 : ℝ) - k ≠ 0 := by linarith
+  field_simp
+  linear_combination -(1 - k) * h1 + k * h2
 
 /-- A measurable function that is bounded on `[0, 1]` is integrable for `buyerMeasure x k`,
 `0 < x < 1` (`integrable_buyerMeasure` asks for a bound on the whole line). -/
