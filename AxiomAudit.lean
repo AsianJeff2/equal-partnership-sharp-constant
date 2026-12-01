@@ -224,3 +224,7 @@ While a headline theorem still depends on an unproved lemma, its line reports
 #print axioms Auctions.BilateralTrade.Discrete.dGains_add_mul_dSurplus_sub
 #print axioms Auctions.BilateralTrade.Discrete.dGains_add_mul_dSurplus_sub_eq_sum_HFull
 #print axioms Auctions.exists_multiplier_of_convex
+-- Finite instances at equal shares: feasibility through the rents at anchor weights, and the
+-- passage from Lagrangian values to the second best:
+#print axioms Auctions.FinPartnership.Instance.exists_isFeasible_iff
+#print axioms Auctions.FinPartnership.Instance.le_secondBest_of_forall_lagrangian

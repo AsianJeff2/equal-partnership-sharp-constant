@@ -201,7 +201,9 @@ also hold for arbitrary laws of the two values on compact intervals, atoms and g
 and the library defines the worst-case ratio `rho(r)` over all such pairs and proves
 `2 √(1 - R) / (1 + √(1 - R)) ≤ rho(r) ≤ 1`; at equal shares it proves `7/8 · FB ≤ SB` for
 every pair of laws, so `rho(1/2) ≥ 7/8` (section 10, Steps 7 and 8), and from an explicit family
-of pairs of laws it proves `rho(1/2) ≤ 0.968582` (Step 9).
+of pairs of laws it proves `rho(1/2) ≤ 0.968582` (Step 9). For finite instances at equal
+shares it proves the duality step that reduces lower bounds on the second best to lower bounds
+on a Lagrangian (Step 10).
 
 ## 2. The model in Lean
 
@@ -2582,15 +2584,61 @@ every feasible mechanism, not only for the mechanisms one can write down.
   Theorem 4.12 of the paper) and the conjecture that the family is extremal at the other
   interior shares are not formalized.
 
+### Step 10. Finite instances and the duality step at equal shares (`Partnership/Finite/`, `Analysis/PlanarSeparation.lean`)
+
+The sharp constant at equal shares is approached through finite instances: partner `0` has `n`
+types with strictly increasing values `a` and positive probabilities `p`, partner `1` has `m`
+types with values `b` and probabilities `q`, and a rule `y i j` in `[0, 1]` is partner `0`'s
+final share. Incentive compatibility and individual rationality are imposed at these types, in
+terms of interim utilities, and the budget is ex ante (`Finite/Model.lean`). This step proves
+the duality that turns lower bounds on a Lagrangian into lower bounds on the second best.
+
+- The rent of one side (`Cum.lean`, `SideRent.lean`, `RentUtility.lean`, `RentAnchor.lean`,
+  `Rent.lean`). Anchor weights are nonnegative weights `M` on the types with sum one; they form
+  a nonempty compact convex set. The rent `sideRent v w M X` sums, over consecutive types, the
+  value step times the positive or negative part of the gap between the cumulative sums of `M`
+  and of the probabilities `w`, weighted by the interim net shares `X`. Summation by parts and
+  the two adjacent incentive constraints show that every nonnegative incentive compatible
+  utility vector has expectation at least the rent, at any anchor weights
+  (`sideRent_le_sum`). When `X` is nondecreasing the bound is attained: the cheapest utilities
+  (between consecutive types they change by the value step times the point of
+  `[X h, X (h + 1)]` nearest to zero, and they vanish where these slopes change sign) and
+  explicit anchor weights, possibly split between two consecutive types, give equality
+  (`exists_sum_eq_sideRent`); and the rent is concave, not linear, in the anchor weights
+  (`concaveOn_sideRent`).
+- Feasibility (`Rent.lean`). A feasible rule has nondecreasing interim net shares, and a rule
+  with values in `[0, 1]` and nondecreasing interim net shares admits feasible utilities exactly
+  when its gains are at least the sum of the two rents at every pair of anchor weights
+  (`Instance.exists_isFeasible_iff`).
+- The second best (`SecondBest.lean`, `Rules.lean`, `RulesTopology.lean`). The rule that leaves
+  the shares unchanged is feasible with zero gains, the gains of every rule are at most the
+  first best, so the second best is the supremum of a nonempty bounded set; the rules with
+  nondecreasing interim net shares form a compact convex set, on which gains and rents are
+  affine and continuous.
+- The minimax step (`Saddle.lean`). For a fixed multiplier `κ ≥ 0` the Lagrangian
+  `gains + κ (gains − rent₀ − rent₁)` is affine in the rule and convex in the anchor weights,
+  so Sion's minimax theorem from mathlib gives a saddle point: if every pair of anchor weights
+  has a rule with Lagrangian value at least `c`, one rule does for all pairs at once
+  (`Instance.exists_forall_le_lagrangian`).
+- The multiplier (`PlanarSeparation.lean`, `Duality.lean`). The pairs (gains, budget surplus at
+  all anchor weights) attainable by rules form a closed convex lower set in the plane that
+  contains `(0, 0)`. If the second best were below `c`, the point `(c, 0)` would lie outside it,
+  and strict separation in the plane gives one multiplier `κ ≥ 0` with `g + κ s < c` on the
+  whole set (`Instance.exists_multiplier_lt`). Together with the minimax step this proves that if
+  for every `κ ≥ 0` and every pair of anchor weights some rule with nondecreasing interim net
+  shares has Lagrangian value at least `c`, then `c ≤ SB`
+  (`Instance.le_secondBest_of_forall_lagrangian`). Strong duality of linear programming is not
+  used. The evaluation of the Lagrangian that gives the sharp constant is not yet formalized.
+
 ## 11. What "machine-checked" means here
 
 - Every definition and every step above, except the steps marked as informal or as not
   proved, is written in Lean 4 and checked by Lean's kernel. `lake build` re-checks all of
   it.
 - The library contains no `sorry` (Lean's placeholder for a missing proof) and declares
-  no axioms. `AxiomAudit.lean` prints the axioms each of the 153 headline theorems depends
+  no axioms. `AxiomAudit.lean` prints the axioms each of the 155 headline theorems depends
   on; they are the three standard ones (`propext`, `Classical.choice`, `Quot.sound`).
-  `AxiomAuditAll.lean` checks the same for every declaration of the library, 4243 in all.
+  `AxiomAuditAll.lean` checks the same for every declaration of the library, 4447 in all.
   `scripts/check.sh` runs the build, the scan and both audits.
 - The examples show the hypotheses can be met, so the theorems are not empty: the
   uniform two-partner example is dissolvable with equal shares and not with a single

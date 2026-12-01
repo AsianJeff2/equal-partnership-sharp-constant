@@ -237,6 +237,22 @@ standard axioms `propext`, `Classical.choice` and `Quot.sound`.
   `x = (11/13)^13`, `k = 1/13` the truncated binomial series of `Series.lean` and rational
   bounds give `rho (1/2) ≤ 0.968582` (`Extremal.rho_half_le`, `Numeric.lean`), with no
   floating-point evaluation. Explained in section 10, Step 9, of `docs/how-the-proofs-work.md`.
+- Finite instances at equal shares and the duality step behind the sharp constant:
+  `Auctions/Partnership/Finite/` (namespace `FinPartnership`) and
+  `Auctions/Analysis/PlanarSeparation.lean`. Each partner has finitely many types with strictly
+  increasing values and positive probabilities; incentive compatibility and individual
+  rationality are imposed at these types and the budget is ex ante (`Model.lean`). For one side,
+  every nonnegative incentive compatible utility vector has expectation at least the rent
+  `sideRent` at any anchor weights, with equality for some utilities and anchor weights when the
+  interim net shares are nondecreasing, and the rent is then concave in the anchor weights
+  (`sideRent_le_sum`, `exists_sum_eq_sideRent`, `concaveOn_sideRent`, `Rent.lean`). Hence a
+  rule with nondecreasing interim net shares is feasible exactly when its gains cover the two
+  rents at every pair of anchor weights (`Instance.exists_isFeasible_iff`). With one budget
+  multiplier from strict separation in the plane and Sion's minimax theorem for the anchor
+  weights, lower bounds on the Lagrangian give lower bounds on the second best
+  (`Instance.le_secondBest_of_forall_lagrangian`, `Duality.lean`); strong duality of linear
+  programming is not used. Explained in section 10, Step 10, of `docs/how-the-proofs-work.md`.
+  Not yet formalized: the evaluation of the Lagrangian that gives the sharp constant.
 
 ## Not formalized
 

@@ -263,6 +263,18 @@ virtual values) and `Auctions/Partnership/Scalar/Defs.lean` (the three-parameter
 are imported by `Auctions.lean` and compiled by `scripts/check.sh`, and no statement about the
 sharp value is proved in Lean.
 
+**Finite instances at equal shares.** For a finite instance of the dissolution problem at equal
+shares (each partner has finitely many types, with constraints imposed at those types), the
+library proves the duality step behind the sharp constant, without strong duality of linear
+programming (namespace `Auctions.FinPartnership`, files under `Auctions/Partnership/Finite/`):
+a rule with values in `[0, 1]` and nondecreasing interim net shares admits feasible utilities if
+and only if its gains cover the two expected rents at every pair of anchor weights
+(`Instance.exists_isFeasible_iff`, `Rent.lean`), and if for every budget multiplier `κ ≥ 0` and
+every pair of anchor weights some such rule has Lagrangian value at least `c`, then `c` is at
+most the second best (`Instance.le_secondBest_of_forall_lagrangian`, `Duality.lean`). The proof
+uses one multiplier from strict separation in the plane and Sion's minimax theorem for the
+anchor weights.
+
 ## Relation to earlier work
 
 The value at the endpoints is due to Liu, Qin, Ren and Wang (arXiv:2606.03849): `rho(1) =
