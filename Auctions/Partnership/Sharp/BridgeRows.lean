@@ -47,7 +47,31 @@ would give `i < j < i + 1` (`hv.lt_iff_lt`, `apply_lt_ext_iff hv`), and
 as in `rowWeight_gap_of_le`. -/
 theorem rowWeight_atom {v : Fin N → ℝ} (hv : StrictMono v) (X u : Fin N → ℝ) (j i : Fin N) :
     rowWeight v X u (v j) i = if i = j then 1 else 0 := by
-  sorry
+  have c2 : ¬ ((i : ℕ) + 1 < N ∧ v i < v j ∧ v j < ext v ((i : ℕ) + 1)) := by
+    rintro ⟨hi1, a, b⟩
+    rw [hv.lt_iff_lt, Fin.lt_def] at a
+    rw [apply_lt_ext_iff hv hi1] at b
+    omega
+  have c3 : ¬ (0 < (i : ℕ) ∧ ext v ((i : ℕ) - 1) < v j ∧ v j < v i) := by
+    rintro ⟨hi0, a, b⟩
+    rw [ext_lt_apply_iff hv (by omega)] at a
+    rw [hv.lt_iff_lt, Fin.lt_def] at b
+    omega
+  have c4 : ¬ ((i : ℕ) = 0 ∧ v j < v i ∧ X i ≤ 0) := by
+    rintro ⟨hi0, a, -⟩
+    rw [hv.lt_iff_lt, Fin.lt_def] at a
+    omega
+  have c5 : ¬ ((i : ℕ) + 1 = N ∧ v i < v j ∧ 0 ≤ X i) := by
+    rintro ⟨hi0, a, -⟩
+    rw [hv.lt_iff_lt, Fin.lt_def] at a
+    have := j.isLt
+    omega
+  rw [rowWeight, ite_eq_right c2, ite_eq_right c3, ite_eq_right c4, ite_eq_right c5]
+  by_cases e : i = j
+  · subst e
+    simp
+  · rw [ite_eq_right e, ite_eq_right (fun c => e (hv.injective c).symm)]
+    ring
 
 /-- Strictly between the types `h` and `h + 1`, the row weight of a type `i` with `i ≤ h` is
 `1 - mixWeight v X u h` if `i = h` and `0` otherwise. -/
@@ -127,7 +151,19 @@ condition reduces to `(i : ℕ) = 0 ∧ X i ≤ 0`. -/
 theorem rowWeight_below {v : Fin N → ℝ} (hv : StrictMono v) (X u : Fin N → ℝ) (hN : 0 < N)
     {t : ℝ} (ht : t < ext v 0) (i : Fin N) :
     rowWeight v X u t i = if (i : ℕ) = 0 ∧ X i ≤ 0 then 1 else 0 := by
-  sorry
+  rw [ext_of_lt v hN] at ht
+  have hlt : t < v i := ht.trans_le (hv.monotone (Fin.le_def.2 (Nat.zero_le _)))
+  have c1 : ¬ t = v i := hlt.ne
+  have c2 : ¬ ((i : ℕ) + 1 < N ∧ v i < t ∧ t < ext v ((i : ℕ) + 1)) :=
+    fun c => lt_asymm hlt c.2.1
+  have c3 : ¬ (0 < (i : ℕ) ∧ ext v ((i : ℕ) - 1) < t ∧ t < v i) := by
+    rintro ⟨hi0, c, -⟩
+    have hi1 : (i : ℕ) - 1 < N := by omega
+    rw [ext_of_lt v hi1] at c
+    exact not_le.2 (c.trans ht) (hv.monotone (Fin.le_def.2 (Nat.zero_le _)))
+  have c5 : ¬ ((i : ℕ) + 1 = N ∧ v i < t ∧ 0 ≤ X i) := fun c => lt_asymm hlt c.2.1
+  rw [rowWeight, ite_eq_right c1, ite_eq_right c2, ite_eq_right c3, ite_eq_right c5]
+  simp only [hlt, true_and, zero_add, add_zero]
 
 /-- Above the highest type the row weight is `1` on the highest type if its net share is
 nonnegative, and `0` otherwise.
@@ -139,7 +175,20 @@ condition reduces to `(i : ℕ) + 1 = N ∧ 0 ≤ X i`. -/
 theorem rowWeight_above {v : Fin N → ℝ} (hv : StrictMono v) (X u : Fin N → ℝ) (hN : 0 < N)
     {t : ℝ} (ht : ext v (N - 1) < t) (i : Fin N) :
     rowWeight v X u t i = if (i : ℕ) + 1 = N ∧ 0 ≤ X i then 1 else 0 := by
-  sorry
+  rw [ext_of_lt v (Nat.sub_lt hN one_pos)] at ht
+  have hiN := i.isLt
+  have hlt : v i < t :=
+    (hv.monotone (Fin.le_def.2 (show (i : ℕ) ≤ N - 1 by omega))).trans_lt ht
+  have c1 : ¬ t = v i := hlt.ne'
+  have c2 : ¬ ((i : ℕ) + 1 < N ∧ v i < t ∧ t < ext v ((i : ℕ) + 1)) := by
+    rintro ⟨hi1, -, c⟩
+    rw [ext_of_lt v hi1] at c
+    exact not_le.2 (ht.trans c) (hv.monotone (Fin.le_def.2 (show (i : ℕ) + 1 ≤ N - 1 by omega)))
+  have c3 : ¬ (0 < (i : ℕ) ∧ ext v ((i : ℕ) - 1) < t ∧ t < v i) :=
+    fun c => lt_asymm hlt c.2.2
+  have c4 : ¬ ((i : ℕ) = 0 ∧ t < v i ∧ X i ≤ 0) := fun c => lt_asymm hlt c.2.1
+  rw [rowWeight, ite_eq_right c1, ite_eq_right c2, ite_eq_right c3, ite_eq_right c4]
+  simp only [hlt, true_and, zero_add]
 
 /-! ### Weighted sums -/
 
@@ -149,7 +198,8 @@ Proof sketch.  `simp_rw [rowWeight_atom hv X u j, ite_mul, one_mul, zero_mul]`, 
 `Finset.sum_ite_eq'` and `Finset.mem_univ`. -/
 theorem sum_rowWeight_mul_atom {v : Fin N → ℝ} (hv : StrictMono v) (X u f : Fin N → ℝ)
     (j : Fin N) : ∑ i, rowWeight v X u (v j) i * f i = f j := by
-  sorry
+  simp_rw [rowWeight_atom hv X u j, ite_mul, one_mul, zero_mul]
+  simp
 
 /-- Strictly between the types `h` and `h + 1` the weighted sum is the mixture of the values
 at the two types.
@@ -163,7 +213,29 @@ theorem sum_rowWeight_mul_gap {v : Fin N → ℝ} (hv : StrictMono v) (X u f : F
     (hh : h + 1 < N) {t : ℝ} (h1 : ext v h < t) (h2 : t < ext v (h + 1)) :
     ∑ i, rowWeight v X u t i * f i =
       (1 - mixWeight v X u h) * ext f h + mixWeight v X u h * ext f (h + 1) := by
-  sorry
+  have ha : h < N := by omega
+  rw [ext_of_lt f ha, ext_of_lt f hh]
+  have key : ∀ i : Fin N, rowWeight v X u t i * f i =
+      (if i = ⟨h, ha⟩ then (1 - mixWeight v X u h) * f ⟨h, ha⟩ else 0) +
+        (if i = ⟨h + 1, hh⟩ then mixWeight v X u h * f ⟨h + 1, hh⟩ else 0) := by
+    intro i
+    rw [rowWeight_gap hv X u hh h1 h2 i]
+    by_cases ea : (i : ℕ) = h
+    · have e1 : i = ⟨h, ha⟩ := Fin.ext ea
+      have e2 : i ≠ ⟨h + 1, hh⟩ := fun c => by
+        have := congrArg Fin.val c
+        dsimp at this
+        omega
+      rw [ite_eq_left ea, ite_eq_left e1, ite_eq_right e2, e1]
+      ring
+    · have e1 : i ≠ ⟨h, ha⟩ := fun c => ea (by rw [c])
+      rw [ite_eq_right ea, ite_eq_right e1, zero_add]
+      by_cases eb : (i : ℕ) = h + 1
+      · have e2 : i = ⟨h + 1, hh⟩ := Fin.ext eb
+        rw [ite_eq_left eb, ite_eq_left e2, e2]
+      · rw [ite_eq_right eb, ite_eq_right (fun c => eb (by rw [c])), zero_mul]
+  rw [Finset.sum_congr rfl (fun i _ => key i), Finset.sum_add_distrib]
+  simp
 
 /-- Below the lowest type the weighted sum is the value at the lowest type if its net share is
 nonpositive, and `0` otherwise.
@@ -175,7 +247,27 @@ Proof sketch.  Rewrite with `rowWeight_below hv X u hN ht`.  With `a := ⟨0, hN
 theorem sum_rowWeight_mul_below {v : Fin N → ℝ} (hv : StrictMono v) (X u f : Fin N → ℝ)
     (hN : 0 < N) {t : ℝ} (ht : t < ext v 0) :
     ∑ i, rowWeight v X u t i * f i = if ext X 0 ≤ 0 then ext f 0 else 0 := by
-  sorry
+  rw [ext_of_lt X hN, ext_of_lt f hN]
+  simp_rw [rowWeight_below hv X u hN ht]
+  by_cases hx : X ⟨0, hN⟩ ≤ 0
+  · rw [ite_eq_left hx]
+    have key : ∀ i : Fin N, (if (i : ℕ) = 0 ∧ X i ≤ 0 then (1 : ℝ) else 0) * f i =
+        if i = ⟨0, hN⟩ then f ⟨0, hN⟩ else 0 := by
+      intro i
+      by_cases e : i = ⟨0, hN⟩
+      · subst e
+        simp [hx]
+      · have c : ¬ ((i : ℕ) = 0 ∧ X i ≤ 0) := fun c => e (Fin.ext c.1)
+        rw [ite_eq_right c, ite_eq_right e, zero_mul]
+    rw [Finset.sum_congr rfl (fun i _ => key i)]
+    simp
+  · rw [ite_eq_right hx]
+    refine Finset.sum_eq_zero fun i _ => ?_
+    have c : ¬ ((i : ℕ) = 0 ∧ X i ≤ 0) := fun c => hx (by
+      have e : i = ⟨0, hN⟩ := Fin.ext c.1
+      rw [← e]
+      exact c.2)
+    rw [ite_eq_right c, zero_mul]
 
 /-- Above the highest type the weighted sum is the value at the highest type if its net share
 is nonnegative, and `0` otherwise.
@@ -185,7 +277,31 @@ Proof sketch.  As `sum_rowWeight_mul_below`, with `rowWeight_above hv X u hN ht`
 theorem sum_rowWeight_mul_above {v : Fin N → ℝ} (hv : StrictMono v) (X u f : Fin N → ℝ)
     (hN : 0 < N) {t : ℝ} (ht : ext v (N - 1) < t) :
     ∑ i, rowWeight v X u t i * f i = if 0 ≤ ext X (N - 1) then ext f (N - 1) else 0 := by
-  sorry
+  have ha : N - 1 < N := Nat.sub_lt hN one_pos
+  rw [ext_of_lt X ha, ext_of_lt f ha]
+  simp_rw [rowWeight_above hv X u hN ht]
+  have iff : ∀ i : Fin N, (i : ℕ) + 1 = N ↔ i = ⟨N - 1, ha⟩ := fun i => by
+    rw [Fin.ext_iff]
+    dsimp
+    omega
+  by_cases hx : 0 ≤ X ⟨N - 1, ha⟩
+  · rw [ite_eq_left hx]
+    have key : ∀ i : Fin N, (if (i : ℕ) + 1 = N ∧ 0 ≤ X i then (1 : ℝ) else 0) * f i =
+        if i = ⟨N - 1, ha⟩ then f ⟨N - 1, ha⟩ else 0 := by
+      intro i
+      by_cases e : i = ⟨N - 1, ha⟩
+      · have c : (i : ℕ) + 1 = N ∧ 0 ≤ X i := ⟨(iff i).2 e, by rw [e]; exact hx⟩
+        rw [ite_eq_left c, ite_eq_left e, one_mul, e]
+      · have c : ¬ ((i : ℕ) + 1 = N ∧ 0 ≤ X i) := fun c => e ((iff i).1 c.1)
+        rw [ite_eq_right c, ite_eq_right e, zero_mul]
+    rw [Finset.sum_congr rfl (fun i _ => key i)]
+    simp
+  · rw [ite_eq_right hx]
+    refine Finset.sum_eq_zero fun i _ => ?_
+    have c : ¬ ((i : ℕ) + 1 = N ∧ 0 ≤ X i) := fun c => hx (by
+      rw [← (iff i).1 c.1]
+      exact c.2)
+    rw [ite_eq_right c, zero_mul]
 
 /-! ### Sanity checks -/
 
