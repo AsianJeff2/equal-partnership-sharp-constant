@@ -1,19 +1,100 @@
-# Partnership dissolution in Lean
+# The worst-case efficiency of dissolving an equal partnership
 
-Two partners own shares `r` and `1 - r` of an asset and have private values; this repository
-studies how much of the first-best gains from reallocating the asset the second best (the best
-incentive compatible, individually rational, budget balanced mechanism) is guaranteed to capture,
-whatever the two value distributions, as a function of the ownership shares. It contains a paper
-on this question and a Lean 4 library, built on mathlib. For arbitrary probability laws of the
-two values on compact intervals, atoms allowed, with the incentive and participation constraints
-imposed on the whole interval of each law, the library machine checks that at equal shares this
-worst-case fraction lies between `7/8` and `0.968582`. For value distributions with
-continuous positive densities on compact intervals, it machine checks the lower bounds of the
-paper and the theorem that second-best bilateral trade captures at least half of the first-best
-gains. The Lean statements are named below and in [`RESULTS.md`](RESULTS.md). A single command
-checks the summary of results in [`RESULTS.md`](RESULTS.md) against the library.
+Two partners each own half of an asset and have independent private values for it. The second
+best (the best Bayesian incentive compatible, interim individually rational, budget balanced
+mechanism) captures some fraction of the first-best gains from reallocating the asset. This
+repository presents the exact worst case of that fraction over all pairs of value laws:
 
-## Main results
+```
+rho(1/2) = B(1/2),        968579669716 / 10^12  <=  rho(1/2)  <  968579669717 / 10^12
+```
+
+so `rho(1/2) = 0.968579669716...` (the first twelve digits are certified; nothing is claimed
+about the later ones). Here `rho(1/2)` is the infimum of `SB_{1/2} / FB_{1/2}` over all pairs
+of independent value laws with finite means that are not the same point mass (exactly the pairs
+with `0 < FB_{1/2} < infinity`), the mechanisms being those of Definition 2.1 of the paper
+(Borel allocation rule, payments integrable together with their sections at every frozen
+report). `B(1/2)` is the smallest ratio `SB_{1/2} / FB_{1/2}` within an explicit two-parameter
+family of instances `I(x, k)`: partner 1's value has `P(v > t) = (x/t)^k` on `[x, 1)` and an atom
+of mass `x^k` at `1`, and partner 2's value has the law of `1 - v`. The minimum is attained at
+one instance of the family, which is therefore a worst case. This is Theorem 4.12 of the paper
+in [`paper/`](paper/) ([PDF](paper/equal-partnership-sharp-constant.pdf), a working draft).
+
+**Status: proved on paper; computer-assisted (interval computations in integer arithmetic, two
+independent programs); not machine checked.** What is machine checked in Lean in this
+repository is `7/8 <= rho(1/2) <= 968582/10^6` for the library's definition of `rho`. A Lean
+formalization of the sharp value is in progress (see below); nothing about it is claimed here.
+
+## Status of each statement
+
+| Statement | Class of laws | How established | Machine checked |
+|---|---|---|---|
+| `rho(1/2) = B(1/2)` and `968579669716/10^12 <= rho(1/2) < 968579669717/10^12` (Theorem 4.12) | all pairs of independent laws with finite means, not the same point mass; mechanisms with integrable payments (Definition 2.1) | proof on paper; computer-assisted: the inequalities of Lemma 4.24 are interval computations in integer arithmetic, made by two independent programs ([`certificates/`](certificates/)) | no |
+| `rho(1/2) < 968579669717/10^12` at one rational parameter point of the family (Proposition 4.11) | the instance `I(x0, k0)` | rational interval arithmetic, by program (Appendix C.3; [`certificates/original/check_upper.py`](certificates/original/check_upper.py)) | no |
+| `7/8 <= rho(1/2) <= 968582/10^6` | arbitrary laws on compact intervals, constraints imposed on the whole interval of each law (the library's `rho`; the paper's `rho_int`) | Lean proof | yes: `Auctions.LawTwoPartner.seven_eighths_le_rho_half`, `Auctions.Extremal.rho_half_le` |
+| `rho(q) <= B(q)` for every share `q` (upper bound from the family) | as in the previous row | Lean proof | yes: `Auctions.Extremal.rho_le_B` |
+| `463/500 <= rho(1/2)` | the paper's class | proof on paper; its last step is a finite computation in exact integer arithmetic | no (superseded as a bound by the first row) |
+| `SB >= FB / 2` for bilateral trade, and one half cannot be improved | laws with continuous densities positive on a compact interval | Lean proof | yes: `Auctions.BilateralTrade.half_firstBest_le_secondBest` and `Auctions.BilateralTrade.le_half_of_forall_mul_firstBest_le_secondBest` |
+
+The library's `rho` imposes the incentive and participation constraints at every valuation of
+each law's interval, also outside its support; so its lower bounds are lower bounds on `rho` in
+the sense above. The paper shows, on paper, that the two ratios coincide (Section 2).
+
+## How the proof goes
+
+1. `rho(1/2) <= B(1/2)` is the family: its second best is found in closed form, its first best
+   is explicit up to one incomplete beta integral (Theorem 4.2).
+2. For the reverse inequality, on finite supports the second best equals the value of a dual
+   problem: a budget multiplier `k` in `[0, 1)` and, for each partner, an arbitrary probability
+   distribution (the anchor) weighting his participation constraints (Section 4.9,
+   Proposition 4.14).
+3. The map from values to virtual values is inverted by a stochastic matrix; the inverse sends
+   the indicator of an upper set of types to a law dominated in the convex order by a mixture
+   of the family's power laws, or by the reflection of one (Section 4.10).
+4. If the virtual values are monotone, cutting both sides at a common level reduces the
+   comparison to pairs of two-level laws, a minimization over three parameters `(A, B, k)`
+   (Section 4.11; Corollary 4.17 and Lemma 4.19 handle arbitrary anchors on both sides).
+5. Instances whose virtual values are not monotone are reduced to monotone ones by
+   regularization at the vertices of a polytope (Section 4.12, Lemma 4.22).
+6. Outside the box `[1/2, 1]^2 x [1/32, 1/2]` the three-parameter ratio is at least `31/32`, by
+   elementary estimates (Lemma 4.23). On the box, interval arithmetic (Lemma 4.24) shows that
+   the ratio is at least `968579669716/10^12`, that its minimizers lie in a small box where the
+   relevant function is strictly convex, so the minimizer is unique and, by symmetry, on the
+   diagonal, where it is the family's value `B(1/2)` (Section 4.13, Proposition 4.25).
+7. A limit argument passes from finite supports to all pairs of laws with finite means
+   (Section 4.14, Theorem 3.21).
+
+## Rerunning the computer-assisted part
+
+[`certificates/`](certificates/) contains the two programs behind Lemma 4.24, with their
+witness files and the logs of a run from this repository. Both use only the Python standard
+library and integer (or exact rational) arithmetic; no floating-point operation enters a
+certified inequality.
+
+```sh
+cd certificates/original
+python3 check_lower.py     # lower bound, minimizer on the diagonal: about 40 s
+python3 check_upper.py     # upper bound at a rational point: under 1 s
+
+cd ../independent
+python3 verify_cover.py                # tiling check of the recorded subdivision: a few seconds
+for i in 0 1 2 3; do python3 local.py 8 part $i/4; done; python3 local.py 8 combine 4
+python3 upper.py                       # upper bound at a dyadic point
+NJ=6 ./run_cover.sh                    # full recomputation of the subdivision (see the README there)
+```
+
+[`certificates/README.md`](certificates/README.md) states what each program proves, the
+enclosure lemmas it relies on, the expected output, the running times and the SHA-256 digests
+of the witness files.
+
+## The Lean library
+
+The repository is also a Lean 4 library, built on mathlib, on partnership dissolution with
+ownership shares `r` and `1 - r` and on bilateral trade. It does not contain a proof of the
+sharp value. A single command checks the summary of results in [`RESULTS.md`](RESULTS.md)
+against the library.
+
+### What the library proves
 
 With `R = max(r, 1 - r)` the larger share, `FB_r` the first-best and `SB_r` the second-best
 gains at the share `r`.
@@ -42,8 +123,8 @@ the second best of the family is at most a closed form `UB q x k`
 `rho(1/2) <= 0.968582` in exact rational arithmetic (the paper's value at numerically optimized
 parameters is 0.968580). Concavity of `SB_r` in the share, the efficient shares and posted
 prices also hold for arbitrary laws (files under `Auctions/Partnership/Law/`). On paper only
-(not machine checked): the sharper value 0.968580, the limit at the endpoints and the conjecture
-that this family is extremal.
+(not machine checked): the value `rho(1/2) = B(1/2)` and its enclosure (above), the limit at
+the endpoints, and the conjecture that the family is extremal at the other interior shares.
 
 **Distributions with continuous positive densities.** For every pair of value distributions with
 continuous densities that are positive on compact intervals and every `r` in `[0, 1]` (all names
@@ -66,85 +147,7 @@ ownership structure (`Results.lean`, A8 and A9). For bilateral trade the library
 (`Auctions/HalfEfficiency/Tightness.lean`). [`RESULTS.md`](RESULTS.md) gives the full list, the
 exact statements and the paper's numbering.
 
-## What is new here
-
-New, to the author's knowledge (the searches behind each claim are listed below):
-
-- The worst-case ratio of second-best to first-best gains as a function of the ownership shares
-  has not been studied before at interior shares. The uniform lower bound
-  `2 sqrt(1 - R) / (1 + sqrt(1 - R))`, the explicit family of distributions that gives the upper
-  bounds, and the conjecture that it is extremal are new.
-- The first machine check of the one-half theorem for bilateral trade:
-  `Auctions.BilateralTrade.half_firstBest_le_secondBest` proves `FB / 2 <= SB` for every seller
-  and buyer distribution with a continuous density that is positive on a compact interval, and
-  `Auctions.BilateralTrade.le_half_of_forall_mul_firstBest_le_secondBest` shows that no larger
-  constant holds for this class. Its discrete core, an induction on the size of the seller's
-  support together with an ironing step that refines the grid, differs from the proofs in the
-  literature (Liu, Qin, Ren and Wang; Bei, Li, Wu and Zhou; Bergemann, Cai, Wang, Wu and Xu, as
-  the author reads them).
-
-Not new:
-
-- The one-half theorem for bilateral trade, and the fact that one half cannot be improved, are
-  due to Liu, Qin, Ren and Wang (2026); further proofs of the lower bound are given by Bei, Li,
-  Wu and Zhou (2026) and by Bergemann, Cai, Wang, Wu and Xu (2026, for finite supports).
-- The two-lot mechanism behind `SB_r >= FB_r / 2` at every share (`TwoPartner.secondBest_ge`)
-  is the two-partner case of the reduction of partnership dissolving to bilateral trade of
-  Blumrosen and Dobzinski ((Almost) efficient mechanisms for bilateral trading, arXiv:1604.04876,
-  Section 5.1; *Games and Economic Behavior* 130, 2021). Their Theorem 5.1: if a dominant-strategy
-  incentive compatible, individually rational and budget balanced bilateral mechanism achieves
-  an α-approximation to the welfare, there is a partnership mechanism with the same properties
-  that achieves an α-approximation to the optimal efficiency, for `n` partners with linear
-  values, all distributions and all shares (with their posted price, α = 1 - 1/e). From it they
-  conclude that "the extreme-ownership scenario of the partnership dissolving problem is actually
-  the hardest to solve" (their Section 1.2). Their benchmark is welfare, the expected highest
-  value; ours is the gains from trade, which subtract the value of the status quo
-  `E[r v1 + (1 - r) v2]`. For nonnegative values a guarantee for the gains implies the same
-  guarantee for welfare, not conversely, so their bounds say nothing about the ratio studied here, and by their Appendix B.1
-  no dominant-strategy, ex post budget balanced and individually rational mechanism guarantees
-  any constant fraction of the gains in bilateral trade. Their construction and their conclusion
-  carry over to gains and the second best (Theorem 3.1 of the paper and the discussion after it).
-- The Myerson–Satterthwaite impossibility theorem has been formalized in Lean before (all
-  accessed 30 November 2026): for continuous types with atomless laws on compact intervals by
-  Arthur F. Ramos
-  ([Arthur742Ramos/myerson-satterthwaite-lean](https://github.com/Arthur742Ramos/myerson-satterthwaite-lean),
-  described in the Hexagon preprint
-  [hexagon:2610.00001v1](https://hexagonmath.org/2610.00001v1), "A Lean Formalization of
-  Myerson-Satterthwaite Impossibility for Continuous Bilateral Trade"); for continuous positive
-  densities in facebookresearch/atlas-lean
-  ([pull request 9802](https://github.com/facebookresearch/atlas-lean/pull/9802)); and for
-  dominant-strategy mechanisms in the same repository
-  ([pull request 7680](https://github.com/facebookresearch/atlas-lean/pull/7680), deterministic
-  mechanisms; [pull request 10677](https://github.com/facebookresearch/atlas-lean/pull/10677),
-  trade probabilities and net transfers). This library proves the Myerson–Satterthwaite
-  characterization of implementable trade rules (`Auctions.BilateralTrade.implementable_iff`)
-  independently, for its class of distributions.
-- Concavity in the ownership structure is known in related settings (Loertscher and Wasser 2019),
-  and the existence of an ownership structure at which the first best is attainable is known in
-  closely related forms (Che 2006; Schweizer 2006; Segal and Whinston 2011; Figueroa and Skreta
-  2012; Loertscher and Wasser 2019). The paper includes short proofs in its notation, and the
-  library formalizes them, because the new bounds are built on them.
-
-Searches behind the novelty claims (all on 30 November 2026; details in the paper, footnote 1
-and Section 11):
-
-- Interior shares: the arXiv API (metadata search for "partnership dissolution", and for
-  "partnership" with "dissolution", "dissolving" or "dissolve"); two web searches combining
-  partnership dissolution with second best, first best, gains from trade, worst-case ratio,
-  approximation and ownership shares; a survey of the literature on second-best and first-best
-  gains in bilateral trade (arXiv queries, web searches, the papers on the constant 1/2); the
-  reading of Section 5 of Blumrosen and Dobzinski. The only guarantees found at interior shares
-  are Blumrosen and Dobzinski's, for welfare.
-- Machine check: GitHub repository search ("Myerson-Satterthwaite lean", "myerson
-  satterthwaite", "bilateral trade lean", "bilateral-trade lean", "gains from trade lean",
-  "second-best bilateral trade"); GitHub code search for Lean files with `secondBest` and
-  `firstBest`; the issues and pull requests of facebookresearch/atlas-lean ("Myerson",
-  "Satterthwaite", "bilateral trade", "gains from trade", "second best"); Hexagon's site search
-  ("Myerson-Satterthwaite"); a file-name scan of gametheoryinlean/EconCSLib; four web searches.
-  None found a formalization of the one-half theorem or of any second-best bound. Private
-  repositories, other proof assistants under other names, and later work are not covered.
-
-## Building and checking
+### Building and checking
 
 1. Install Lean through [elan](https://github.com/leanprover/elan). The repository pins its Lean
    version in `lean-toolchain` (`leanprover/lean4:v4.36.0`) and mathlib at tag `v4.36.0`
@@ -152,8 +155,8 @@ and Section 11):
 2. Clone and build:
 
    ```sh
-   git clone https://github.com/AsianJeff2/partnership-dissolution-lean.git
-   cd partnership-dissolution-lean
+   git clone https://github.com/AsianJeff2/equal-partnership-sharp-constant.git
+   cd equal-partnership-sharp-constant
    lake exe cache get   # download prebuilt mathlib
    lake build
    ```
@@ -183,6 +186,8 @@ and Section 11):
 ## Layout
 
 - `RESULTS.md`, `Results.lean` — the summary of results and its formal check
+- `certificates/` — the two programs behind the computer-assisted part of Theorem 4.12, with
+  their witness files and logs ([`certificates/README.md`](certificates/README.md))
 - `paper/` — the paper, *Ownership and the Worst-Case Efficiency of Partnership Dissolution*
   (working draft, November 2026): LaTeX sources and the compiled
   [`paper/equal-partnership-sharp-constant.pdf`](paper/equal-partnership-sharp-constant.pdf). Part I is about
@@ -234,37 +239,190 @@ and Section 11):
   formulation; its lower bounds also bound the worst case with the constraints imposed on the
   supports only.
 - The upper bound on `rho` from the extremal family is formalized, with the bound
-  `rho(1/2) <= 0.968582` at one rational parameter point. Not formalized: the sharper value
-  0.968580 of the family's bound at numerically optimized parameters, the limit at the
-  endpoints, the conjecture and the numerical evidence (all in the paper); the statements of the
+  `rho(1/2) <= 0.968582` at one rational parameter point. Not formalized: the value
+  `rho(1/2) = B(1/2)` and its enclosure `968579669716/10^12 <= rho(1/2) < 968579669717/10^12`,
+  the limit at the endpoints, the conjecture at the other interior shares and the numerical
+  evidence (all in the paper); the statements of the
   paper for distributions outside the two classes above.
 - [`STATUS.md`](STATUS.md) lists what is not formalized for the other results of the library.
 
+## Lean formalization of the sharp value: in progress
+
+A Lean formalization of `rho(1/2) = B(1/2)` and of its enclosure has been started. It is in
+progress, and nothing is promised about when or whether it will be complete. The blueprint has
+three parts: a finite model of the problem at equal shares, with the dual on finite supports; a
+minimax theorem for the worst-off types (the anchors of the dual); and the interval cover of
+Lemma 4.24, to be checked by the Lean kernel itself. So far the repository contains only
+definitions, in `Auctions/Partnership/Finite/Model.lean` (finite instances, rules, rents and
+virtual values) and `Auctions/Partnership/Scalar/Defs.lean` (the three-parameter problem); they
+are not yet imported by `Auctions.lean`, and no statement about the sharp value is proved in
+Lean.
+
+## Relation to earlier work
+
+The value at the endpoints is due to Liu, Qin, Ren and Wang (arXiv:2606.03849): `rho(1) =
+rho(0) = 1/2`, that is, second-best bilateral trade always realizes at least half of the
+first-best gains from trade, and no larger constant is valid. The model of partnership
+dissolution is that of Cramton, Gibbons and Klemperer (1987).
+
+On the proof of the value at equal shares, the paper (Section 4.8, "Relation to earlier work")
+says the following, and this repository claims nothing beyond it. The plan of bounding the dual
+value separately for each value of the multiplier follows Bei, Li, Wu and Zhou
+(arXiv:2609.18724), who prove such a per-multiplier bound for bilateral trade; ironing is that of
+Myerson (1981); the power laws are the equal-revenue tails that, as the author reads Liu, Qin,
+Ren and Wang, are extremal for bilateral trade; and the role of the worst-off types goes back to
+Cramton, Gibbons and Klemperer (1987). The method of steps 3 and 4 above is that of Liu, Qin and
+Wang (arXiv:2609.37366), who determine the sharp ratio of second-best to first-best total
+welfare in bilateral trade and in matching markets, for arbitrary independent priors (their
+bound for buyers with monotone hazard rates uses a different reduction). As the author reads
+their paper, they fix the multiplier of the budget constraint, iron, reconstruct the values from
+the ironed scores by a positive linear operator, and decompose the scores of the two sides at a
+common threshold; this reduces their problem to layers, each of which is a pair of power laws
+with an atom at an endpoint, described by three parameters. Up to notation these pairs are the
+laws of the family here and their reflections, with their parameters `(a, p, r)` in the place
+of `(k, B, A)` here. The reconstruction of the values from the scores
+by a positive operator, the cut at a common level and the three-parameter family thus appear in
+their paper, which precedes this one, and the final step here, a minimization over three
+parameters certified by interval arithmetic, has the same form as theirs. In their problem one
+side owns the good and the participation constraints bind at the lowest type of the buyer and
+at the highest type of the seller. In a partnership the worst-off types are in general interior
+and depend on the mechanism, so the dual has to carry an arbitrary distribution over the types
+of each partner.
+
+To the author's knowledge the following are new: (i) the dual on finite supports with an
+arbitrary, possibly mixed, anchor for each partner (Proposition 4.14); (ii) the reduction to
+power-law layers for arbitrary anchors on both sides, which requires thresholds at which the
+anchor has put more, less, or exactly as much mass below as the prior, and the splitting of a
+type at which the sign changes (Corollary 4.17 and Lemma 4.19); (iii) the treatment of instances
+whose virtual values are not monotone, by regularization at the vertices of a polytope
+(Lemma 4.22); and (iv) the value of `rho(1/2)`. The theorem of Liu, Qin and Wang concerns total
+welfare when one side owns the good, and this one concerns the gains from reallocation under
+equal ownership; their theorem does not imply this one and is not used in its proof. The
+searches behind the claim that the ratio has not been studied at interior shares are listed
+below ("Searches behind the novelty claims"); they cover titles, abstracts and the papers read,
+and a result stated inside a paper on another topic can be missed by them.
+
+### What is new and what is not, for the library and the bounds
+
+New, to the author's knowledge (the searches behind each claim are listed below):
+
+- The worst-case ratio of second-best to first-best gains as a function of the ownership shares
+  has not been studied before at interior shares. The uniform lower bound
+  `2 sqrt(1 - R) / (1 + sqrt(1 - R))`, the explicit family of distributions that gives the upper
+  bounds, the value `rho(1/2) = B(1/2)` (on paper, computer-assisted, not machine checked; see
+  above for what is due to Liu, Qin and Wang), and the conjecture that the family is extremal at
+  the other interior shares are new.
+- The first machine check of the one-half theorem for bilateral trade:
+  `Auctions.BilateralTrade.half_firstBest_le_secondBest` proves `FB / 2 <= SB` for every seller
+  and buyer distribution with a continuous density that is positive on a compact interval, and
+  `Auctions.BilateralTrade.le_half_of_forall_mul_firstBest_le_secondBest` shows that no larger
+  constant holds for this class. Its discrete core, an induction on the size of the seller's
+  support together with an ironing step that refines the grid, differs from the proofs in the
+  literature (Liu, Qin, Ren and Wang; Bei, Li, Wu and Zhou; Bergemann, Cai, Wang, Wu and Xu, as
+  the author reads them).
+
+Not new:
+
+- The one-half theorem for bilateral trade, and the fact that one half cannot be improved, are
+  due to Liu, Qin, Ren and Wang (2026); further proofs of the lower bound are given by Bei, Li,
+  Wu and Zhou (2026) and by Bergemann, Cai, Wang, Wu and Xu (2026, for finite supports).
+- The two-lot mechanism behind `SB_r >= FB_r / 2` at every share (`TwoPartner.secondBest_ge`)
+  is the two-partner case of the reduction of partnership dissolving to bilateral trade of
+  Blumrosen and Dobzinski ((Almost) efficient mechanisms for bilateral trading, arXiv:1604.04876,
+  Section 5.1; *Games and Economic Behavior* 130, 2021). Their Theorem 5.1: if a dominant-strategy
+  incentive compatible, individually rational and budget balanced bilateral mechanism achieves
+  an α-approximation to the welfare, there is a partnership mechanism with the same properties
+  that achieves an α-approximation to the optimal efficiency, for `n` partners with linear
+  values, all distributions and all shares (with their posted price, α = 1 - 1/e). From it they
+  conclude that "the extreme-ownership scenario of the partnership dissolving problem is actually
+  the hardest to solve" (their Section 1.2). Their benchmark is welfare, the expected highest
+  value; ours is the gains from trade, which subtract the value of the status quo
+  `E[r v1 + (1 - r) v2]`. For nonnegative values a guarantee for the gains implies the same
+  guarantee for welfare, not conversely, so their bounds say nothing about the ratio studied here, and by their Appendix B.1
+  no dominant-strategy, ex post budget balanced and individually rational mechanism guarantees
+  any constant fraction of the gains in bilateral trade. Their construction and their conclusion
+  carry over to gains and the second best (Theorem 3.1 of the paper and the discussion after it).
+- The Myerson–Satterthwaite impossibility theorem has been formalized in Lean before (all
+  accessed 30 November 2026): for continuous types with atomless laws on compact intervals by
+  Arthur F. Ramos
+  ([Arthur742Ramos/myerson-satterthwaite-lean](https://github.com/Arthur742Ramos/myerson-satterthwaite-lean),
+  described in the Hexagon preprint
+  [hexagon:2610.00001v1](https://hexagonmath.org/2610.00001v1), "A Lean Formalization of
+  Myerson-Satterthwaite Impossibility for Continuous Bilateral Trade"); for continuous positive
+  densities in facebookresearch/atlas-lean
+  ([pull request 9802](https://github.com/facebookresearch/atlas-lean/pull/9802)); and for
+  dominant-strategy mechanisms in the same repository
+  ([pull request 7680](https://github.com/facebookresearch/atlas-lean/pull/7680), deterministic
+  mechanisms; [pull request 10677](https://github.com/facebookresearch/atlas-lean/pull/10677),
+  trade probabilities and net transfers). This library proves the Myerson–Satterthwaite
+  characterization of implementable trade rules (`Auctions.BilateralTrade.implementable_iff`)
+  independently, for its class of distributions.
+- Concavity in the ownership structure is known in related settings (Loertscher and Wasser 2019),
+  and the existence of an ownership structure at which the first best is attainable is known in
+  closely related forms (Che 2006; Schweizer 2006; Segal and Whinston 2011; Figueroa and Skreta
+  2012; Loertscher and Wasser 2019). The paper includes short proofs in its notation, and the
+  library formalizes them, because the new bounds are built on them.
+
+#### Searches behind the novelty claims
+
+All on 30 November 2026; details in the paper, footnote 1 and Section 11.
+
+- Interior shares: the arXiv API (metadata search for "partnership dissolution", and for
+  "partnership" with "dissolution", "dissolving" or "dissolve"); two web searches combining
+  partnership dissolution with second best, first best, gains from trade, worst-case ratio,
+  approximation and ownership shares; a survey of the literature on second-best and first-best
+  gains in bilateral trade (arXiv queries, web searches, the papers on the constant 1/2); the
+  reading of Section 5 of Blumrosen and Dobzinski. The only guarantees found at interior shares
+  are Blumrosen and Dobzinski's, for welfare.
+- Machine check: GitHub repository search ("Myerson-Satterthwaite lean", "myerson
+  satterthwaite", "bilateral trade lean", "bilateral-trade lean", "gains from trade lean",
+  "second-best bilateral trade"); GitHub code search for Lean files with `secondBest` and
+  `firstBest`; the issues and pull requests of facebookresearch/atlas-lean ("Myerson",
+  "Satterthwaite", "bilateral trade", "gains from trade", "second best"); Hexagon's site search
+  ("Myerson-Satterthwaite"); a file-name scan of gametheoryinlean/EconCSLib; four web searches.
+  None found a formalization of the one-half theorem or of any second-best bound. Private
+  repositories, other proof assistants under other names, and later work are not covered.
+
+## What would strengthen the result
+
+- **An independent specialist's reading.** The proof has not yet been read line by line by an
+  independent specialist. The steps that most need it are the new ones: the dual with arbitrary
+  anchors, the two-sided reduction to power-law layers, and the regularization of irregular
+  instances (Sections 4.9 to 4.12 of the paper).
+- **A rerun on a second machine.** All runs of the two programs so far were made on one machine
+  with one Python interpreter (CPython 3.14). A rerun on another machine, with another
+  interpreter (for example PyPy), or a port to another language or interval library, would
+  remove that common dependency.
+- **The Lean formalization** described above, if completed, would make the statement machine
+  checked.
+
 ## Origin and attribution
 
-This repository is a snapshot of the author's Lean library
-[auctions-lean-proof](https://github.com/AsianJeff2/auctions-lean-proof), where the general
-theory of mechanisms, the bilateral-trade development and the new results were developed. All
-the Lean code here comes from that library; please cite it as the source of the formal proofs.
-This repository adds the paper, the results summary (`RESULTS.md`, `Results.lean`) and this
-presentation. The Lean library keeps its name `Auctions`.
+This repository continues
+[AsianJeff2/partnership-dissolution-lean](https://github.com/AsianJeff2/partnership-dissolution-lean)
+by the same author, which holds the bounds `7/8 <= rho(1/2) <= 0.968582`, the Lean library and an
+earlier draft of the paper. That repository grew out of the author's private repository
+`auctions-lean-proof`, where the general theory of mechanisms, the bilateral-trade development and
+the partnership results were first developed. All the Lean code here comes from these
+repositories; the Lean library keeps its name `Auctions`. This repository adds the value at
+equal shares: the final paper, the two certificate programs and this presentation.
 
 ## How to cite
 
 ```bibtex
-@misc{park2026partnership,
+@misc{park2026equalpartnership,
   author       = {Park, Michael},
   title        = {Ownership and the Worst-Case Efficiency of Partnership Dissolution},
   year         = {2026},
-  note         = {Working draft, with a Lean formalization},
-  howpublished = {\url{https://github.com/AsianJeff2/partnership-dissolution-lean}}
+  note         = {Working draft; the value at equal shares is computer-assisted and not machine checked},
+  howpublished = {\url{https://github.com/AsianJeff2/equal-partnership-sharp-constant}}
 }
 
-@misc{park2026auctionslean,
+@misc{park2026partnershiplean,
   author       = {Park, Michael},
-  title        = {auctions-lean-proof: mechanism design in {Lean}},
+  title        = {Partnership dissolution in {Lean}},
   year         = {2026},
-  howpublished = {\url{https://github.com/AsianJeff2/auctions-lean-proof}}
+  howpublished = {\url{https://github.com/AsianJeff2/partnership-dissolution-lean}}
 }
 ```
 
@@ -287,6 +445,10 @@ The results build on the following papers (the full bibliography is in the paper
   multidimensional markets. arXiv:2611.14489.
 - Liu, Z., Y. Qin and Z. Wang (2026). From bilateral trade to matching markets: sharp gains from
   trade. arXiv:2609.30702.
+- Liu, Z., Y. Qin and Z. Wang (2026). Sharp second-best welfare in bilateral and matching
+  markets. arXiv:2609.37366.
+- Myerson, R. B. (1981). Optimal auction design. *Mathematics of Operations Research* 6(1),
+  58–73.
 - Segal, I. and M. D. Whinston (2011). A simple status quo that ensures participation (with
   application to efficient bargaining). *Theoretical Economics* 6(1), 109–125.
 - Figueroa, N. and V. Skreta (2012). Asymmetric partnerships. *Economics Letters* 115(2),
