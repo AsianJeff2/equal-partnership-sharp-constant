@@ -145,6 +145,7 @@ import Auctions.Partnership.Extremal.Main
 import Auctions.Partnership.Extremal.Moments
 import Auctions.Partnership.Extremal.Numeric
 import Auctions.Partnership.Extremal.Series
+import Auctions.Partnership.Finite.Model
 import Auctions.Partnership.General
 import Auctions.Partnership.HalfEfficiency
 import Auctions.Partnership.Law.Anchored
@@ -172,6 +173,7 @@ import Auctions.Partnership.Main
 import Auctions.Partnership.Mixing
 import Auctions.Partnership.NetGain
 import Auctions.Partnership.Relabel
+import Auctions.Partnership.Scalar.Defs
 import Auctions.Partnership.SpecialCases
 import Auctions.Partnership.TradingMechanism
 import Auctions.Partnership.TwoLot
