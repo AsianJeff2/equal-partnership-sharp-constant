@@ -177,7 +177,7 @@ lie in `N`; about 3 minutes per part.
 
 The subdivision itself (D1) is recorded in `out/job_*.leaves`, and `run_cover.sh` restarts from
 the checkpoints in `out/`, so in this directory it only confirms that every job is finished. To
-recompute it from scratch, work in a copy:
+recompute it anew, work in a copy:
 
 ```sh
 cp -R certificates/independent fresh && cd fresh

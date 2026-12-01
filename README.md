@@ -83,9 +83,9 @@ python3 local.py 8 combine 4
 python3 upper.py                       # upper bound at a dyadic point
 ```
 
-The subdivision of the second program is recorded in `certificates/independent/out/`; recomputing
-it from scratch (about 5 minutes with six processes on the machine used here) is done in a copy of that directory, as
-described in [`certificates/README.md`](certificates/README.md).
+The subdivision of the second program is recorded in `certificates/independent/out/`; it is
+recomputed anew in a copy of that directory (about 5 minutes with six processes on the machine
+used here), as described in [`certificates/README.md`](certificates/README.md).
 
 [`certificates/README.md`](certificates/README.md) states what each program proves, the
 enclosure lemmas it relies on, the expected output, the running times and the SHA-256 digests
