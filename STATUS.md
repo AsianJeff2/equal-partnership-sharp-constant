@@ -230,7 +230,7 @@ standard axioms `propext`, `Classical.choice` and `Quot.sound`.
   has positive surplus (`LawTwoPartner.exists_slater`), and there is a constant `C ≥ 0` such that
   every such rule with surplus at least `-δ` has gains at most `SB + C · δ`
   (`LawTwoPartner.exists_const_sub_le_secondBest`). Laws with finite support are finite sums of
-  point masses (`ValueLaw.HasFiniteSupport.exists_strictMono`). Explained in section 10, Step 10,
+  point masses (`ValueLaw.HasFiniteSupport.exists_strictMono`). Explained in section 10, Step 14,
   of `docs/how-the-proofs-work.md`.
 - Upper bounds on the worst-case ratio from an explicit family of laws:
   `Auctions/Partnership/Extremal/` (namespace `Extremal`) and `Auctions/Partnership/Law/Rent.lean`.
@@ -287,7 +287,7 @@ standard axioms `propext`, `Classical.choice` and `Quot.sound`.
   (`threshold_of_gap_eq_zero`, `FinPartnership.threshold_of_gap_pos`,
   `FinPartnership.threshold_of_gap_neg`, `Threshold.lean`, with `ThresholdPos.lean`,
   `ThresholdNeg.lean`); the gaps satisfy `D j ≤ 1 - cum w j`, `D i ≤ D (i + 1) + w (i + 1)` and
-  `-D i ≤ cum w i`. Explained in section 10, Step 10, of `docs/how-the-proofs-work.md`. The sharp
+  `-D i ≤ cum w i`. Explained in section 10, Step 11, of `docs/how-the-proofs-work.md`. The sharp
   constant itself is not yet formalized.
 - Ironing of a finite weighted sequence: `Auctions/Partnership/Finite/Ironing.lean` and
   `Ironing/` (namespace `FinPartnership`), with finite instances of the problem at equal shares
@@ -297,7 +297,7 @@ standard axioms `propext`, `Classical.choice` and `Quot.sound`.
   cumulative sums below those of `f` with equality at the last index and at the ends of its
   runs of equal values; it is the only nondecreasing sequence with these properties of the
   cumulative sums (`FinPartnership.iron_monotone`, `iron_of_monotone`, `sum_mul_iron`,
-  `cum_iron_le`, `cum_iron_eq`, `iron_eq_iff`). Explained in section 10, Step 10, of
+  `cum_iron_le`, `cum_iron_eq`, `iron_eq_iff`). Explained in section 10, Step 12, of
   `docs/how-the-proofs-work.md`.
 - Interval arithmetic for kernel evaluation proved in full: `Auctions/Analysis/FixedPoint/`.
   An interval is a pair of integers read at scale `2^P` (`Ivl.Contains`). Rational input with
@@ -310,7 +310,7 @@ standard axioms `propext`, `Classical.choice` and `Quot.sound`.
   operations use integer and natural-number arithmetic and recursion on a natural-number
   counter, so `decide +kernel` evaluates them; `Bench.lean` encloses
   `exp 1`, `log 2` and `(11/13)^(1/13)` to 12, 17 and 30 digits at `P = 48`, `64` and `110`.
-  Explained in section 10, Step 10, of `docs/how-the-proofs-work.md`.
+  Explained in section 10, Step 13, of `docs/how-the-proofs-work.md`.
 - Series bounds for the incomplete beta integral `J z k = ∫_0^z t^(-k) (1 - t)^(-k) dt`
   (`Auctions/Partnership/Scalar/`, namespace `Extremal`), the integral in the denominator of the
   scalar problem behind the sharp constant at equal shares. For `z ∈ [0, 1/2]`, `0 ≤ k < 1` and
@@ -351,7 +351,7 @@ standard axioms `propext`, `Classical.choice` and `Quot.sound`.
   (`Extremal.one_sub_mul_Dxy_le_psi`, with Chebyshev's integral inequality); hence, for every
   `c ≤ 31/32`, `c · Dxy ≤ psi` outside the bounded box `1/2 ≤ A`, `1/2 ≤ B`,
   `1/32 ≤ k ≤ 1/2`, `x + y < 1` (`Extremal.mul_Dxy_le_psi_of_not_box`). The inequality inside
-  the box is not formalized. Explained in section 10, Step 10, of `docs/how-the-proofs-work.md`.
+  the box is not formalized. Explained in section 10, Step 15, of `docs/how-the-proofs-work.md`.
 - Reduction of the scalar problem to its diagonal (`Auctions/Partnership/Scalar/`, namespace
   `Extremal`), a step toward the sharp constant at equal shares. For `0 < k < 1` and atom masses
   `A`, `B ∈ (0, 1)`: on the overlap region `A^(1/k) + B^(1/k) < 1` the first derivatives of `DAB`

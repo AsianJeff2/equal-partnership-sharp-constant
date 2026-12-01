@@ -203,7 +203,12 @@ and the library defines the worst-case ratio `rho(r)` over all such pairs and pr
 every pair of laws, so `rho(1/2) ≥ 7/8` (section 10, Steps 7 and 8), and from an explicit family
 of pairs of laws it proves `rho(1/2) ≤ 0.968582` (Step 9). For finite instances at equal
 shares it proves the duality step that reduces lower bounds on the second best to lower bounds
-on a Lagrangian (Step 10).
+on a Lagrangian (Step 10), and, toward the sharp constant `rho(1/2)`, the virtual values and the
+inverse kernel of the finite-type dual (Step 11), the ironing of a finite weighted sequence
+(Step 12), an interval arithmetic the Lean kernel can evaluate (Step 13), the budget surplus of
+a rule for arbitrary laws (Step 14), and the inequality of the scalar problem outside a bounded
+box (Step 15), with series bounds, a closed form and a reduction to the diagonal for the scalar
+problem (Step 9).
 
 ## 2. The model in Lean
 
@@ -2676,7 +2681,7 @@ the duality that turns lower bounds on a Lagrangian into lower bounds on the sec
   (`Instance.le_secondBest_of_forall_lagrangian`). Strong duality of linear programming is not
   used. The evaluation of the Lagrangian that gives the sharp constant is not yet formalized.
 
-### Step 10. Virtual values of the finite-type dual (`Partnership/Finite/`)
+### Step 11. Virtual values of the finite-type dual (`Partnership/Finite/`)
 
 This step is part of the work toward the sharp constant at equal shares, which is not yet
 formalized. Each partner has finitely many types; for one partner write `v` for the values, `w`
@@ -2717,7 +2722,7 @@ value `α` (formula (17); the numbering of formulas follows
   weights satisfy `D j ≤ 1 − cum w j`, `D i ≤ D (i + 1) + w (i + 1)` and `−D i ≤ cum w i`
   (`gap_le_one_sub_cum`, `gap_le_gap_add`, `neg_gap_le_cum`, the bounds (25)).
 
-### Step 10. Ironing of a finite weighted sequence (`Partnership/Finite/Ironing.lean`, `Ironing/`)
+### Step 12. Ironing of a finite weighted sequence (`Partnership/Finite/Ironing.lean`, `Ironing/`)
 
 For finite instances of the problem at equal shares (`Partnership/Finite/Model.lean`), the
 library proves the properties of ironing that a finite analysis uses. For positive weights `w`
@@ -2744,7 +2749,7 @@ In the classical description the cumulative sums of the ironed sequence form the
 minorant of the cumulative sums of `f`; that description is a remark only, and no Lean statement
 mentions a convex minorant. Nothing in these files depends on the partnership model.
 
-### Step 10. Interval arithmetic the kernel can run (`Analysis/FixedPoint/`)
+### Step 13. Interval arithmetic the kernel can run (`Analysis/FixedPoint/`)
 
 Numerical bounds with exponentials, logarithms and real powers need more than comparisons of
 rational numbers. `Analysis/FixedPoint/` is a small interval arithmetic for this. An interval
@@ -2766,7 +2771,7 @@ kernel itself evaluates it (`decide +kernel`, without `native_decide`). `Bench.l
 this to enclose `exp 1`, `log 2` and `(11/13)^(1/13)` to 12, 17 and 30 digits at
 `P = 48`, `64` and `110`.
 
-### Step 10. The budget surplus of a rule (`Probability/FiniteSupport.lean`, `Partnership/Law/SurplusDefs.lean`, `SurplusMix.lean`, `Surplus.lean`, `GapPrice.lean`, `SurplusSlater.lean`)
+### Step 14. The budget surplus of a rule (`Probability/FiniteSupport.lean`, `Partnership/Law/SurplusDefs.lean`, `SurplusMix.lean`, `Surplus.lean`, `GapPrice.lean`, `SurplusSlater.lean`)
 
 For arbitrary laws and every share, this step describes the feasible gains through the
 reallocation rule alone, with the incentive and participation constraints imposed at every value
@@ -2802,7 +2807,7 @@ of each law's interval.
   with positive weights summing to `1`, and integrals against it are the corresponding finite
   sums.
 
-### Step 10. The scalar problem outside a bounded box (`Partnership/Scalar/`, `Analysis/ChebyshevIntegral.lean`)
+### Step 15. The scalar problem outside a bounded box (`Partnership/Scalar/`, `Analysis/ChebyshevIntegral.lean`)
 
 The constant at equal shares is reduced on paper to a two-variable inequality `c · D ≤ psi`.
 Write `A = x^k`, `B = y^k` for `x, y` in `[0, 1]` and `0 < k < 1`. The numerator is

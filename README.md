@@ -205,7 +205,13 @@ exact statements and the paper's numbering.
     (`EfficientShare.lean`, `EfficientRule.lean`, `NetGain.lean`), the uniform bound
     (`UniformBound.lean`), one half and `1/(2R)` (`HalfEfficiency.lean`); arbitrary laws, the
     worst-case ratio and the bound `7/8` at equal shares (`Law/`); the extremal family and the
-    upper bounds on the worst-case ratio (`Extremal/`); and the
+    upper bounds on the worst-case ratio (`Extremal/`); the budget surplus of a rule
+    (`Law/Surplus.lean` and the files it imports); finite instances at equal shares, the duality
+    step behind the sharp constant, the virtual values and the inverse kernel of the finite-type
+    dual, and the ironing of a finite weighted sequence (`Finite/`); the scalar problem at equal
+    shares: series bounds for the incomplete beta integral, the power laws of the family on
+    `[0, 1]` with two different parameters and the expectation `E|V_x + V_y - 1|`, the
+    inequality outside a bounded box and the reduction to the diagonal (`Scalar/`); and the
     Cramton–Gibbons–Klemperer theorems, also for arbitrary laws of the valuations
   - `Auctions/HalfEfficiency/` — first-best and second-best gains from trade: the benchmarks,
     the tightness of one half, the reduction of the lower bound to a discrete certificate, the
@@ -261,11 +267,12 @@ A Lean formalization of `rho(1/2) = B(1/2)` and of its enclosure has been starte
 progress, and nothing is promised about when or whether it will be complete. The blueprint has
 three parts: a finite model of the problem at equal shares, with the dual on finite supports; a
 minimax theorem for the worst-off types (the anchors of the dual); and the interval cover of
-Lemma 4.24, to be checked by the Lean kernel itself. So far the repository contains only
-definitions, in `Auctions/Partnership/Finite/Model.lean` (finite instances, rules, rents and
-virtual values) and `Auctions/Partnership/Scalar/Defs.lean` (the three-parameter problem); they
-are imported by `Auctions.lean` and compiled by `scripts/check.sh`, and no statement about the
-sharp value is proved in Lean.
+Lemma 4.24, to be checked by the Lean kernel itself. The definitions are in
+`Auctions/Partnership/Finite/Model.lean` (finite instances, rules, rents and virtual values) and
+`Auctions/Partnership/Scalar/Defs.lean` (the three-parameter problem). The intermediate results
+proved so far are described below; all of them are imported by `Auctions.lean`, checked by
+`scripts/check.sh` and listed in `AxiomAudit.lean`. The statement `rho(1/2) = B(1/2)` itself is
+not yet proved in Lean.
 
 **Finite instances at equal shares.** For a finite instance of the dissolution problem at equal
 shares (each partner has finitely many types, with constraints imposed at those types), the
@@ -279,7 +286,7 @@ most the second best (`Instance.le_secondBest_of_forall_lagrangian`, `Duality.le
 uses one multiplier from strict separation in the plane and Sion's minimax theorem for the
 anchor weights.
 
-Toward the sharp constant at equal shares, the library proves the finite-type part of the dual
+**Virtual values of the finite-type dual.** The library proves the finite-type part of the dual
 (files under `Auctions/Partnership/Finite/`, namespace `Auctions.FinPartnership`). For two
 partners with finitely many types, every rule `y`, every multiplier `κ >= 0` and all anchor
 weights, the Lagrangian of the second-best problem is `(1 + κ)` times the expectation of
@@ -290,24 +297,51 @@ entries and row sums one that maps nondecreasing vectors to nondecreasing vector
 explicit product over the stretch of gaps of one sign (`threshold_of_gap_pos`,
 `threshold_of_gap_neg`). The sharp constant itself is not yet formalized.
 
-Toward the sharp constant at equal shares, the library also proves two-sided bounds by
-truncated binomial sums, with an explicit remainder of order `z^N`, for the incomplete beta
-integral `J z k = ∫_0^z t^(-k) (1 - t)^(-k) dt` on `0 <= z <= 1/2`, `0 <= k < 1`
+**Ironing.** For a finite weighted sequence the library defines the ironing (weighted isotonic
+regression) as the weighted least-squares projection on the nondecreasing sequences and proves
+that it is nondecreasing, leaves nondecreasing sequences unchanged, depends only on block
+averages, and is characterized by its cumulative sums (files under
+`Auctions/Partnership/Finite/Ironing/`, `Auctions/Partnership/Finite/Ironing.lean`).
+
+**The budget surplus of a rule.** For arbitrary laws and every share, a real number is a
+feasible gain exactly when it is the gain of a measurable rule with monotone interim slopes and
+nonnegative budget surplus (`Auctions.LawTwoPartner.mem_feasibleGains_iff`); the surplus is
+concave under mixtures of rules; and for a share in `(0, 1)` and a positive first best, a rule
+built from two posted prices with a gap has positive surplus, and there is a constant `C >= 0`
+such that every measurable rule with monotone interim slopes and surplus at least `-δ` has gains
+at most `SB + C δ` (`Auctions.LawTwoPartner.exists_const_sub_le_secondBest`; files
+`Auctions/Partnership/Law/Surplus*.lean`, `GapPrice.lean`).
+
+**Series bounds.** The library proves two-sided bounds by truncated binomial sums, with an
+explicit remainder of order `z^N`, for the incomplete beta integral
+`J z k = ∫_0^z t^(-k) (1 - t)^(-k) dt` on `0 <= z <= 1/2`, `0 <= k < 1`
 (`Auctions.Extremal.J_lower`, `Auctions.Extremal.J_upper`, files under
 `Auctions/Partnership/Scalar/`).
 
-For the constant at equal shares the paper reduces the question to a two-variable inequality
-`c * Dxy x y k <= psi (x^k) (y^k)`, whose diagonal is the ratio `UB (1/2) x k / FB (1/2) x k`
+**The scalar denominator as an expectation.** For the laws of the extremal family, extended to
+`x` in `[0, 1]`, and independent `V_x`, `V_y`, the library proves
+`(1 - k) E|V_x + V_y - 1| = Dxy x y k` (`Auctions.Extremal.integral_abs_powerMeasure`) and
+`(1 - k) E[(V_x - V_y)⁺] <= x^k (1 - y^k)` (`Auctions.Extremal.integral_posPart_same_le`).
+
+**The scalar problem outside a box.** For the constant at equal shares the paper reduces the
+question to a two-variable inequality `c * Dxy x y k <= psi (x^k) (y^k)`, whose diagonal is the ratio `UB (1/2) x k / FB (1/2) x k`
 (`Auctions.Extremal.UB_div_FB_half_eq`). The library proves this inequality for every
 `c <= 31/32` outside the bounded box `1/2 <= x^k`, `1/2 <= y^k`, `1/32 <= k <= 1/2`, `x + y < 1`
 (`Auctions.Extremal.mul_Dxy_le_psi_of_not_box`, files under `Auctions/Partnership/Scalar/`);
 the inequality inside the box is not formalized.
 
-Toward the sharp constant at equal shares, the library also reduces the scalar problem
+**Reduction to the diagonal.** The library reduces the scalar problem
 `psi A B - c * DAB A B k` to its diagonal along antidiagonals: if the segment from `(B, A)` to
 `(A, B)` lies in the overlap region and `4 <= c (1 - k) antiS` on it, the value at
 `((A + B)/2, (A + B)/2)` is at most the value at `(A, B)`
 (`Auctions.Extremal.psi_sub_mul_DAB_antidiag`, files under `Auctions/Partnership/Scalar/`).
+
+**Interval arithmetic for the kernel.** `Auctions/Analysis/FixedPoint/` is an interval
+arithmetic with integer endpoints at a binary scale, evaluated by the Lean kernel with
+`decide +kernel` (no `native_decide`): sum, product, quotient, exponential, logarithm and real
+power, each with a soundness theorem (`Auctions.FixedPoint.Ivl.exp_sound`,
+`Auctions.FixedPoint.Ivl.log_sound`, `Auctions.FixedPoint.Ivl.pow_sound`). It is the tool
+intended for the interval cover of Lemma 4.24, which is not yet formalized.
 
 ## Relation to earlier work
 
