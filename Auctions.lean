@@ -230,6 +230,10 @@ import Auctions.Partnership.Scalar.Overlap
 import Auctions.Partnership.Scalar.Reverse
 import Auctions.Partnership.Scalar.Slope
 import Auctions.Partnership.Scalar.Survival
+import Auctions.Partnership.Scalar.Antidiagonal
+import Auctions.Partnership.Scalar.Continuity
+import Auctions.Partnership.Scalar.Derivatives
+import Auctions.Partnership.Scalar.HintCalculus
 import Auctions.Partnership.SpecialCases
 import Auctions.Partnership.TradingMechanism
 import Auctions.Partnership.TwoLot
@@ -874,6 +878,20 @@ two laws of the family):
   `Dxy ≤ psi` on the ordered region, for a mass at most one half, and for both masses and `k` at
   least one half; for `c ≤ 31 / 32`, `c * Dxy ≤ psi` outside the bounded box `1 / 2 ≤ A`,
   `1 / 2 ≤ B`, `1 / 32 ≤ k ≤ 1 / 2`, `x + y < 1`.
+
+The scalar problem for the family above with two independent parameters (atom masses `A`, `B`
+and the exponent `k`):
+
+* `Auctions.Partnership.Scalar.Defs` — the numerator `psi`, the integral `Hint` and the
+  denominator `Dxy`, `DAB` in closed form.
+* `Auctions.Partnership.Scalar.HintCalculus` — symmetry of `Hint` and its derivative along
+  curves.
+* `Auctions.Partnership.Scalar.Derivatives` — first and second derivatives of `DAB` in the atom
+  masses on the overlap region.
+* `Auctions.Partnership.Scalar.Continuity` — continuity of `Dxy` and `DAB`, including across the
+  boundary of the overlap region.
+* `Auctions.Partnership.Scalar.Antidiagonal` — reduction of `psi - c * DAB` to the diagonal
+  along antidiagonals, in closed form.
 
 Symmetric auctions with affiliated signals (Milgrom and Weber):
 

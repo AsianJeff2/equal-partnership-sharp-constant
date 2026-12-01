@@ -303,6 +303,12 @@ For the constant at equal shares the paper reduces the question to a two-variabl
 (`Auctions.Extremal.mul_Dxy_le_psi_of_not_box`, files under `Auctions/Partnership/Scalar/`);
 the inequality inside the box is not formalized.
 
+Toward the sharp constant at equal shares, the library also reduces the scalar problem
+`psi A B - c * DAB A B k` to its diagonal along antidiagonals: if the segment from `(B, A)` to
+`(A, B)` lies in the overlap region and `4 <= c (1 - k) antiS` on it, the value at
+`((A + B)/2, (A + B)/2)` is at most the value at `(A, B)`
+(`Auctions.Extremal.psi_sub_mul_DAB_antidiag`, files under `Auctions/Partnership/Scalar/`).
+
 ## Relation to earlier work
 
 The value at the endpoints is due to Liu, Qin, Ren and Wang (arXiv:2606.03849): `rho(1) =

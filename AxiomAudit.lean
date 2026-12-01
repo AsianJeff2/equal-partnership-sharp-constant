@@ -265,3 +265,5 @@ While a headline theorem still depends on an unproved lemma, its line reports
 #print axioms Auctions.Extremal.J_upper
 #print axioms Auctions.Extremal.Hint_eq_of_le_half
 #print axioms Auctions.Extremal.Hint_eq_of_half_le
+-- The scalar problem at equal shares: reduction to the diagonal along antidiagonals:
+#print axioms Auctions.Extremal.psi_sub_mul_DAB_antidiag

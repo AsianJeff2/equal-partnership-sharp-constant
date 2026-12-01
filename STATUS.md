@@ -352,6 +352,18 @@ standard axioms `propext`, `Classical.choice` and `Quot.sound`.
   `c ≤ 31/32`, `c · Dxy ≤ psi` outside the bounded box `1/2 ≤ A`, `1/2 ≤ B`,
   `1/32 ≤ k ≤ 1/2`, `x + y < 1` (`Extremal.mul_Dxy_le_psi_of_not_box`). The inequality inside
   the box is not formalized. Explained in section 10, Step 10, of `docs/how-the-proofs-work.md`.
+- Reduction of the scalar problem to its diagonal (`Auctions/Partnership/Scalar/`, namespace
+  `Extremal`), a step toward the sharp constant at equal shares. For `0 < k < 1` and atom masses
+  `A`, `B ∈ (0, 1)`: on the overlap region `A^(1/k) + B^(1/k) < 1` the first derivatives of `DAB`
+  in `A` and in `B` (`hasDerivAt_DAB_left`, `hasDerivAt_DAB_right`) and its second derivatives
+  `∂²DAB/∂A² = -(1-k) x/(k A²) (2B(1-x)^(-k) - 1)` and `∂²DAB/∂A∂B = 2(1-k) Hint x y k`
+  with `x = A^(1/k)`, `y = B^(1/k)` (`deriv_deriv_DAB_left`, `deriv_deriv_DAB_mixed`,
+  `Derivatives.lean`); continuity of `DAB` on `[0, 1]² × (0, 1)`, across the boundary
+  `x + y = 1` of the overlap region (`continuousOn_DAB`, `Continuity.lean`); and, if the segment
+  from `(B, A)` to `(A, B)` lies in the overlap region and `4 ≤ c (1 - k) antiS` on it, then
+  `psi - c * DAB` at `((A + B)/2, (A + B)/2)` is at most its value at `(A, B)`
+  (`psi_sub_mul_DAB_antidiag`, `Antidiagonal.lean`), together with the first and second
+  derivative of `psi - c * DAB` along the diagonal.
 
 ## Not formalized
 
