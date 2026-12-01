@@ -56,9 +56,8 @@ theorem checkZero_sound (h : checkZero P c A B K = true) (hc : c.Contains P cr)
   exact le_of_leB (mul_sound hc (zeroI_sound hb hx hy hA hB hK)) (psiI_sound hA hB) hl
 
 /-- The three components of `gradI` enclose the three partial derivatives of `gap` at every
-point of the box.  Proof: `dAI_sound` twice (for the second, the roles of `a` and `b` are
-exchanged and `Hint_comm` rewrites the integral), `dKI_sound`, with `mul_sound hc`,
-`sub_sound`, `neg_sound`, `dbl_sound`, `one_sound`. -/
+point of the box: `dAI_sound` twice (for the second, the roles of `a` and `b` are exchanged)
+and `dKI_sound`. -/
 theorem gradI_sound {p : Pre} {HH : JPair} (hs : p.Spec P a b k) (hc : c.Contains P cr)
     (hA : A.Contains P a) (hB : B.Contains P b) (hK : K.Contains P k) (hA0 : 0 < A.lo)
     (hB0 : 0 < B.lo) (hK0 : 0 < K.lo)
@@ -69,7 +68,11 @@ theorem gradI_sound {p : Pre} {HH : JPair} (hs : p.Spec P a b k) (hc : c.Contain
       (gradI P c A B K p HH).2.1.Contains P (2 * a - 1 - cr * (1 + b ^ (1 / k) / b
         - 2 * (1 - a ^ (1 / k)) ^ (1 - k) + 2 * (1 - k) * a * Hint (a ^ (1 / k)) (b ^ (1 / k)) k)) ∧
       (gradI P c A B K p HH).2.2.Contains P (-(cr * DABk a b k)) := by
-  sorry
+  exact ⟨sub_sound (sub_sound (dbl_sound hB) one_sound)
+      (mul_sound hc (dAI_sound hA hB hs.x hs.pv hs.omk hH.1 hA0)),
+    sub_sound (sub_sound (dbl_sound hA) one_sound)
+      (mul_sound hc (dAI_sound hB hA hs.y hs.pu hs.omk hH.1 hB0)),
+    neg_sound (mul_sound hc (dKI_sound hs hA hB hK hK0 hH))⟩
 
 /-- The enclosure of the value at the midpoint: the three midpoints are contained in the
 point intervals `midI A`, `midI B`, `midI K` (`midI_sound`), on which `boxOk` holds
