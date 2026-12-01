@@ -58,7 +58,12 @@ by `hmix` (`funext`) it is `fun ω => θ * y ω + (1 - θ) * y' ω`, measurable 
 `measurable_subtype_coe.comp hy`, `Measurable.const_mul`, `Measurable.add`. -/
 theorem measurable_of_mix (hy : Measurable y) (hy' : Measurable y') {θ : ℝ}
     (hmix : ∀ ω, (z ω : ℝ) = θ * y ω + (1 - θ) * y' ω) : Measurable z := by
-  sorry
+  rw [← (MeasurableEmbedding.subtype_coe measurableSet_Icc).measurable_comp_iff]
+  have h : (fun ω => (z ω : ℝ)) = fun ω => θ * (y ω : ℝ) + (1 - θ) * (y' ω : ℝ) := funext hmix
+  change Measurable (fun ω => (z ω : ℝ))
+  rw [h]
+  exact ((measurable_subtype_coe.comp hy).const_mul θ).add
+    ((measurable_subtype_coe.comp hy').const_mul (1 - θ))
 
 theorem measurable_mixRule (hy : Measurable y) (hy' : Measurable y') {θ : ℝ}
     (hθ : θ ∈ Icc (0 : ℝ) 1) : Measurable (mixRule y y' hθ) :=
@@ -112,7 +117,12 @@ theorem envelope_of_mix (hy : Measurable y) (hy' : Measurable y') {θ : ℝ}
     (hmix : ∀ ω, (z ω : ℝ) = θ * y ω + (1 - θ) * y' ω) (i : Fin 2) (t : ℝ) :
     envelope r L₀ L₁ z i t =
       θ * envelope r L₀ L₁ y i t + (1 - θ) * envelope r L₀ L₁ y' i t := by
-  sorry
+  unfold envelope
+  simp_rw [interimSlope_of_mix r L₀ L₁ hy hy' hmix i]
+  rw [intervalIntegral.integral_add
+    (((env r L₀ L₁).intervalIntegrable_interimSlope hy i _ _).const_mul θ)
+    (((env r L₀ L₁).intervalIntegrable_interimSlope hy' i _ _).const_mul (1 - θ)),
+    intervalIntegral.integral_const_mul, intervalIntegral.integral_const_mul]
 
 /-- The gains of a pointwise mixture of two measurable rules are the mixture of the gains.
 
@@ -124,7 +134,20 @@ for `y'` (the prior of `env r L₀ L₁` is `prior L₀ L₁` by `rfl`). -/
 theorem gains_of_mix (hy : Measurable y) (hy' : Measurable y') {θ : ℝ}
     (hmix : ∀ ω, (z ω : ℝ) = θ * y ω + (1 - θ) * y' ω) :
     gains r L₀ L₁ z = θ * gains r L₀ L₁ y + (1 - θ) * gains r L₀ L₁ y' := by
-  sorry
+  have h1 := (integrable_gains_integrand r L₀ L₁ hy).const_mul θ
+  have h2 := (integrable_gains_integrand r L₀ L₁ hy').const_mul (1 - θ)
+  have key : gains r L₀ L₁ z =
+      ∫ ω, (θ * (((y ω : ℝ) - r) * ω 0 + ((1 - (y ω : ℝ)) - (1 - r)) * ω 1) +
+        (1 - θ) * (((y' ω : ℝ) - r) * ω 0 + ((1 - (y' ω : ℝ)) - (1 - r)) * ω 1))
+        ∂prior L₀ L₁ := by
+    unfold gains
+    rw [prior_eq]
+    congr 1
+    funext ω
+    rw [hmix ω]
+    ring
+  rw [key, integral_add h1 h2, integral_const_mul, integral_const_mul]
+  rfl
 
 /-- A pointwise mixture, with weights in `[0, 1]`, of two measurable rules with monotone interim
 slopes has monotone interim slopes.
@@ -136,7 +159,11 @@ theorem isInterimMonotone_of_mix (hy : Measurable y) (hy' : Measurable y') {θ :
     (hθ : θ ∈ Icc (0 : ℝ) 1) (hmix : ∀ ω, (z ω : ℝ) = θ * y ω + (1 - θ) * y' ω)
     (hm : IsInterimMonotone r L₀ L₁ y) (hm' : IsInterimMonotone r L₀ L₁ y') :
     IsInterimMonotone r L₀ L₁ z := by
-  sorry
+  intro i s hs t ht hst
+  rw [interimSlope_of_mix r L₀ L₁ hy hy' hmix, interimSlope_of_mix r L₀ L₁ hy hy' hmix]
+  have a := mul_le_mul_of_nonneg_left (hm i hs ht hst) hθ.1
+  have b := mul_le_mul_of_nonneg_left (hm' i hs ht hst) (sub_nonneg.2 hθ.2)
+  linarith
 
 /-- The least rent is convex under pointwise mixtures of measurable rules.
 
@@ -150,7 +177,25 @@ twice, `hθ.1` and `sub_nonneg.2 hθ.2`.  Conclude with `linarith`. -/
 theorem minRent_mix_le (hy : Measurable y) (hy' : Measurable y') {θ : ℝ}
     (hθ : θ ∈ Icc (0 : ℝ) 1) (hmix : ∀ ω, (z ω : ℝ) = θ * y ω + (1 - θ) * y' ω) (i : Fin 2) :
     minRent r L₀ L₁ z i ≤ θ * minRent r L₀ L₁ y i + (1 - θ) * minRent r L₀ L₁ y' i := by
-  sorry
+  have hE : ∫ t, envelope r L₀ L₁ z i t ∂(laws L₀ L₁ i).law =
+      θ * ∫ t, envelope r L₀ L₁ y i t ∂(laws L₀ L₁ i).law +
+        (1 - θ) * ∫ t, envelope r L₀ L₁ y' i t ∂(laws L₀ L₁ i).law := by
+    simp_rw [envelope_of_mix r L₀ L₁ hy hy' hmix i]
+    rw [integral_add ((integrable_envelope r L₀ L₁ hy i).const_mul θ)
+      ((integrable_envelope r L₀ L₁ hy' i).const_mul (1 - θ)),
+      integral_const_mul, integral_const_mul]
+  have hI : θ * sInf (envelope r L₀ L₁ y i '' (env r L₀ L₁).typeSet i) +
+      (1 - θ) * sInf (envelope r L₀ L₁ y' i '' (env r L₀ L₁).typeSet i) ≤
+        sInf (envelope r L₀ L₁ z i '' (env r L₀ L₁).typeSet i) := by
+    apply le_csInf (((env r L₀ L₁).typeSet_nonempty i).image _)
+    rintro _ ⟨t, ht, rfl⟩
+    rw [envelope_of_mix r L₀ L₁ hy hy' hmix i]
+    have a := mul_le_mul_of_nonneg_left (sInf_envelope_le (y := y) ht) hθ.1
+    have b := mul_le_mul_of_nonneg_left (sInf_envelope_le (y := y') ht) (sub_nonneg.2 hθ.2)
+    linarith
+  unfold minRent
+  rw [hE]
+  linarith
 
 variable (y y' z) in
 /-- The budget surplus with the cheapest transfers is concave under pointwise mixtures of
