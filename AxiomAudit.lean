@@ -224,3 +224,5 @@ While a headline theorem still depends on an unproved lemma, its line reports
 #print axioms Auctions.BilateralTrade.Discrete.dGains_add_mul_dSurplus_sub
 #print axioms Auctions.BilateralTrade.Discrete.dGains_add_mul_dSurplus_sub_eq_sum_HFull
 #print axioms Auctions.exists_multiplier_of_convex
+-- The scalar problem at equal shares: reduction to the diagonal along antidiagonals:
+#print axioms Auctions.Extremal.psi_sub_mul_DAB_antidiag

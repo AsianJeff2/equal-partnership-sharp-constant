@@ -172,6 +172,11 @@ import Auctions.Partnership.Main
 import Auctions.Partnership.Mixing
 import Auctions.Partnership.NetGain
 import Auctions.Partnership.Relabel
+import Auctions.Partnership.Scalar.Antidiagonal
+import Auctions.Partnership.Scalar.Continuity
+import Auctions.Partnership.Scalar.Defs
+import Auctions.Partnership.Scalar.Derivatives
+import Auctions.Partnership.Scalar.HintCalculus
 import Auctions.Partnership.SpecialCases
 import Auctions.Partnership.TradingMechanism
 import Auctions.Partnership.TwoLot
@@ -726,6 +731,20 @@ An upper bound on the worst-case ratio from an explicit family of pairs of laws 
 * `Auctions.Partnership.Extremal.Main` — `rho q ≤ UB q x k / FB q x k`.
 * `Auctions.Partnership.Extremal.Series`, `Auctions.Partnership.Extremal.Numeric` — a rational
   lower bound for the incomplete beta integral and `rho (1 / 2) ≤ 0.968582`.
+
+The scalar problem for the family above with two independent parameters (atom masses `A`, `B`
+and the exponent `k`):
+
+* `Auctions.Partnership.Scalar.Defs` — the numerator `psi`, the integral `Hint` and the
+  denominator `Dxy`, `DAB` in closed form.
+* `Auctions.Partnership.Scalar.HintCalculus` — symmetry of `Hint` and its derivative along
+  curves.
+* `Auctions.Partnership.Scalar.Derivatives` — first and second derivatives of `DAB` in the atom
+  masses on the overlap region.
+* `Auctions.Partnership.Scalar.Continuity` — continuity of `Dxy` and `DAB`, including across the
+  boundary of the overlap region.
+* `Auctions.Partnership.Scalar.Antidiagonal` — reduction of `psi - c * DAB` to the diagonal
+  along antidiagonals, in closed form.
 
 Symmetric auctions with affiliated signals (Milgrom and Weber):
 
