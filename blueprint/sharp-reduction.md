@@ -19,7 +19,8 @@ Setting. Two models of the dissolution problem at equal shares.
   `1/2`, and `rho(1/2)` is the infimum of `SB / FB` over the pairs of laws with `FB > 0`.
 
 Purpose. A constant `c ∈ [0, 1]` with `c · I.fb ≤ I.secondBest` for every finite instance `I`
-satisfies `c ≤ rho(1/2)` (milestone M-R of `LEAN-SHARP-PLAN.md`). So a bound proved in the
+satisfies `c ≤ rho(1/2)` (milestone M-R of the project plan, which is not part of the
+repository). So a bound proved in the
 finite model, with constraints at the types only, is a bound for the worst-case ratio of the
 model with constraints on the whole intervals.
 
@@ -30,7 +31,8 @@ Method. Three steps, each an application of an earlier package.
    (package finite-bridge). So the bound passes from instances to pairs of laws with finite
    support.
 2. A bound `c · FB ≤ SB` for all pairs of laws with finite support holds for all pairs of laws
-   (package coarsening).
+   (package coarsening). The headline D3 uses the statement of that package for `c ∈ [0, 1]`;
+   D2 is this step for every real `c`, and the ratio forms D4 and D5 use it.
 3. A bound `c · FB ≤ SB` for all pairs of laws is a lower bound for `rho(1/2)`
    (`LawTwoPartner.le_rho`).
 
@@ -52,7 +54,7 @@ most the first best.
 **F2 `FinPartnership.Instance.mul_fb_le_secondBest_iff`.** For a real `c`:
 `c · I.fb ≤ I.secondBest` if and only if (`I.fb > 0` implies `c ≤ I.secondBest / I.fb`).
 Proof: if `I.fb > 0`, divide by it (`le_div_iff₀`). If `I.fb = 0` (the other case by F1), the
-left side reads `0 ≤ I.secondBest`, which holds, and the right side is empty.
+left side reads `0 ≤ I.secondBest`, which holds, and the right side holds vacuously.
 
 ## 2. The reduction (`Reduction.lean`)
 
@@ -105,18 +107,28 @@ instance `I` with `I.fb > 0` and `I.secondBest / I.fb < c`. Proof: otherwise
 - **Direction.** The statements bound `rho(1/2)` from below by the ratios of the finite
   instances. The opposite comparison (an upper bound for `SB` of a pair of laws with finite
   support by the second best of the instance) is not stated in this package and is not used.
+- **Constants with `h(c)`.** This package does not prove `h(c)` for any `c > 0`. The checks
+  apply D3 with `c = 0` only, and show for one instance with positive first best that the bound
+  `c · I.fb ≤ I.secondBest` holds exactly when `c ≤ 1`. At this point the library has no bound
+  `c · I.fb ≤ I.secondBest` with `c > 0` for all finite instances; the bounds it has for
+  `rho(1/2)` are stated for pairs of laws, and the comparison of the package finite-bridge goes
+  from instances to laws, so it does not carry them over to instances.
 
 ## 4. Checks
 
 `Reduction.lean` ends with checks: `rho (1 / 2)` unfolds to the infimum over the pairs of laws
 with positive first best; with `c = 0` the hypothesis holds and D3 gives `0 ≤ rho (1 / 2)`; for
 an instance with first best `0` the hypothesis holds for every `c`; the instance with one type on
-each side, values `0` and `1`, has first best `1/2`; a constant with `h(c)` is at most `1`; under
-the hypotheses of D3 the bound `c · FB ≤ SB` holds for every pair of laws (`le_rho_iff`).
+each side, values `0` and `1`, has first best `1/2`; it also has second best `1/2` (the rule that
+gives the whole asset to the partner with value `1` is feasible with utilities `0`), so for this
+instance `c · I.fb ≤ I.secondBest` holds exactly when `c ≤ 1`; a constant with `h(c)` is at most
+`1`; under the hypotheses of D3 the bound `c · FB ≤ SB` holds for every pair of laws
+(`le_rho_iff`).
 
 ## 5. Deviations from the plan
 
-The plan (`LEAN-SHARP-PLAN.md`, Section 1 and milestone M-R) is followed.
+The project plan (Section 1 and milestone M-R; the plan is not part of the repository) is
+followed.
 
 1. **Statement.** `LawTwoPartner.le_rho_half_of_forall_instance` has the plan's name and
    statement; no name had to be adapted (`FinPartnership.Instance`, `Instance.fb`,

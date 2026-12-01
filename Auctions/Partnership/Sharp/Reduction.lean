@@ -28,10 +28,13 @@ The steps:
 
 * `LawTwoPartner.mul_firstBest_le_secondBest_of_forall_instance_of_hasFiniteSupport`: the bound
   passes from finite instances to pairs of laws with finite support, because such a pair is the
-  pair of laws of the two sides of a finite instance with the same first best and a second best
-  that is not larger (`Auctions.Partnership.Sharp.FiniteBridge`);
-* `LawTwoPartner.mul_firstBest_le_secondBest_of_forall_instance`: it passes from pairs of laws
-  with finite support to all pairs of laws (`Auctions.Partnership.Sharp.Coarsening`);
+  pair of laws of the two sides of a finite instance with the same first best, whose second best
+  is at most that of the laws (`Auctions.Partnership.Sharp.FiniteBridge`);
+* the bound passes from pairs of laws with finite support to all pairs of laws
+  (`Auctions.Partnership.Sharp.Coarsening`).  The main statement uses
+  `LawTwoPartner.mul_firstBest_le_secondBest_of_forall_finiteSupport`, stated for `c ∈ [0, 1]`;
+  `LawTwoPartner.mul_firstBest_le_secondBest_of_forall_instance` is this step for every real
+  `c`, and the ratio form uses it;
 * `LawTwoPartner.le_rho`: a bound for all pairs of laws is a lower bound for `rho (1 / 2)`.
 
 The hypothesis is in product form.  For an instance with `I.fb = 0` it reads `0 ≤ I.secondBest`,
@@ -41,6 +44,10 @@ form as a bound on the ratio `I.secondBest / I.fb` of the instances with `0 < I.
 `LawTwoPartner.le_rho_half_of_forall_instance_ratio` and
 `LawTwoPartner.exists_instance_ratio_lt_of_rho_half_lt` are the main statement in that form, for
 every real `c`.
+
+This file does not prove the hypothesis `c * I.fb ≤ I.secondBest` for all finite instances `I`
+for any `c > 0`: the checks at the end apply the main statement with `c = 0`, and show that for
+one instance with positive first best the hypothesis holds exactly when `c ≤ 1`.
 -/
 
 open Set
@@ -181,11 +188,35 @@ example {n m : ℕ} (I : FinPartnership.Instance n m) (h0 : I.fb = 0) (c : ℝ) 
   I.mul_fb_le_secondBest_iff.2 fun hF => absurd h0 hF.ne'
 
 /-- Sanity check: the instance with one type on each side, values `0` and `1`, has first best
-`1 / 2`, so the hypothesis of the reduction is a condition on `c`. -/
+`1 / 2`. -/
 example : (⟨fun _ => 0, fun _ => 1, fun _ => 1, fun _ => 1, Subsingleton.strictMono _,
     Subsingleton.strictMono _, fun _ => one_pos, fun _ => one_pos, by simp, by simp⟩ :
     FinPartnership.Instance 1 1).fb = 1 / 2 := by
   simp [FinPartnership.Instance.fb]
+
+/-- Sanity check: there is an instance `I` with one type on each side, values `0` and `1`, with
+first best `1 / 2` and second best `1 / 2` (the rule that gives the whole asset to the partner
+with value `1` is feasible with utilities `0`), and for this instance the bound
+`c * I.fb ≤ I.secondBest` holds exactly when `c ≤ 1`. -/
+example : ∃ I : FinPartnership.Instance 1 1, (I.a = fun _ => 0) ∧ (I.b = fun _ => 1) ∧
+    I.fb = 1 / 2 ∧ I.secondBest = 1 / 2 ∧ ∀ c : ℝ, c * I.fb ≤ I.secondBest ↔ c ≤ 1 := by
+  let I : FinPartnership.Instance 1 1 :=
+    ⟨fun _ => 0, fun _ => 1, fun _ => 1, fun _ => 1, Subsingleton.strictMono _,
+      Subsingleton.strictMono _, fun _ => one_pos, fun _ => one_pos, by simp, by simp⟩
+  have hfb : I.fb = 1 / 2 := by simp [FinPartnership.Instance.fb, I]
+  have hsb : I.secondBest = 1 / 2 := by
+    refine le_antisymm (I.secondBest_le_fb.trans_eq hfb) ?_
+    refine le_csSup I.bddAbove_feasibleGains ⟨fun _ _ => 0, fun _ => 0, fun _ => 0, ?_, ?_⟩
+    · refine ⟨fun _ _ => ⟨le_rfl, zero_le_one⟩, fun _ => le_rfl, fun _ => le_rfl, ?_, ?_, ?_⟩
+      · intro i i'
+        simp [Subsingleton.elim i i']
+      · intro j j'
+        simp [Subsingleton.elim j j']
+      · simp [FinPartnership.Instance.gains, I]
+    · simp [FinPartnership.Instance.gains, I]
+  refine ⟨I, rfl, rfl, hfb, hsb, fun c => ?_⟩
+  rw [hfb, hsb]
+  constructor <;> intro h <;> linarith
 
 /-- Sanity check: a constant that satisfies the hypothesis of the reduction is at most `1`, so
 the upper half of `c ∈ [0, 1]` follows from the hypothesis on the instances. -/
