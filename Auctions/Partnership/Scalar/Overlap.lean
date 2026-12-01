@@ -56,7 +56,9 @@ Proof sketch.  `rpow_one_add_le_one_add_mul_self (s := x - 1) (by linarith) hk h
 `linarith`. -/
 theorem rpow_le_mul_add_one_sub (hx : 0 ≤ x) (hk : 0 ≤ k) (hk1 : k ≤ 1) :
     x ^ k ≤ k * x + (1 - k) := by
-  sorry
+  have h := _root_.rpow_one_add_le_one_add_mul_self (s := x - 1) (by linarith) hk hk1
+  rw [add_sub_cancel] at h
+  linarith
 
 /-- On the seam `x + y = 1` the overlap formula agrees with the ordered formula (for
 `0 ≤ x`, `0 ≤ y` and every real `k`): both are `x ^ k + y ^ k - 1`.
@@ -67,7 +69,19 @@ integral from `x` to `x`, hence `0` (`intervalIntegral.integral_same`).  With
 `DxyOverlap`, rewrite, and close with `linear_combination` or `ring` using `x + y = 1`. -/
 theorem DxyOverlap_of_add_eq_one (hx : 0 ≤ x) (hy : 0 ≤ y) (h : x + y = 1) (k : ℝ) :
     DxyOverlap x y k = x ^ k + y ^ k - k * (x + y) - 1 + k := by
-  sorry
+  have h1 : 1 - y = x := by linarith
+  have h2 : 1 - x = y := by linarith
+  have hH : Hint x y k = 0 := by
+    unfold Hint
+    rw [h1, intervalIntegral.integral_same]
+  unfold DxyOverlap
+  rw [h1, h2, hH]
+  have ex : 2 * x ^ k * x ^ (1 - k) = 2 * x := by
+    rw [mul_assoc, rpow_mul_rpow_one_sub_self hx]
+  have ey : 2 * y ^ k * y ^ (1 - k) = 2 * y := by
+    rw [mul_assoc, rpow_mul_rpow_one_sub_self hy]
+  rw [ex, ey]
+  linear_combination (2 * k - 2) * h
 
 /-- The overlap formula on the edge `x = 0`, for `0 < k` and every real `y`:
 `DxyOverlap 0 y k = 1 - k + k * y - y ^ k`.
@@ -77,7 +91,9 @@ Proof sketch.  Unfold `DxyOverlap`; `(0 : ℝ) ^ k = 0` (`Real.zero_rpow hk.ne'`
 these facts, then `ring`. -/
 theorem DxyOverlap_zero_left (hk : 0 < k) (y : ℝ) :
     DxyOverlap 0 y k = 1 - k + k * y - y ^ k := by
-  sorry
+  unfold DxyOverlap
+  simp only [Real.zero_rpow hk.ne', sub_zero, Real.one_rpow]
+  ring
 
 /-- The overlap formula on the edge `y = 0`, for `0 < k` and every real `x`:
 `DxyOverlap x 0 k = 1 - k + k * x - x ^ k`.
@@ -86,7 +102,9 @@ Proof sketch.  As `DxyOverlap_zero_left`: unfold, `Real.zero_rpow hk.ne'`, `sub_
 `Real.one_rpow`, then `ring`. -/
 theorem DxyOverlap_zero_right (hk : 0 < k) (x : ℝ) :
     DxyOverlap x 0 k = 1 - k + k * x - x ^ k := by
-  sorry
+  unfold DxyOverlap
+  simp only [Real.zero_rpow hk.ne', sub_zero, Real.one_rpow]
+  ring
 
 /-- `Dxy` on the edge `x = 0`, for `0 < k` and `y ≤ 1`: `Dxy 0 y k = 1 - k + k * y - y ^ k`.
 
@@ -94,7 +112,12 @@ Proof sketch.  If `y < 1` then `0 + y < 1`: `Dxy_of_lt` and `DxyOverlap_zero_lef
 `y = 1` (`le_antisymm`), `Dxy_of_le` gives `0 ^ k + 1 ^ k - k * (0 + 1) - 1 + k`, and both sides
 are `0` (`Real.zero_rpow hk.ne'`, `Real.one_rpow`, `ring`). -/
 theorem Dxy_zero_left (hk : 0 < k) (hy : y ≤ 1) : Dxy 0 y k = 1 - k + k * y - y ^ k := by
-  sorry
+  rcases hy.lt_or_eq with hy | hy
+  · rw [Dxy_of_lt (by linarith), DxyOverlap_zero_left hk]
+  · subst hy
+    rw [Dxy_of_le (by norm_num)]
+    simp only [Real.zero_rpow hk.ne', Real.one_rpow]
+    ring
 
 /-- `Hint x y k` is nonnegative for `0 ≤ x`, `0 ≤ y`, `x + y ≤ 1` and every real `k`.
 
@@ -102,7 +125,10 @@ Proof sketch.  `intervalIntegral.integral_nonneg (by linarith : x ≤ 1 - y)`; f
 `t ∈ Icc x (1 - y)` both `t` and `1 - t` are nonnegative, so both powers are nonnegative
 (`Real.rpow_nonneg`) and so is their product (`mul_nonneg`).  No integrability is needed. -/
 theorem Hint_nonneg (hx : 0 ≤ x) (hy : 0 ≤ y) (hxy : x + y ≤ 1) (k : ℝ) : 0 ≤ Hint x y k := by
-  sorry
+  unfold Hint
+  refine intervalIntegral.integral_nonneg (by linarith) fun t ht => ?_
+  exact mul_nonneg (Real.rpow_nonneg (by linarith [ht.1]) _)
+    (Real.rpow_nonneg (by linarith [ht.2]) _)
 
 /-- The integrand of `Hint` is continuous on the open interval `(0, 1)`, for every real `k`.
 
@@ -111,7 +137,10 @@ Proof sketch.  `(continuousOn_id.rpow_const _).mul ((continuousOn_const.sub cont
 `continuousOn_betaIntegrand`. -/
 theorem continuousOn_hintIntegrand (k : ℝ) :
     ContinuousOn (fun t : ℝ => t ^ (-k) * (1 - t) ^ (-k)) (Ioo 0 1) := by
-  sorry
+  refine (continuousOn_id.rpow_const
+      fun t (ht : t ∈ Ioo (0 : ℝ) 1) => Or.inl (ne_of_gt ht.1)).mul
+    ((continuousOn_const.sub continuousOn_id).rpow_const
+      fun t (ht : t ∈ Ioo (0 : ℝ) 1) => Or.inl (sub_pos.2 ht.2).ne')
 
 /-- The integrand of `Hint x y k` is interval integrable from `x` to `1 - y` when `0 < x`,
 `0 < y` and `x + y ≤ 1`.
@@ -121,7 +150,10 @@ Proof sketch.  `ContinuousOn.intervalIntegrable`; `uIcc x (1 - y) = Icc x (1 - y
 `continuousOn_hintIntegrand k` with `ContinuousOn.mono`. -/
 theorem intervalIntegrable_hintIntegrand (hx : 0 < x) (hy : 0 < y) (hxy : x + y ≤ 1) (k : ℝ) :
     IntervalIntegrable (fun t : ℝ => t ^ (-k) * (1 - t) ^ (-k)) volume x (1 - y) := by
-  sorry
+  refine ContinuousOn.intervalIntegrable ((continuousOn_hintIntegrand k).mono ?_)
+  rw [uIcc_of_le (by linarith)]
+  intro t ht
+  exact ⟨by linarith [ht.1], by linarith [ht.2]⟩
 
 /-- Sanity check: at `x = y = 0` (two point masses at `0`) the overlap formula gives
 `1 - k`, that is `(1 - k) * |0 + 0 - 1|`. -/
