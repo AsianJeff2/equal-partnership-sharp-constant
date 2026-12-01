@@ -212,6 +212,14 @@ While a headline theorem still depends on an unproved lemma, its line reports
 #print axioms Auctions.Extremal.rho_le_UB_div_FB
 #print axioms Auctions.Extremal.rho_one_sub_le_UB_div_FB
 #print axioms Auctions.Extremal.rho_half_le
+-- The scalar problem behind the constant at equal shares: the diagonal and the boundary regimes:
+#print axioms Auctions.Extremal.UB_div_FB_half_eq
+#print axioms Auctions.Extremal.Dxy_nonneg
+#print axioms Auctions.Extremal.Dxy_le_psi_of_ordered
+#print axioms Auctions.Extremal.Dxy_le_psi_of_mass_le_half
+#print axioms Auctions.Extremal.one_sub_mul_Dxy_le_psi
+#print axioms Auctions.Extremal.Dxy_le_psi_of_half_le
+#print axioms Auctions.Extremal.mul_Dxy_le_psi_of_not_box
 -- Equal shares, arbitrary laws: the second best is at least 7/8 of the first best:
 #print axioms Auctions.Mechanism.exists_isBIC_isIR_isBudgetBalanced_of_sum_expectedPayment_nonneg
 #print axioms Auctions.LawTwoPartner.gains_mem_feasibleGains_of_anchored
