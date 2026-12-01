@@ -9,7 +9,7 @@ import Auctions.Partnership.Scalar.Overlap
 # The scalar problem: the tail function of the power laws and its integrals
 
 For `0 < x ≤ 1` the law of the family with parameter `x` has the tail
-`P(V_x > t) = min 1 ((x / t) ^ k)` for `0 ≤ t < 1`.  This file defines the real function
+`P(V_x > t) = min 1 ((x / t) ^ k)` for `0 < t < 1`.  This file defines the real function
 
 `powerTail x k t = x ^ k * (max x t) ^ (-k)`,
 
@@ -21,7 +21,9 @@ which is `1` for `t ≤ x` and `x ^ k * t ^ (-k)` for `x ≤ t`, and computes on
   `E (V_x + V_y - 1)⁺`.
 
 Nothing here uses the probabilistic meaning.  The function is continuous and nonincreasing in
-`t` (`continuous_powerTail`, `antitone_powerTail`).
+`t` (`continuous_powerTail`, `antitone_powerTail`); the reflected function
+`t ↦ powerTail x k (1 - t)` is nondecreasing and has the same integral over `[0, 1]`
+(`monotone_powerTail_one_sub`, `integral_powerTail_one_sub`).
 -/
 
 open MeasureTheory Set
@@ -83,6 +85,25 @@ from `(continuous_powerTail hx k).intervalIntegrable _ _`).  On `[0, x]` the fun
 theorem integral_powerTail (hx : 0 < x) (hx1 : x ≤ 1) (hk1 : k < 1) :
     ∫ t in (0 : ℝ)..1, powerTail x k t = (x ^ k - k * x) / (1 - k) := by
   sorry
+
+/-- The reflected tail function `t ↦ powerTail x k (1 - t)` is nondecreasing on `ℝ` for `0 < x`
+and `0 ≤ k`. -/
+theorem monotone_powerTail_one_sub (hx : 0 < x) (hk : 0 ≤ k) :
+    Monotone (fun t : ℝ => powerTail x k (1 - t)) :=
+  fun _ _ hst => antitone_powerTail hx hk (sub_le_sub_left hst 1)
+
+/-- The integral of the reflected tail function over `[0, 1]`, for `0 < x ≤ 1` and `k < 1`:
+`∫ t in 0..1, powerTail x k (1 - t) = (x ^ k - k * x) / (1 - k)`.
+
+Proof sketch.  `intervalIntegral.integral_comp_sub_left (fun t => powerTail x k t) 1` rewrites
+the left side as `∫ t in (1 - 1)..(1 - 0), powerTail x k t`; `sub_self`, `sub_zero`, and
+`integral_powerTail`. -/
+theorem integral_powerTail_one_sub (hx : 0 < x) (hx1 : x ≤ 1) (hk1 : k < 1) :
+    ∫ t in (0 : ℝ)..1, powerTail x k (1 - t) = (x ^ k - k * x) / (1 - k) := by
+  have h := intervalIntegral.integral_comp_sub_left (a := (0 : ℝ)) (b := 1)
+    (fun t : ℝ => powerTail x k t) 1
+  rw [h, sub_self, sub_zero]
+  exact integral_powerTail hx hx1 hk1
 
 /-- The left piece: for `0 < x`, `0 < y`, `x + y ≤ 1`, `k < 1`,
 `∫ t in 0..x, powerTail x k t * powerTail y k (1 - t) = y ^ k * (1 - (1 - x) ^ (1 - k)) / (1 - k)`.

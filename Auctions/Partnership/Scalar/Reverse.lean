@@ -18,6 +18,12 @@ file proves the closed form of `revPair` (`revPair_eq`), the resulting expressio
 overlap formula (`DxyOverlap_eq_revPair`), and three bounds obtained from the integrand:
 `0 ≤ revPair`, `revPair ≤ (1 - A) * (1 - B) * (1 - x - y)` and
 `revPair + A * B * Hint x y k ≤ 1 - x - y`.
+
+The closed form is obtained in steps: the expansion of the integrand (`revPairIntegrand_eq`),
+the integrals of `t ^ (-k)` and `(1 - t) ^ (-k)` between arbitrary endpoints
+(`integral_rpow_neg_interval`, `integral_one_sub_rpow_neg_interval`, with the integrability
+statements `intervalIntegrable_rpow_neg`, `intervalIntegrable_one_sub_rpow_neg`), the term by
+term integration (`revPair_eq_div`), and the multiplication by `1 - k` (`revPair_eq`).
 -/
 
 open MeasureTheory Set
@@ -57,25 +63,90 @@ theorem intervalIntegrable_revPairIntegrand (hx : 0 < x) (hy : 0 < y) (hxy : x +
       volume x (1 - y) := by
   sorry
 
+/-- The integrand of `revPair`, expanded: for all real `x`, `y`, `k`, `t`,
+`(1 - A * t ^ (-k)) * (1 - B * (1 - t) ^ (-k))
+  = 1 - A * t ^ (-k) - B * (1 - t) ^ (-k) + A * B * (t ^ (-k) * (1 - t) ^ (-k))`
+with `A = x ^ k`, `B = y ^ k`. -/
+theorem revPairIntegrand_eq (x y k t : ℝ) :
+    (1 - x ^ k * t ^ (-k)) * (1 - y ^ k * (1 - t) ^ (-k)) =
+      1 - x ^ k * t ^ (-k) - y ^ k * (1 - t) ^ (-k)
+        + x ^ k * y ^ k * (t ^ (-k) * (1 - t) ^ (-k)) := by
+  ring
+
+/-- `t ↦ t ^ (-k)` is interval integrable between any two real numbers when `k < 1`. -/
+theorem intervalIntegrable_rpow_neg (hk1 : k < 1) (a b : ℝ) :
+    IntervalIntegrable (fun t : ℝ => t ^ (-k)) volume a b :=
+  intervalIntegral.intervalIntegrable_rpow' (by linarith)
+
+/-- `t ↦ (1 - t) ^ (-k)` is interval integrable between any two real numbers when `k < 1`.
+
+Proof sketch.  `(intervalIntegrable_rpow_neg hk1 (1 - a) (1 - b)).comp_sub_left 1` is the
+statement (`IntervalIntegrable.comp_sub_left`; if the endpoints come out in the other order,
+start from `(1 - b) (1 - a)` and use `IntervalIntegrable.symm`). -/
+theorem intervalIntegrable_one_sub_rpow_neg (hk1 : k < 1) (a b : ℝ) :
+    IntervalIntegrable (fun t : ℝ => (1 - t) ^ (-k)) volume a b := by
+  simpa using (intervalIntegrable_rpow_neg hk1 (1 - a) (1 - b)).comp_sub_left 1
+
+/-- `∫ t in a..b, t ^ (-k) = (b ^ (1 - k) - a ^ (1 - k)) / (1 - k)` for `k < 1` and all real
+`a`, `b`.  (`integral_rpow_neg` is the case `b = 1 - a`.) -/
+theorem integral_rpow_neg_interval (hk1 : k < 1) (a b : ℝ) :
+    ∫ t in a..b, t ^ (-k) = (b ^ (1 - k) - a ^ (1 - k)) / (1 - k) := by
+  rw [integral_rpow (Or.inl (by linarith))]
+  rw [show -k + 1 = 1 - k by ring]
+
+/-- `∫ t in a..b, (1 - t) ^ (-k) = ((1 - a) ^ (1 - k) - (1 - b) ^ (1 - k)) / (1 - k)` for
+`k < 1` and all real `a`, `b`.  (`integral_one_sub_rpow_neg` is the case `b = 1 - a`.)
+
+Proof sketch.  `intervalIntegral.integral_comp_sub_left (fun t => t ^ (-k)) 1` rewrites the left
+side as `∫ t in (1 - b)..(1 - a), t ^ (-k)`; conclude with `integral_rpow_neg_interval`. -/
+theorem integral_one_sub_rpow_neg_interval (hk1 : k < 1) (a b : ℝ) :
+    ∫ t in a..b, (1 - t) ^ (-k) = ((1 - a) ^ (1 - k) - (1 - b) ^ (1 - k)) / (1 - k) := by
+  have h := intervalIntegral.integral_comp_sub_left (a := a) (b := b)
+    (fun τ : ℝ => τ ^ (-k)) 1
+  rw [h]
+  exact integral_rpow_neg_interval hk1 (1 - b) (1 - a)
+
+/-- The reverse-gain integral, integrated term by term: for `0 < x`, `0 < y`, `x + y ≤ 1`,
+`k < 1`,
+
+`revPair x y k = (1 - y - x) - x ^ k * (((1 - y) ^ (1 - k) - x ^ (1 - k)) / (1 - k))
+  - y ^ k * (((1 - x) ^ (1 - k) - y ^ (1 - k)) / (1 - k)) + x ^ k * y ^ k * Hint x y k`.
+
+Proof sketch.  Unfold `revPair` and `Hint`; rewrite the integrand with `revPairIntegrand_eq`
+(`intervalIntegral.integral_congr` or `simp only`).  Integrate term by term as in
+`integral_revGains`: `intervalIntegral.integral_add`, `integral_sub` (twice),
+`integral_const_mul` (three times), `integral_const` with `smul_eq_mul`.  The four integrability
+facts are `intervalIntegrable_const`, `(intervalIntegrable_rpow_neg hk1 _ _).const_mul _`,
+`(intervalIntegrable_one_sub_rpow_neg hk1 _ _).const_mul _` and
+`(intervalIntegrable_hintIntegrand hx hy hxy k).const_mul _`.  The two power integrals are
+`integral_rpow_neg_interval hk1 x (1 - y)` and `integral_one_sub_rpow_neg_interval hk1 x (1 - y)`
+(with `sub_sub_cancel` for `1 - (1 - y) = y`). -/
+theorem revPair_eq_div (hx : 0 < x) (hy : 0 < y) (hxy : x + y ≤ 1) (hk1 : k < 1) :
+    revPair x y k =
+      (1 - y - x) - x ^ k * (((1 - y) ^ (1 - k) - x ^ (1 - k)) / (1 - k))
+        - y ^ k * (((1 - x) ^ (1 - k) - y ^ (1 - k)) / (1 - k))
+        + x ^ k * y ^ k * Hint x y k := by
+  sorry
+
 /-- The closed form of the reverse-gain integral: for `0 < x`, `0 < y`, `x + y ≤ 1`, `k < 1`,
 
 `(1 - k) * revPair x y k = 1 - k + k * (x + y) - x ^ k * (1 - y) ^ (1 - k)
   - y ^ k * (1 - x) ^ (1 - k) + (1 - k) * (x ^ k * y ^ k) * Hint x y k`.
 
-Proof sketch.  Expand the integrand as `1 - A * t ^ (-k) - B * (1 - t) ^ (-k)
-+ A * B * (t ^ (-k) * (1 - t) ^ (-k))` (`intervalIntegral.integral_congr`, `ring`) and integrate
-term by term as in `integral_revGains` (`intervalIntegral.integral_add`, `integral_sub`,
-`integral_const_mul`, `integral_const`; integrability from `intervalIntegrable_hintIntegrand` and
-continuity on `Icc x (1 - y) ⊆ Ioo 0 1`).  `∫ t in x..(1 - y), t ^ (-k)` is
-`((1 - y) ^ (1 - k) - x ^ (1 - k)) / (1 - k)` by `integral_rpow (Or.inl _)`, and
-`∫ t in x..(1 - y), (1 - t) ^ (-k) = ∫ t in y..(1 - x), t ^ (-k)` by
-`intervalIntegral.integral_comp_sub_left`.  Clear `1 - k ≠ 0` and use
-`rpow_mul_rpow_one_sub_self` for `x` and `y`. -/
+Proof sketch.  Rewrite with `revPair_eq_div`, clear the denominator `1 - k ≠ 0`
+(`field_simp`, or `mul_div_cancel₀` after distributing), and use
+`rpow_mul_rpow_one_sub_self hx.le k : x ^ k * x ^ (1 - k) = x` and the same for `y`
+(`linear_combination` with these two facts). -/
 theorem revPair_eq (hx : 0 < x) (hy : 0 < y) (hxy : x + y ≤ 1) (hk1 : k < 1) :
     (1 - k) * revPair x y k =
       1 - k + k * (x + y) - x ^ k * (1 - y) ^ (1 - k) - y ^ k * (1 - x) ^ (1 - k)
         + (1 - k) * (x ^ k * y ^ k) * Hint x y k := by
-  sorry
+  have hk' : (1 - k) ≠ 0 := by linarith
+  have h1 := rpow_mul_rpow_one_sub_self hx.le k
+  have h2 := rpow_mul_rpow_one_sub_self hy.le k
+  rw [revPair_eq_div hx hy hxy hk1]
+  field_simp
+  linear_combination h1 + h2
 
 /-- The overlap formula in terms of the reverse-gain integral: for `0 < x`, `0 < y`,
 `x + y ≤ 1`, `k < 1`,
