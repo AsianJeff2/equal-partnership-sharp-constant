@@ -12,8 +12,8 @@ Notation. `0 < k < 1`, `x, y ∈ [0, 1]`, `A = x^k`, `B = y^k`.
               = A + B - k(x + y) - 1 + k                                          if x + y ≥ 1   (Dxy)
 
 The first line of `D` is the *overlap formula* (`DxyOverlap`, defined for all real arguments), the
-second the *ordered formula*. For independent `V_x`, `V_y` with `P(V_x > t) = min(1, (x/t)^k)` on
-`[0, 1)`, `D = (1 - k) E|V_x + V_y - 1|`. This interpretation motivates the steps, but no step
+second the *ordered formula*. For independent `V_x`, `V_y` with `P(V_x > t) = min(1, (x/t)^k)` for
+`0 < t < 1`, `D = (1 - k) E|V_x + V_y - 1|`. This interpretation motivates the steps, but no step
 below uses it: every proof works with the two formulas. (The identification with the laws belongs
 to another package.)
 
@@ -35,13 +35,13 @@ Results.
 
 | file | content | depends on |
 |---|---|---|
-| `Analysis/ChebyshevIntegral.lean` | Chebyshev's integral inequality on an interval (C1, C2) | mathlib |
+| `Analysis/ChebyshevIntegral.lean` | Chebyshev's integral inequality on an interval (C0, C1, C2) | mathlib |
 | `Scalar/Diagonal.lean` | symmetry, the diagonal identities (S1 to S6) | `Defs`, `Extremal/Main` |
 | `Scalar/Overlap.lean` | overlap formula, seam, edges, power facts, integrand of `H` (O1 to O8) | `Defs` |
-| `Scalar/Reverse.lean` | the reverse-gain integral `R⁻` (R1 to R6) | `Overlap` |
-| `Scalar/Survival.lean` | the tail function and its integrals (T1 to T8) | `Overlap` |
-| `Scalar/Bounds.lean` | bounds for each formula and for the edge (B1 to B7) | `ChebyshevIntegral`, `Reverse`, `Survival` |
-| `Scalar/Slope.lean` | derivatives in `y` on the overlap region (D1 to D8) | `Overlap` |
+| `Scalar/Reverse.lean` | the reverse-gain integral `R⁻` (R1 to R6, with R3a to R3c) | `Overlap` |
+| `Scalar/Survival.lean` | the tail function and its integrals (T1 to T8, with T2a, T3a) | `Overlap` |
+| `Scalar/Bounds.lean` | bounds for each formula and for the edge (B1 to B7, with B4a, B5a) | `ChebyshevIntegral`, `Reverse`, `Survival` |
+| `Scalar/Slope.lean` | derivatives in `y` on the overlap region (D1 to D8, with D4a, D5a) | `Overlap` |
 | `Scalar/MassHalf.lean` | a mass at most one half, overlap region (M1 to M8) | `Slope` |
 | `Scalar/Boundary.lean` | the assembled statements (F1 to F9) | `Bounds`, `Diagonal`, `MassHalf` |
 
@@ -50,10 +50,15 @@ and `Slope` depend only on `Overlap`; so the files can be proved in parallel.
 
 ## 1. Chebyshev's integral inequality (`Analysis/ChebyshevIntegral.lean`)
 
+**C0** (`intervalIntegral_sub_mul_sub`). Let `f`, `g`, `fg` be integrable on `[a, b]` and `t` real.
+Then `∫_a^b (f(s) - f(t)) (g(s) - g(t)) ds = ∫ fg - f(t) ∫ g - g(t) ∫ f + (b - a) f(t) g(t)`.
+*Proof.* Expand the product into `f(s) g(s) - f(t) g(s) - g(t) f(s) + f(t) g(t)` and integrate
+term by term.
+
 **C1** (`intervalIntegral_sub_mul_sub_nonpos`). Let `f` be nonincreasing and `g` nondecreasing on
 `[a, b]`, with `f`, `g`, `fg` integrable, and `t ∈ [a, b]`. Then
 `∫ fg - f(t) ∫ g - g(t) ∫ f + (b - a) f(t) g(t) ≤ 0`.
-*Proof.* The left side is `∫_a^b (f(s) - f(t)) (g(s) - g(t)) ds` by linearity. For `s ≤ t` the first
+*Proof.* The left side is `∫_a^b (f(s) - f(t)) (g(s) - g(t)) ds` by C0. For `s ≤ t` the first
 factor is nonnegative and the second nonpositive; for `s ≥ t` the signs are exchanged. So the
 integrand is nonpositive on `[a, b]`.
 
@@ -133,12 +138,27 @@ Throughout `x, y > 0`, `x + y ≤ 1`. Put
 **R2** (`intervalIntegrable_revPairIntegrand`). The integrand of `R⁻` is integrable on
 `[x, 1 - y]`. *Proof.* It is continuous on `[x, 1 - y] ⊆ (0, 1)`.
 
+**R3a** (`revPairIntegrand_eq`). For all real `x, y, k, t`:
+`(1 - A t^{-k})(1 - B(1-t)^{-k}) = 1 - A t^{-k} - B(1-t)^{-k} + AB t^{-k}(1-t)^{-k}`.
+*Proof.* Algebra.
+
+**R3b** (`intervalIntegrable_rpow_neg`, `intervalIntegrable_one_sub_rpow_neg`,
+`integral_rpow_neg_interval`, `integral_one_sub_rpow_neg_interval`). For `k < 1` and all real
+`a, b`: `t^{-k}` and `(1-t)^{-k}` are integrable on `[a, b]`,
+`∫_a^b t^{-k} = (b^{1-k} - a^{1-k})/(1-k)` and
+`∫_a^b (1-t)^{-k} = ((1-a)^{1-k} - (1-b)^{1-k})/(1-k)`.
+*Proof.* The exponent `-k` is greater than `-1`; the second pair follows from the first by the
+substitution `t ↦ 1 - t`.
+
+**R3c** (`revPair_eq_div`). For `k < 1`:
+`R⁻ = (1 - y - x) - A((1-y)^{1-k} - x^{1-k})/(1-k) - B((1-x)^{1-k} - y^{1-k})/(1-k) + A B H`.
+*Proof.* Integrate R3a term by term over `[x, 1 - y]`, with R3b for the two middle terms
+(`a = x`, `b = 1 - y`, and `1 - (1 - y) = y`) and the definition of `H` for the last. Each of the
+four terms is integrable on `[x, 1 - y]`: a constant, R3b twice, and O8.
+
 **R3** (`revPair_eq`). For `k < 1`:
 `(1 - k) R⁻ = 1 - k + k(x + y) - A(1-y)^{1-k} - B(1-x)^{1-k} + (1 - k) A B H`.
-*Proof.* Expand the product into `1 - A t^{-k} - B(1-t)^{-k} + AB t^{-k}(1-t)^{-k}` and integrate:
-`∫_x^{1-y} t^{-k} = ((1-y)^{1-k} - x^{1-k})/(1-k)`,
-`∫_x^{1-y} (1-t)^{-k} = ((1-x)^{1-k} - y^{1-k})/(1-k)` (substitution `t ↦ 1 - t`). Multiply by
-`1 - k`, use `A x^{1-k} = x`, `B y^{1-k} = y` (O2), and
+*Proof.* Multiply R3c by `1 - k`, use `A x^{1-k} = x`, `B y^{1-k} = y` (O2), and
 `(1-k)(1 - x - y) + x + y = 1 - k + k(x + y)`.
 
 **R4** (`DxyOverlap_eq_revPair`). For `k < 1`:
@@ -167,6 +187,13 @@ continuous and nonincreasing on `(0, ∞)`.
 
 **T3** (`integral_powerTail`). For `0 < x ≤ 1`, `k < 1`: `∫_0^1 S_x = (A - kx)/(1 - k)`.
 *Proof.* `∫_0^x 1 + ∫_x^1 A t^{-k} dt = x + A(1 - x^{1-k})/(1-k) = x + (A - x)/(1 - k)`.
+
+**T2a** (`monotone_powerTail_one_sub`). For `x > 0`, `k ≥ 0`: `t ↦ S_x(1 - t)` is nondecreasing.
+*Proof.* T2 composed with the decreasing map `t ↦ 1 - t`.
+
+**T3a** (`integral_powerTail_one_sub`). For `0 < x ≤ 1`, `k < 1`:
+`∫_0^1 S_x(1 - t) dt = (A - kx)/(1 - k)`.
+*Proof.* Substitution `t ↦ 1 - t` and T3.
 
 **T4** (`integral_powerTail_mul_left`). For `x, y > 0`, `x + y ≤ 1`, `k < 1`:
 `∫_0^x S_x(t) S_y(1 - t) dt = B(1 - (1-x)^{1-k})/(1 - k)`.
@@ -203,16 +230,25 @@ and by T7 the last three terms are `(1 - k) R⁺`.
 **B3** (`DxyOverlap_nonneg`). The overlap formula is nonnegative.
 *Proof.* Each term of (*) is nonnegative: R5, O6, and `(1-y)^{1-k} ≤ 1`, `(1-x)^{1-k} ≤ 1`.
 
+**B4a** (`rpow_mul_one_sub_rpow_le`). For `x, y ≥ 0`, `x + y ≤ 1`:
+`A(1 - (1-y)^{1-k}) ≤ (1-k) y`.
+*Proof.* Since `x ≤ 1 - y`, `A ≤ (1-y)^k`, and `1 - (1-y)^{1-k} ≥ 0`, hence
+`A(1 - (1-y)^{1-k}) ≤ (1-y)^k - (1-y) ≤ (1 - ky) - (1 - y) = (1-k) y` by O2 and O3 (for `1 - y`).
+
 **B4** (`DxyOverlap_le_one_sub`). The overlap formula is at most `1 - k`.
 *Proof.* Group (*) as `(1-k)(R⁻ + ABH) + A(1 - (1-y)^{1-k}) + B(1 - (1-x)^{1-k})`. The first term
-is at most `(1-k)(1 - x - y)` by R6. Since `x ≤ 1 - y`, `A ≤ (1-y)^k`, hence
-`A(1 - (1-y)^{1-k}) ≤ (1-y)^k - (1-y) ≤ (1 - ky) - (1 - y) = (1-k) y` by O2 and O3 (for `1 - y`).
-Likewise the third term is at most `(1-k) x`. The sum is `1 - k`.
+is at most `(1-k)(1 - x - y)` by R6, the second at most `(1-k) y` by B4a, and the third at most
+`(1-k) x` by B4a with `x` and `y` exchanged. The sum is `1 - k`.
+
+**B5a** (`integral_powerTail_mul_le`). For `0 < x ≤ 1`, `0 < y ≤ 1`, `0 ≤ k < 1`:
+`∫_0^1 S_x(t) S_y(1 - t) dt ≤ (A - kx)(B - ky)/(1-k)²`.
+*Proof.* C2 on `[0, 1]` with `f = S_x` (nonincreasing, T2) and `g(t) = S_y(1 - t)` (nondecreasing,
+T2a); both are continuous, hence integrable together with their product. The right side of C2 is
+`∫ S_x ∫ S_y(1 - ·) = (A - kx)(B - ky)/(1-k)²` by T3 and T3a. This is
+`E(V_x + V_y - 1)⁺ ≤ E V_x E V_y`.
 
 **B5** (`upperGain_le`). `(1-k)² R⁺ ≤ (A - kx)(B - ky)`, with `R⁺` written out as in T7.
-*Proof.* C2 on `[0, 1]` with `f = S_x` (nonincreasing) and `g(t) = S_y(1 - t)` (nondecreasing):
-`R⁺ ≤ ∫ S_x ∫ S_y(1 - ·) = (A - kx)(B - ky)/(1-k)²` by T3 (and `t ↦ 1 - t` for the second
-integral). This is `E(V_x + V_y - 1)⁺ ≤ E V_x E V_y`.
+*Proof.* B5a with its left side rewritten by T7, multiplied by `(1-k)²`.
 
 **B6** (`one_sub_mul_DxyOverlap_le_psi`). `(1 - k) · overlap formula ≤ psi(A, B)`.
 *Proof.* By (*), the left side is `(1-k)² R⁻ + (1-k)² R⁺`. By R5,
@@ -241,14 +277,22 @@ is continuous (O7), composed with `y ↦ 1 - y`.
 `(σ + y^{1-k})' = 2(1-k) A (1-y)^{-k} y^{-k}` and `σ'(y) = (1-k) y^{-k} (2A(1-y)^{-k} - 1)`.
 *Proof.* D2, and `(y^{1-k})' = (1-k) y^{-k}`.
 
+**D4a** (`hasDerivAt_one_sub_rpow`). For `y < 1` and every real `k`:
+`((1-y)^{1-k})' = -(1-k)(1-y)^{-k}`. *Proof.* Chain rule; the base `1 - y` is positive.
+
 **D4** (`hasDerivAt_psi_sub_DxyOverlap`). For `0 < y < 1`: `F'(y) = k y^{k-1} σ(y)`.
-*Proof.* Differentiate D1: `-k - 2A(1-k)(1-y)^{-k} + k y^{k-1}(σ + y^{1-k}) + y^k (σ + y^{1-k})'`.
+*Proof.* Differentiate D1 (with D4a for the term `2A(1-y)^{1-k}`): `-k - 2A(1-k)(1-y)^{-k} + k y^{k-1}(σ + y^{1-k}) + y^k (σ + y^{1-k})'`.
 By D3 the last term is `2(1-k) A (1-y)^{-k}` (as `y^k y^{-k} = 1`) and cancels the second;
 `k y^{k-1} y^{1-k} = k` cancels the first.
 
+**D5a** (`intervalIntegrable_hintIntegrand_one`). For `x > 0` and `k < 1`,
+`t^{-k}(1-t)^{-k}` is integrable between `x` and `1`.
+*Proof.* `(1-t)^{-k}` is integrable because `-k > -1`, and `t^{-k}` is continuous on the
+closed interval between `x` and `1`, which does not contain `0`.
+
 **D5** (`continuousOn_Hint`). For `k < 1`, `y ↦ H(x, y)` is continuous on `[0, 1 - x]`.
-*Proof.* `t^{-k}(1-t)^{-k}` is integrable on `[x, 1]`: `(1-t)^{-k}` is integrable because `k < 1`
-and `t^{-k}` is continuous on `[x, 1]`. The primitive of an integrable function is continuous.
+*Proof.* By D5a the integrand is integrable on `[x, 1]`. The primitive of an integrable function
+is continuous; compose with `y ↦ 1 - y`.
 
 **D6** (`continuousOn_psi_sub_DxyOverlap`). `F` is continuous on `[0, 1 - x]`.
 *Proof.* `y^k` and `(1-y)^{1-k}` are continuous (nonnegative exponents), and D5.
@@ -340,4 +384,7 @@ All statements of Sections 2 to 9 were evaluated in floating point at random poi
 the edges `x = 0`, `y = 0`, `x = 1`, `y = 1`, the seam `x + y = 1`, and `k` close to `0` and `1`),
 with `H` computed by tanh-sinh quadrature: the nine results of the table (4,000 points), the
 identities R3, R4, (*), T3, T7, D2, D3, D4, D7, D8 (differences below `2·10⁻⁸`, the derivatives by
-central differences), and the inequalities R5, R6, B5 and M5 (no violation).
+central differences), and the inequalities R5, R6, B5 and M5 (no violation). The statements
+R3c, T3a, B4a, B5a and D4a were also evaluated in floating point at random points (integrals by
+Simpson's rule or the midpoint rule; B4a also on the edges `x = 0`, `y = 0`, `y = 1` and on
+`x + y = 1`): differences below `10⁻⁸` for the identities, no violation of the inequalities.

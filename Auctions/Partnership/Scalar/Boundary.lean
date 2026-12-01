@@ -12,7 +12,8 @@ import Auctions.Partnership.Scalar.MassHalf
 
 Notation `A = x ^ k`, `B = y ^ k` for `x, y ∈ [0, 1]` and `0 < k < 1`.  The scalar problem asks
 for the constants `c` with `c * Dxy x y k ≤ psi A B` everywhere.  This file proves the
-inequalities that hold away from a compact box:
+inequalities that settle the problem outside the bounded box `1 / 2 ≤ A`, `1 / 2 ≤ B`,
+`1 / 32 ≤ k ≤ 1 / 2`, `x + y < 1`:
 
 * `Dxy_nonneg`, `Dxy_le_one_sub`: `0 ≤ Dxy x y k ≤ 1 - k`;
 * `Dxy_le_psi_of_ordered`: `Dxy ≤ psi` when `1 ≤ x + y`;

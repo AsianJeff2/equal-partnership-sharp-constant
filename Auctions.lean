@@ -752,7 +752,8 @@ two laws of the family):
   argument for an atom mass at most one half.
 * `Auctions.Partnership.Scalar.Boundary` — `0 ≤ Dxy ≤ 1 - k`, `(1 - k) * Dxy ≤ psi`, and
   `Dxy ≤ psi` on the ordered region, for a mass at most one half, and for both masses and `k` at
-  least one half; for `c ≤ 31 / 32`, `c * Dxy ≤ psi` outside a compact box.
+  least one half; for `c ≤ 31 / 32`, `c * Dxy ≤ psi` outside the bounded box `1 / 2 ≤ A`,
+  `1 / 2 ≤ B`, `1 / 32 ≤ k ≤ 1 / 2`, `x + y < 1`.
 
 Symmetric auctions with affiliated signals (Milgrom and Weber):
 

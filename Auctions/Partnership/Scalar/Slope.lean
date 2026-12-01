@@ -99,7 +99,13 @@ Proof sketch.  `((hasDerivAt_id y).const_sub 1).rpow_const (Or.inl (by linarith 
 `ring`. -/
 theorem hasDerivAt_one_sub_rpow (hy1 : y < 1) (k : ℝ) :
     HasDerivAt (fun s : ℝ => (1 - s) ^ (1 - k)) (-((1 - k) * (1 - y) ^ (-k))) y := by
-  sorry
+  have h := ((hasDerivAt_id y).const_sub 1).rpow_const (p := 1 - k)
+    (Or.inl (by simp only [id]; linarith))
+  have e : (1 : ℝ) - k - 1 = -k := by ring
+  rw [e] at h
+  simp only [id] at h
+  convert h using 1
+  ring
 
 /-- The derivative of `s ↦ psi (x ^ k) (s ^ k) - DxyOverlap x s k` at `y`, for `0 < x < 1` and
 `0 < y < 1`: `k * y ^ (k - 1) * overlapSlope x k y`.
@@ -131,7 +137,16 @@ continuous on `uIcc x 1`, which lies in `Ioi 0` since `0 < x` and `0 < 1`
 `IntervalIntegrable.mul_continuousOn`, after `mul_comm`). -/
 theorem intervalIntegrable_hintIntegrand_one (hx : 0 < x) (hk1 : k < 1) :
     IntervalIntegrable (fun t : ℝ => t ^ (-k) * (1 - t) ^ (-k)) volume x 1 := by
-  sorry
+  have h1 : IntervalIntegrable (fun t : ℝ => (1 - t) ^ (-k)) volume x 1 := by
+    simpa using (intervalIntegral.intervalIntegrable_rpow' (a := 1 - x) (b := 1 - 1)
+      (by linarith : -1 < -k)).comp_sub_left 1
+  have h2 : ContinuousOn (fun t : ℝ => t ^ (-k)) (uIcc x 1) := by
+    refine ContinuousOn.rpow_const continuousOn_id fun t ht => Or.inl ?_
+    have h3 : min x 1 ≤ t := ht.1
+    have h4 : 0 < min x 1 := lt_min hx one_pos
+    show t ≠ 0
+    linarith
+  exact h1.continuousOn_mul h2
 
 /-- `s ↦ Hint x s k` is continuous on `[0, 1 - x]` for `0 < x < 1` and `k < 1` (the integrand is
 integrable up to the endpoint `1`).

@@ -69,8 +69,8 @@ theorem DxyOverlap_nonneg (hx : 0 < x) (hy : 0 < y) (hxy : x + y ≤ 1) (hk : 0 
 `x ^ k * (1 - (1 - y) ^ (1 - k)) ≤ (1 - k) * y`.
 
 Proof sketch.  `x ^ k ≤ (1 - y) ^ k` (`Real.rpow_le_rpow hx (by linarith) hk.1.le`), and
-`0 ≤ 1 - (1 - y) ^ (1 - k)` (`Real.rpow_le_one`, base `1 - y ∈ [0, 1]`, exponent `1 - k ≥ 0`), so
-the left side is at most `(1 - y) ^ k * (1 - (1 - y) ^ (1 - k))`
+`0 ≤ 1 - (1 - y) ^ (1 - k)` (`Real.rpow_le_one`, base `1 - y ∈ [0, 1]`, exponent `1 - k ≥ 0`),
+so the left side is at most `(1 - y) ^ k * (1 - (1 - y) ^ (1 - k))`
 (`mul_le_mul_of_nonneg_right`).  By `rpow_mul_rpow_one_sub_self` this is
 `(1 - y) ^ k - (1 - y)`, and `(1 - y) ^ k ≤ k * (1 - y) + (1 - k)` by
 `rpow_le_mul_add_one_sub`; `linarith` (or `nlinarith`). -/
