@@ -100,21 +100,40 @@ theorem mem_Icc_of_law_eq {n : ℕ} {a w : Fin n → ℝ}
     a i ∈ Icc L.lo L.hi := by
   sorry
 
+/-- A sum over the increasing enumeration of a finite set of reals is the sum over the set.
+
+Proof sketch.  The image of `Finset.univ` under the enumeration is the set
+(`Finset.map_orderEmbOfFin_univ`); `Finset.sum_map`. -/
+theorem sum_orderEmbOfFin {M : Type*} [AddCommMonoid M] (s : Finset ℝ) (g : ℝ → M) :
+    ∑ i : Fin s.card, g (s.orderEmbOfFin rfl i) = ∑ x ∈ s, g x := by
+  conv_rhs => rw [← Finset.map_orderEmbOfFin_univ s rfl]
+  rw [Finset.sum_map]
+  rfl
+
 /-- A law with finite support is a sum of point masses at strictly increasing points of its
 interval, with positive weights that add up to one.
 
 Proof sketch.  Take `s` from `HasFiniteSupport.exists_finset_pos`, `n := s.card`,
 `a := s.orderEmbOfFin rfl` (strictly monotone: `OrderEmbedding.strictMono`) and
 `w i := L.law.real {a i}`, positive because `a i ∈ s` (`Finset.orderEmbOfFin_mem`).  The sum
-over `Fin n` of `g (a i)` is the sum over `s` of `g`: `Fintype.sum_equiv
-(s.orderIsoOfFin rfl).toEquiv` with `Finset.coe_orderIsoOfFin_apply`, then
-`Finset.sum_coe_sort`; this gives the formula for the law.  The weights add up to one by
-`sum_eq_one_of_law_eq` and the points lie in the interval by `mem_Icc_of_law_eq`. -/
+over `Fin n` of `g (a i)` is the sum over `s` of `g` (`sum_orderEmbOfFin`); this gives the
+formula for the law.  The weights add up to one by `sum_eq_one_of_law_eq` and the points lie in
+the interval by `mem_Icc_of_law_eq`. -/
 theorem HasFiniteSupport.exists_strictMono (h : L.HasFiniteSupport) :
     ∃ (n : ℕ) (a w : Fin n → ℝ), StrictMono a ∧ (∀ i, 0 < w i) ∧ ∑ i, w i = 1 ∧
       (∀ i, a i ∈ Icc L.lo L.hi) ∧
       L.law = ∑ i, ENNReal.ofReal (w i) • Measure.dirac (a i) := by
-  sorry
+  obtain ⟨s, hpos, hlaw⟩ := h.exists_finset_pos
+  have hrep : L.law = ∑ i : Fin s.card,
+      ENNReal.ofReal (L.law.real {s.orderEmbOfFin rfl i}) •
+        Measure.dirac (s.orderEmbOfFin rfl i) := by
+    rw [sum_orderEmbOfFin s fun x => ENNReal.ofReal (L.law.real {x}) • Measure.dirac x]
+    exact hlaw
+  have hw : ∀ i : Fin s.card, 0 < L.law.real {s.orderEmbOfFin rfl i} :=
+    fun i => hpos _ (s.orderEmbOfFin_mem rfl i)
+  exact ⟨s.card, s.orderEmbOfFin rfl, fun i => L.law.real {s.orderEmbOfFin rfl i},
+    (s.orderEmbOfFin rfl).strictMono, hw, sum_eq_one_of_law_eq (fun i => (hw i).le) hrep,
+    fun i => mem_Icc_of_law_eq hrep (hw i), hrep⟩
 
 /-- A law that is a finite sum of point masses has finite support.
 
@@ -140,7 +159,8 @@ theorem integral_eq_sum_of_law_eq {n : ℕ} {a w : Fin n → ℝ} (hw : ∀ i, 0
 
 /-- Sanity check: a point mass has finite support. -/
 example (c : ℝ) :
-    ({ lo := c, hi := c, law := Measure.dirac c, law_Icc := by simp } : ValueLaw).HasFiniteSupport :=
+    ({ lo := c, hi := c, law := Measure.dirac c, law_Icc := by simp } :
+      ValueLaw).HasFiniteSupport :=
   ⟨{c}, by simp⟩
 
 /-- Sanity check: the definition unfolds to the existence of a finite set of full mass. -/

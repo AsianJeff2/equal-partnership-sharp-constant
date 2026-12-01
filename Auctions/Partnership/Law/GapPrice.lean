@@ -9,7 +9,7 @@ import Auctions.Partnership.Law.PostedPrice
 # Two posted prices with a gap
 
 Fix a share `r ∈ [0, 1]` and two prices `pL`, `pH`.  In the mechanism `gapPrice`, partner `0`
-sells his share `r` to partner `1` exactly when partner `0`'s value is at most `pL` and partner
+sells the share `r` to partner `1` exactly when partner `0`'s value is at most `pL` and partner
 `1`'s value is at least `pH`; partner `0` then receives `r * pL` and partner `1` pays `r * pH`.
 Each partner faces a fixed price, so truthful reporting is a dominant strategy and no type
 loses, at every value.  The payments sum to `r * (pH - pL)` whenever the sale takes place, so
@@ -27,7 +27,8 @@ rational with expected payments of positive sum.
 
 * `LawTwoPartner.gapPrice_isDSIC`, `LawTwoPartner.gapPrice_isIR`,
   `LawTwoPartner.sum_expectedPayment_gapPrice`.
-* `LawTwoPartner.exists_prices_of_firstBest_one_pos`,
+* `LawTwoPartner.exists_rat_prices_of_prior_lt_pos`,
+  `LawTwoPartner.exists_prices_of_firstBest_one_pos`,
   `LawTwoPartner.exists_mechanism_of_firstBest_one_pos`.
 -/
 
@@ -42,7 +43,7 @@ variable {r : ℝ}
 /-! ### The mechanism -/
 
 /-- The allocation of the prices `pL`, `pH` at the share `r`: partner `0` ends with nothing when
-`θ 0 ≤ pL` and `pH ≤ θ 1` (he sells his share to partner `1`), and keeps the share `r`
+`θ 0 ≤ pL` and `pH ≤ θ 1` (the share is sold to partner `1`), and keeps the share `r`
 otherwise. -/
 noncomputable def gapRule (hr : r ∈ Icc (0 : ℝ) 1) (pL pH : ℝ) (θ : Fin 2 → ℝ) : unitInterval :=
   if θ 0 ≤ pL ∧ pH ≤ θ 1 then 0 else ⟨r, hr⟩
@@ -83,9 +84,9 @@ theorem abs_gapPayment_le (r pL pH : ℝ) (i : Fin 2) (θ : Fin 2 → ℝ) :
 
 variable (L₀ L₁ : ValueLaw)
 
-/-- The mechanism of the two prices `pL`, `pH` at the share `r`: partner `0` sells his share to
-partner `1` exactly when `θ 0 ≤ pL` and `pH ≤ θ 1`; he receives `r * pL` and partner `1` pays
-`r * pH`. -/
+/-- The mechanism of the two prices `pL`, `pH` at the share `r`: partner `0` sells the share `r`
+to partner `1` exactly when `θ 0 ≤ pL` and `pH ≤ θ 1`; partner `0` receives `r * pL` and partner
+`1` pays `r * pH`. -/
 noncomputable def gapPrice (hr : r ∈ Icc (0 : ℝ) 1) (pL pH : ℝ) : Mechanism (env r L₀ L₁) :=
   Mechanism.ofBounded (gapRule hr pL pH) (gapPayment r pL pH) (measurable_gapRule hr pL pH)
     (measurable_gapPayment r pL pH)
@@ -170,19 +171,48 @@ theorem prior_lt_pos_of_firstBest_one_pos (h : 0 < firstBest 1 L₀ L₁) :
     0 < prior L₀ L₁ {θ | θ 0 < θ 1} := by
   sorry
 
+/-- The profiles at which partner `1`'s value exceeds partner `0`'s are covered by the sets of
+profiles at which partner `0`'s value is at most `p` and partner `1`'s value is at least `q`,
+over the pairs of rationals `p < q`.
+
+Proof sketch.  If `θ 0 < θ 1`, `exists_rat_btwn` twice gives rationals `θ 0 < p < q < θ 1`
+(`Set.mem_iUnion`, `Rat.cast_lt`). -/
+theorem setOf_lt_subset_iUnion_rat :
+    {θ : Fin 2 → ℝ | θ 0 < θ 1} ⊆
+      ⋃ (p : ℚ) (q : ℚ) (_ : p < q), {θ : Fin 2 → ℝ | θ 0 ≤ (p : ℝ) ∧ (q : ℝ) ≤ θ 1} := by
+  intro θ hθ
+  obtain ⟨p, hp1, hp2⟩ := exists_rat_btwn (show θ 0 < θ 1 from hθ)
+  obtain ⟨q, hq1, hq2⟩ := exists_rat_btwn hp2
+  simp only [mem_iUnion]
+  exact ⟨p, q, by exact_mod_cast hq1, hp1.le, hq2.le⟩
+
+/-- If partner `1`'s value exceeds partner `0`'s with positive probability, there are rational
+prices `p < q` such that the event that partner `0`'s value is at most `p` and partner `1`'s
+value is at least `q` is not null.
+
+Proof sketch.  By contradiction: otherwise the event `θ 0 < θ 1` is contained in a countable
+union of null sets (`setOf_lt_subset_iUnion_rat`, `measure_mono_null`, `measure_iUnion_null`
+three times: over `p`, over `q` and over the proofs of `p < q`). -/
+theorem exists_rat_prices_of_prior_lt_pos (h : 0 < prior L₀ L₁ {θ | θ 0 < θ 1}) :
+    ∃ p q : ℚ, p < q ∧ prior L₀ L₁ {θ | θ 0 ≤ (p : ℝ) ∧ (q : ℝ) ≤ θ 1} ≠ 0 := by
+  by_contra hne
+  refine h.ne' (measure_mono_null setOf_lt_subset_iUnion_rat
+    (measure_iUnion_null fun p => measure_iUnion_null fun q =>
+      measure_iUnion_null fun hpq => ?_))
+  by_contra h0
+  exact hne ⟨p, q, hpq, h0⟩
+
 /-- If `E[(v₁ - v₀)⁺] > 0`, there are prices `pL < pH` such that, with positive probability,
 partner `0`'s value is at most `pL` and partner `1`'s value is at least `pH`.
 
-Proof sketch.  By contradiction: suppose the set `S p q := {θ | θ 0 ≤ p ∧ q ≤ θ 1}` is null for
-all rationals `p < q` (if `0 < (prior L₀ L₁).real (S p q)` fails then `prior L₀ L₁ (S p q) = 0`:
-`ENNReal.toReal_pos`, `measure_ne_top`).  If `θ 0 < θ 1`, `exists_rat_btwn` twice gives
-rationals `θ 0 < p < q < θ 1`, so `{θ | θ 0 < θ 1}` is contained in the union over
-`pq : ℚ × ℚ` of the sets `if pq.1 < pq.2 then S pq.1 pq.2 else ∅`, a countable union of null
-sets (`measure_iUnion_null`, `measure_mono_null`).  This contradicts
-`prior_lt_pos_of_firstBest_one_pos`. -/
+Proof sketch.  `prior_lt_pos_of_firstBest_one_pos` and `exists_rat_prices_of_prior_lt_pos` give
+rationals `p < q` whose event is not null; its real measure is positive by
+`ENNReal.toReal_pos` and `measure_ne_top`. -/
 theorem exists_prices_of_firstBest_one_pos (h : 0 < firstBest 1 L₀ L₁) :
     ∃ pL pH : ℝ, pL < pH ∧ 0 < (prior L₀ L₁).real {θ | θ 0 ≤ pL ∧ pH ≤ θ 1} := by
-  sorry
+  obtain ⟨p, q, hpq, hne⟩ :=
+    exists_rat_prices_of_prior_lt_pos L₀ L₁ (prior_lt_pos_of_firstBest_one_pos L₀ L₁ h)
+  exact ⟨p, q, by exact_mod_cast hpq, ENNReal.toReal_pos hne (measure_ne_top _ _)⟩
 
 /-- If `E[(v₁ - v₀)⁺] > 0` and `r ∈ (0, 1]`, some Bayesian incentive compatible, interim
 individually rational mechanism has expected payments of positive sum. -/

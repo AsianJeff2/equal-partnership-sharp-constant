@@ -25,7 +25,8 @@ A mixture of two rules with monotone interim slopes has monotone interim slopes.
 
 ## Main statements
 
-* `LawTwoPartner.interimSlope_of_mix`, `LawTwoPartner.envelope_of_mix`, `LawTwoPartner.gains_of_mix`.
+* `LawTwoPartner.interimSlope_of_mix`, `LawTwoPartner.envelope_of_mix`,
+  `LawTwoPartner.gains_of_mix`.
 * `LawTwoPartner.minRent_mix_le`, `LawTwoPartner.surplus_mix_ge`.
 * `LawTwoPartner.isInterimMonotone_of_mix`.
 -/
@@ -63,22 +64,42 @@ theorem measurable_mixRule (hy : Measurable y) (hy' : Measurable y') {θ : ℝ}
     (hθ : θ ∈ Icc (0 : ℝ) 1) : Measurable (mixRule y y' hθ) :=
   measurable_of_mix hy hy' (coe_mixRule y y' hθ)
 
+/-- The slope of each partner at a pointwise mixture of two rules is the mixture of the slopes.
+
+Proof sketch.  `fin_cases i`; `env_q_zero`, `env_q_one` and `hmix`; `ring`. -/
+theorem q_of_mix {θ : ℝ} (hmix : ∀ ω, (z ω : ℝ) = θ * y ω + (1 - θ) * y' ω) (i : Fin 2)
+    (ω : Fin 2 → ℝ) :
+    (env r L₀ L₁).q i (z ω) =
+      θ * (env r L₀ L₁).q i (y ω) + (1 - θ) * (env r L₀ L₁).q i (y' ω) := by
+  fin_cases i
+  · simp only [Fin.zero_eta, env_q_zero, hmix ω]
+    ring
+  · simp only [Fin.mk_one, env_q_one, hmix ω]
+    ring
+
 /-- The interim slopes of a pointwise mixture of two measurable rules are the mixtures of the
 interim slopes, at every report.
 
-Proof sketch.  `Environment.interimSlope` is `interim (env r L₀ L₁).μ (fun ω => q i (k ω)) i s`
-and `q i x = TwoPartner.side i * (x - r)` (`fin_cases i`, `env_q_zero`, `env_q_one`), so by
-`hmix` pointwise `q i (z ω) = θ * q i (y ω) + (1 - θ) * q i (y' ω)` (`ring`).  Rewrite the
-integrand (`interim_congr` or `funext`) and split with `interim_add` and `interim_const_mul`.
-Integrability of `fun ω => θ * q i (y (update ω i s))`: it is measurable
-(`(env r L₀ L₁).measurable_q i`, `hy`, `measurable_update_left`) and bounded by
-`(env r L₀ L₁).bounded_q i` (`Integrable.of_bound`, `Integrable.const_mul`); no condition on
-`s` is needed. -/
+Proof sketch.  `Environment.interimSlope` is `interim (env r L₀ L₁).μ (fun ω => q i (k ω)) i s`;
+unfold it (`interim_def`) and rewrite the integrand with `q_of_mix`.  Split with
+`integral_add` and `integral_const_mul`; the two summands are integrable by
+`Environment.integrable_q_comp_update` and `Integrable.const_mul`, at every report `s`. -/
 theorem interimSlope_of_mix (hy : Measurable y) (hy' : Measurable y') {θ : ℝ}
     (hmix : ∀ ω, (z ω : ℝ) = θ * y ω + (1 - θ) * y' ω) (i : Fin 2) (s : ℝ) :
     (env r L₀ L₁).interimSlope z i s =
       θ * (env r L₀ L₁).interimSlope y i s + (1 - θ) * (env r L₀ L₁).interimSlope y' i s := by
-  sorry
+  have h1 : Integrable (fun ω => θ * (env r L₀ L₁).q i (y (update ω i s)))
+      (Measure.pi (env r L₀ L₁).μ) :=
+    ((env r L₀ L₁).integrable_q_comp_update hy i i s).const_mul θ
+  have h2 : Integrable (fun ω => (1 - θ) * (env r L₀ L₁).q i (y' (update ω i s)))
+      (Measure.pi (env r L₀ L₁).μ) :=
+    ((env r L₀ L₁).integrable_q_comp_update hy' i i s).const_mul (1 - θ)
+  have key : (env r L₀ L₁).interimSlope z i s =
+      ∫ ω, (θ * (env r L₀ L₁).q i (y (update ω i s)) +
+        (1 - θ) * (env r L₀ L₁).q i (y' (update ω i s))) ∂Measure.pi (env r L₀ L₁).μ := by
+    simp only [Environment.interimSlope, interim_def, q_of_mix r L₀ L₁ hmix]
+  rw [key, integral_add h1 h2, integral_const_mul, integral_const_mul]
+  rfl
 
 /-- The envelopes of a pointwise mixture of two measurable rules are the mixtures of the
 envelopes.

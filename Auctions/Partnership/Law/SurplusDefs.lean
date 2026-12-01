@@ -21,9 +21,9 @@ share).  Write `Qᵢ` for the interim slope of partner `i`.
   `y` with the cheapest transfers.
 
 For a measurable rule the envelope is continuous, so the infimum is attained at a type of the
-interval (a worst-off type).  In terms of the rents of `Auctions.Partnership.Law.Anchored`, the
-least rent is the largest of the rents `rent r L₀ L₁ y m i` over the anchors `m` of the type
-interval.
+interval (a worst-off type), and, in terms of the rents of `Auctions.Partnership.Law.Anchored`,
+the least rent is the largest of the rents `rent r L₀ L₁ y m i` over the anchors `m` of the
+type interval.
 
 ## Main definitions
 

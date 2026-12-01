@@ -98,8 +98,10 @@ theorem exists_slater (hr : r ∈ Ioo (0 : ℝ) 1) (hF : 0 < firstBest r L₀ L�
 
 variable {r L₀ L₁ y}
 
-/-- Mixing a rule of surplus at least `-δ` with a rule `ys` of positive surplus `σ`, with the
-weights `σ / (δ + σ)` and `δ / (δ + σ)`, gives feasible gains.
+/-- For a rule `y` of surplus at least `-δ` and a rule `ys` of positive surplus `σ`, the mixture
+of the gains of the two rules with the weights `σ / (δ + σ)` and `δ / (δ + σ)` is at most the
+second best (the rule mixed with the same weights has nonnegative surplus, so its gains are
+feasible).
 
 Proof sketch.  Let `σ := surplus r L₀ L₁ ys` and `θ := σ / (δ + σ)`; then `θ ∈ [0, 1]`
 (`div_nonneg`, `div_le_one`) and `1 - θ = δ / (δ + σ)` (`field_simp`).  Let
@@ -125,16 +127,39 @@ Proof sketch.  Write `σ := surplus r L₀ L₁ ys`, `g := gains r L₀ L₁ y`,
 `gs := gains r L₀ L₁ ys`, `F := firstBest r L₀ L₁`.  By `mix_gains_le_secondBest`,
 `σ / (δ + σ) * g + δ / (δ + σ) * gs ≤ secondBest`, and
 `g = σ / (δ + σ) * g + δ / (δ + σ) * gs + δ / (δ + σ) * (g - gs)` (`field_simp`, `ring`).  Now
-`g ≤ F` and `gs ≤ F` (`gains_le_firstBest L₀ L₁ hr`), `0 ≤ δ / (δ + σ) ≤ δ / σ`
-(`div_le_div_of_nonneg_left`), so `δ / (δ + σ) * (g - gs) ≤ δ / σ * (F - gs) = (F - gs) / σ * δ`
-(`mul_le_mul`, `ring`). -/
+`g ≤ F` and `gs ≤ F` (`gains_le_firstBest L₀ L₁ hr`).  The difference `g - gs` may be negative,
+so the last term is bounded in two steps: `δ / (δ + σ) * (g - gs) ≤ δ / (δ + σ) * (F - gs)`
+because `g ≤ F` and `0 ≤ δ / (δ + σ)` (`mul_le_mul_of_nonneg_left`), and
+`δ / (δ + σ) * (F - gs) ≤ δ / σ * (F - gs)` because `0 ≤ F - gs` and `δ / (δ + σ) ≤ δ / σ`
+(`mul_le_mul_of_nonneg_right`, `div_le_div_of_nonneg_left`).  Finally
+`δ / σ * (F - gs) = (F - gs) / σ * δ` (`ring`) and `linarith`. -/
 theorem gains_sub_le_secondBest_of_slater (hr : r ∈ Icc (0 : ℝ) 1)
     {ys : (Fin 2 → ℝ) → unitInterval} (hys : Measurable ys)
     (hms : IsInterimMonotone r L₀ L₁ ys) (hσ : 0 < surplus r L₀ L₁ ys) (hy : Measurable y)
     (hm : IsInterimMonotone r L₀ L₁ y) {δ : ℝ} (hδ : 0 ≤ δ) (hS : -δ ≤ surplus r L₀ L₁ y) :
     gains r L₀ L₁ y - (firstBest r L₀ L₁ - gains r L₀ L₁ ys) / surplus r L₀ L₁ ys * δ ≤
       secondBest r L₀ L₁ := by
-  sorry
+  have hmix := mix_gains_le_secondBest hr hys hms hσ hy hm hδ hS
+  have hg := gains_le_firstBest L₀ L₁ hr y
+  have hgs := gains_le_firstBest L₀ L₁ hr ys
+  have hδσ : 0 < δ + surplus r L₀ L₁ ys := add_pos_of_nonneg_of_pos hδ hσ
+  have hid : gains r L₀ L₁ y =
+      surplus r L₀ L₁ ys / (δ + surplus r L₀ L₁ ys) * gains r L₀ L₁ y +
+        δ / (δ + surplus r L₀ L₁ ys) * gains r L₀ L₁ ys +
+        δ / (δ + surplus r L₀ L₁ ys) * (gains r L₀ L₁ y - gains r L₀ L₁ ys) := by
+    field_simp
+    ring
+  have h1 : δ / (δ + surplus r L₀ L₁ ys) * (gains r L₀ L₁ y - gains r L₀ L₁ ys) ≤
+      δ / (δ + surplus r L₀ L₁ ys) * (firstBest r L₀ L₁ - gains r L₀ L₁ ys) :=
+    mul_le_mul_of_nonneg_left (sub_le_sub_right hg _) (div_nonneg hδ hδσ.le)
+  have h2 : δ / (δ + surplus r L₀ L₁ ys) * (firstBest r L₀ L₁ - gains r L₀ L₁ ys) ≤
+      δ / surplus r L₀ L₁ ys * (firstBest r L₀ L₁ - gains r L₀ L₁ ys) :=
+    mul_le_mul_of_nonneg_right (div_le_div_of_nonneg_left hδ hσ (le_add_of_nonneg_left hδ))
+      (sub_nonneg.2 hgs)
+  have h3 : δ / surplus r L₀ L₁ ys * (firstBest r L₀ L₁ - gains r L₀ L₁ ys) =
+      (firstBest r L₀ L₁ - gains r L₀ L₁ ys) / surplus r L₀ L₁ ys * δ := by
+    ring
+  linarith
 
 variable (r L₀ L₁)
 

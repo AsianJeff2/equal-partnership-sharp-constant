@@ -16,15 +16,15 @@ concave in the rule. Later packages build feasible mechanisms through this inter
 
 | file | content | open statements |
 |---|---|---|
-| `Probability/FiniteSupport.lean` | laws with finite support (F1-F7) | 8 |
+| `Probability/FiniteSupport.lean` | laws with finite support (F1-F7) | 7 |
 | `Partnership/Law/SurplusDefs.lean` | definitions, envelope, anchors (D1-D8) | 5 |
-| `Partnership/Law/SurplusMix.lean` | mixtures of rules, concavity (M1-M7) | 6 |
+| `Partnership/Law/SurplusMix.lean` | mixtures of rules, concavity (M1-M7) | 5 |
 | `Partnership/Law/Surplus.lean` | sufficiency and necessity (P1-P8) | 4 |
-| `Partnership/Law/GapPrice.lean` | two posted prices with a gap (G1-G7) | 7 |
-| `Partnership/Law/SurplusSlater.lean` | positive surplus, almost feasible rules (S1-S6) | 4 |
+| `Partnership/Law/GapPrice.lean` | two posted prices with a gap (G1-G7) | 6 |
+| `Partnership/Law/SurplusSlater.lean` | positive surplus, almost feasible rules (S1-S6) | 3 |
 
 The six files can be proved independently: every statement is in place, and the statements that
-only combine earlier ones (P5, P7, P8, M7, G7, S3, S4, S6 and the short lemmas of
+only combine earlier ones (P5, P7, P8, M2, M7, G6, G7, S3, S5, S6, F5 and the short lemmas of
 `SurplusDefs.lean`) are already proved from them.
 
 ## 1. Definitions (`SurplusDefs.lean`)
@@ -55,9 +55,9 @@ primitive from `loᵢ` of a bounded measurable function and `Lᵢ` is carried by
 `Law/Anchored.lean`: `rent y m i = E[envelope y i (vᵢ)] - envelope y i m`, because
 `∫ u in m..t = envelope t - envelope m`.
 
-**D7 `rent_le_minRent`, `exists_rent_eq_minRent`.** For `m` in the interval,
+**D7 `rent_le_minRent`, `exists_rent_eq_minRent`.** For measurable `y` and `m` in the interval,
 `rent y m i ≤ minRent y i` (D6 and `inf ≤ envelope m`), with equality at the `m` of D4. So the
-least rent is the largest rent over the anchors of the interval.
+least rent of a measurable rule is the largest rent over the anchors of the interval.
 
 **D8 `minRent_eq_integral`, `minRent_nonneg`, `surplus_le_gains`.**
 `minRent y i = E[envelope y i (vᵢ) - inf]`, the integrand is nonnegative almost surely, so
@@ -70,9 +70,10 @@ Let `z = θ y + (1 - θ) y'` pointwise, `y`, `y'` measurable.
 **M1 `measurable_of_mix`.** `z` is measurable: its real part is, and the inclusion of `[0, 1]`
 in the reals is a measurable embedding.
 
-**M2 `interimSlope_of_mix`.** `Qᵢ^z = θ Qᵢ^y + (1 - θ) Qᵢ^{y'}` at every report: the slope of
-partner `i` at the share `x` is `± (x - r)`, affine in `x` with weights that add up to one;
-linearity of the integral for bounded measurable integrands.
+**M2 `q_of_mix`, `interimSlope_of_mix`** (proved). `Qᵢ^z = θ Qᵢ^y + (1 - θ) Qᵢ^{y'}` at every
+report: the slope of partner `i` at the share `x` is `± (x - r)`, affine in `x` with weights
+that add up to one (`q_of_mix`, pointwise); linearity of the integral, the integrands being
+integrable at every report (`Environment.integrable_q_comp_update`).
 
 **M3 `envelope_of_mix`.** The same identity for envelopes, by linearity of the interval
 integral.
@@ -134,8 +135,8 @@ rule with monotone slopes and `surplus y ≥ 0`. `mem_feasibleGains_iff` records
 
 ## 4. Two posted prices with a gap (`GapPrice.lean`)
 
-For `r ∈ [0, 1]` and prices `pL`, `pH`: partner `0` sells his share `r` to partner `1` exactly
-when `v₀ ≤ pL` and `v₁ ≥ pH`; he receives `r pL`, partner `1` pays `r pH`.
+For `r ∈ [0, 1]` and prices `pL`, `pH`: partner `0` sells the share `r` to partner `1` exactly
+when `v₀ ≤ pL` and `v₁ ≥ pH`; partner `0` receives `r pL`, partner `1` pays `r pH`.
 
 **G1 `utility_gapPrice_zero`, `utility_gapPrice_one`.** Ex post utilities: `r (pL - t)` and
 `r (t - pH)` when the sale takes place, `0` otherwise.
@@ -152,9 +153,11 @@ sale, so `Σᵢ E[paymentᵢ] = r (pH - pL) P(v₀ ≤ pL, v₁ ≥ pH)`.
 **G5 `prior_lt_pos_of_firstBest_one_pos`.** `firstBest 1 = E[(v₁ - v₀)⁺]`; if it is positive then
 `P(v₀ < v₁) > 0`, otherwise the integrand vanishes almost surely.
 
-**G6 `exists_prices_of_firstBest_one_pos`.** Then there are `pL < pH` with
-`P(v₀ ≤ pL, v₁ ≥ pH) > 0`: the event `v₀ < v₁` is the countable union over rationals `p < q` of
-the events `v₀ ≤ p, v₁ ≥ q`.
+**G6 `setOf_lt_subset_iUnion_rat`, `exists_rat_prices_of_prior_lt_pos`,
+`exists_prices_of_firstBest_one_pos`** (proved; the last one from G5). Then there are `pL < pH`
+with `P(v₀ ≤ pL, v₁ ≥ pH) > 0`: the event `v₀ < v₁` is contained in the countable union over
+rationals `p < q` of the events `v₀ ≤ p, v₁ ≥ q` (two rationals between `v₀` and `v₁`), so one
+of these events is not null; the union is indexed by `p`, by `q` and by the proofs of `p < q`.
 
 **G7 `exists_mechanism_of_firstBest_one_pos`** (proved from G2-G6). For `r ∈ (0, 1]` and
 `E[(v₁ - v₀)⁺] > 0` there is an incentive compatible, individually rational mechanism with
@@ -180,10 +183,13 @@ and, by P8, surplus at least the positive sum of the expected payments.
 `z = θ y + (1 - θ) ys`: by M7, `surplus z ≥ θ (-δ) + (1 - θ) σ = 0`; `z` is measurable with
 monotone slopes (M1, M5); by P6 and M4, `θ G(y) + (1 - θ) G(ys) = G(z) ≤ secondBest`.
 
-**S5 `gains_sub_le_secondBest_of_slater`.**
+**S5 `gains_sub_le_secondBest_of_slater`** (proved from S4).
 `G(y) - (firstBest - G(ys)) / σ · δ ≤ secondBest`: by S4,
-`G(y) ≤ secondBest + (1 - θ)(G(y) - G(ys))`, and `G(y) ≤ firstBest`, `G(ys) ≤ firstBest`,
-`1 - θ = δ / (δ + σ) ≤ δ / σ`.
+`G(y) ≤ secondBest + (1 - θ)(G(y) - G(ys))` with `1 - θ = δ / (δ + σ)`. The difference
+`G(y) - G(ys)` may be negative, so the last term is bounded in two steps:
+`(1 - θ)(G(y) - G(ys)) ≤ (1 - θ)(firstBest - G(ys))` because `G(y) ≤ firstBest` and `1 - θ ≥ 0`,
+and `(1 - θ)(firstBest - G(ys)) ≤ (δ / σ)(firstBest - G(ys))` because `G(ys) ≤ firstBest` and
+`δ / (δ + σ) ≤ δ / σ`.
 
 **S6 `exists_const_sub_le_secondBest`** (headline; proved from S3, S5). For `r ∈ (0, 1)` there
 is `C ≥ 0` with `G(y) - C δ ≤ secondBest` for every measurable rule `y` with monotone slopes and
@@ -206,8 +212,10 @@ sum of its point masses over a finite set of values of positive mass.
 **F4 `sum_eq_one_of_law_eq`, `mem_Icc_of_law_eq`.** If `law = Σᵢ wᵢ δ_{aᵢ}` with `w ≥ 0`, the
 weights add up to one (total mass), and a point of positive weight lies in `[lo, hi]` (F1).
 
-**F5 `HasFiniteSupport.exists_strictMono`.** Enumerating the set of F3 in increasing order:
-`law = Σ_{i < n} wᵢ δ_{aᵢ}` with `a` strictly increasing in `[lo, hi]`, `w > 0`, `Σ w = 1`.
+**F5 `sum_orderEmbOfFin`, `HasFiniteSupport.exists_strictMono`** (proved from F3, F4).
+Enumerating the set of F3 in increasing order: `law = Σ_{i < n} wᵢ δ_{aᵢ}` with `a` strictly
+increasing in `[lo, hi]`, `w > 0`, `Σ w = 1`. A sum over the increasing enumeration of a finite
+set is the sum over the set (`sum_orderEmbOfFin`).
 
 **F6 `hasFiniteSupport_of_law_eq`.** Conversely a finite sum of point masses has finite
 support (the set of the points).
