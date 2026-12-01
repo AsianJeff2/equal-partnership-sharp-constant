@@ -76,15 +76,15 @@ theorem J_lower {z k : ℝ} (hz : z ∈ Icc (0:ℝ) (1 / 2)) (hk : k ∈ Ico (0:
 `J z k ≤ z ^ (1 - k) * (∑ n < N, c n * z ^ n / (n + 1 - k) + 2 * z ^ N / (N + 1 - k))`, where
 `c n = binomCoeff k n`.
 
-Proof sketch.  `J_le_sum_add` with `z < 1`, then monotonicity in the remainder
-(`mul_le_mul_of_nonneg_left` with `Real.rpow_nonneg hz.1`, `add_le_add_left`,
-`div_le_div_of_nonneg_right` with `0 < N + 1 - k`, `mul_le_mul_of_nonneg_right` with
-`pow_nonneg hz.1 N`): `c N / (1 - z) ≤ 2` because `c N ≤ 1` (`binomCoeff_le_one hk.1 hk.2.le`)
-and `1 / 2 ≤ 1 - z` (`div_le_iff₀`, `linarith`). -/
+Proof.  `integral_rpow_neg_mul_le_sum_add` with `g t = (1 - t) ^ (-k)`, `a = binomCoeff k` and
+`C = 2`; the pointwise bound on `[0, z] ⊆ [0, 1 / 2]` is `rpow_neg_le_sum_add_two_mul`. -/
 theorem J_upper {z k : ℝ} (hz : z ∈ Icc (0:ℝ) (1 / 2)) (hk : k ∈ Ico (0:ℝ) 1) (N : ℕ) :
     J z k ≤ z ^ (1 - k) * (∑ n ∈ Finset.range N, binomCoeff k n * z ^ n / (n + 1 - k)
-      + 2 * z ^ N / (N + 1 - k)) := by
-  sorry
+      + 2 * z ^ N / (N + 1 - k)) :=
+  integral_rpow_neg_mul_le_sum_add (g := fun t => (1 - t) ^ (-k)) hk.2 hz.1 N 2
+    (intervalIntegrable_betaIntegrand_of_mem hk.2 ⟨le_rfl, zero_le_one⟩
+      ⟨hz.1, by linarith [hz.2]⟩)
+    fun _ ht => rpow_neg_le_sum_add_two_mul hk.1 hk.2.le ht.1 (ht.2.trans hz.2) N
 
 /-- A crude bound: `J (1 / 2) k ≤ 2` for `k ≤ 1 / 2`.
 

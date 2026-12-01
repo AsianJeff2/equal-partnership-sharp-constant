@@ -92,20 +92,31 @@ if `t ↦ t ^ (-k) * g t` is interval integrable on `[0, z]` and
 `∫ t in 0..z, t ^ (-k) * g t ≤
 z ^ (1 - k) * (∑ n < N, a n * z ^ n / (n + 1 - k) + C * z ^ N / (N + 1 - k))`.
 
-Proof sketch.  Let `b n = if n < N then a n else C`.  Then
-`∑ n < N + 1, b n * t ^ n = ∑ n < N, a n * t ^ n + C * t ^ N` (`Finset.sum_range_succ`,
-`Finset.sum_congr` with `Finset.mem_range`, `if_pos`, `if_neg (lt_irrefl N)`), and the same for
-the sums with `z ^ n / (n + 1 - k)`.  So the right side is
-`∫ t in 0..z, t ^ (-k) * ∑ n < N + 1, b n * t ^ n` by `integral_rpow_neg_mul_sum b hk hz (N + 1)`,
-and the claim follows from `intervalIntegral.integral_mono_on hz` as in
-`sum_le_integral_rpow_neg_mul`. -/
+Proof.  By `integral_rpow_neg_mul_sum`, `integral_rpow_neg_mul_pow` and the linearity of the
+integral (`intervalIntegral.integral_add`, `intervalIntegral.integral_const_mul`) the right side
+is `∫ t in 0..z, (t ^ (-k) * ∑ n < N, a n * t ^ n + C * (t ^ (-k) * t ^ N))`; the claim follows
+from `intervalIntegral.integral_mono_on`, the hypothesis multiplied by `t ^ (-k) ≥ 0`. -/
 theorem integral_rpow_neg_mul_le_sum_add {a : ℕ → ℝ} {g : ℝ → ℝ} (hk : k < 1) (hz : 0 ≤ z)
     (N : ℕ) (C : ℝ) (hg : IntervalIntegrable (fun t : ℝ => t ^ (-k) * g t) volume 0 z)
     (h : ∀ t ∈ Icc (0:ℝ) z, g t ≤ ∑ n ∈ Finset.range N, a n * t ^ n + C * t ^ N) :
     ∫ t in (0:ℝ)..z, t ^ (-k) * g t ≤
       z ^ (1 - k) *
         (∑ n ∈ Finset.range N, a n * z ^ n / (n + 1 - k) + C * z ^ N / (N + 1 - k)) := by
-  sorry
+  have h1 : IntervalIntegrable
+      (fun t : ℝ => t ^ (-k) * ∑ n ∈ Finset.range N, a n * t ^ n) volume 0 z :=
+    intervalIntegrable_rpow_neg_mul hk
+      (by fun_prop : Continuous fun t : ℝ => ∑ n ∈ Finset.range N, a n * t ^ n).continuousOn
+  have h2 : IntervalIntegrable (fun t : ℝ => C * (t ^ (-k) * t ^ N)) volume 0 z :=
+    (intervalIntegrable_rpow_neg_mul hk (continuous_pow N).continuousOn).const_mul C
+  have hR : z ^ (1 - k) *
+      (∑ n ∈ Finset.range N, a n * z ^ n / (n + 1 - k) + C * z ^ N / (N + 1 - k)) =
+      ∫ t in (0:ℝ)..z, (t ^ (-k) * ∑ n ∈ Finset.range N, a n * t ^ n + C * (t ^ (-k) * t ^ N)) := by
+    rw [intervalIntegral.integral_add h1 h2, intervalIntegral.integral_const_mul,
+      integral_rpow_neg_mul_sum a hk hz N, integral_rpow_neg_mul_pow hk hz N]
+    ring
+  rw [hR]
+  refine intervalIntegral.integral_mono_on hz hg (h1.add h2) fun t ht => ?_
+  exact (mul_le_mul_of_nonneg_left (h t ht) (Real.rpow_nonneg ht.1 (-k))).trans_eq (by ring)
 
 /-- A geometric bound for a block of a power series whose coefficients are at most `1`: for
 `0 ≤ u < 1`, `∑ n ∈ [N, M), a n * u ^ n ≤ u ^ N / (1 - u)`.

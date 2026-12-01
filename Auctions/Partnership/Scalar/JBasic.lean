@@ -24,8 +24,9 @@ interval integrable between any two points of `[0, 1]`
   `Hint x y k = J (1 - y) k - J x k` for `1 / 2 ≤ y` (`Extremal.Hint_eq_of_half_le'`);
 * `betaInt x k = 2 * (J (1 / 2) k - J x k)` (`Extremal.betaInt_eq_two_mul`).
 
-The hypothesis `k < 1` is needed in each of these: for `1 ≤ k` the integrand is not integrable
-at `0`.
+The hypothesis `k < 1` is assumed throughout; it is needed for the rules for `Hint` and
+`betaInt`: for `1 ≤ k` the integrand is not integrable at `0`, and the integral from `0` is `0`
+by convention.
 -/
 
 open MeasureTheory Set
@@ -169,6 +170,35 @@ theorem betaInt_eq_two_mul (hx : x ∈ Icc (0:ℝ) (1 / 2)) (hk : k < 1) :
     betaInt x k = 2 * (J (1 / 2) k - J x k) := by
   rw [← Hint_self, Hint_eq_of_le_half hx hx hk]
   ring
+
+/-- Sanity check: the hypothesis `k < 1` of `betaInt_eq_two_mul` cannot be dropped.  For
+`k = 1` the integrand `t⁻¹ * (1 - t)⁻¹` is not interval integrable from `0` to any `z ∈ (0, 1)`,
+so `J z 1 = 0`, while `betaInt (1 / 4) 1 > 0`. -/
+example : betaInt (1 / 4) 1 ≠ 2 * (J (1 / 2) 1 - J (1 / 4) 1) := by
+  have hJ : ∀ z : ℝ, 0 < z → z < 1 → J z 1 = 0 := fun z hz0 hz1 => by
+    refine intervalIntegral.integral_undef fun h => ?_
+    have h2 : IntervalIntegrable
+        (fun t : ℝ => t ^ (-(1:ℝ)) * (1 - t) ^ (-(1:ℝ)) * (1 - t)) volume 0 z :=
+      h.mul_continuousOn (by fun_prop)
+    have h3 : IntervalIntegrable (fun t : ℝ => t⁻¹) volume 0 z := by
+      refine h2.congr_ae ?_
+      rw [uIoc_of_le hz0.le]
+      refine (ae_restrict_iff' measurableSet_Ioc).2 (Filter.Eventually.of_forall fun t ht => ?_)
+      have h1t : (1 - t) ≠ 0 := by linarith [ht.2]
+      simp only [Real.rpow_neg_one]
+      field_simp
+    rcases intervalIntegrable_inv_iff.1 h3 with h0 | h0
+    · exact hz0.ne h0
+    · exact h0 left_mem_uIcc
+  rw [hJ _ (by norm_num) (by norm_num), hJ _ (by norm_num) (by norm_num)]
+  have hpos : 0 < betaInt (1 / 4) 1 := by
+    unfold betaInt
+    refine intervalIntegral.intervalIntegral_pos_of_pos_on
+      (intervalIntegrable_betaIntegrand (by norm_num) (by norm_num) 1) (fun t ht => ?_)
+      (by norm_num)
+    exact mul_pos (Real.rpow_pos_of_pos (by linarith [ht.1]) _)
+      (Real.rpow_pos_of_pos (by linarith [ht.2]) _)
+  simpa using hpos.ne'
 
 /-- Sanity check: for `k = 0` the integrand is `1` and `J z 0 = z`. -/
 example (z : ℝ) : J z 0 = z := by

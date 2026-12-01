@@ -29,7 +29,9 @@ sides pointwise by a polynomial, and polynomials are integrated termwise against
 
 Notation.  Lean names are relative to the namespace `Auctions`; `Ex.` stands for `Extremal.`.
 `S_N(u) = Σ_{n<N} c_n u^n`.  Status: every statement below is in the Lean files; the lemmas
-marked (open) do not have a Lean proof yet, the others are proved from them.
+marked (open) do not have a Lean proof yet, the others are proved from them.  The lemmas marked
+"not used below" (1.8, 2.6, 5.2) are not needed for the Result or for 5.4.  The open lemmas on
+which the Result depends are 1.4 to 1.7, 2.2 to 2.4, 3.1 and 4.1; 5.4 is open as well.
 
 Files, in dependency order: `Scalar/BinomBounds.lean` (Section 1; uses
 `Extremal/Series.lean`), `Scalar/PowerIntegral.lean` (Section 2; mathlib only),
@@ -75,7 +77,7 @@ Proof: for `N = 0` the claim is `(1 - u)^(-k) ≤ (1 - u)^(-1)`, true because `0
 
 **Lemma 1.7** (`Ex.rpow_neg_le_sum_add_two_mul`, open).  For `0 ≤ k ≤ 1`, `0 ≤ u ≤ 1/2` and
 every `N`, `(1 - u)^(-k) ≤ S_N(u) + 2 u^N`.
-Proof: 1.6, `c_N ≤ 1` (1.2) and `1/(1 - u) ≤ 2`.
+Proof: 1.6, `c_N ≤ 1` (1.2) and `1/(1 - u) ≤ 2`.  (Used for the upper bound of 5.3.)
 
 **Lemma 1.8** (`Ex.hasSum_binomCoeff_mul_pow`, open; not used below).  For `0 ≤ k ≤ 1` and
 `0 ≤ u < 1`, `Σ_{n≥0} c_n u^n = (1 - u)^(-k)`.
@@ -108,10 +110,13 @@ integrable on `[0, z]` and `Σ_{n<N} a_n t^n ≤ g(t)` for `t ∈ [0, z]`, then
 Proof: multiply the hypothesis by `t^(-k) ≥ 0`, integrate (monotonicity of the integral), and
 use 2.3 for the left side.
 
-**Lemma 2.5** (`Ex.integral_rpow_neg_mul_le_sum_add`, open).  If `t ↦ t^(-k) g(t)` is interval
+**Lemma 2.5** (`Ex.integral_rpow_neg_mul_le_sum_add`).  If `t ↦ t^(-k) g(t)` is interval
 integrable on `[0, z]` and `g(t) ≤ Σ_{n<N} a_n t^n + C t^N` for `t ∈ [0, z]`, then
 `∫_0^z t^(-k) g(t) dt ≤ z^(1-k) (Σ_{n<N} a_n z^n / (n + 1 - k) + C z^N / (N + 1 - k))`.
-Proof: as 2.4, with 2.3 applied to the sequence `a_0, …, a_{N-1}, C` of length `N + 1`.
+Proof: by 2.3, 2.2 and linearity the right side is
+`∫_0^z (t^(-k) Σ_{n<N} a_n t^n + C t^(-k) t^N) dt`; multiply the hypothesis by `t^(-k) ≥ 0` and
+integrate (monotonicity of the integral; both integrands are integrable, by hypothesis and by
+2.1).
 
 **Lemma 2.6** (`Ex.sum_Ico_mul_pow_le`, `Ex.sum_Ico_mul_pow_div_le`, open; not used below).
 If `a_n ≤ 1` for all `n`, then for `0 ≤ u < 1`, `Σ_{N≤n<M} a_n u^n ≤ u^N / (1 - u)`, and for
@@ -170,15 +175,16 @@ In each rule all arguments of `J` on the right lie in `[0, 1/2]`, where Section 
 Proof: 2.4 with `g(t) = (1 - t)^(-k)` and `a_n = c_n`; integrability by 3.1, the pointwise
 bound by 1.3.
 
-**Lemma 5.2** (`Ex.J_le_sum_add`, open).  For `0 ≤ z < 1`, `0 ≤ k < 1`,
+**Lemma 5.2** (`Ex.J_le_sum_add`, open; not used below).  For `0 ≤ z < 1`, `0 ≤ k < 1`,
 `J(z, k) ≤ z^(1-k) (Σ_{n<N} c_n z^n / (n + 1 - k) + c_N/(1 - z) · z^N / (N + 1 - k))`.
 Proof: 2.5 with `C = c_N/(1 - z)`: by 1.6, for `t ∈ [0, z]`,
 `(1 - t)^(-k) ≤ S_N(t) + c_N t^N/(1 - t) ≤ S_N(t) + C t^N`.
 
-**Theorem 5.3** (`Ex.J_lower`, `Ex.J_upper`; `J_upper` open).  The two bounds of the Result,
-for `0 ≤ z ≤ 1/2`.
-Proof: the lower bound is 5.1.  The upper bound is 5.2 with `c_N ≤ 1` (1.2) and
-`1/(1 - z) ≤ 2`.
+**Theorem 5.3** (`Ex.J_lower`, `Ex.J_upper`).  The two bounds of the Result, for
+`0 ≤ z ≤ 1/2`.
+Proof: the lower bound is 5.1.  The upper bound is 2.5 with `g(t) = (1 - t)^(-k)`, `a_n = c_n`
+and `C = 2`: integrability by 3.1, and the pointwise bound `(1 - t)^(-k) ≤ S_N(t) + 2 t^N` for
+`t ∈ [0, z] ⊆ [0, 1/2]` is 1.7.  (5.2 with `c_N ≤ 1` and `1/(1 - z) ≤ 2` gives the same bound.)
 
 **Lemma 5.4** (`Ex.J_half_le_two`, open).  `J(1/2, k) ≤ 2` for `k ≤ 1/2`.
 Proof: by 3.4, `J(1/2, k) ≤ J(1/2, 1/2)`; by 5.3 with `N = 1`,
@@ -188,7 +194,13 @@ Proof: by 3.4, `J(1/2, k) ≤ J(1/2, 1/2)`; by 5.3 with `N = 1`,
 ## Checks of the statements
 
 * `k < 1` is assumed wherever an integral from `0` (or up to `1`) occurs; without it Lean's
-  integral of a non-integrable function is `0` and the identities of Section 4 fail.
+  integral of a non-integrable function is `0` and the rules of 4.2 and 4.3 fail.  Example:
+  `x = 1/4`, `k = 1`.  Then `betaInt x k = ∫_{1/4}^{3/4} dt / (t (1 - t)) = 2 log 3 > 0`, while
+  `J(1/2, 1) = J(1/4, 1) = 0` because `1 / (t (1 - t))` is not integrable at `0`; so the rule
+  `betaInt x k = 2 (J(1/2, k) - J(x, k))` needs `k < 1` also for `0 ≤ x ≤ 1/2`.  (The Lean file
+  has this instance as an `example`.)  `Ex.J_nonneg` needs no hypothesis on `k`, and
+  `Ex.J_mono_z`, `Ex.J_one_sub`, `Ex.J_one` hold for `k ≥ 1` as well, with all values `0`; they
+  are stated for `k < 1`.
 * The denominators `n + 1 - k` are positive for `k < 1`.
 * At `z = 0` both bounds of 5.3 read `0 ≤ 0 ≤ 0` (`0^(1-k) = 0`); at `k = 0` they read
   `z ≤ J(z, 0) = z ≤ z (1 + 2 z^N/(N + 1))` for `N ≥ 1`.
