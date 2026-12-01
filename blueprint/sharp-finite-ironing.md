@@ -29,10 +29,15 @@ nondecreasing sequences,
 
 written `IsIroning w f g`.  Existence is the nearest-point theorem for a closed convex set of a
 Euclidean space, uniqueness is strict convexity, and every property of the ironing is (VI) at a
-suitable test sequence `x`.  The description by cumulative sums (the greatest convex minorant)
-is recovered as a characterization (S4): the cumulative sums of `w * g` are convex in the
-cumulative weights because `g` is nondecreasing, lie below those of `w * f`, and touch them at
-the last index and at every kink.
+suitable test sequence `x`.  The description by cumulative sums is recovered as a
+characterization (S4, `isIroning_iff_cum`, and `iron_eq_iff` in S5): a nondecreasing `g` is the
+ironing if and only if the cumulative sums of `w * g` lie below those of `w * f` and agree with
+them at every run end.
+
+Informal remark, not formalized: in the classical description, the cumulative sums of `w * g`,
+as a function of the cumulative weights, are the greatest convex minorant of those of `w * f`
+(convex because `g` is nondecreasing, touching at the last index and at every kink).  No Lean
+statement mentions convexity or a minorant; what is proved is the characterization above.
 
 The lower hull of `HalfEfficiency/Certificate/Hull.lean` (gift wrapping for sequences indexed by
 `ℕ`, in the notation of bilateral trade) is not used: stating the four properties from it

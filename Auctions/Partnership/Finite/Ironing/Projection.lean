@@ -14,8 +14,13 @@ of `f` with the weights `w` (`IsIroning w f g`) if `g` is nondecreasing and
 `∑ i, w i * (f i - g i) * (x i - g i) ≤ 0` for every nondecreasing `x`.
 
 For positive weights this variational inequality says that `g` is the nondecreasing sequence
-nearest to `f` in the norm `x ↦ √(∑ i, w i * x i ^ 2)`: the weighted isotonic regression of `f`,
-whose cumulative sums are the greatest convex minorant of the cumulative sums of `f`
+nearest to `f` in the norm `x ↦ √(∑ i, w i * x i ^ 2)`: the weighted isotonic regression of `f`.
+
+Informal remark, not formalized here: in the classical description, the cumulative sums of
+`w * g` are the greatest convex minorant of the cumulative sums of `w * f` over the cumulative
+weights.  No Lean statement mentions a convex minorant; the statements proved are the
+characterization by the cumulative sums, `FinPartnership.isIroning_iff_cum`
+(`Auctions.Partnership.Finite.Ironing.Characterization`) and `FinPartnership.iron_eq_iff`
 (`Auctions.Partnership.Finite.Ironing`).
 
 ## Main definitions

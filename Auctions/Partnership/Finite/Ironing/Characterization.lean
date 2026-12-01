@@ -12,9 +12,13 @@ import Auctions.Partnership.Finite.Ironing.Variational
 An ironing of `f` with the weights `w` is characterized by its cumulative sums: a nondecreasing
 `g` is an ironing if and only if the cumulative sums of `w * g` are below those of `w * f`, with
 equality at every index `i` such that `g i < g j` for all `j > i` (the last index, and the last
-index of every maximal run of equal values of `g`).  In the language of the cumulative sums:
-they are convex, lie below those of `f`, and touch them at the last index and at every kink,
-which is the description of the greatest convex minorant.
+index of every maximal run of equal values of `g`).
+
+Informal remark, not formalized here: in the classical description, the cumulative sums of
+`w * g`, as a function of the cumulative weights, are the greatest convex minorant of those of
+`w * f`.  Neither convexity nor a minorant property is stated in Lean; the statements proved are
+`FinPartnership.isIroning_of_cum` and `FinPartnership.isIroning_iff_cum`, and for `iron` the
+statement `FinPartnership.iron_eq_iff` of `Auctions.Partnership.Finite.Ironing`.
 
 The file also records how ironings behave under adding a constant and multiplying by a
 nonnegative factor, and the least-squares property.

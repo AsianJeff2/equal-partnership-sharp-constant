@@ -12,10 +12,14 @@ import Auctions.Partnership.Finite.Ironing.Variational
 For positive weights `w : Fin N → ℝ` and a sequence `f : Fin N → ℝ`, `iron w f` is the ironing
 of `f`: the weighted isotonic regression of `f`.  It is the nondecreasing sequence whose
 cumulative sums `∑ j ≤ i, w j * iron w f j` lie below the cumulative sums of `w * f` and touch
-them at the last index and wherever `iron w f` increases strictly; equivalently, the cumulative
-sums of `w * iron w f` are the greatest convex minorant of those of `w * f` over the cumulative
-weights, and `iron w f` is its sequence of slopes.  On each maximal run of equal values,
-`iron w f` is the mean of `f` with the weights `w`.
+them at the last index and wherever `iron w f` increases strictly (`FinPartnership.iron_eq_iff`).
+On each maximal run of equal values, `iron w f` is the mean of `f` with the weights `w`
+(`FinPartnership.sum_filter_iron_eq`).
+
+Informal remark, not formalized here: in the classical description, the cumulative sums of
+`w * iron w f` are the greatest convex minorant of those of `w * f` over the cumulative weights,
+and `iron w f` is its sequence of slopes.  No Lean statement mentions a convex minorant; the
+statement proved is the characterization by the cumulative sums, `FinPartnership.iron_eq_iff`.
 
 The definition (`Auctions.Partnership.Finite.Ironing.Projection`) is by the variational
 inequality of the least-squares projection on the nondecreasing sequences; this file states the
