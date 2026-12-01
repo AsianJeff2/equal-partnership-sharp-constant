@@ -30,7 +30,17 @@ variable {P : ℕ} {A B K H : Ivl} {a b k r : ℝ}
 /-- Proof: `Ivl.ofRat_sound` at both ends; the lower end of the enclosure of `q.1` is below
 `q.1 * 2 ^ P ≤ r * 2 ^ P`, and likewise above (`mul_le_mul_of_nonneg_right`). -/
 theorem ratI_sound {q : ℚ × ℚ} (h : r ∈ Icc (q.1 : ℝ) q.2) : (ratI P q).Contains P r := by
-  sorry
+  have hp : (0:ℝ) ≤ 2 ^ P := by positivity
+  exact ⟨(Ivl.ofRat_sound (P := P) q.1).1.trans (mul_le_mul_of_nonneg_right h.1 hp),
+    (mul_le_mul_of_nonneg_right h.2 hp).trans (Ivl.ofRat_sound (P := P) q.2).2⟩
+
+/-- Both ends of `one P` are `2 ^ P`. -/
+theorem one_lo_hi : (one P).lo = 2 ^ P ∧ (one P).hi = 2 ^ P := by
+  have hs : Nat.shiftLeft 1 P = 2 ^ P := by
+    rw [show Nat.shiftLeft 1 P = 1 <<< P from rfl, Nat.shiftLeft_eq, one_mul]
+  simp only [one, hs, Int.ofNat_eq_natCast]
+  push_cast
+  exact ⟨rfl, rfl⟩
 
 /-- The point interval of the integer `m` contains `m / 2 ^ P`. -/
 theorem pt_sound (m : ℤ) : Ivl.Contains P ⟨m, m⟩ ((m : ℝ) / 2 ^ P) := by
@@ -53,19 +63,43 @@ theorem mem_Icc_of_contains {a : Ivl} (h : a.Contains P r) :
 `Int.le_toNat`-style: `r * 2 ^ P ≤ a.hi ≤ max a.hi 0`. -/
 theorem posPart_sound {a : Ivl} (h0 : 0 ≤ r) (h : r * 2 ^ P ≤ (a.hi : ℝ)) :
     (posPart a).Contains P r := by
-  sorry
+  have hle : a.hi ≤ ((natOf a.hi : ℕ) : ℤ) := by rw [natOf_eq]; exact Int.self_le_toNat a.hi
+  have hle' : (a.hi : ℝ) ≤ ((natOf a.hi : ℕ) : ℝ) := by exact_mod_cast hle
+  refine ⟨?_, ?_⟩
+  · show ((Int.ofNat 0 : ℤ) : ℝ) ≤ _
+    simp only [Int.ofNat_eq_natCast, Nat.cast_zero, Int.cast_zero]
+    positivity
+  · show _ ≤ ((Int.ofNat (natOf a.hi) : ℤ) : ℝ)
+    rw [Int.ofNat_eq_natCast, Int.cast_natCast]
+    exact h.trans hle'
 
 /-- Proof: both ends of `posPart a` are natural numbers, the lower one is `0`
 (`Int.ofNat_eq_natCast`, `Nat.cast_nonneg`, `zero_mul`). -/
 theorem posPart_zero {a : Ivl} : (posPart a).Contains P 0 := by
-  sorry
+  have hle : (0:ℤ) ≤ ((natOf a.hi : ℕ) : ℤ) := Int.natCast_nonneg _
+  refine ⟨?_, ?_⟩
+  · show ((Int.ofNat 0 : ℤ) : ℝ) ≤ _
+    simp
+  · show _ ≤ ((Int.ofNat (natOf a.hi) : ℤ) : ℝ)
+    rw [Int.ofNat_eq_natCast, Int.cast_natCast, zero_mul]
+    exact Nat.cast_nonneg _
 
 /-- The midpoint and the radius.  Proof: `midZ_mem` (with `Contains.lo_le_hi`), division by
 `2 ^ P > 0` (`div_mul_cancel₀`), `abs_le` and `Int.cast_le`. -/
 theorem midI_sound {a : Ivl} (ha : a.Contains P r) :
     (midI a).Contains P ((midZ a : ℝ) / 2 ^ P) ∧ a.Contains P ((midZ a : ℝ) / 2 ^ P) ∧
       |r - (midZ a : ℝ) / 2 ^ P| * 2 ^ P ≤ (radN a : ℝ) := by
-  sorry
+  obtain ⟨h1, h2, h3, h4⟩ := midZ_mem ha.lo_le_hi
+  have hp : (0:ℝ) < 2 ^ P := by positivity
+  have r1 : (a.lo : ℝ) ≤ midZ a := by exact_mod_cast h1
+  have r2 : (midZ a : ℝ) ≤ a.hi := by exact_mod_cast h2
+  have r3 : (midZ a : ℝ) - a.lo ≤ radN a := by exact_mod_cast h3
+  have r4 : (a.hi : ℝ) - midZ a ≤ radN a := by exact_mod_cast h4
+  have e : (midZ a : ℝ) / 2 ^ P * 2 ^ P = midZ a := div_mul_cancel₀ _ hp.ne'
+  refine ⟨pt_sound _, ⟨by rw [e]; exact r1, by rw [e]; exact r2⟩, ?_⟩
+  rw [← abs_of_pos hp, ← abs_mul, abs_of_pos hp, sub_mul, e, abs_le]
+  obtain ⟨c1, c2⟩ := ha
+  constructor <;> linarith
 
 /-- The real content of `boxOk`.  Proof: `Bool.and_eq_true`, `posB_iff`, `intLe_iff`,
 `iadd_eq`; `(one P).lo = (one P).hi = 2 ^ P` (`Nat.shiftLeft_eq`); divide the containments by
@@ -74,7 +108,29 @@ theorem boxOk_real (h : boxOk P A B K = true) (hA : A.Contains P a) (hB : B.Cont
     (hK : K.Contains P k) :
     a ∈ Ioc (0:ℝ) 1 ∧ b ∈ Ioc (0:ℝ) 1 ∧ k ∈ Ioo (0:ℝ) 1 ∧ 0 < A.lo ∧ 0 < B.lo ∧ 0 < K.lo ∧
       K.hi < 2 ^ P := by
-  sorry
+  obtain ⟨o1, o2⟩ := (one_lo_hi (P := P))
+  simp only [boxOk, Bool.and_eq_true, posB_iff, intLe_iff, iadd_eq, Int.ofNat_eq_natCast,
+    Nat.cast_one] at h
+  obtain ⟨⟨⟨⟨⟨hA0, hA1⟩, hB0⟩, hB1⟩, hK0⟩, hK1⟩ := h
+  rw [o2] at hA1 hB1
+  rw [o1] at hK1
+  have hp : (0:ℝ) < 2 ^ P := by positivity
+  have cA0 : (0:ℝ) < A.lo := by exact_mod_cast hA0
+  have cB0 : (0:ℝ) < B.lo := by exact_mod_cast hB0
+  have cK0 : (0:ℝ) < K.lo := by exact_mod_cast hK0
+  have cA1 : (A.hi : ℝ) ≤ 2 ^ P := by exact_mod_cast hA1
+  have cB1 : (B.hi : ℝ) ≤ 2 ^ P := by exact_mod_cast hB1
+  have cK1 : (K.hi : ℝ) + 1 ≤ 2 ^ P := by exact_mod_cast hK1
+  obtain ⟨a1, a2⟩ := hA
+  obtain ⟨b1, b2⟩ := hB
+  obtain ⟨k1, k2⟩ := hK
+  refine ⟨⟨?_, ?_⟩, ⟨?_, ?_⟩, ⟨?_, ?_⟩, hA0, hB0, hK0, by omega⟩
+  · exact pos_of_mul_pos_left (cA0.trans_le a1) hp.le
+  · exact le_of_mul_le_mul_right (by linarith) hp
+  · exact pos_of_mul_pos_left (cB0.trans_le b1) hp.le
+  · exact le_of_mul_le_mul_right (by linarith) hp
+  · exact pos_of_mul_pos_left (cK0.trans_le k1) hp.le
+  · exact lt_of_mul_lt_mul_right (by linarith) hp.le
 
 /-- The test `boxOk` holds at the midpoint of a box on which it holds.  Proof: unfold `boxOk`,
 `midI`; `Bool.and_eq_true`, `posB_iff`, `intLe_iff`, `iadd_eq`; by `midZ_mem` the three
@@ -82,7 +138,12 @@ midpoints lie between the ends, so each of the six integer inequalities follows 
 for the box (`lt_of_lt_of_le`, `le_trans`, `omega`). -/
 theorem boxOk_mid (h : boxOk P A B K = true) (hA : A.lo ≤ A.hi) (hB : B.lo ≤ B.hi)
     (hK : K.lo ≤ K.hi) : boxOk P (midI A) (midI B) (midI K) = true := by
-  sorry
+  obtain ⟨a1, a2, -, -⟩ := midZ_mem hA
+  obtain ⟨b1, b2, -, -⟩ := midZ_mem hB
+  obtain ⟨k1, k2, -, -⟩ := midZ_mem hK
+  simp only [boxOk, midI, Bool.and_eq_true, posB_iff, intLe_iff, iadd_eq,
+    Int.ofNat_eq_natCast, Nat.cast_one] at h ⊢
+  omega
 
 /-- What the shared quantities of a box enclose at a point `(a, b, k)`. -/
 structure Pre.Spec (P : ℕ) (p : Pre) (a b k : ℝ) : Prop where
