@@ -52,13 +52,13 @@ theorem level_bound {c k : ℝ} {M₀ : Fin n → ℝ} {M₁ : Fin m → ℝ} (h
       c * Extremal.Dxy x y k ≤ Extremal.psi (x ^ k) (y ^ k))
     (hM₀ : M₀ ∈ anchors n) (hM₁ : M₁ ∈ anchors m) {f : Fin n → ℝ} {g : Fin m → ℝ}
     (hf : Monotone f) (hg : Monotone g) (t : ℝ) {v : Fin n → ℝ} {s : Fin m → ℝ}
-    (hv : virtualValue k v I.p M₀ = level f t) (hs' : virtualValue k s I.q M₁ = level g t) :
+    (hv : virtualValue k v I.p M₀ = level f t) (hsv : virtualValue k s I.q M₁ = level g t) :
     c * (1 - k) * ∑ i, ∑ j, I.p i * I.q j * |v i - s j| ≤
       ∑ i, ∑ j, I.p i * I.q j * |level f t i - level g t j| := by
   rw [sum_abs_level_sub I.sum_p I.sum_q f g t]
   exact pair_bound hk hc hs (fun i => (I.p_pos i).le) (fun j => (I.q_pos j).le)
     (isDominated_or_of_level hk I.p_pos I.sum_p hM₀ hf t hv)
-    (isDominated_or_of_level hk I.q_pos I.sum_q hM₁ hg t hs')
+    (isDominated_or_of_level hk I.q_pos I.sum_q hM₁ hg t hsv)
 
 /-- **Headline** (regular dual points).  Let `k ∈ (0, 1)`, let `c ∈ [0, 1]` satisfy the scalar
 inequality `c * Dxy x y k ≤ psi (x ^ k) (y ^ k)` on the unit square, and let `M₀`, `M₁` be

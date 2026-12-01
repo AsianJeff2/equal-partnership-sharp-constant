@@ -23,8 +23,8 @@ that the weighted family `(w, v)` is dominated potential by potential:
 
 The right sides are affine in the mass `x ^ k` of the atom at `1`, so the integral for `ρ`
 replaces `x ^ k` by its mean.  The second statement exchanges the integrals for `ν` and `ρ`
-(`integral_sum_le_integral_integral`); this is the only exchange of integrals in the proof of
-the bound for regular dual points.
+(`integral_sum_le_integral_integral`); this is the only exchange of integrals in the files of
+the folder `Regular`.
 -/
 
 open MeasureTheory Set

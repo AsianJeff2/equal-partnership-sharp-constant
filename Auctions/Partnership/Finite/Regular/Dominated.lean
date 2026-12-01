@@ -36,7 +36,9 @@ variable {N : ℕ} {k : ℝ} {w v M : Fin N → ℝ}
 
 /-- The law of `v` under the weights `w` is dominated, potential by potential, by a mixture of
 power laws: a probability measure `ρ` on `[0, 1]` in the parameter `x`, whose mean of the mass
-`x ^ k` of the atom at `1` is `A`. -/
+`x ^ k` of the atom at `1` is `A`, with `∑ i, w i * |v i - τ| ≤ ∫ x, potential x k τ ∂ρ` for
+every `τ`.  (The definition puts no condition on `w`; the proof of `Instance.regular_bound`
+applies it to the probabilities of an instance.) -/
 def IsDominated (k : ℝ) (w v : Fin N → ℝ) (A : ℝ) : Prop :=
   ∃ ρ : Measure ℝ, IsProbabilityMeasure ρ ∧ ρ (Icc (0 : ℝ) 1)ᶜ = 0 ∧ ∫ x, x ^ k ∂ρ = A ∧
     ∀ τ : ℝ, ∑ i, w i * |v i - τ| ≤ ∫ x, Extremal.potential x k τ ∂ρ

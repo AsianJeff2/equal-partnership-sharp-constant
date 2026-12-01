@@ -17,7 +17,7 @@ let `α` and `β` be nondecreasing. Then
     c (1 - k) Σ_{i,j} p_i q_j |a_i - b_j|  ≤  Σ_{i,j} p_i q_j |α_i - β_j|.
 
 Status: skeleton. The statements below are written in Lean and the file tree builds. The items
-marked "leaf" are stated with their proofs open (18 leaves); every other item, including the
+marked "leaf" are stated with their proofs open (15 leaves); every other item, including the
 target, is proved in Lean from the leaves.
 
 ## 0. Files
@@ -26,7 +26,7 @@ target, is proved in Lean from the leaves.
 |---|---|---|---|
 | `Regular/Levels.lean` | level indicators (L1-L3) | mathlib | 3 |
 | `Regular/LevelIntegral.lean` | integration over the level (I1-I4) | `Levels` | 7 |
-| `Regular/Mixture.lean` | the potential as a function of the parameter (M1-M5) | `Scalar/Pair` | 3 |
+| `Regular/Mixture.lean` | the potential as a function of the parameter (M1-M5) | `Scalar/Pair` | 0 |
 | `Regular/Mixing.lean` | two steps with a dominating mixture (X1-X3) | `Mixture` | 2 |
 | `Regular/Dominated.lean` | domination of the image of a level indicator (D0-D5) | `Contraction`, `Levels` | 1 |
 | `Regular/Pair.lean` | pairs of dominated laws (P1-P4) | `Mixing`, `Dominated` | 2 |
@@ -115,27 +115,36 @@ then integrate the hypothesis (monotonicity of the integral) and use I3. No mono
 finite `ρ`; in particular `x ↦ Φ(x, τ)` (continuous on `[0, 1]` by `continuousOn_potential`)
 and `x ↦ x^k`. For a probability measure, `∫ (e₀ + e₁ x^k) dρ = e₀ + e₁ ∫ x^k dρ`.
 
-**M2 (`potential_le_one`, leaf; `continuousOn_potential_prod`, proved).** For `x, τ ∈ [0, 1]`,
+**M2 (`potential_le_one`, `continuousOn_potential_prod`, proved).** For `x, τ ∈ [0, 1]`,
 `Φ(x, τ) ≤ 1`; and `(x, τ) ↦ Φ(x, τ)` is continuous on `[0, 1] × ℝ`. *Proof.* `V_x ∈ [0, 1]`
 almost surely. `Φ` is `1`-Lipschitz in `τ` uniformly in `x` (`lipschitzWith_potential`) and
 continuous in `x ∈ [0, 1]` for each `τ`.
 
-**M3 (`integrable_potential_comp_prod`, leaf).** For probability measures `ν`, `ρ` on `[0, 1]`
-and a continuous `σ` with `σ([0, 1]) ⊆ [0, 1]`, `(V, y) ↦ Φ(y, σ(V))` is integrable for
-`ν ⊗ ρ`. *Proof.* By M2 it is continuous on `[0, 1]²`, which carries the product measure, and
-bounded by `1` there.
+**M3 (`prod_restrict_Icc`, `continuousOn_potential_comp_prod`,
+`aestronglyMeasurable_potential_comp_prod`, `integrable_potential_comp_prod`, proved).** For
+probability measures `ν`, `ρ` on `[0, 1]` and a continuous `σ` with `σ([0, 1]) ⊆ [0, 1]`,
+`(V, y) ↦ Φ(y, σ(V))` is integrable for `ν ⊗ ρ`. *Proof.* In three steps: the product measure
+is carried by the unit square (its restriction to `[0, 1]²` is `ν ⊗ ρ`); by M2 the function is
+continuous on `[0, 1]²`, hence almost everywhere strongly measurable for `ν ⊗ ρ`; and it is
+between `0` and `1` on `[0, 1]²`.
 
 **M4 (`sum_mul_potential_eq_integral`, proved).** For `x ∈ [0, 1]`:
 `Σ_j q_j Φ(x, τ_j) = E[Σ_j q_j |V_x - τ_j|]`. *Proof.* Linearity of the integral.
 
-**M5 (`integral_potential_one_sub_powerMeasure`, proved;
-`integral_potential_powerMeasure_le`, leaf).** For `x, y ∈ [0, 1]`:
+**M5 (`integral_potential_one_sub_powerMeasure`, `potential_eq_integral_posPart_add`,
+`integrable_potential_powerMeasure`, `integral_potential_powerMeasure_le`, proved).** For
+`x, y ∈ [0, 1]`:
 `(1 - k) E[Φ(y, 1 - V_x)] = Dxy x y k`, and
 `(1 - k) E[Φ(y, V_x)] ≤ x^k (1 - y^k) + y^k (1 - x^k)`. *Proof.* The first is
-`integral_abs_powerMeasure`, since `E|v + V_y - 1| = Φ(y, 1 - v)`. For the second,
-`|s - v| = (v - s)⁺ + (s - v)⁺`; the two expectations are bounded by
+`integral_abs_powerMeasure`, since `E|v + V_y - 1| = Φ(y, 1 - v)`. For the second, in three
+steps: `Φ(y, v) = E[(v - V_y)⁺] + E[(V_y - v)⁺]` for every `v`, since
+`|s - v| = (v - s)⁺ + (s - v)⁺` and both positive parts are integrable
+(`integrable_posPart_const_sub_powerMeasure`, `integrable_posPart_sub_const_powerMeasure`);
+`v ↦ Φ(y, v)` is integrable for the law of `V_x` (continuous, between `0` and `1` on `[0, 1]`
+by M2), and so are the two terms; the two outer expectations are bounded by
 `integral_posPart_same_le` and `integral_posPart_same_le_swap` (formula (30) of the written
-proof and its mirror image).
+proof and its mirror image; the proof of the mirror image in `Scalar/Pair` exchanges the order
+of integration).
 
 ## X. Two steps with a dominating mixture (`Mixing.lean`, namespace `Auctions.Extremal`)
 
@@ -161,8 +170,9 @@ on `[0, 1]`, and M1.
 ## D. Domination of the image of a level indicator (`Dominated.lean`)
 
 **D0 (definition `IsDominated k w v A`).** There is a probability measure `ρ` on `[0, 1]` with
-`∫ x^k dρ = A` and `Σ_i w_i |v_i - τ| ≤ ∫ Φ(x, τ) dρ(x)` for every `τ`. This is the form of the
-conclusions of `exists_measure_of_gap_pos` and `exists_measure_of_gap_neg`
+`∫ x^k dρ = A` and `Σ_i w_i |v_i - τ| ≤ ∫ Φ(x, τ) dρ(x)` for every `τ`. The definition puts no
+condition on `w`; the proof of the target applies it to the probabilities of an instance. This
+is the form of the conclusions of `exists_measure_of_gap_pos` and `exists_measure_of_gap_neg`
 ([sharp-threshold-contraction.md](sharp-threshold-contraction.md)).
 
 **D1 (`isDominated_of_le_twoPoint`, proved).** If `z, A ≥ 0`, `z + A = 1` and
@@ -241,7 +251,8 @@ bounded interval of levels, and compares laws in the convex order, using that
 * domination is used only for the functions `|· - τ|`, in the form supplied by the statements of
   the folder `Contraction`; the comparison of two laws with two mixtures is done in two steps
   (X3 for one power law on the first side, X1 for its mixing measure), with one exchange of
-  integrals (X2);
+  integrals (X2), the only one in the files of the folder `Regular` (the mirror image of formula
+  (30) in `Scalar/Pair`, used in M5, has another);
 * a threshold with zero gap, and a level indicator that is constant, are counted with the first
   orientation: their images are two-point laws on `{0, 1}`, dominated by the mixture of the two
   point masses (D1, D3);
@@ -270,5 +281,5 @@ conclusion of the plan.
 * The route differs from the written proof in the points listed above. The fallback of the
   plan (extreme anchors first) is not used: the statements hold for arbitrary anchor weights.
 * In this skeleton the target and the statements that assemble it (D3-D5, I4, P3, P4, R1, X3)
-  are already proved from the leaves, and so are five short statements (in M1, M2, M4, D1, D2);
-  the leaves are the 18 statements marked above.
+  are already proved from the leaves, and so are all the statements of M1-M5 and two short
+  statements in D1, D2; the leaves are the 15 statements marked above.
