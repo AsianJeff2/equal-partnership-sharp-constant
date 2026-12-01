@@ -11,7 +11,8 @@ import Auctions.Partnership.Finite.Model
 Bookkeeping for one side of a finite instance (`N` types): the values of `ext`, sums over
 `Fin N` written as sums over `Finset.range`, the cumulative sums `cum` as range sums, the step
 of `cum` and of `gap` from one type to the next, the last gap, summation by parts against the
-gaps, and monotonicity of a finite sequence from its consecutive steps.
+gaps, products over intervals of `Fin N` as products over intervals of natural numbers, and
+monotonicity of a finite sequence from its consecutive steps.
 
 All statements are elementary; the later files of the folder use them to do index arithmetic in
 `ℕ` instead of `Fin N`.
@@ -54,7 +55,17 @@ theorem ext_smul (c : ℝ) (f : Fin N → ℝ) (h : ℕ) : ext (c • f) h = c *
 theorem ext_sub (f g : Fin N → ℝ) (h : ℕ) : ext (f - g) h = ext f h - ext g h := by
   unfold ext; split_ifs <;> simp
 
-/-! ### Sums over `Fin N` as sums over a range -/
+/-- `ext f` at the successor of an index, when the successor is an index. -/
+theorem ext_succ_of_eq (f : Fin N → ℝ) {i j : Fin N} (h : (i : ℕ) + 1 = j) :
+    ext f ((i : ℕ) + 1) = f j := by
+  rw [h, ext_val]
+
+/-- `ext f` at the predecessor of an index, when the predecessor is an index. -/
+theorem ext_pred_of_eq (f : Fin N → ℝ) {i j : Fin N} (h : (i : ℕ) + 1 = j) :
+    ext f ((j : ℕ) - 1) = f i := by
+  rw [← h, Nat.add_sub_cancel, ext_val]
+
+/-! ### Sums and products over `Fin N` as sums and products over natural numbers -/
 
 /-- A sum over `Fin N` is the sum of the extension over `Finset.range N`. -/
 theorem sum_eq_sum_range_ext (f : Fin N → ℝ) : ∑ i, f i = ∑ h ∈ Finset.range N, ext f h := by
@@ -81,6 +92,20 @@ theorem sum_ite_pos (B : ℕ → ℝ) :
   · obtain ⟨n, rfl⟩ : ∃ n, N = n + 1 := ⟨N - 1, by omega⟩
     rw [Finset.sum_range_succ', Nat.add_sub_cancel]
     simp
+
+/-- A product over a closed interval of `Fin N` is the product over the interval of the
+values. -/
+theorem prod_Icc_fin (g : ℕ → ℝ) (i j : Fin N) :
+    ∏ h ∈ Finset.Icc i j, g h = ∏ h ∈ Finset.Icc (i : ℕ) j, g h := by
+  rw [← Fin.map_valEmbedding_Icc, Finset.prod_map]
+  rfl
+
+/-- A product over a half-open interval of `Fin N` is the product over the interval of the
+values. -/
+theorem prod_Ioc_fin (g : ℕ → ℝ) (i j : Fin N) :
+    ∏ h ∈ Finset.Ioc i j, g h = ∏ h ∈ Finset.Ioc (i : ℕ) j, g h := by
+  rw [← Fin.map_valEmbedding_Ioc, Finset.prod_map]
+  rfl
 
 /-! ### Cumulative sums -/
 
@@ -147,30 +172,65 @@ theorem gap_last {w M : Fin N → ℝ} (hsum : ∑ i, M i = ∑ i, w i) {i : Fin
   unfold gap
   rw [cum_last M h, cum_last w h, hsum, sub_self]
 
-/-- Summation by parts against the gaps: if `M` and `w` have the same total then
-`∑_{h < N - 1} D_h * (v_{h + 1} - v_h) = ∑ i, (w i - M i) * v i`, where `D = gap w M`.
+/-- The gap at the first type, on natural indices. -/
+theorem ext_gap_zero (w M : Fin N → ℝ) : ext (gap w M) 0 = ext M 0 - ext w 0 := by
+  by_cases hN : 0 < N
+  · rw [ext_of_lt _ hN, ext_of_lt _ hN, ext_of_lt _ hN, gap_zero w M rfl]
+  · rw [ext_of_le _ (by omega), ext_of_le _ (by omega), ext_of_le _ (by omega), sub_zero]
 
-Proof sketch.  Prove by induction on `n` that for `n + 1 ≤ N`
-`∑ h ∈ range n, ext D h * (ext v (h + 1) - ext v h)
-  = ext D n * ext v n - ∑ h ∈ range (n + 1), (ext M h - ext w h) * ext v h`
-(`Finset.sum_range_succ`; the step uses `gap_succ`, the base `gap_zero`, both through
-`ext_of_lt`).  At `n = N - 1` the first term vanishes by `gap_last`, and the sum is
-`sum_eq_sum_range_ext`.  The case `N = 0` is trivial. -/
+/-- The step of the gap, on natural indices. -/
+theorem ext_gap_succ (w M : Fin N → ℝ) {h : ℕ} (hh : h + 1 < N) :
+    ext (gap w M) (h + 1) = ext (gap w M) h + (ext M (h + 1) - ext w (h + 1)) := by
+  rw [ext_of_lt _ hh, ext_of_lt _ (Nat.lt_of_succ_lt hh), ext_of_lt _ hh, ext_of_lt _ hh]
+  exact gap_succ w M rfl
+
+/-- Summation by parts against the gaps up to the type `n`:
+`∑_{h < n} D_h * (v_{h + 1} - v_h) = D_n * v_n - ∑_{h ≤ n} (M_h - w_h) * v_h`, where
+`D = gap w M`. -/
+theorem sum_range_gap_mul_sub (w M v : Fin N → ℝ) {n : ℕ} (hn : n < N) :
+    ∑ h ∈ Finset.range n, ext (gap w M) h * (ext v (h + 1) - ext v h) =
+      ext (gap w M) n * ext v n -
+        ∑ h ∈ Finset.range (n + 1), (ext M h - ext w h) * ext v h := by
+  induction n with
+  | zero => simp [ext_gap_zero]
+  | succ n ih =>
+    rw [Finset.sum_range_succ, ih (Nat.lt_of_succ_lt hn), Finset.sum_range_succ _ (n + 1),
+      ext_gap_succ w M hn]
+    ring
+
+/-- Summation by parts against the gaps: if `M` and `w` have the same total then
+`∑_{h < N - 1} D_h * (v_{h + 1} - v_h) = ∑ i, (w i - M i) * v i`, where `D = gap w M`. -/
 theorem sum_gap_mul_sub {w M : Fin N → ℝ} (hsum : ∑ i, M i = ∑ i, w i) (v : Fin N → ℝ) :
     ∑ h ∈ Finset.range (N - 1), ext (gap w M) h * (ext v (h + 1) - ext v h) =
       ∑ i, (w i - M i) * v i := by
-  sorry
+  rcases Nat.eq_zero_or_pos N with rfl | hN
+  · simp
+  · have hN1 : N - 1 < N := by omega
+    have hlast : ext (gap w M) (N - 1) = 0 := by
+      rw [ext_of_lt _ hN1]
+      exact gap_last hsum (Nat.sub_add_cancel hN)
+    rw [sum_range_gap_mul_sub w M v hN1, hlast, Nat.sub_add_cancel hN, zero_mul, zero_sub,
+      sum_eq_sum_range_ext, ← Finset.sum_neg_distrib]
+    refine Finset.sum_congr rfl fun h hh => ?_
+    have hh' := Finset.mem_range.mp hh
+    simp only [ext_of_lt _ hh']
+    ring
 
 /-! ### Monotone sequences -/
 
-/-- A finite sequence that does not decrease from each type to the next is nondecreasing.
-
-Proof sketch.  For `i ≤ j` induct on the difference `(j : ℕ) - i` (or apply
-`monotone_nat_of_le_succ` to `fun h => f ⟨min h (N - 1), _⟩`); for `N = n + 1` this is
-`Fin.monotone_iff_le_succ`. -/
+/-- A finite sequence that does not decrease from each type to the next is nondecreasing. -/
 theorem monotone_of_forall_succ_le {f : Fin N → ℝ}
     (h : ∀ i j : Fin N, (i : ℕ) + 1 = j → f i ≤ f j) : Monotone f := by
-  sorry
+  intro i j hij
+  obtain ⟨d, hd⟩ : ∃ d, (j : ℕ) = i + d := ⟨j - i, by have := Fin.le_def.mp hij; omega⟩
+  induction d generalizing j with
+  | zero =>
+    have hji : i = j := Fin.ext (by omega)
+    rw [hji]
+  | succ d ih =>
+    have hl : (i : ℕ) + d < N := by have := j.2; omega
+    exact (ih (j := ⟨i + d, hl⟩) (Fin.le_def.mpr (Nat.le_add_right _ _)) rfl).trans
+      (h ⟨i + d, hl⟩ j (by simp only; omega))
 
 end FinPartnership
 
