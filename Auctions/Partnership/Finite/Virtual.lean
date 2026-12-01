@@ -14,7 +14,10 @@ virtual value `virtualValue k v w M` of the shared model is formula (17):
 `c i = k * (gap w M i)⁺` (absent at the last type) and `d i = k * (gap w M (i - 1))⁻` (absent at
 the first type).
 
-* `mul_virtualValue` is this formula.
+* `upWeight`, `downWeight` are the weights `c i`, `d i`; they are nonnegative for `k ≥ 0`.
+* `mul_virtualValue` is the definition multiplied by `w i`, and `mul_virtualValue_eq` is the
+  formula above; `virtualValue_eq_of_three_term` is its converse, used to check that a given
+  vector has given virtual values.
 * `sum_mul_virtualValue`: `∑ i, w i * α i * X i = ∑ i, w i * v i * X i - k * sideRent v w M X`
   for every vector `X` (the virtual value is the coefficient of the interim net share in the
   expected value minus `k` times the rent).
@@ -31,65 +34,203 @@ namespace FinPartnership
 
 variable {N : ℕ}
 
-/-- Formula (17): the virtual value multiplied by the probability of the type.
+/-! ### Formula (17) -/
 
-Proof sketch.  Unfold `virtualValue`; `w i * (v i - k / w i * B) = w i * v i - k * B` by
-`field_simp` (or `mul_sub` and `mul_div_cancel₀`) since `w i ≠ 0`. -/
+/-- The definition of the virtual value multiplied by the probability of the type. -/
 theorem mul_virtualValue {k : ℝ} {v w M : Fin N → ℝ} {i : Fin N} (hw : w i ≠ 0) :
     w i * virtualValue k v w M i = w i * v i - k *
       ((if (i : ℕ) + 1 < N then max (gap w M i) 0 * (ext v (i + 1) - v i) else 0) -
         (if 0 < (i : ℕ) then max (-ext (gap w M) (i - 1)) 0 * (v i - ext v (i - 1)) else 0)) := by
-  sorry
+  have h : w i * (k / w i) = k := by field_simp
+  unfold virtualValue
+  rw [mul_sub, ← mul_assoc (w i), h]
+
+/-- The weight `c i` of the upper neighbour in formula (17): `k` times the positive part of the
+gap at `i`, and zero at the last type. -/
+noncomputable def upWeight (k : ℝ) (w M : Fin N → ℝ) (i : Fin N) : ℝ :=
+  if (i : ℕ) + 1 < N then k * max (gap w M i) 0 else 0
+
+/-- The weight `d i` of the lower neighbour in formula (17): `k` times the negative part of the
+gap just below `i`, and zero at the first type. -/
+noncomputable def downWeight (k : ℝ) (w M : Fin N → ℝ) (i : Fin N) : ℝ :=
+  if 0 < (i : ℕ) then k * max (-ext (gap w M) ((i : ℕ) - 1)) 0 else 0
+
+theorem upWeight_nonneg {k : ℝ} (hk : 0 ≤ k) (w M : Fin N → ℝ) (i : Fin N) :
+    0 ≤ upWeight k w M i := by
+  unfold upWeight
+  split_ifs
+  · exact mul_nonneg hk (le_max_right _ _)
+  · exact le_rfl
+
+theorem downWeight_nonneg {k : ℝ} (hk : 0 ≤ k) (w M : Fin N → ℝ) (i : Fin N) :
+    0 ≤ downWeight k w M i := by
+  unfold downWeight
+  split_ifs
+  · exact mul_nonneg hk (le_max_right _ _)
+  · exact le_rfl
+
+/-- The upper weight vanishes at a type whose gap is nonpositive. -/
+theorem upWeight_of_gap_nonpos (k : ℝ) {w M : Fin N → ℝ} {i : Fin N} (h : gap w M i ≤ 0) :
+    upWeight k w M i = 0 := by
+  unfold upWeight
+  rw [max_eq_right h, mul_zero, ite_self]
+
+/-- The upper weight vanishes at the last type. -/
+theorem upWeight_of_last (k : ℝ) (w M : Fin N → ℝ) {i : Fin N} (h : (i : ℕ) + 1 = N) :
+    upWeight k w M i = 0 := by
+  unfold upWeight
+  rw [ite_eq_right (by omega)]
+
+/-- The upper weight at a type that is not the last one and whose gap is nonnegative. -/
+theorem upWeight_of_gap_nonneg (k : ℝ) {w M : Fin N → ℝ} {i : Fin N} (hi : (i : ℕ) + 1 < N)
+    (h : 0 ≤ gap w M i) : upWeight k w M i = k * gap w M i := by
+  unfold upWeight
+  rw [ite_eq_left hi, max_eq_left h]
+
+/-- The lower weight vanishes at the first type. -/
+theorem downWeight_of_first (k : ℝ) (w M : Fin N → ℝ) {i : Fin N} (h : (i : ℕ) = 0) :
+    downWeight k w M i = 0 := by
+  unfold downWeight
+  rw [ite_eq_right (by omega)]
+
+/-- The lower weight vanishes at a type just above a nonnegative gap. -/
+theorem downWeight_of_gap_nonneg (k : ℝ) {w M : Fin N → ℝ} {l i : Fin N}
+    (hli : (l : ℕ) + 1 = i) (h : 0 ≤ gap w M l) : downWeight k w M i = 0 := by
+  unfold downWeight
+  rw [ext_pred_of_eq _ hli, max_eq_right (neg_nonpos.mpr h), mul_zero, ite_self]
+
+/-- The lower weight at a type just above a nonpositive gap. -/
+theorem downWeight_of_gap_nonpos (k : ℝ) {w M : Fin N → ℝ} {l i : Fin N}
+    (hli : (l : ℕ) + 1 = i) (h : gap w M l ≤ 0) : downWeight k w M i = k * (-gap w M l) := by
+  unfold downWeight
+  rw [ite_eq_left (by omega), ext_pred_of_eq _ hli, max_eq_left (neg_nonneg.mpr h)]
+
+/-- Formula (17):
+`w i * α i = (w i + c i + d i) * v i - c i * v (i + 1) - d i * v (i - 1)`, with the weights
+`c = upWeight k w M` and `d = downWeight k w M`. -/
+theorem mul_virtualValue_eq {k : ℝ} {v w M : Fin N → ℝ} {i : Fin N} (hw : w i ≠ 0) :
+    w i * virtualValue k v w M i =
+      (w i + upWeight k w M i + downWeight k w M i) * v i -
+        upWeight k w M i * ext v (i + 1) - downWeight k w M i * ext v (i - 1) := by
+  rw [mul_virtualValue hw]
+  unfold upWeight downWeight
+  split_ifs <;> ring
+
+/-- Formula (17) solved for the difference between the value and the virtual value. -/
+theorem mul_self_sub_virtualValue {k : ℝ} {v w M : Fin N → ℝ} {i : Fin N} (hw : w i ≠ 0) :
+    w i * (v i - virtualValue k v w M i) =
+      upWeight k w M i * (ext v (i + 1) - v i) -
+        downWeight k w M i * (v i - ext v (i - 1)) := by
+  rw [mul_sub, mul_virtualValue_eq hw]
+  ring
+
+/-- Formula (17) solved for the value: `(w i + c i + d i) * v i` is the sum of `w i * α i`,
+`c i * v (i + 1)` and `d i * v (i - 1)`. -/
+theorem weights_mul_self {k : ℝ} {v w M : Fin N → ℝ} {i : Fin N} (hw : w i ≠ 0) :
+    (w i + upWeight k w M i + downWeight k w M i) * v i =
+      w i * virtualValue k v w M i + upWeight k w M i * ext v (i + 1) +
+        downWeight k w M i * ext v (i - 1) := by
+  rw [mul_virtualValue_eq hw]
+  ring
+
+/-- A vector that satisfies formula (17) at the type `i` with `t` in place of the virtual value
+has virtual value `t` at `i`. -/
+theorem virtualValue_eq_of_three_term {k t : ℝ} {v w M : Fin N → ℝ} {i : Fin N}
+    (hw : w i ≠ 0)
+    (h : (w i + upWeight k w M i + downWeight k w M i) * v i =
+      w i * t + upWeight k w M i * ext v (i + 1) + downWeight k w M i * ext v (i - 1)) :
+    virtualValue k v w M i = t := by
+  apply mul_left_cancel₀ hw
+  rw [mul_virtualValue_eq hw, h]
+  ring
+
+/-! ### The rent identity and identity (19) -/
 
 /-- The virtual value is the coefficient of the interim net share: for every `X`,
-`∑ i, w i * α i * X i = ∑ i, w i * v i * X i - k * sideRent v w M X`.
-
-Proof sketch.  By `mul_virtualValue` the term `i` of the left side is
-`w i * v i * X i - k * (if i + 1 < N then A i else 0) + k * (if 0 < i then B i else 0)` with
-`A h = max (ext D h) 0 * (ext v (h + 1) - ext v h) * ext X h` and
-`B h = max (-ext D (h - 1)) 0 * (ext v h - ext v (h - 1)) * ext X h`, `D = gap w M` (rewrite the
-values at `i` with `ext_val`).  Sum with `Finset.sum_add_distrib`, `Finset.mul_sum`, then
-`sum_ite_succ_lt A` and `sum_ite_pos B`; `B (h + 1)` is the second term of `sideRent`
-(`Nat.add_sub_cancel`), and `Finset.sum_sub_distrib` with `ring` closes the goal. -/
+`∑ i, w i * α i * X i = ∑ i, w i * v i * X i - k * sideRent v w M X`. -/
 theorem sum_mul_virtualValue {k : ℝ} {v w M X : Fin N → ℝ} (hw : ∀ i, w i ≠ 0) :
     ∑ i, w i * virtualValue k v w M i * X i =
       ∑ i, w i * v i * X i - k * sideRent v w M X := by
-  sorry
+  let A : ℕ → ℝ := fun h =>
+    max (ext (gap w M) h) 0 * (ext v (h + 1) - ext v h) * ext X h
+  let B : ℕ → ℝ := fun h =>
+    max (-ext (gap w M) (h - 1)) 0 * (ext v h - ext v (h - 1)) * ext X h
+  have hterm : ∀ i : Fin N, w i * virtualValue k v w M i * X i =
+      w i * v i * X i - k * (if (i : ℕ) + 1 < N then A i else 0) +
+        k * (if 0 < (i : ℕ) then B i else 0) := by
+    intro i
+    rw [mul_virtualValue (hw i)]
+    simp only [A, B, ext_val]
+    split_ifs <;> ring
+  calc ∑ i, w i * virtualValue k v w M i * X i
+      = ∑ i : Fin N, (w i * v i * X i - k * (if (i : ℕ) + 1 < N then A i else 0) +
+          k * (if 0 < (i : ℕ) then B i else 0)) := Finset.sum_congr rfl fun i _ => hterm i
+    _ = ∑ i, w i * v i * X i - k * ∑ i : Fin N, (if (i : ℕ) + 1 < N then A i else 0) +
+          k * ∑ i : Fin N, (if 0 < (i : ℕ) then B i else 0) := by
+        rw [Finset.sum_add_distrib, Finset.sum_sub_distrib, Finset.mul_sum, Finset.mul_sum]
+    _ = ∑ i, w i * v i * X i - k * ∑ h ∈ Finset.range (N - 1), A h +
+          k * ∑ h ∈ Finset.range (N - 1), B (h + 1) := by
+        rw [sum_ite_succ_lt, sum_ite_pos]
+    _ = ∑ i, w i * v i * X i - k * sideRent v w M X := by
+        unfold sideRent
+        rw [sub_add, ← mul_sub, ← Finset.sum_sub_distrib]
+        congr 2
+        refine Finset.sum_congr rfl fun h _ => ?_
+        simp only [A, B, Nat.add_sub_cancel]
+        ring
 
-/-- The rent of the constant net share `1` is the sum of the gaps against the steps of `v`.
-
-Proof sketch.  Unfold `sideRent`; for `h ∈ range (N - 1)` both `h` and `h + 1` are below `N`, so
-`ext (fun _ => 1) h = 1` and `ext (fun _ => 1) (h + 1) = 1` (`ext_of_lt`); then
-`max D 0 * 1 - max (-D) 0 * 1 = D` (`max_zero_sub_eq_self`), and `mul_comm`. -/
+/-- The rent of the constant net share `1` is the sum of the gaps against the steps of `v`. -/
 theorem sideRent_one (v w M : Fin N → ℝ) :
     sideRent v w M (fun _ => 1) =
       ∑ h ∈ Finset.range (N - 1), ext (gap w M) h * (ext v (h + 1) - ext v h) := by
-  sorry
+  unfold sideRent
+  refine Finset.sum_congr rfl fun h hh => ?_
+  have h2 : h + 1 < N := by have := Finset.mem_range.mp hh; omega
+  have e1 : ext (fun _ : Fin N => (1 : ℝ)) h = 1 := by simp [ext, Nat.lt_of_succ_lt h2]
+  have e2 : ext (fun _ : Fin N => (1 : ℝ)) (h + 1) = 1 := by simp [ext, h2]
+  rw [e1, e2, mul_one, mul_one, max_zero_sub_eq_self, mul_comm]
 
 /-- Identity (19): if `M` and `w` have the same total, the mean of the virtual values is the
-mean of the values under the weights `(1 - k) * w + k * M`.
-
-Proof sketch.  `sum_mul_virtualValue` with `X = fun _ => 1` (after `mul_one`), then
-`sideRent_one` and `sum_gap_mul_sub hsum v`; finish with `Finset.mul_sum`,
-`Finset.sum_sub_distrib` and `ring` under `Finset.sum_congr`. -/
+mean of the values under the weights `(1 - k) * w + k * M`. -/
 theorem sum_mul_virtualValue_eq_sum {k : ℝ} {v w M : Fin N → ℝ} (hw : ∀ i, w i ≠ 0)
     (hsum : ∑ i, M i = ∑ i, w i) :
     ∑ i, w i * virtualValue k v w M i = ∑ i, ((1 - k) * w i + k * M i) * v i := by
-  sorry
+  have h := sum_mul_virtualValue (k := k) (v := v) (w := w) (M := M) (X := fun _ => 1) hw
+  simp only [mul_one] at h
+  rw [h, sideRent_one, sum_gap_mul_sub hsum v, Finset.mul_sum, ← Finset.sum_sub_distrib]
+  exact Finset.sum_congr rfl fun i _ => by ring
 
 namespace Instance
 
 variable {n m : ℕ} (I : Instance n m)
 
-/-- The expectation of `(y - 1 / 2) * (f i - g j)` in terms of the interim net shares.
-
-Proof sketch.  Expand `(f i - g j)`; `∑ i, ∑ j, p i * q j * (y i j - 1 / 2) * f i
-= ∑ i, p i * f i * (∑ j, q j * y i j - 1 / 2)` by `Finset.mul_sum`, `Finset.sum_sub_distrib`
-and `I.sum_q`; the other part likewise after `Finset.sum_comm`, with `I.sum_p`. -/
+/-- The expectation of `(y - 1 / 2) * (f i - g j)` in terms of the interim net shares. -/
 theorem sum_mul_sub_eq (y : Fin n → Fin m → ℝ) (f : Fin n → ℝ) (g : Fin m → ℝ) :
     ∑ i, ∑ j, I.p i * I.q j * (y i j - 1 / 2) * (f i - g j) =
       ∑ i, I.p i * f i * I.slope₀ y i + ∑ j, I.q j * g j * I.slope₁ y j := by
-  sorry
+  have h0 : ∀ i, I.p i * f i * I.slope₀ y i =
+      ∑ j, I.p i * I.q j * (y i j - 1 / 2) * f i := by
+    intro i
+    have e : ∑ j, I.q j * y i j - 1 / 2 = ∑ j, I.q j * (y i j - 1 / 2) := by
+      simp only [mul_sub, Finset.sum_sub_distrib, ← Finset.sum_mul, I.sum_q, one_mul]
+    unfold slope₀
+    rw [e, Finset.mul_sum]
+    exact Finset.sum_congr rfl fun j _ => by ring
+  have h1 : ∀ j, I.q j * g j * I.slope₁ y j =
+      ∑ i, -(I.p i * I.q j * (y i j - 1 / 2) * g j) := by
+    intro j
+    have e : 1 / 2 - ∑ i, I.p i * y i j = ∑ i, -(I.p i * (y i j - 1 / 2)) := by
+      simp only [mul_sub, neg_sub, Finset.sum_sub_distrib, ← Finset.sum_mul, I.sum_p, one_mul]
+    unfold slope₁
+    rw [e, Finset.mul_sum]
+    exact Finset.sum_congr rfl fun i _ => by ring
+  have hc : ∑ j, ∑ i, -(I.p i * I.q j * (y i j - 1 / 2) * g j) =
+      ∑ i, ∑ j, -(I.p i * I.q j * (y i j - 1 / 2) * g j) := Finset.sum_comm
+  rw [Finset.sum_congr rfl fun i _ => h0 i, Finset.sum_congr rfl fun j _ => h1 j, hc,
+    ← Finset.sum_add_distrib]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [← Finset.sum_add_distrib]
+  exact Finset.sum_congr rfl fun j _ => by ring
 
 /-- The gains in terms of the interim net shares. -/
 theorem gains_eq_sum_slope (y : Fin n → Fin m → ℝ) :
@@ -99,19 +240,20 @@ theorem gains_eq_sum_slope (y : Fin n → Fin m → ℝ) :
 /-- **Headline** (Lagrangian identity).  For every rule `y`, every multiplier `κ ≥ 0` and all
 anchor weights `M₀`, `M₁`, the Lagrangian equals `(1 + κ)` times the expectation of
 `(y - 1 / 2)` times the difference of the virtual values of the two partners at the multiplier
-`κ / (1 + κ)`.
-
-Proof sketch.  Put `k = κ / (1 + κ)`; `1 + κ ≠ 0`.  By `sum_mul_sub_eq` the right side is
-`(1 + κ) * (∑ i, p i * α i * slope₀ y i + ∑ j, q j * β j * slope₁ y j)`, and by
-`sum_mul_virtualValue` (with `I.p_pos`, `I.q_pos`) this is
-`(1 + κ) * (∑ i, p i * a i * slope₀ y i - k * rent₀ + ∑ j, q j * b j * slope₁ y j - k * rent₁)`.
-Unfold `lagrangian`, `rent₀`, `rent₁`, rewrite `gains` with `gains_eq_sum_slope`, and close with
-`field_simp` and `ring` (`(1 + κ) * k = κ`). -/
+`κ / (1 + κ)`. -/
 theorem lagrangian_eq {κ : ℝ} (hκ : 0 ≤ κ) (M₀ : Fin n → ℝ) (M₁ : Fin m → ℝ)
     (y : Fin n → Fin m → ℝ) :
     I.lagrangian κ M₀ M₁ y = (1 + κ) * ∑ i, ∑ j, I.p i * I.q j * (y i j - 1 / 2) *
       (virtualValue (κ / (1 + κ)) I.a I.p M₀ i - virtualValue (κ / (1 + κ)) I.b I.q M₁ j) := by
-  sorry
+  have hκ1 : (1 + κ) ≠ 0 := by linarith
+  rw [I.sum_mul_sub_eq y (virtualValue (κ / (1 + κ)) I.a I.p M₀)
+      (virtualValue (κ / (1 + κ)) I.b I.q M₁),
+    sum_mul_virtualValue fun i => (I.p_pos i).ne',
+    sum_mul_virtualValue fun j => (I.q_pos j).ne']
+  unfold lagrangian rent₀ rent₁
+  rw [I.gains_eq_sum_slope y]
+  field_simp
+  ring
 
 end Instance
 
