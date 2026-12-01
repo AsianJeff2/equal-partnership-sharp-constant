@@ -40,7 +40,9 @@ variable {c A B k x y : ℝ}
 `x ^ k ≤ x ^ k * (1 - y) ^ (-k) ≤ 1`, and `0 ≤ x ^ k` (`Real.rpow_nonneg`). -/
 theorem one_sub_rpow_mul_rpow_neg_mem (hx : 0 < x) (hy : 0 < y) (hxy : x + y < 1)
     (hk : 0 < k) : 1 - x ^ k * (1 - y) ^ (-k) ∈ Icc (0:ℝ) 1 := by
-  sorry
+  have h := rpow_mul_rpow_neg_mem hx hk.le (t := 1 - y) (by linarith) (by linarith)
+  have := Real.rpow_nonneg hx.le k
+  exact ⟨by linarith [h.2], by linarith [h.1]⟩
 
 /-- The integral `revPair` is at most its length times the values of the two factors of the
 integrand at the far ends: for `0 < x`, `0 < y`, `x + y ≤ 1`, `0 ≤ k`,
@@ -56,7 +58,27 @@ satisfies `0 ≤ 1 - x ^ k * t ^ (-k) ≤ 1 - x ^ k * (1 - y) ^ (-k)` (`rpow_mul
 theorem revPair_le_ends (hx : 0 < x) (hy : 0 < y) (hxy : x + y ≤ 1) (hk : 0 ≤ k) :
     revPair x y k ≤
       (1 - x - y) * (1 - x ^ k * (1 - y) ^ (-k)) * (1 - y ^ k * (1 - x) ^ (-k)) := by
-  sorry
+  have hle : x ≤ 1 - y := by linarith
+  have h : revPair x y k ≤ ∫ _ in x..(1 - y),
+      (1 - x ^ k * (1 - y) ^ (-k)) * (1 - y ^ k * (1 - x) ^ (-k)) := by
+    unfold revPair
+    apply intervalIntegral.integral_mono_on hle (intervalIntegrable_revPairIntegrand hx hy hxy k)
+      intervalIntegrable_const
+    intro t ht
+    have ht0 : 0 < t := lt_of_lt_of_le hx ht.1
+    have h1t : 0 < 1 - t := by linarith [ht.2]
+    have a := rpow_mul_rpow_neg_mem hx hk (t := t) ht.1 (by linarith [ht.2])
+    have b := rpow_mul_rpow_neg_mem hy hk (t := 1 - t) (by linarith [ht.2]) (by linarith [ht.1])
+    have a' : (1 - y) ^ (-k) ≤ t ^ (-k) := Real.rpow_le_rpow_of_nonpos ht0 ht.2 (by linarith)
+    have b' : (1 - x) ^ (-k) ≤ (1 - t) ^ (-k) :=
+      Real.rpow_le_rpow_of_nonpos h1t (by linarith [ht.1]) (by linarith)
+    have a'' := mul_le_mul_of_nonneg_left a' (Real.rpow_nonneg hx.le k)
+    have b'' := mul_le_mul_of_nonneg_left b' (Real.rpow_nonneg hy.le k)
+    exact mul_le_mul (by linarith) (by linarith) (by linarith [b.2]) (by linarith [a.2, a''])
+  rw [intervalIntegral.integral_const, smul_eq_mul] at h
+  have e : (1 - y - x) * ((1 - x ^ k * (1 - y) ^ (-k)) * (1 - y ^ k * (1 - x) ^ (-k))) =
+      (1 - x - y) * (1 - x ^ k * (1 - y) ^ (-k)) * (1 - y ^ k * (1 - x) ^ (-k)) := by ring
+  linarith
 
 /-- On the overlap region the denominator lies between the ordered formula and the ordered
 formula plus `2 * (1 - k) * (1 - x - y) * (1 - x ^ k * (1 - y) ^ (-k)) *
@@ -97,7 +119,45 @@ theorem DAB_eq_ordered_add (hA : 0 < A) (hB : 0 < B) (hk : k ∈ Ioo (0:ℝ) 1) 
         0 ≤ f₂ ∧ f₂ ≤ 1 - B * (1 - A ^ (1 / k)) ^ (-k) ∧
         DAB A B k = A + B - k * (A ^ (1 / k) + B ^ (1 / k)) - 1 + k
           + 2 * (1 - k) * (g * f₁ * f₂)) := by
-  sorry
+  have hk0 : k ≠ 0 := hk.1.ne'
+  have hxk : (A ^ (1 / k)) ^ k = A := rpow_one_div_rpow hk0 hA.le
+  have hyk : (B ^ (1 / k)) ^ k = B := rpow_one_div_rpow hk0 hB.le
+  have hx : 0 < A ^ (1 / k) := Real.rpow_pos_of_pos hA _
+  have hy : 0 < B ^ (1 / k) := Real.rpow_pos_of_pos hB _
+  set x := A ^ (1 / k) with hxdef
+  set y := B ^ (1 / k) with hydef
+  rcases le_or_gt 1 (x + y) with h | h
+  · left
+    refine ⟨h, ?_⟩
+    show Dxy x y k = _
+    rw [Dxy_of_le h, hxk, hyk]
+  · right
+    have hR0 := revPair_nonneg hx hy h.le hk.1.le
+    have hR1 := revPair_le_ends hx hy h.le hk.1.le
+    have hF1 := one_sub_rpow_mul_rpow_neg_mem hx hy h hk.1
+    have hF2 := one_sub_rpow_mul_rpow_neg_mem hy hx (by linarith) hk.1
+    rw [hxk] at hF1
+    rw [hyk] at hF2
+    rw [hxk, hyk] at hR1
+    have hD : DAB A B k = A + B - k * (x + y) - 1 + k + 2 * (1 - k) * revPair x y k := by
+      show Dxy x y k = _
+      rw [Dxy_of_lt h, DxyOverlap_eq_revPair hx hy h.le hk.2, hxk, hyk]
+      ring
+    have hg : 0 ≤ 1 - x - y := by linarith
+    have hp0 := mul_nonneg hg hF1.1
+    refine ⟨h, 1 - x - y, 1 - A * (1 - y) ^ (-k),
+      revPair x y k / ((1 - x - y) * (1 - A * (1 - y) ^ (-k))), hg, le_rfl, hF1.1, le_rfl,
+      div_nonneg hR0 hp0, ?_, ?_⟩
+    · rcases hp0.lt_or_eq with hp | hp
+      · rw [div_le_iff₀ hp]
+        linarith
+      · rw [← hp, div_zero]
+        exact hF2.1
+    · rw [hD]
+      rcases eq_or_ne ((1 - x - y) * (1 - A * (1 - y) ^ (-k))) 0 with hp | hp
+      · rw [hp, zero_mul] at hR1
+        rw [hp, div_zero, mul_zero, le_antisymm hR1 hR0]
+      · rw [mul_div_cancel₀ _ hp]
 
 /-- On the ordered region, `c * DAB A B k ≤ psi A B` for `c ≤ 1`.  Proof: with
 `x = A ^ (1 / k)`, `y = B ^ (1 / k)` in `[0, 1]` (`Real.rpow_le_one`, `Real.rpow_nonneg`),
@@ -105,13 +165,32 @@ theorem DAB_eq_ordered_add (hA : 0 < A) (hB : 0 < B) (hk : k ∈ Ioo (0:ℝ) 1) 
 gives `c * DAB A B k ≤ DAB A B k` (`mul_le_of_le_one_left`). -/
 theorem mul_DAB_le_psi_of_ordered (hc : c ≤ 1) (hA : A ∈ Icc (0:ℝ) 1) (hB : B ∈ Icc (0:ℝ) 1)
     (hk : k ∈ Ioo (0:ℝ) 1) (h : 1 ≤ A ^ (1 / k) + B ^ (1 / k)) : c * DAB A B k ≤ psi A B := by
-  sorry
+  have hk0 : k ≠ 0 := hk.1.ne'
+  have hk1 : 0 ≤ 1 / k := (one_div_pos.2 hk.1).le
+  have hx : A ^ (1 / k) ∈ Icc (0:ℝ) 1 :=
+    ⟨Real.rpow_nonneg hA.1 _, Real.rpow_le_one hA.1 hA.2 hk1⟩
+  have hy : B ^ (1 / k) ∈ Icc (0:ℝ) 1 :=
+    ⟨Real.rpow_nonneg hB.1 _, Real.rpow_le_one hB.1 hB.2 hk1⟩
+  have h1 := Dxy_le_psi_of_ordered hx hy hk h
+  rw [rpow_one_div_rpow hk0 hA.1, rpow_one_div_rpow hk0 hB.1] at h1
+  have h2 := Dxy_nonneg hx hy hk
+  unfold DAB
+  nlinarith
 
 /-- On the overlap region both atom masses are below `1`.  Proof: if `1 ≤ A` then
 `1 ≤ A ^ (1 / k)` (`Real.one_le_rpow`), and `0 < B ^ (1 / k)`. -/
 theorem lt_one_of_overlap (hA : 0 < A) (hB : 0 < B) (hk : 0 < k)
     (hov : A ^ (1 / k) + B ^ (1 / k) < 1) : A < 1 ∧ B < 1 := by
-  sorry
+  have hk1 : 0 ≤ 1 / k := (one_div_pos.2 hk).le
+  have hx := Real.rpow_pos_of_pos hA (1 / k)
+  have hy := Real.rpow_pos_of_pos hB (1 / k)
+  constructor
+  · by_contra hc
+    have := Real.one_le_rpow (le_of_not_gt hc) hk1
+    linarith
+  · by_contra hc
+    have := Real.one_le_rpow (le_of_not_gt hc) hk1
+    linarith
 
 /-- The integral `Hint` decreases in its two endpoints and increases in `k`: for
 `0 < x₁ ≤ x₂`, `0 < y₁ ≤ y₂`, `x₂ + y₂ ≤ 1` and `k₁ ≤ k₂ < 1`,
@@ -126,7 +205,29 @@ bases `t` and `1 - t` are in `(0, 1)`, so `Real.rpow_le_rpow_of_exponent_ge` wit
 theorem Hint_le_Hint {x₁ x₂ y₁ y₂ k₁ k₂ : ℝ} (hx₁ : 0 < x₁) (hx : x₁ ≤ x₂) (hy₁ : 0 < y₁)
     (hy : y₁ ≤ y₂) (hxy : x₂ + y₂ ≤ 1) (hk : k₁ ≤ k₂) (hk₂ : k₂ < 1) :
     Hint x₂ y₂ k₁ ≤ Hint x₁ y₁ k₂ := by
-  sorry
+  have hk₁ : k₁ < 1 := hk.trans_lt hk₂
+  have hx₂ : x₂ ∈ Icc (0:ℝ) 1 := ⟨hx₁.le.trans hx, by linarith⟩
+  have hy₂ : y₂ ∈ Icc (0:ℝ) 1 := ⟨hy₁.le.trans hy, by linarith⟩
+  have hx₁' : x₁ ∈ Icc (0:ℝ) 1 := ⟨hx₁.le, by linarith⟩
+  have hy₁' : y₁ ∈ Icc (0:ℝ) 1 := ⟨hy₁.le, by linarith⟩
+  have h1y₂ : 1 - y₂ ∈ Icc (0:ℝ) 1 := ⟨by linarith, by linarith⟩
+  have step1 : Hint x₂ y₂ k₁ ≤ Hint x₂ y₂ k₂ := by
+    unfold Hint
+    refine intervalIntegral.integral_mono_on_of_le_Ioo (by linarith)
+      (intervalIntegrable_betaIntegrand_of_mem hk₁ hx₂ h1y₂)
+      (intervalIntegrable_betaIntegrand_of_mem hk₂ hx₂ h1y₂) fun t ht => ?_
+    have ht0 : 0 < t := by linarith [ht.1]
+    have ht1 : t < 1 := by linarith [ht.2]
+    exact mul_le_mul
+      (Real.rpow_le_rpow_of_exponent_ge ht0 ht1.le (neg_le_neg hk))
+      (Real.rpow_le_rpow_of_exponent_ge (by linarith) (by linarith) (neg_le_neg hk))
+      (Real.rpow_nonneg (by linarith) _) (Real.rpow_nonneg ht0.le _)
+  have step2 : Hint x₂ y₂ k₂ ≤ Hint x₁ y₁ k₂ := by
+    rw [Hint_eq_J_sub_J hx₂ hy₂ hk₂, Hint_eq_J_sub_J hx₁' hy₁' hk₂]
+    have a := J_mono_z hk₂ (by linarith) (by linarith : 1 - y₂ ≤ 1 - y₁) (by linarith)
+    have b := J_mono_z hk₂ hx₁.le hx hx₂.2
+    linarith
+  exact step1.trans step2
 
 /-- The integral `HintK` decreases in its two endpoints and increases in `k`: for
 `0 < x₁ ≤ x₂`, `0 < y₁ ≤ y₂`, `x₂ + y₂ ≤ 1` and `k₁ ≤ k₂ < 1`,
@@ -140,7 +241,32 @@ Proof: as `Hint_le_Hint`.  First step: unfold `HintK`;
 theorem HintK_le_HintK {x₁ x₂ y₁ y₂ k₁ k₂ : ℝ} (hx₁ : 0 < x₁) (hx : x₁ ≤ x₂) (hy₁ : 0 < y₁)
     (hy : y₁ ≤ y₂) (hxy : x₂ + y₂ ≤ 1) (hk : k₁ ≤ k₂) (hk₂ : k₂ < 1) :
     HintK x₂ y₂ k₁ ≤ HintK x₁ y₁ k₂ := by
-  sorry
+  have hk₁ : k₁ < 1 := hk.trans_lt hk₂
+  have hx₂ : x₂ ∈ Icc (0:ℝ) 1 := ⟨hx₁.le.trans hx, by linarith⟩
+  have hy₂ : y₂ ∈ Icc (0:ℝ) 1 := ⟨hy₁.le.trans hy, by linarith⟩
+  have hx₁' : x₁ ∈ Icc (0:ℝ) 1 := ⟨hx₁.le, by linarith⟩
+  have hy₁' : y₁ ∈ Icc (0:ℝ) 1 := ⟨hy₁.le, by linarith⟩
+  have h1y₂ : 1 - y₂ ∈ Icc (0:ℝ) 1 := ⟨by linarith, by linarith⟩
+  have h1y₁ : 1 - y₁ ∈ Icc (0:ℝ) 1 := ⟨by linarith, by linarith⟩
+  have step1 : HintK x₂ y₂ k₁ ≤ HintK x₂ y₂ k₂ := by
+    unfold HintK
+    refine intervalIntegral.integral_mono_on_of_le_Ioo (by linarith)
+      (intervalIntegrable_logBetaIntegrand_of_mem hk₁ hx₂ h1y₂)
+      (intervalIntegrable_logBetaIntegrand_of_mem hk₂ hx₂ h1y₂) fun t ht => ?_
+    exact logBetaIntegrand_mono_k ⟨by linarith [ht.1], by linarith [ht.2]⟩ hk
+  have step2 : HintK x₂ y₂ k₂ ≤ HintK x₁ y₁ k₂ := by
+    rw [HintK_eq_JK_sub_JK hx₂ hy₂ hk₂, HintK_eq_JK_sub_JK hx₁' hy₁' hk₂]
+    have a := JK_sub_JK hk₂ h1y₂ h1y₁
+    have b := JK_sub_JK hk₂ hx₁' hx₂
+    have a' : 0 ≤ ∫ t in (1 - y₂)..(1 - y₁),
+        -Real.log (t * (1 - t)) * (t ^ (-k₂) * (1 - t) ^ (-k₂)) :=
+      intervalIntegral.integral_nonneg (by linarith) fun t ht =>
+        logBetaIntegrand_nonneg ⟨by linarith [ht.1], by linarith [ht.2]⟩ k₂
+    have b' : 0 ≤ ∫ t in x₁..x₂, -Real.log (t * (1 - t)) * (t ^ (-k₂) * (1 - t) ^ (-k₂)) :=
+      intervalIntegral.integral_nonneg hx fun t ht =>
+        logBetaIntegrand_nonneg ⟨by linarith [ht.1], by linarith [ht.2]⟩ k₂
+    linarith
+  exact step1.trans step2
 
 /-- The mean value inequality in `A`.  Proof: for `A₁ < A₂` in the segment,
 `exists_hasDerivAt_eq_slope` applied to `a ↦ gap c a B k` on `[A₁, A₂]`, whose derivative at
