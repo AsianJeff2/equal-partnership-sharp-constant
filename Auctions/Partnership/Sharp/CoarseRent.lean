@@ -46,7 +46,22 @@ least `g t - δ` (`abs_le.1 (h t ht)`) and `sInf (g '' T) ≤ g t` (`csInf_le hg
 theorem abs_sInf_image_sub_sInf_image_le {f g : ℝ → ℝ} {T : Set ℝ} {δ : ℝ} (hT : T.Nonempty)
     (hf : BddBelow (f '' T)) (hg : BddBelow (g '' T)) (h : ∀ t ∈ T, |f t - g t| ≤ δ) :
     |sInf (f '' T) - sInf (g '' T)| ≤ δ := by
-  sorry
+  rw [abs_le]
+  constructor
+  · have : sInf (g '' T) - δ ≤ sInf (f '' T) := by
+      refine le_csInf (hT.image f) ?_
+      rintro _ ⟨t, ht, rfl⟩
+      have h1 := (abs_le.1 (h t ht)).1
+      have h2 := csInf_le hg (mem_image_of_mem g ht)
+      linarith
+    linarith
+  · have : sInf (f '' T) - δ ≤ sInf (g '' T) := by
+      refine le_csInf (hT.image g) ?_
+      rintro _ ⟨t, ht, rfl⟩
+      have h1 := (abs_le.1 (h t ht)).2
+      have h2 := csInf_le hf (mem_image_of_mem f ht)
+      linarith
+    linarith
 
 namespace LawTwoPartner
 
@@ -65,7 +80,22 @@ integral of `q i (y (update θ i t)) - q i (y (update θ i s))`.  By `env_q_zero
 and `probReal_univ`. -/
 theorem interimSlope_sub_interimSlope_le_one (hy : Measurable y) (i : Fin 2) (s t : ℝ) :
     (env r L₀ L₁).interimSlope y i t - (env r L₀ L₁).interimSlope y i s ≤ 1 := by
-  sorry
+  have h1 := (env r L₀ L₁).integrable_q_comp_update hy i i t
+  have h2 := (env r L₀ L₁).integrable_q_comp_update hy i i s
+  have hq : ∀ x x' : unitInterval, (env r L₀ L₁).q i x - (env r L₀ L₁).q i x' ≤ 1 := by
+    intro x x'
+    fin_cases i <;> simp only [Fin.zero_eta, Fin.mk_one, env_q_zero, env_q_one] <;>
+      linarith [x.2.1, x.2.2, x'.2.1, x'.2.2]
+  have hb : ∀ θ : Fin 2 → ℝ, (env r L₀ L₁).q i (y (update θ i t)) -
+      (env r L₀ L₁).q i (y (update θ i s)) ≤ 1 := fun θ => hq _ _
+  change ∫ θ, (env r L₀ L₁).q i (y (update θ i t)) ∂(env r L₀ L₁).prior -
+    ∫ θ, (env r L₀ L₁).q i (y (update θ i s)) ∂(env r L₀ L₁).prior ≤ 1
+  rw [← integral_sub h1 h2]
+  calc ∫ θ, ((env r L₀ L₁).q i (y (update θ i t)) - (env r L₀ L₁).q i (y (update θ i s)))
+        ∂(env r L₀ L₁).prior
+      ≤ ∫ _θ, (1 : ℝ) ∂(env r L₀ L₁).prior :=
+        integral_mono (h1.sub h2) (integrable_const _) hb
+    _ = 1 := by simp
 
 variable {r} in
 /-- For `r ∈ [0, 1]` every interim slope has absolute value at most `1`.  No measurability is
@@ -78,7 +108,16 @@ and `interim` and apply `norm_integral_le_of_norm_le_const` with the constant `1
 by `(y _).2` and `hr` (`abs_le`). -/
 theorem abs_interimSlope_le_one (hr : r ∈ Icc (0 : ℝ) 1) (i : Fin 2) (t : ℝ) :
     |(env r L₀ L₁).interimSlope y i t| ≤ 1 := by
-  sorry
+  have hq : ∀ x : unitInterval, |(env r L₀ L₁).q i x| ≤ 1 := by
+    intro x
+    rw [abs_le]
+    fin_cases i <;> simp only [Fin.zero_eta, Fin.mk_one, env_q_zero, env_q_one] <;>
+      constructor <;> linarith [x.2.1, x.2.2, hr.1, hr.2]
+  unfold Environment.interimSlope interim
+  have h := norm_integral_le_of_norm_le_const (μ := Measure.pi (env r L₀ L₁).μ)
+    (f := fun θ => (env r L₀ L₁).q i (y (update θ i t))) (C := 1)
+    (Filter.Eventually.of_forall fun θ => by rw [Real.norm_eq_abs]; exact hq _)
+  simpa [Real.norm_eq_abs] using h
 
 variable {r y} in
 /-- For `r ∈ [0, 1]` the envelope of a measurable rule is `1`-Lipschitz.
@@ -90,7 +129,13 @@ Then `intervalIntegral.norm_integral_le_of_norm_le_const` with the constant `1` 
 `abs_interimSlope_le_one` (`Real.norm_eq_abs`, `one_mul`). -/
 theorem abs_envelope_sub_le (hr : r ∈ Icc (0 : ℝ) 1) (hy : Measurable y) (i : Fin 2) (s t : ℝ) :
     |envelope r L₀ L₁ y i t - envelope r L₀ L₁ y i s| ≤ |t - s| := by
-  sorry
+  have hint := (env r L₀ L₁).intervalIntegrable_interimSlope hy i
+  unfold envelope
+  rw [intervalIntegral.integral_interval_sub_left (hint _ _) (hint _ _)]
+  have h := intervalIntegral.norm_integral_le_of_norm_le_const (a := s) (b := t) (C := 1)
+    (f := (env r L₀ L₁).interimSlope y i) (fun u _ => by
+      rw [Real.norm_eq_abs]; exact abs_interimSlope_le_one L₀ L₁ y hr i u)
+  simpa [Real.norm_eq_abs] using h
 
 /-! ### The envelope and the least rent of the rule for the laws -/
 
@@ -115,7 +160,34 @@ theorem abs_envelope_coarseRule_sub_le (hy : Measurable y)
     (ht : t ∈ (env r L₀ L₁).typeSet i) :
     |envelope r L₀ L₁ (coarseRule L₀ L₁ N y) i t -
         envelope r (L₀.coarsen N) (L₁.coarsen N) y i t| ≤ 1 / ((N : ℝ) + 1) := by
-  sorry
+  set a := (laws L₀ L₁ i).lo with ha
+  set b := (laws L₀ L₁ i).hi with hb
+  have hlo : (env r (L₀.coarsen N) (L₁.coarsen N)).lo i = a := by
+    show (laws (L₀.coarsen N) (L₁.coarsen N) i).lo = _
+    rw [laws_coarsen]; rfl
+  have hhi : (env r (L₀.coarsen N) (L₁.coarsen N)).hi i = b := by
+    show (laws (L₀.coarsen N) (L₁.coarsen N) i).hi = _
+    rw [laws_coarsen]; rfl
+  have hts : (env r (L₀.coarsen N) (L₁.coarsen N)).typeSet i = Icc a b := by
+    unfold Environment.typeSet; rw [hlo, hhi]
+  have ht' : t ∈ Icc a b := ht
+  set Q := (env r (L₀.coarsen N) (L₁.coarsen N)).interimSlope y i with hQdef
+  have hQ : MonotoneOn Q (Icc a b) := hts ▸ hm i
+  have hz : (env r L₀ L₁).interimSlope (coarseRule L₀ L₁ N y) i =
+      fun u => Q (gridFloor a N u) := funext (interimSlope_coarseRule r L₀ L₁ N hy i)
+  have hQm : IntervalIntegrable (fun u => Q (gridFloor a N u)) volume a b :=
+    hz ▸ (env r L₀ L₁).intervalIntegrable_interimSlope (measurable_coarseRule L₀ L₁ N hy) i a b
+  have hδ : (0 : ℝ) ≤ 1 / ((N : ℝ) + 1) := by positivity
+  have key := abs_integral_comp_sub_integral_le hδ hQ
+    (fun u hu => ⟨le_gridFloor hu.1 N, gridFloor_le a N u, (sub_lt_gridFloor a N u).le⟩) hQm ht'
+  have hQab : Q b - Q a ≤ 1 :=
+    interimSlope_sub_interimSlope_le_one r (L₀.coarsen N) (L₁.coarsen N) hy i a b
+  have e1 : envelope r L₀ L₁ (coarseRule L₀ L₁ N y) i t = ∫ u in a..t, Q (gridFloor a N u) := by
+    unfold envelope; rw [hz]; rfl
+  have e2 : envelope r (L₀.coarsen N) (L₁.coarsen N) y i t = ∫ u in a..t, Q u := by
+    unfold envelope; rw [hlo]
+  rw [e1, e2]
+  exact key.trans (mul_le_of_le_one_right hδ hQab)
 
 variable {r y} in
 /-- For `r ∈ [0, 1]` and a valuation `t` of the type interval, the envelope of `y ∘ coarseMap`
@@ -179,7 +251,20 @@ theorem minRent_coarseRule_le (hr : r ∈ Icc (0 : ℝ) 1) (hy : Measurable y)
     (hm : IsInterimMonotone r (L₀.coarsen N) (L₁.coarsen N) y) (i : Fin 2) :
     minRent r L₀ L₁ (coarseRule L₀ L₁ N y) i ≤
       minRent r (L₀.coarsen N) (L₁.coarsen N) y i + 3 / ((N : ℝ) + 1) := by
-  sorry
+  have hts : (env r (L₀.coarsen N) (L₁.coarsen N)).typeSet i = (env r L₀ L₁).typeSet i := by
+    unfold Environment.typeSet
+    show Icc (laws (L₀.coarsen N) (L₁.coarsen N) i).lo (laws (L₀.coarsen N) (L₁.coarsen N) i).hi =
+      Icc (laws L₀ L₁ i).lo (laws L₀ L₁ i).hi
+    rw [laws_coarsen]; rfl
+  have hI := integral_envelope_coarseRule_le L₀ L₁ N hr hy hm i
+  have hS := abs_le.1 (abs_sInf_image_sub_sInf_image_le ((env r L₀ L₁).typeSet_nonempty i)
+    (bddBelow_envelope_image r L₀ L₁ (coarseRule L₀ L₁ N y) i)
+    (hts ▸ bddBelow_envelope_image r (L₀.coarsen N) (L₁.coarsen N) y i)
+    (fun t ht => abs_envelope_coarseRule_sub_le r L₀ L₁ N hy hm i ht))
+  have e : (3 : ℝ) / ((N : ℝ) + 1) = 2 / ((N : ℝ) + 1) + 1 / ((N : ℝ) + 1) := by ring
+  unfold minRent
+  rw [hts]
+  linarith [hS.1]
 
 variable {r y} in
 /-- For `r ∈ [0, 1]`, a measurable rule `y` whose interim slopes are monotone for the coarsened
