@@ -45,6 +45,13 @@ prices also hold for arbitrary laws (files under `Auctions/Partnership/Law/`). O
 (not machine checked): the sharper value 0.968580, the limit at the endpoints and the conjecture
 that this family is extremal.
 
+For the constant at equal shares the paper reduces the question to a two-variable inequality
+`c * Dxy x y k <= psi (x^k) (y^k)`, whose diagonal is the ratio `UB (1/2) x k / FB (1/2) x k`
+(`Auctions.Extremal.UB_div_FB_half_eq`). The library proves this inequality for every
+`c <= 31/32` outside the bounded box `1/2 <= x^k`, `1/2 <= y^k`, `1/32 <= k <= 1/2`, `x + y < 1`
+(`Auctions.Extremal.mul_Dxy_le_psi_of_not_box`, files under `Auctions/Partnership/Scalar/`);
+the inequality inside the box is not formalized.
+
 **Distributions with continuous positive densities.** For every pair of value distributions with
 continuous densities that are positive on compact intervals and every `r` in `[0, 1]` (all names
 in the namespace `Auctions.TwoPartner`, all files under `Auctions/Partnership/`):
@@ -174,8 +181,8 @@ and Section 11):
 
    It builds the library and fails on any `sorry` (in the build output or in the sources),
    `admit`, `native_decide` or `axiom` declaration. It then runs `AxiomAudit.lean`, which prints
-   the axioms behind each of the 153 headline theorems; `AxiomAuditAll.lean`, which checks all
-   4243 declarations of the library; and `Results.lean`. Only the three standard axioms of Lean
+   the axioms behind each of the 160 headline theorems; `AxiomAuditAll.lean`, which checks all
+   4348 declarations of the library; and `Results.lean`. Only the three standard axioms of Lean
    and mathlib, `propext`, `Classical.choice` and `Quot.sound`, appear: no `sorry` and no added
    axiom. The last line of a successful run is `check.sh: all checks passed`. Continuous
    integration on GitHub runs the same check on every push.

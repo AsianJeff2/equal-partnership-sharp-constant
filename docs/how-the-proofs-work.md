@@ -2580,15 +2580,42 @@ every feasible mechanism, not only for the mechanisms one can write down.
   0.968580 is at numerically optimized parameters; the limit of the bound at the endpoints, the
   attainment of the bound and the conjecture that the family is extremal are not formalized.
 
+### Step 10. The scalar problem outside a bounded box (`Partnership/Scalar/`, `Analysis/ChebyshevIntegral.lean`)
+
+The constant at equal shares is reduced on paper to a two-variable inequality `c · D ≤ psi`.
+Write `A = x^k`, `B = y^k` for `x, y` in `[0, 1]` and `0 < k < 1`. The numerator is
+`psi A B = 1 − A − B + 2AB`; the denominator `Dxy x y k` is the closed form of
+`(1 − k) E|V_x + V_y − 1|` for two laws of the family, with one formula when `x + y < 1` (it
+contains the incomplete beta integral `Hint x y k` of `t^(−k) (1 − t)^(−k)` over `[x, 1 − y]`)
+and another when `1 ≤ x + y` (`Scalar/Defs.lean`).
+
+- The diagonal (`Diagonal.lean`). `Dxy` is symmetric (the substitution `t ↦ 1 − t` in `Hint`);
+  on the diagonal `Dxy x x k = 2 (1 − k) FB (1/2) x k` and `psi (x^k) (x^k) = 2 (1 − k) UB (1/2) x k`,
+  so `UB (1/2) x k / FB (1/2) x k = psi / Dxy` (`Extremal.UB_div_FB_half_eq`): the ratio of
+  Step 9 is the diagonal of the scalar problem.
+- Bounds for each formula (`Overlap.lean`, `Reverse.lean`, `Survival.lean`, `Bounds.lean`). The
+  integrals behind `Dxy` are computed term by term, and `0 ≤ Dxy ≤ 1 − k` is proved for each
+  formula; the bound `(1 − k) Dxy ≤ psi` uses Chebyshev's integral inequality on an interval
+  (two monotone functions in opposite directions have a product with mean at most the product of
+  the means; `Analysis/ChebyshevIntegral.lean`).
+- An atom mass at most one half (`Slope.lean`, `MassHalf.lean`). For fixed `A ≤ 1/2`, the
+  difference `psi − Dxy` as a function of `y` has a derivative whose sign changes at most once
+  on the overlap range; with the values at the ends of the range this gives `Dxy ≤ psi`.
+- The regimes (`Boundary.lean`). `Dxy ≤ psi` when `1 ≤ x + y`, when `A ≤ 1/2` or `B ≤ 1/2`, and
+  when `A, B, k ≥ 1/2` (there `psi ≥ 1/2` and `Dxy ≤ 1 − k`); `(1 − k) Dxy ≤ psi` everywhere. A
+  case distinction combines them: for every `c ≤ 31/32`, `c · Dxy ≤ psi` at every point outside
+  the bounded box `1/2 ≤ A`, `1/2 ≤ B`, `1/32 ≤ k ≤ 1/2`, `x + y < 1`
+  (`Extremal.mul_Dxy_le_psi_of_not_box`). The inequality inside the box is not formalized.
+
 ## 11. What "machine-checked" means here
 
 - Every definition and every step above, except the steps marked as informal or as not
   proved, is written in Lean 4 and checked by Lean's kernel. `lake build` re-checks all of
   it.
 - The library contains no `sorry` (Lean's placeholder for a missing proof) and declares
-  no axioms. `AxiomAudit.lean` prints the axioms each of the 153 headline theorems depends
+  no axioms. `AxiomAudit.lean` prints the axioms each of the 160 headline theorems depends
   on; they are the three standard ones (`propext`, `Classical.choice`, `Quot.sound`).
-  `AxiomAuditAll.lean` checks the same for every declaration of the library, 4243 in all.
+  `AxiomAuditAll.lean` checks the same for every declaration of the library, 4348 in all.
   `scripts/check.sh` runs the build, the scan and both audits.
 - The examples show the hypotheses can be met, so the theorems are not empty: the
   uniform two-partner example is dissolvable with equal shares and not with a single
