@@ -181,6 +181,7 @@ import Auctions.Partnership.Finite.Contraction.Atomic
 import Auctions.Partnership.Finite.Contraction.Atoms
 import Auctions.Partnership.Finite.Contraction.Block
 import Auctions.Partnership.Finite.Contraction.Flow
+import Auctions.Partnership.Finite.Contraction.Index
 import Auctions.Partnership.Finite.Contraction.Negative
 import Auctions.Partnership.Finite.Contraction.Positive
 import Auctions.Partnership.Finite.Contraction.Stretch

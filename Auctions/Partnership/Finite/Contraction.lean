@@ -19,11 +19,12 @@ values are the indicator of the types above a threshold `j`.
 * `FinPartnership.exists_measure_of_gap_neg`: if the gap at `j` is negative, the same holds for
   `1 - v`, with `∫ x ^ k ∂ρ = cum w j`.
 
-The measures are finitely supported: atoms at `0`, at `1` and at one point for each type of the
-stretch of the threshold.  The files of the folder `Contraction`: `Block` (the block inequality
-for the potential of a power law), `Atoms` and `Flow` (the atoms of a stretch and the bound of
-one block), `Atomic` (finitely supported measures), `Stretch` (the mixing measure of a stretch),
-`Positive` and `Negative` (the two statements above).
+The statements assert that `ρ` is a probability measure on `[0, 1]`.  The proofs use measures
+with finitely many atoms: at `0`, at `1` and at one point for each type of the stretch of the
+threshold.  The files of the folder `Contraction`: `Block` (the block inequality for the
+potential of a power law), `Atoms` and `Flow` (the atoms of a stretch and the bound of one
+block), `Atomic` (finitely supported measures), `Stretch` (the mixing measure of a stretch),
+`Index` (index bookkeeping), `Positive` and `Negative` (the two statements above).
 -/
 
 namespace Auctions
