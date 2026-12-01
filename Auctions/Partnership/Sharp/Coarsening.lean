@@ -25,8 +25,8 @@ interim slopes and nonnegative surplus (`exists_surplus_nonneg_of_mem_feasibleGa
 to the rounded profile it is a rule for the given laws with monotone interim slopes, gains
 lower by at most `w` and surplus at least `-7 w` (`Auctions.Partnership.Sharp.CoarseRent`), so
 its gains are at most the second best plus a constant times `w`
-(`exists_const_sub_le_secondBest`).  The first best rises by at most `w` under rounding.
-Letting `N → ∞` gives the claim.
+(`exists_const_sub_le_secondBest`).  The first best falls by at most `w` under rounding
+(`firstBest_le_firstBest_coarsen_add`).  Letting `N → ∞` gives the claim.
 
 ## Main statements
 

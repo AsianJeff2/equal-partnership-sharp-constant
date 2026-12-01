@@ -18,14 +18,17 @@ whose interim slopes are monotone for the coarsened laws, and the rule
   most `w` on the type interval: the interim slope of `z` is the monotone interim slope of `y` at
   the rounded valuation, two interim slopes differ by at most `1`, and
   `abs_integral_comp_sub_integral_le` applies.
-* For `r ∈ [0, 1]` the envelope of `y` is `1`-Lipschitz, so the expected envelope of `z` is at
-  most the expected envelope of `y` for the coarsened law plus `2 w`.
+* For `r ∈ [0, 1]` the envelope of `y` is `1`-Lipschitz, so on the type interval the envelope of
+  `z` at `t` is at most the envelope of `y` at the rounded valuation plus `2 w`, and the expected
+  envelope of `z` is at most the expected envelope of `y` for the coarsened law plus `2 w`.
 * Hence the least rent of each partner rises by at most `3 w` and, with the bound `w` on the
   gains, the budget surplus with the cheapest transfers falls by at most `7 w`.
 
 ## Main statements
 
-* `LawTwoPartner.abs_envelope_coarseRule_sub_le`, `LawTwoPartner.minRent_coarseRule_le`,
+* `LawTwoPartner.abs_envelope_coarseRule_sub_le`,
+  `LawTwoPartner.envelope_coarseRule_le_envelope_gridFloor_add`,
+  `LawTwoPartner.integral_envelope_coarseRule_le`, `LawTwoPartner.minRent_coarseRule_le`,
   `LawTwoPartner.surplus_coarseRule_ge`.
 -/
 
@@ -115,24 +118,51 @@ theorem abs_envelope_coarseRule_sub_le (hy : Measurable y)
   sorry
 
 variable {r y} in
+/-- For `r ∈ [0, 1]` and a valuation `t` of the type interval, the envelope of `y ∘ coarseMap`
+for the laws at `t` is at most the envelope of `y` for the coarsened laws at the rounded
+valuation plus twice the width of a cell: one width from `abs_envelope_coarseRule_sub_le`, and
+one because the envelope of `y` is `1`-Lipschitz (`abs_envelope_sub_le`) and rounding moves `t`
+by at most the width (`abs_sub_gridFloor_le`). -/
+theorem envelope_coarseRule_le_envelope_gridFloor_add (hr : r ∈ Icc (0 : ℝ) 1)
+    (hy : Measurable y) (hm : IsInterimMonotone r (L₀.coarsen N) (L₁.coarsen N) y) (i : Fin 2)
+    {t : ℝ} (ht : t ∈ (env r L₀ L₁).typeSet i) :
+    envelope r L₀ L₁ (coarseRule L₀ L₁ N y) i t ≤
+      envelope r (L₀.coarsen N) (L₁.coarsen N) y i (gridFloor (laws L₀ L₁ i).lo N t) +
+        2 / ((N : ℝ) + 1) := by
+  have h1 := (abs_le.1 (abs_envelope_coarseRule_sub_le r L₀ L₁ N hy hm i ht)).2
+  have h2 := (abs_le.1 (abs_envelope_sub_le (L₀.coarsen N) (L₁.coarsen N) hr hy i
+    (gridFloor (laws L₀ L₁ i).lo N t) t)).2
+  have h3 := abs_sub_gridFloor_le (laws L₀ L₁ i).lo N t
+  have e : (2 : ℝ) / ((N : ℝ) + 1) = 1 / ((N : ℝ) + 1) + 1 / ((N : ℝ) + 1) := by ring
+  linarith
+
+variable {r y} in
 /-- For `r ∈ [0, 1]` the expected envelope of `y ∘ coarseMap` for the law of partner `i` is at
 most the expected envelope of `y` for the coarsened law plus twice the width of a cell.
 
-Proof sketch.  Let `E := envelope r (L₀.coarsen N) (L₁.coarsen N) y i`, continuous hence
-measurable (`continuous_envelope`), and `m := gridFloor (laws L₀ L₁ i).lo N`.  By `laws_coarsen`
-and `ValueLaw.integral_coarsen` the integral on the right is `∫ t, E (m t) ∂(laws L₀ L₁ i).law`;
-`t ↦ E (m t)` is integrable by `ValueLaw.integrable_coarsen_iff` and `integrable_envelope`.  For
-almost every `t` the valuation lies in the type interval (`Environment.ae_mem_typeSet (env r L₀
-L₁) i`), and there the envelope of `coarseRule L₀ L₁ N y` at `t` is at most `E t + 1 / (N + 1)`
-(`abs_envelope_coarseRule_sub_le`) and `E t ≤ E (m t) + 1 / (N + 1)` (`abs_envelope_sub_le` for
-the coarsened laws and `abs_sub_gridFloor_le`).  Conclude with `integral_mono_ae`
-(`integrable_envelope` for the left side), `integral_add`, `integral_const`, `probReal_univ`. -/
+The expectation for the coarsened law is the expectation, for the law, of the envelope at the
+rounded valuation (`ValueLaw.integral_coarsen`); almost every valuation lies in the type
+interval, where `envelope_coarseRule_le_envelope_gridFloor_add` compares the two integrands. -/
 theorem integral_envelope_coarseRule_le (hr : r ∈ Icc (0 : ℝ) 1) (hy : Measurable y)
     (hm : IsInterimMonotone r (L₀.coarsen N) (L₁.coarsen N) y) (i : Fin 2) :
     ∫ t, envelope r L₀ L₁ (coarseRule L₀ L₁ N y) i t ∂(laws L₀ L₁ i).law ≤
       ∫ t, envelope r (L₀.coarsen N) (L₁.coarsen N) y i t
           ∂(laws (L₀.coarsen N) (L₁.coarsen N) i).law + 2 / ((N : ℝ) + 1) := by
-  sorry
+  have hE : Measurable (envelope r (L₀.coarsen N) (L₁.coarsen N) y i) :=
+    (continuous_envelope r (L₀.coarsen N) (L₁.coarsen N) hy i).measurable
+  have hE' := integrable_envelope r (L₀.coarsen N) (L₁.coarsen N) hy i
+  rw [laws_coarsen] at hE' ⊢
+  rw [ValueLaw.integral_coarsen _ N hE]
+  have hint := (ValueLaw.integrable_coarsen_iff _ N hE).1 hE'
+  calc ∫ t, envelope r L₀ L₁ (coarseRule L₀ L₁ N y) i t ∂(laws L₀ L₁ i).law
+      ≤ ∫ t, (envelope r (L₀.coarsen N) (L₁.coarsen N) y i (gridFloor (laws L₀ L₁ i).lo N t) +
+          2 / ((N : ℝ) + 1)) ∂(laws L₀ L₁ i).law :=
+        integral_mono_ae (integrable_envelope r L₀ L₁ (measurable_coarseRule L₀ L₁ N hy) i)
+          (hint.add (integrable_const _))
+          (((env r L₀ L₁).ae_mem_typeSet i).mono fun t ht =>
+            envelope_coarseRule_le_envelope_gridFloor_add L₀ L₁ N hr hy hm i ht)
+    _ = _ := by
+        rw [integral_add hint (integrable_const _), integral_const, probReal_univ, one_smul]
 
 variable {r y} in
 /-- For `r ∈ [0, 1]` the least rent of partner `i` under `y ∘ coarseMap` for the laws is at most

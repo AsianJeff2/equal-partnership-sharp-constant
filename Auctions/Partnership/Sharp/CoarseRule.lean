@@ -28,7 +28,9 @@ rule for `L₀`, `L₁` by rounding the profile first: `coarseRule L₀ L₁ N y
 
 * `LawTwoPartner.interimSlope_coarseRule`, `LawTwoPartner.isInterimMonotone_coarseRule`.
 * `LawTwoPartner.abs_gains_coarseRule_sub_le`,
-  `LawTwoPartner.firstBest_le_firstBest_coarsen_add`.
+  `LawTwoPartner.firstBest_le_firstBest_coarsen_add`, with the bounds at each profile
+  `LawTwoPartner.abs_gains_integrand_coarseRule_sub_le` and
+  `LawTwoPartner.firstBest_integrand_le_coarseMap_add`.
 -/
 
 open MeasureTheory Function Set
@@ -104,41 +106,96 @@ theorem gains_coarsen (hy : Measurable y) :
     (((hc.sub_const r).mul (measurable_pi_apply 0)).add
       (((measurable_const.sub hc).sub_const (1 - r)).mul (measurable_pi_apply 1)))
 
+variable {r} in
+/-- For `r ∈ [0, 1]` and every profile, the integrand of the gains of `y ∘ coarseMap` at the
+profile and at the rounded profile differ by at most the width of a cell.
+
+Proof sketch.  Write `M := coarseMap L₀ L₁ N θ` and `z := (coarseRule L₀ L₁ N y θ : ℝ)`.  The
+difference is `(z - r) * ((θ 0 - M 0) - (θ 1 - M 1))` (`ring`).  Here `|z - r| ≤ 1`
+(`(coarseRule L₀ L₁ N y θ).2`, `hr`, `abs_le`) and both `θ i - M i` lie in `[0, 1 / (N + 1)]`
+(`coarseMap_apply_le`, `sub_lt_coarseMap_apply`), so their difference has absolute value at
+most `1 / (N + 1)` (`abs_le`).  Conclude with `abs_mul`, `mul_le_mul` and `one_mul`. -/
+theorem abs_gains_integrand_coarseRule_sub_le (hr : r ∈ Icc (0 : ℝ) 1) (θ : Fin 2 → ℝ) :
+    |(((coarseRule L₀ L₁ N y θ : ℝ) - r) * θ 0 +
+          ((1 - (coarseRule L₀ L₁ N y θ : ℝ)) - (1 - r)) * θ 1) -
+        (((coarseRule L₀ L₁ N y θ : ℝ) - r) * coarseMap L₀ L₁ N θ 0 +
+          ((1 - (coarseRule L₀ L₁ N y θ : ℝ)) - (1 - r)) * coarseMap L₀ L₁ N θ 1)| ≤
+      1 / ((N : ℝ) + 1) := by
+  sorry
+
 variable {r y} in
 /-- For `r ∈ [0, 1]` the gains of `y ∘ coarseMap` for the laws and the gains of `y` for the
 coarsened laws differ by at most the width of a cell.
 
-Proof sketch.  Write `M := coarseMap L₀ L₁ N` and `z := coarseRule L₀ L₁ N y`.  The first gains
-are `∫ θ, ((z θ - r) * θ 0 + ((1 - z θ) - (1 - r)) * θ 1) ∂prior L₀ L₁` (`gains`, `prior_eq`),
-integrable by `integrable_gains_integrand r L₀ L₁ (measurable_coarseRule L₀ L₁ N hy)`; the second
-are given by `gains_coarsen`, with an integrable integrand by `integrable_prior_coarsen` applied
-to `integrable_gains_integrand r (L₀.coarsen N) (L₁.coarsen N) hy`.  By `integral_sub` the
-difference is the integral of `(z θ - r) * ((θ 0 - M θ 0) - (θ 1 - M θ 1))` (`ring`).  Here
-`|z θ - r| ≤ 1` (`(z θ).2`, `hr`, `abs_le`) and both `θ i - M θ i` lie in `[0, 1 / (N + 1)]`
-(`coarseMap_apply_le`, `sub_lt_coarseMap_apply`), so the integrand has absolute value at most
-`1 / (N + 1)` (`abs_mul`, `abs_le`); conclude with `norm_integral_le_of_norm_le_const` and
-`probReal_univ`. -/
+The first gains are an integral for the prior of the laws, and so are the second
+(`gains_coarsen`); both integrands are integrable, and the integrands differ by at most the
+width at every profile (`abs_gains_integrand_coarseRule_sub_le`). -/
 theorem abs_gains_coarseRule_sub_le (hr : r ∈ Icc (0 : ℝ) 1) (hy : Measurable y) :
     |gains r L₀ L₁ (coarseRule L₀ L₁ N y) - gains r (L₀.coarsen N) (L₁.coarsen N) y| ≤
       1 / ((N : ℝ) + 1) := by
+  have hc : Measurable fun θ => ((y θ : unitInterval) : ℝ) := measurable_subtype_coe.comp hy
+  have h1 := integrable_gains_integrand r L₀ L₁ (measurable_coarseRule L₀ L₁ N hy)
+  have h2 : Integrable (fun θ => ((coarseRule L₀ L₁ N y θ : ℝ) - r) * coarseMap L₀ L₁ N θ 0 +
+      ((1 - (coarseRule L₀ L₁ N y θ : ℝ)) - (1 - r)) * coarseMap L₀ L₁ N θ 1) (prior L₀ L₁) :=
+    integrable_prior_coarsen L₀ L₁ N
+      (F := fun θ => ((y θ : ℝ) - r) * θ 0 + ((1 - (y θ : ℝ)) - (1 - r)) * θ 1)
+      (((hc.sub_const r).mul (measurable_pi_apply 0)).add
+        (((measurable_const.sub hc).sub_const (1 - r)).mul (measurable_pi_apply 1)))
+      (integrable_gains_integrand r (L₀.coarsen N) (L₁.coarsen N) hy)
+  have e : gains r L₀ L₁ (coarseRule L₀ L₁ N y) =
+      ∫ θ, (((coarseRule L₀ L₁ N y θ : ℝ) - r) * θ 0 +
+        ((1 - (coarseRule L₀ L₁ N y θ : ℝ)) - (1 - r)) * θ 1) ∂prior L₀ L₁ := rfl
+  rw [e, gains_coarsen r L₀ L₁ N hy, ← integral_sub h1 h2, ← Real.norm_eq_abs]
+  refine (norm_integral_le_of_norm_le_const (C := 1 / ((N : ℝ) + 1))
+    (ae_of_all _ fun θ => ?_)).trans (by rw [probReal_univ, mul_one])
+  rw [Real.norm_eq_abs]
+  exact abs_gains_integrand_coarseRule_sub_le L₀ L₁ N y hr θ
+
+variable {r} in
+/-- For `r ∈ [0, 1]` and every profile, the first-best integrand at the profile is at most the
+first-best integrand at the rounded profile plus the width of a cell.
+
+Proof sketch.  Write `M := coarseMap L₀ L₁ N θ`.  `max (θ 0) (θ 1) ≤ max (M 0) (M 1) + 1 / (N + 1)`
+by `sub_lt_coarseMap_apply` and `max_le` (`le_max_left`, `le_max_right`), and
+`r * M 0 + (1 - r) * M 1 ≤ r * θ 0 + (1 - r) * θ 1` by `coarseMap_apply_le` and `hr`
+(`mul_le_mul_of_nonneg_left`, `add_le_add`).  `linarith`. -/
+theorem firstBest_integrand_le_coarseMap_add (hr : r ∈ Icc (0 : ℝ) 1) (θ : Fin 2 → ℝ) :
+    max (θ 0) (θ 1) - (r * θ 0 + (1 - r) * θ 1) ≤
+      max (coarseMap L₀ L₁ N θ 0) (coarseMap L₀ L₁ N θ 1) -
+        (r * coarseMap L₀ L₁ N θ 0 + (1 - r) * coarseMap L₀ L₁ N θ 1) + 1 / ((N : ℝ) + 1) := by
   sorry
 
 variable {r} in
 /-- For `r ∈ [0, 1]` the first best of the laws is at most the first best of the coarsened laws
 plus the width of a cell.
 
-Proof sketch.  Write `M := coarseMap L₀ L₁ N` and
-`f θ := max (θ 0) (θ 1) - (r * θ 0 + (1 - r) * θ 1)`, a measurable function.  By
-`integral_prior_coarsen` the first best of the coarsened laws is `∫ θ, f (M θ) ∂prior L₀ L₁`,
-with an integrable integrand (`integrable_prior_coarsen`, `integrable_firstBest`).  Pointwise
-`f θ ≤ f (M θ) + 1 / (N + 1)`: `max (θ 0) (θ 1) ≤ max (M θ 0) (M θ 1) + 1 / (N + 1)` by
-`sub_lt_coarseMap_apply` and `max_le` (`le_max_left`, `le_max_right`), and
-`r * M θ 0 + (1 - r) * M θ 1 ≤ r * θ 0 + (1 - r) * θ 1` by `coarseMap_apply_le` and `hr`
-(`mul_le_mul_of_nonneg_left`).  Conclude with `integral_mono`, `integral_add`,
-`integral_const` and `probReal_univ`. -/
+The first best of the coarsened laws is the integral, for the prior of the laws, of the
+first-best integrand at the rounded profile (`integral_prior_coarsen`); the integrand at the
+profile is at most the integrand at the rounded profile plus the width
+(`firstBest_integrand_le_coarseMap_add`). -/
 theorem firstBest_le_firstBest_coarsen_add (hr : r ∈ Icc (0 : ℝ) 1) :
     firstBest r L₀ L₁ ≤ firstBest r (L₀.coarsen N) (L₁.coarsen N) + 1 / ((N : ℝ) + 1) := by
-  sorry
+  have hF : Measurable fun θ : Fin 2 → ℝ => max (θ 0) (θ 1) - (r * θ 0 + (1 - r) * θ 1) :=
+    ((measurable_pi_apply 0).max (measurable_pi_apply 1)).sub
+      ((measurable_const.mul (measurable_pi_apply 0)).add
+        (measurable_const.mul (measurable_pi_apply 1)))
+  have e : firstBest r (L₀.coarsen N) (L₁.coarsen N) =
+      ∫ θ, (max (coarseMap L₀ L₁ N θ 0) (coarseMap L₀ L₁ N θ 1) -
+        (r * coarseMap L₀ L₁ N θ 0 + (1 - r) * coarseMap L₀ L₁ N θ 1)) ∂prior L₀ L₁ :=
+    integral_prior_coarsen L₀ L₁ N hF
+  have hint := integrable_prior_coarsen L₀ L₁ N hF
+    (integrable_firstBest r (L₀.coarsen N) (L₁.coarsen N))
+  have e' : firstBest r L₀ L₁ =
+      ∫ θ, (max (θ 0) (θ 1) - (r * θ 0 + (1 - r) * θ 1)) ∂prior L₀ L₁ := rfl
+  rw [e, e']
+  calc ∫ θ, (max (θ 0) (θ 1) - (r * θ 0 + (1 - r) * θ 1)) ∂prior L₀ L₁
+      ≤ ∫ θ, (max (coarseMap L₀ L₁ N θ 0) (coarseMap L₀ L₁ N θ 1) -
+          (r * coarseMap L₀ L₁ N θ 0 + (1 - r) * coarseMap L₀ L₁ N θ 1) +
+          1 / ((N : ℝ) + 1)) ∂prior L₀ L₁ :=
+        integral_mono (integrable_firstBest r L₀ L₁) (hint.add (integrable_const _))
+          fun θ => firstBest_integrand_le_coarseMap_add L₀ L₁ N hr θ
+    _ = _ := by
+        rw [integral_add hint (integrable_const _), integral_const, probReal_univ, one_smul]
 
 /-! ### Sanity checks -/
 
