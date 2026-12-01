@@ -11,7 +11,7 @@ import Auctions.Partnership.Sharp.BridgeRule
 # Finite instances and value laws with finite support at equal shares
 
 A finite instance `I` (`Auctions.FinPartnership.Instance`) imposes incentive compatibility and
-individual rationality at its types only.  The model of `Auctions.LawTwoPartner` imposes them at
+individual rationality at its types only.  The setting of `Auctions.LawTwoPartner` imposes them at
 every value of the two intervals of the laws.  This file compares the two when the laws are the
 laws of the two sides of the instance.
 

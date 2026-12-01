@@ -234,6 +234,12 @@ import Auctions.Partnership.Scalar.Antidiagonal
 import Auctions.Partnership.Scalar.Continuity
 import Auctions.Partnership.Scalar.Derivatives
 import Auctions.Partnership.Scalar.HintCalculus
+import Auctions.Partnership.Sharp.BridgeWeights
+import Auctions.Partnership.Sharp.BridgeRows
+import Auctions.Partnership.Sharp.BridgeSlope
+import Auctions.Partnership.Sharp.BridgeEnvelope
+import Auctions.Partnership.Sharp.BridgeRule
+import Auctions.Partnership.Sharp.FiniteBridge
 import Auctions.Partnership.SpecialCases
 import Auctions.Partnership.TradingMechanism
 import Auctions.Partnership.TwoLot
@@ -892,6 +898,21 @@ and the exponent `k`):
   boundary of the overlap region.
 * `Auctions.Partnership.Scalar.Antidiagonal` — reduction of `psi - c * DAB` to the diagonal
   along antidiagonals, in closed form.
+
+Finite instances and value laws with finite support at equal shares (statements written, proofs
+open):
+
+* `Auctions.Partnership.Sharp.BridgeWeights`, `Auctions.Partnership.Sharp.BridgeRows` — the
+  mixture of rows given to a value outside the support of a finite instance: the weights on the
+  types, their values in the four positions of a value.
+* `Auctions.Partnership.Sharp.BridgeSlope`, `Auctions.Partnership.Sharp.BridgeEnvelope` — the
+  net share of the mixture as a nondecreasing step function, and its integrals in terms of the
+  utilities.
+* `Auctions.Partnership.Sharp.BridgeRule` — the rule of a finite instance extended to all
+  profiles of values: its gains and interim slopes under the laws of the two sides.
+* `Auctions.Partnership.Sharp.FiniteBridge` — two value laws with finite support are the laws
+  of the two sides of a finite instance; the second best of the instance is at most the second
+  best of the laws, and the first bests are equal.
 
 Symmetric auctions with affiliated signals (Milgrom and Weber):
 
