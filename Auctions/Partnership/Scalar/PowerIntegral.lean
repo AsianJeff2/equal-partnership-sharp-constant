@@ -54,7 +54,20 @@ with `intervalIntegral.integral_congr_ae` (`Filter.Eventually.of_forall`).  Then
 `ring`. -/
 theorem integral_rpow_neg_mul_pow (hk : k < 1) (hz : 0 ≤ z) (n : ℕ) :
     ∫ t in (0:ℝ)..z, t ^ (-k) * t ^ n = z ^ (1 - k) * z ^ n / (n + 1 - k) := by
-  sorry
+  have hcongr : ∀ t ∈ Ι (0:ℝ) z, t ^ (-k) * t ^ n = t ^ (-k + n) := by
+    intro t ht
+    rw [uIoc_of_le hz] at ht
+    rw [Real.rpow_add_natCast ht.1.ne']
+  rw [intervalIntegral.integral_congr_ae (Filter.Eventually.of_forall hcongr)]
+  have hne : -k + (n:ℝ) + 1 ≠ 0 := by
+    have : (0:ℝ) ≤ n := Nat.cast_nonneg n
+    linarith
+  rw [integral_rpow (Or.inl (by have : (0:ℝ) ≤ n := Nat.cast_nonneg n; linarith)),
+    Real.zero_rpow hne, sub_zero]
+  have h1 : z ^ (-k + (n:ℝ) + 1) = z ^ (1 - k) * z ^ n := by
+    rw [show -k + (n:ℝ) + 1 = (1 - k) + n by ring]
+    exact Real.rpow_add_natCast' hz (by have : (0:ℝ) ≤ n := Nat.cast_nonneg n; linarith)
+  rw [h1, show -k + (n:ℝ) + 1 = n + 1 - k by ring]
 
 /-- Termwise integration against `t ^ (-k)` for an arbitrary coefficient sequence: for `k < 1`
 and `0 ≤ z`,
@@ -69,7 +82,18 @@ to `integral_rpow_neg_mul_pow hk hz n`; finish with `Finset.mul_sum`, `Finset.su
 theorem integral_rpow_neg_mul_sum (a : ℕ → ℝ) (hk : k < 1) (hz : 0 ≤ z) (N : ℕ) :
     ∫ t in (0:ℝ)..z, t ^ (-k) * ∑ n ∈ Finset.range N, a n * t ^ n =
       z ^ (1 - k) * ∑ n ∈ Finset.range N, a n * z ^ n / (n + 1 - k) := by
-  sorry
+  have hint : ∀ n ∈ Finset.range N, IntervalIntegrable
+      (fun t : ℝ => a n * (t ^ (-k) * t ^ n)) volume 0 z := fun n _ =>
+    (intervalIntegrable_rpow_neg_mul hk (continuous_pow n).continuousOn).const_mul (a n)
+  have hfun : (fun t : ℝ => t ^ (-k) * ∑ n ∈ Finset.range N, a n * t ^ n) =
+      fun t => ∑ n ∈ Finset.range N, a n * (t ^ (-k) * t ^ n) := by
+    funext t
+    rw [Finset.mul_sum]
+    exact Finset.sum_congr rfl fun n _ => by ring
+  rw [hfun, intervalIntegral.integral_finsetSum hint, Finset.mul_sum]
+  refine Finset.sum_congr rfl fun n _ => ?_
+  rw [intervalIntegral.integral_const_mul, integral_rpow_neg_mul_pow hk hz n]
+  ring
 
 /-- Integration of a lower bound: for `k < 1` and `0 ≤ z`, if `t ↦ t ^ (-k) * g t` is interval
 integrable on `[0, z]` and `∑ n < N, a n * t ^ n ≤ g t` for `t ∈ [0, z]`, then
@@ -84,7 +108,13 @@ theorem sum_le_integral_rpow_neg_mul {a : ℕ → ℝ} {g : ℝ → ℝ} (hk : k
     (h : ∀ t ∈ Icc (0:ℝ) z, ∑ n ∈ Finset.range N, a n * t ^ n ≤ g t) :
     z ^ (1 - k) * ∑ n ∈ Finset.range N, a n * z ^ n / (n + 1 - k) ≤
       ∫ t in (0:ℝ)..z, t ^ (-k) * g t := by
-  sorry
+  rw [← integral_rpow_neg_mul_sum a hk hz N]
+  have h1 : IntervalIntegrable
+      (fun t : ℝ => t ^ (-k) * ∑ n ∈ Finset.range N, a n * t ^ n) volume 0 z :=
+    intervalIntegrable_rpow_neg_mul hk
+      (by fun_prop : Continuous fun t : ℝ => ∑ n ∈ Finset.range N, a n * t ^ n).continuousOn
+  exact intervalIntegral.integral_mono_on hz h1 hg fun t ht =>
+    mul_le_mul_of_nonneg_left (h t ht) (Real.rpow_nonneg ht.1 (-k))
 
 /-- Integration of an upper bound with a remainder of order `t ^ N`: for `k < 1` and `0 ≤ z`,
 if `t ↦ t ^ (-k) * g t` is interval integrable on `[0, z]` and
@@ -126,7 +156,9 @@ Proof sketch.  Termwise `a n * u ^ n ≤ u ^ n` (`mul_le_of_le_one_left (pow_non
 theorem sum_Ico_mul_pow_le {a : ℕ → ℝ} (ha : ∀ n, a n ≤ 1) (hu0 : 0 ≤ u) (hu1 : u < 1)
     (N M : ℕ) :
     ∑ n ∈ Finset.Ico N M, a n * u ^ n ≤ u ^ N / (1 - u) := by
-  sorry
+  calc ∑ n ∈ Finset.Ico N M, a n * u ^ n ≤ ∑ n ∈ Finset.Ico N M, u ^ n :=
+        Finset.sum_le_sum fun n _ => mul_le_of_le_one_left (pow_nonneg hu0 n) (ha n)
+    _ ≤ u ^ N / (1 - u) := geom_sum_Ico_le_of_lt_one hu0 hu1
 
 /-- The same bound for a block of the integrated series: for coefficients `a n ≤ 1`, `k < 1`
 and `0 ≤ z ≤ 1 / 2`,
@@ -143,7 +175,27 @@ divide by `N + 1 - k > 0` (`div_le_div_of_nonneg_right`). -/
 theorem sum_Ico_mul_pow_div_le {a : ℕ → ℝ} (ha : ∀ n, a n ≤ 1) (hk : k < 1) (hz0 : 0 ≤ z)
     (hz1 : z ≤ 1 / 2) (N M : ℕ) :
     ∑ n ∈ Finset.Ico N M, a n * z ^ n / (n + 1 - k) ≤ 2 * z ^ N / (N + 1 - k) := by
-  sorry
+  have hN : (0:ℝ) < N + 1 - k := by
+    have : (0:ℝ) ≤ N := Nat.cast_nonneg N
+    linarith
+  have hz1' : z < 1 := by linarith
+  calc ∑ n ∈ Finset.Ico N M, a n * z ^ n / (n + 1 - k)
+      ≤ ∑ n ∈ Finset.Ico N M, z ^ n / (N + 1 - k) := by
+        refine Finset.sum_le_sum fun n hn => ?_
+        have hNn : (N:ℝ) ≤ n := Nat.cast_le.mpr (Finset.mem_Ico.mp hn).1
+        have hn' : (0:ℝ) < n + 1 - k := by linarith
+        calc a n * z ^ n / (n + 1 - k) ≤ z ^ n / (n + 1 - k) :=
+              div_le_div_of_nonneg_right (mul_le_of_le_one_left (pow_nonneg hz0 n) (ha n))
+                hn'.le
+          _ ≤ z ^ n / (N + 1 - k) :=
+              div_le_div_of_nonneg_left (pow_nonneg hz0 n) hN (by linarith)
+    _ = (∑ n ∈ Finset.Ico N M, z ^ n) / (N + 1 - k) := (Finset.sum_div _ _ _).symm
+    _ ≤ 2 * z ^ N / (N + 1 - k) := by
+        refine div_le_div_of_nonneg_right ?_ hN.le
+        refine (geom_sum_Ico_le_of_lt_one hz0 hz1').trans ?_
+        rw [div_le_iff₀ (by linarith)]
+        have := pow_nonneg hz0 N
+        nlinarith
 
 /-- Sanity check: for `k = 0` and the coefficients `1, 1` the termwise formula is
 `∫ t in 0..z, (1 + t) = z * (1 + z / 2)`. -/
