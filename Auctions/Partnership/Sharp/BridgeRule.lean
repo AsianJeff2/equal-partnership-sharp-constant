@@ -87,7 +87,12 @@ Proof sketch.  Unfold `bridgeShare`; `![t, I.b j] 0 = t` and `![t, I.b j] 1 = I.
 theorem bridgeShare_row (t : ℝ) (j : Fin m) :
     I.bridgeShare y u₀ u₁ ![t, I.b j] =
       1 / 2 + ∑ i, rowWeight I.a (I.slope₀ y) u₀ t i * (y i j - 1 / 2) := by
-  sorry
+  unfold bridgeShare
+  simp only [Matrix.cons_val_zero, Matrix.cons_val_one]
+  congr 1
+  refine Finset.sum_congr rfl fun i _ => ?_
+  simp_rw [mul_assoc, ← Finset.mul_sum]
+  rw [sum_rowWeight_mul_atom I.strictMono_b _ _ (fun j' => y i j' - 1 / 2) j]
 
 /-- At a profile whose first value is a type of partner `0`, the extended rule mixes the row of
 that type with the row weights of the second value.
@@ -99,7 +104,17 @@ Proof sketch.  As `bridgeShare_row`, after `Finset.sum_comm`: for each `j`,
 theorem bridgeShare_col (i : Fin n) (s : ℝ) :
     I.bridgeShare y u₀ u₁ ![I.a i, s] =
       1 / 2 + ∑ j, rowWeight I.b (I.slope₁ y) u₁ s j * (y i j - 1 / 2) := by
-  sorry
+  unfold bridgeShare
+  simp only [Matrix.cons_val_zero, Matrix.cons_val_one]
+  congr 1
+  rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun j _ => ?_
+  have hc : ∀ i', rowWeight I.a (I.slope₀ y) u₀ (I.a i) i' *
+      rowWeight I.b (I.slope₁ y) u₁ s j * (y i' j - 1 / 2) =
+      rowWeight I.b (I.slope₁ y) u₁ s j *
+        (rowWeight I.a (I.slope₀ y) u₀ (I.a i) i' * (y i' j - 1 / 2)) := fun i' => by ring
+  simp_rw [hc, ← Finset.mul_sum]
+  rw [sum_rowWeight_mul_atom I.strictMono_a _ _ (fun i' => y i' j - 1 / 2) i]
 
 /-- At a profile of types the extended rule is the rule of the instance. -/
 theorem bridgeShare_atom (i : Fin n) (j : Fin m) :
@@ -123,7 +138,30 @@ with sums at most one (`sum_rowWeight_le_one`).  Hence
 `linarith`. -/
 theorem bridgeShare_mem (h : I.IsFeasible y u₀ u₁) (θ : Fin 2 → ℝ) :
     I.bridgeShare y u₀ u₁ θ ∈ Set.Icc (0 : ℝ) 1 := by
-  sorry
+  obtain ⟨hy, -, -, h0, h1, -⟩ := h
+  unfold bridgeShare
+  set α := fun i => rowWeight I.a (I.slope₀ y) u₀ (θ 0) i with hαdef
+  set β := fun j => rowWeight I.b (I.slope₁ y) u₁ (θ 1) j with hβdef
+  have hα : ∀ i, 0 ≤ α i := rowWeight_nonneg I.strictMono_a h0 _
+  have hβ : ∀ j, 0 ≤ β j := rowWeight_nonneg I.strictMono_b h1 _
+  have hα1 : ∑ i, α i ≤ 1 := sum_rowWeight_le_one I.strictMono_a _ _ _
+  have hβ1 : ∑ j, β j ≤ 1 := sum_rowWeight_le_one I.strictMono_b _ _ _
+  have key : |∑ i, ∑ j, α i * β j * (y i j - 1 / 2)| ≤ 1 / 2 := by
+    calc |∑ i, ∑ j, α i * β j * (y i j - 1 / 2)| ≤ ∑ i, ∑ j, α i * β j * (1 / 2) := by
+          refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun i _ => ?_)
+          refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun j _ => ?_)
+          rw [abs_mul, abs_of_nonneg (mul_nonneg (hα i) (hβ j))]
+          refine mul_le_mul_of_nonneg_left ?_ (mul_nonneg (hα i) (hβ j))
+          rw [abs_le]
+          constructor <;> linarith [(hy i j).1, (hy i j).2]
+      _ = (∑ i, α i) * (∑ j, β j) * (1 / 2) := by
+          rw [Finset.sum_mul_sum, Finset.sum_mul]
+          simp_rw [Finset.sum_mul]
+      _ ≤ 1 / 2 := by
+          have := mul_le_mul hα1 hβ1 (Finset.sum_nonneg fun j _ => hβ j) zero_le_one
+          linarith
+  rw [abs_le] at key
+  constructor <;> linarith [key.1, key.2]
 
 /-- For a feasible triple the extended rule is `bridgeShare`. -/
 theorem coe_bridgeRule (h : I.IsFeasible y u₀ u₁) (θ : Fin 2 → ℝ) :
