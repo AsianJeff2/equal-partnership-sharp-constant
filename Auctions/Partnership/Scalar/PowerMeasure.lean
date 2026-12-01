@@ -145,21 +145,53 @@ theorem integral_sub_mul_density (hx : 0 < x) (hk : 0 < k) (hk1 : k < 1) {τ : �
       τ - x - (x ^ k * τ ^ (1 - k) - x) / (1 - k) := by
   sorry
 
+/-- A measurable function that is bounded on `[0, 1]` is integrable for `buyerMeasure x k`,
+`0 < x < 1` (`integrable_buyerMeasure` asks for a bound on the whole line). -/
+theorem integrable_buyerMeasure_of_forall_mem_Icc (hx : 0 < x) (hx1 : x < 1) (hk : 0 < k)
+    {g : ℝ → ℝ} (hg : Measurable g) {C : ℝ} (hC : ∀ v ∈ Icc (0 : ℝ) 1, |g v| ≤ C) :
+    Integrable g (buyerMeasure x k) := by
+  rw [← powerMeasure_of_mem_Ioo (k := k) ⟨hx, hx1⟩]
+  exact integrable_powerMeasure ⟨hx.le, hx1.le⟩ hk hg hC
+
+/-- For `τ ≤ 1` the density integral of `(τ - t)⁺` over `(x, 1)` is the one of `τ - t` over
+`(x, τ)`: the positive part vanishes on `[τ, 1)`. -/
+theorem setIntegral_posPart_mul_density (x k : ℝ) {τ : ℝ} (hτ1 : τ ≤ 1) :
+    ∫ t in Ioo x 1, max (τ - t) 0 * density x k t =
+      ∫ t in Ioo x τ, (τ - t) * density x k t := by
+  have h : (fun t => max (τ - t) 0 * density x k t) =
+      (Iio τ).indicator fun t => (τ - t) * density x k t := by
+    funext t
+    by_cases ht : t < τ
+    · rw [indicator_of_mem (mem_Iio.2 ht), max_eq_left (by linarith)]
+    · rw [indicator_of_notMem (by simpa using ht), max_eq_right (by linarith [not_lt.1 ht]),
+        zero_mul]
+  have hs : Ioo x 1 ∩ Iio τ = Ioo x τ := by
+    ext t
+    simp only [mem_inter_iff, mem_Ioo, mem_Iio]
+    constructor
+    · rintro ⟨⟨h1, _⟩, h3⟩
+      exact ⟨h1, h3⟩
+    · rintro ⟨h1, h2⟩
+      exact ⟨⟨h1, h2.trans_le hτ1⟩, h2⟩
+  rw [h, setIntegral_indicator measurableSet_Iio, hs]
+
 /-- For `0 < x < 1` and `x ≤ τ ≤ 1`:
 `E[(τ - V_x)⁺] = τ - x - (x ^ k * τ ^ (1 - k) - x) / (1 - k)`.
 
-Proof sketch.  `integral_buyerMeasure hx hk` (the integrand is measurable and bounded by
-`|τ| + 1` on the support; `integrable_buyerMeasure` after replacing it by a bounded function, or
-`Integrable.of_bound` with `(buyerLaw hx hx1 hk).ae_mem_Icc`).  The atom term is
-`x ^ k * max (τ - 1) 0 = 0`.  In the set integral over `Ioo x 1` the integrand vanishes on
-`Ico τ 1` and equals `(τ - t) * density x k t` on `Ioo x τ`: write it as the indicator of
-`Ioo x τ` (`setIntegral_congr_fun`, `integral_indicator`, `Measure.restrict_restrict`,
-`Ioo x 1 ∩ Ioo x τ = Ioo x τ`), then `integral_sub_mul_density`. -/
+By `integral_buyerMeasure` the expectation is the density integral over `(x, 1)` plus the atom
+term `x ^ k * (τ - 1)⁺ = 0`; then `setIntegral_posPart_mul_density` and
+`integral_sub_mul_density`. -/
 theorem integral_posPart_sub_buyerMeasure (hx : 0 < x) (hx1 : x < 1) (hk : 0 < k) (hk1 : k < 1)
     {τ : ℝ} (hxτ : x ≤ τ) (hτ1 : τ ≤ 1) :
     ∫ v, max (τ - v) 0 ∂buyerMeasure x k =
       τ - x - (x ^ k * τ ^ (1 - k) - x) / (1 - k) := by
-  sorry
+  have hint : Integrable (fun v : ℝ => max (τ - v) 0) (buyerMeasure x k) := by
+    refine integrable_buyerMeasure_of_forall_mem_Icc hx hx1 hk (C := 1) (by fun_prop)
+      fun v hv => ?_
+    rw [abs_of_nonneg (le_max_right _ _)]
+    exact max_le (by linarith [hv.1]) zero_le_one
+  rw [integral_buyerMeasure hx hk hint, setIntegral_posPart_mul_density x k hτ1,
+    integral_sub_mul_density hx hk hk1 hxτ, max_eq_right (by linarith), mul_zero, add_zero]
 
 /-- Sanity check: integrals against the two point masses. -/
 example (k : ℝ) (g : ℝ → ℝ) :
