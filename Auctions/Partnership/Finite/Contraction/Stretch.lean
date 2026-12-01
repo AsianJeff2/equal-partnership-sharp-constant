@@ -98,7 +98,16 @@ theorem sum_flow (p Δ : ℕ → ℝ) (t : ℝ) (g : ℕ → ℝ) (hab : a ≤ b
     ∑ h ∈ Finset.Ico a b, firstScale a t h * ((Δ h + p h) * g h - Δ h * g (h + 1)) =
       ∑ h ∈ Finset.Ico a b, (firstScale a t h * (Δ h + p h) - inflow Δ a t h) * g h -
         inflow Δ a t b * g b := by
-  sorry
+  have key : ∀ h ∈ Finset.Ico a b,
+      firstScale a t h * ((Δ h + p h) * g h - Δ h * g (h + 1)) =
+        (firstScale a t h * (Δ h + p h) - inflow Δ a t h) * g h -
+          (inflow Δ a t (h + 1) * g (h + 1) - inflow Δ a t h * g h) := by
+    intro h hh
+    rw [inflow_succ Δ t (Finset.mem_Ico.1 hh).1]
+    ring
+  rw [Finset.sum_congr rfl key, Finset.sum_sub_distrib,
+    Finset.sum_Ico_sub (fun h => inflow Δ a t h * g h) hab, inflow_self]
+  ring
 
 /-- The masses of the atoms of the stretch are nonnegative.
 
@@ -111,7 +120,25 @@ theorem atomMass_nonneg (hk : k ∈ Ioo (0 : ℝ) 1) (hah : a ≤ h) (hhb : h < 
     (hp : ∀ l, a ≤ l → l < b → 0 < p l) (hΔ : ∀ l, a ≤ l → l < b → 0 < Δ l)
     (hstep : ∀ l, a ≤ l → l + 1 < b → Δ l ≤ Δ (l + 1) + p (l + 1)) (ht : t ∈ Icc (0 : ℝ) 1) :
     0 ≤ atomMass k p Δ a b t h := by
-  sorry
+  have hp' : ∀ l, h ≤ l → l < b → 0 < p l := fun l hl hlb => hp l (hah.trans hl) hlb
+  have hΔ' : ∀ l, h ≤ l → l < b → 0 < Δ l := fun l hl hlb => hΔ l (hah.trans hl) hlb
+  refine mul_nonneg ?_ (stretchWeight_pos hk.1 hp' hΔ').le
+  obtain ⟨ht0, ht1⟩ := ht
+  unfold inflow firstScale
+  rcases hah.eq_or_lt with hEq | hlt
+  · rw [hEq]
+    simp only [le_refl, ↓reduceIte, sub_zero]
+    exact mul_nonneg ht0 (add_pos (hΔ h hah hhb) (hp h hah hhb)).le
+  · have hna : h ≠ a := by omega
+    have hnle : ¬ h ≤ a := by omega
+    simp only [hna, hnle, ↓reduceIte, one_mul]
+    have hs := hstep (h - 1) (by omega) (by omega)
+    have he : h - 1 + 1 = h := by omega
+    rw [he] at hs
+    have hΔ1 := hΔ (h - 1) (by omega) (by omega)
+    split_ifs with h1
+    · nlinarith
+    · linarith
 
 /-- The contributions to the atom at zero are nonnegative.
 
@@ -119,7 +146,13 @@ Proof sketch.  `firstScale_mem_Icc`, `stretchRest_nonneg` and `0 < p h`. -/
 theorem zeroMass_nonneg (hk : k ∈ Ioo (0 : ℝ) 1) (hah : a ≤ h) (hhb : h < b)
     (hp : ∀ l, a ≤ l → l < b → 0 < p l) (hΔ : ∀ l, a ≤ l → l < b → 0 < Δ l)
     (ht : t ∈ Icc (0 : ℝ) 1) : 0 ≤ zeroMass k p Δ a b t h := by
-  sorry
+  have hp' : ∀ l, h ≤ l → l < b → 0 < p l := fun l hl hlb => hp l (hah.trans hl) hlb
+  have hΔ' : ∀ l, h ≤ l → l < b → 0 < Δ l := fun l hl hlb => hΔ l (hah.trans hl) hlb
+  obtain ⟨h0, h1⟩ := firstScale_mem_Icc a h ht
+  have hr := stretchRest_nonneg hk hhb hp' hΔ'
+  have hph := hp h hah hhb
+  unfold zeroMass
+  exact add_nonneg (mul_nonneg h0 hr) (mul_nonneg (by linarith) hph.le)
 
 /-- The mass that leaves the stretch at its top is at most the mass above the stretch.
 
@@ -129,7 +162,13 @@ and `htop (b - 1)`. -/
 theorem inflow_le (hab : a ≤ b) (hΔ : ∀ l, a ≤ l → l < b → 0 < Δ l) (hA : 0 ≤ A)
     (htop : ∀ l, a ≤ l → l + 1 = b → Δ l ≤ A) (ht : t ∈ Icc (0 : ℝ) 1) :
     inflow Δ a t b ≤ A := by
-  sorry
+  unfold inflow
+  split_ifs with h1
+  · exact hA
+  · obtain ⟨h0, h1'⟩ := firstScale_mem_Icc a (b - 1) ht
+    have hd := hΔ (b - 1) (by omega) (by omega)
+    have hd' := htop (b - 1) (by omega) (by omega)
+    nlinarith
 
 /-- The total mass: the atoms of the stretch and its contributions to the atom at zero carry
 the probabilities of the stretch plus the mass that leaves at the top.
@@ -140,7 +179,16 @@ Proof sketch.  `zeroMass h = p h - firstScale a t h * ((Δ h + p h) * π_h - Δ 
 theorem sum_zeroMass_add_sum_atomMass (k : ℝ) (p Δ : ℕ → ℝ) (t : ℝ) (hab : a ≤ b) :
     ∑ h ∈ Finset.Ico a b, zeroMass k p Δ a b t h + ∑ h ∈ Finset.Ico a b, atomMass k p Δ a b t h =
       ∑ h ∈ Finset.Ico a b, p h + inflow Δ a t b := by
-  sorry
+  have hz : ∀ h ∈ Finset.Ico a b, zeroMass k p Δ a b t h =
+      p h - firstScale a t h * ((Δ h + p h) * stretchWeight k p Δ b h -
+        Δ h * stretchWeight k p Δ b (h + 1)) := by
+    intro h _
+    unfold zeroMass stretchRest
+    ring
+  rw [Finset.sum_congr rfl hz, Finset.sum_sub_distrib, sum_flow p Δ t _ hab,
+    stretchWeight_self]
+  unfold atomMass
+  ring
 
 /-- The mean of `x ^ k` over the atoms of the stretch is the mass that leaves at the top.
 
@@ -151,7 +199,22 @@ theorem sum_atomMass_mul_rpow (hk : k ∈ Ioo (0 : ℝ) 1) (hab : a ≤ b)
     (hp : ∀ l, a ≤ l → l < b → 0 < p l) (hΔ : ∀ l, a ≤ l → l < b → 0 < Δ l) (t : ℝ) :
     ∑ h ∈ Finset.Ico a b, atomMass k p Δ a b t h * stretchAtom k p Δ b h ^ k =
       inflow Δ a t b := by
-  sorry
+  have h1 : ∀ h ∈ Finset.Ico a b, atomMass k p Δ a b t h * stretchAtom k p Δ b h ^ k =
+      (firstScale a t h * (Δ h + p h) - inflow Δ a t h) * stretchMass p Δ b h := by
+    intro h hh
+    obtain ⟨hah, _⟩ := Finset.mem_Ico.1 hh
+    rw [atomMass, mul_assoc, stretchWeight_mul_atom_rpow hk
+      (fun l hl hlb => hp l (hah.trans hl) hlb) (fun l hl hlb => hΔ l (hah.trans hl) hlb)]
+  have h2 := sum_flow p Δ t (stretchMass p Δ b) hab
+  have h3 : ∑ h ∈ Finset.Ico a b, firstScale a t h *
+      ((Δ h + p h) * stretchMass p Δ b h - Δ h * stretchMass p Δ b (h + 1)) = 0 := by
+    apply Finset.sum_eq_zero
+    intro h hh
+    obtain ⟨hah, hhb⟩ := Finset.mem_Ico.1 hh
+    rw [stretchMass_flow hhb (hp h hah hhb) (hΔ h hah hhb), sub_self, mul_zero]
+  rw [Finset.sum_congr rfl h1]
+  rw [stretchMass_self] at h2
+  linarith
 
 /-- The sum of the block bounds, telescoped.
 
@@ -167,7 +230,29 @@ theorem sum_scaled_le (hk : k ∈ Ioo (0 : ℝ) 1) (hab : a ≤ b)
       ∑ h ∈ Finset.Ico a b,
           atomMass k p Δ a b t h * Extremal.potential (stretchAtom k p Δ b h) k τ -
         inflow Δ a t b * |1 - τ| + (∑ h ∈ Finset.Ico a b, zeroMass k p Δ a b t h) * |τ| := by
-  sorry
+  obtain ⟨g, hg⟩ : ∃ g : ℕ → ℝ, g = fun h =>
+      stretchWeight k p Δ b h * Extremal.potential (stretchAtom k p Δ b h) k τ := ⟨_, rfl⟩
+  have hb : g b = |1 - τ| := by simp [hg, potential_one_left]
+  have h1 : ∀ h ∈ Finset.Ico a b, p h * |firstScale a t h * stretchValue k p Δ b h - τ| ≤
+      firstScale a t h * ((Δ h + p h) * g h - Δ h * g (h + 1)) +
+        zeroMass k p Δ a b t h * |τ| := by
+    intro h hh
+    obtain ⟨hah, hhb⟩ := Finset.mem_Ico.1 hh
+    have := scaled_block_bound hk hhb (fun l hl hlb => hp l (hah.trans hl) hlb)
+      (fun l hl hlb => hΔ l (hah.trans hl) hlb) (firstScale_mem_Icc a h ht) τ
+    simp only [hg, zeroMass]
+    linarith
+  have h2 : ∑ h ∈ Finset.Ico a b, (firstScale a t h * (Δ h + p h) - inflow Δ a t h) * g h =
+      ∑ h ∈ Finset.Ico a b,
+        atomMass k p Δ a b t h * Extremal.potential (stretchAtom k p Δ b h) k τ := by
+    apply Finset.sum_congr rfl
+    intro h _
+    simp only [hg, atomMass]
+    ring
+  calc _ ≤ ∑ h ∈ Finset.Ico a b, (firstScale a t h * ((Δ h + p h) * g h - Δ h * g (h + 1)) +
+        zeroMass k p Δ a b t h * |τ|) := Finset.sum_le_sum h1
+    _ = _ := by
+      rw [Finset.sum_add_distrib, sum_flow p Δ t g hab, hb, ← Finset.sum_mul, h2]
 
 /-- The masses of the mixing measure add up to one: `z + ∑ zeroMass` at `0`,
 `A - inflow Δ a t b` at `1` and `atomMass` at the atoms of the stretch. -/
