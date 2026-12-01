@@ -42,7 +42,12 @@ Proof sketch.  Unfold `Hint`.  `intervalIntegral.integral_comp_sub_left (a := y)
 Rewrite `1 - (1 - x) = x` and `1 - (1 - t) = t` (`sub_sub_cancel`) and commute the product
 (`mul_comm`, under `intervalIntegral.integral_congr` or `simp only`). -/
 theorem Hint_comm (x y k : ℝ) : Hint x y k = Hint y x k := by
-  sorry
+  unfold Hint
+  have h := intervalIntegral.integral_comp_sub_left (a := y) (b := 1 - x)
+    (fun t : ℝ => t ^ (-k) * (1 - t) ^ (-k)) 1
+  simp only [sub_sub_cancel] at h
+  rw [← h]
+  exact intervalIntegral.integral_congr fun t _ => mul_comm _ _
 
 /-- `Dxy` is symmetric.  No hypothesis is needed.
 
@@ -51,7 +56,9 @@ Proof sketch.  Unfold `Dxy`; `x + y < 1 ↔ y + x < 1` (`add_comm`).  In the ove
 (`split_ifs` after `rw [add_comm y x]` in the condition, or `by_cases h : x + y < 1` with
 `ite_eq_left`, `ite_eq_right`). -/
 theorem Dxy_comm (x y k : ℝ) : Dxy x y k = Dxy y x k := by
-  sorry
+  unfold Dxy
+  rw [add_comm y x, Hint_comm y x k]
+  split_ifs <;> ring
 
 /-- On the diagonal, `Dxy x x k = 2 * (1 - k) * FB (1 / 2) x k` for `0 < x < 1 / 2` and
 `0 < k < 1`.
@@ -64,7 +71,14 @@ the term `4 * x ^ k * x ^ (1 - k)` of `2 * (1 - k) * revGains x k` into `4 * x`;
 `linear_combination` (a multiple of that fact) or `ring` after rewriting it. -/
 theorem Dxy_diag {x k : ℝ} (hx : 0 < x) (hx2 : x < 1 / 2) (hk : 0 < k) (hk1 : k < 1) :
     Dxy x x k = 2 * (1 - k) * FB (1 / 2) x k := by
-  sorry
+  have hxx : x + x < 1 := by linarith
+  have hk1' : (1 - k) ≠ 0 := sub_ne_zero.2 hk1.ne'
+  have hpow : x ^ k * x ^ (1 - k) = x := by
+    rw [← Real.rpow_add hx, add_sub_cancel, Real.rpow_one]
+  simp only [Dxy, hxx, ↓reduceIte, Hint_self]
+  unfold FB meanGap buyerMean revGains
+  field_simp
+  linear_combination (-4 : ℝ) * hpow
 
 /-- On the diagonal, `psi (x ^ k) (x ^ k) = 2 * (1 - k) * UB (1 / 2) x k` for `k ≠ 1`.
 
@@ -72,7 +86,10 @@ Proof sketch.  Unfold `psi`, `UB`; `1 - k ≠ 0` (`sub_ne_zero.2 hk1.symm`); `fi
 Both sides are `1 - 2 * A + 2 * A ^ 2` with `A = x ^ k`. -/
 theorem psi_diag (x k : ℝ) (hk1 : k ≠ 1) :
     psi (x ^ k) (x ^ k) = 2 * (1 - k) * UB (1 / 2) x k := by
-  sorry
+  have h : (1 - k) ≠ 0 := sub_ne_zero.2 hk1.symm
+  unfold psi UB
+  field_simp
+  ring
 
 /-- **Headline.**  The link between the scalar problem and the family of
 `Auctions.Partnership.Extremal`: for `0 < x < 1 / 2` and `0 < k < 1`,
@@ -83,7 +100,8 @@ Proof sketch.  Rewrite the right side with `psi_diag` and `Dxy_diag`; then
 denominator vanishes both sides are `0`. -/
 theorem UB_div_FB_half_eq {x k : ℝ} (hx : 0 < x) (hx2 : x < 1 / 2) (hk : 0 < k) (hk1 : k < 1) :
     UB (1 / 2) x k / FB (1 / 2) x k = psi (x ^ k) (x ^ k) / Dxy x x k := by
-  sorry
+  rw [psi_diag x k hk1.ne, Dxy_diag hx hx2 hk hk1,
+    mul_div_mul_left _ _ (mul_ne_zero two_ne_zero (sub_ne_zero.2 hk1.ne'))]
 
 /-- The same identity at a point of the parameter set `params` of the family.
 
@@ -91,7 +109,8 @@ Proof sketch.  `obtain ⟨h1, h2, h3, h4⟩ := hp`; `UB_div_FB_half_eq h1 h2 h3 
 theorem UB_div_FB_half_eq_of_mem_params {p : ℝ × ℝ} (hp : p ∈ params) :
     UB (1 / 2) p.1 p.2 / FB (1 / 2) p.1 p.2 =
       psi (p.1 ^ p.2) (p.1 ^ p.2) / Dxy p.1 p.1 p.2 := by
-  sorry
+  obtain ⟨h1, h2, h3, h4⟩ := hp
+  exact UB_div_FB_half_eq h1 h2 h3 h4
 
 /-- `B (1 / 2)`, the infimum of the bounds of the family at equal shares, is the infimum of
 `psi (x ^ k) (x ^ k) / Dxy x x k` over the parameters `0 < x < 1 / 2`, `0 < k < 1`.
@@ -101,7 +120,9 @@ Proof sketch.  Unfold `B`; the two image sets are equal by `Set.image_congr` wit
 theorem B_half_eq_sInf :
     B (1 / 2) =
       sInf ((fun p : ℝ × ℝ => psi (p.1 ^ p.2) (p.1 ^ p.2) / Dxy p.1 p.1 p.2) '' params) := by
-  sorry
+  unfold B
+  congr 1
+  exact Set.image_congr fun p hp => UB_div_FB_half_eq_of_mem_params hp
 
 /-- Sanity check: the values of `psi` at the corners and at the centre of the unit square. -/
 example : psi 0 0 = 1 ∧ psi 1 1 = 1 ∧ psi 1 0 = 0 ∧ psi 0 1 = 0 ∧ psi (1 / 2) (1 / 2) = 1 / 2 := by
