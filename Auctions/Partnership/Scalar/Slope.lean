@@ -64,7 +64,20 @@ at `1 - y` is `ContinuousOn.continuousAt` with `Ioo_mem_nhds`.  The value is
 (`HasDerivAt.comp` with `(hasDerivAt_id y).const_sub 1`), which multiplies by `-1`. -/
 theorem hasDerivAt_Hint (hx : 0 < x) (hx1 : x < 1) (hy : 0 < y) (hy1 : y < 1) (k : ℝ) :
     HasDerivAt (fun s : ℝ => Hint x s k) (-((1 - y) ^ (-k) * y ^ (-k))) y := by
-  sorry
+  have hsub : uIcc x (1 - y) ⊆ Ioo 0 1 :=
+    Set.ordConnected_Ioo.uIcc_subset ⟨hx, hx1⟩ ⟨by linarith, by linarith⟩
+  have hmem : (1 - y) ∈ Ioo (0 : ℝ) 1 := ⟨by linarith, by linarith⟩
+  have hint : IntervalIntegrable (fun t : ℝ => t ^ (-k) * (1 - t) ^ (-k)) volume x (1 - y) :=
+    ((continuousOn_hintIntegrand k).mono hsub).intervalIntegrable
+  have hG := intervalIntegral.integral_hasDerivAt_right hint
+    ((continuousOn_hintIntegrand k).stronglyMeasurableAtFilter isOpen_Ioo _ hmem)
+    ((continuousOn_hintIntegrand k).continuousAt (Ioo_mem_nhds hmem.1 hmem.2))
+  have h1 : HasDerivAt (fun s : ℝ => 1 - s) (-1) y := by
+    simpa using (hasDerivAt_id y).const_sub 1
+  have h := hG.comp y h1
+  rw [sub_sub_cancel] at h
+  unfold Hint
+  exact h.congr_deriv (by ring)
 
 /-- The derivative of `overlapSlope x k s + s ^ (1 - k)` at `y`, for `0 < x < 1`, `0 < y < 1`:
 `2 * (1 - k) * x ^ k * ((1 - y) ^ (-k) * y ^ (-k))`.
@@ -77,7 +90,15 @@ theorem hasDerivAt_overlapSlope_add (hx : 0 < x) (hx1 : x < 1) (hy : 0 < y) (hy1
     (k : ℝ) :
     HasDerivAt (fun s : ℝ => overlapSlope x k s + s ^ (1 - k))
       (2 * (1 - k) * x ^ k * ((1 - y) ^ (-k) * y ^ (-k))) y := by
-  sorry
+  have e : (fun s : ℝ => overlapSlope x k s + s ^ (1 - k)) =
+      fun s => (2 * x ^ k - 2 + 2 * (1 - x) ^ (1 - k)) - 2 * (1 - k) * x ^ k * Hint x s k := by
+    funext s
+    unfold overlapSlope
+    ring
+  rw [e]
+  convert ((hasDerivAt_Hint hx hx1 hy hy1 k).const_mul (2 * (1 - k) * x ^ k)).const_sub
+    (2 * x ^ k - 2 + 2 * (1 - x) ^ (1 - k)) using 1
+  ring
 
 /-- The derivative of `overlapSlope x k` at `y`, for `0 < x < 1` and `0 < y < 1`:
 `(1 - k) * y ^ (-k) * (2 * x ^ k * (1 - y) ^ (-k) - 1)`.
@@ -88,7 +109,15 @@ which is `(1 - k) * y ^ (1 - k - 1)` by `Real.hasDerivAt_rpow_const (Or.inl hy.n
 `ring` on the value. -/
 theorem hasDerivAt_overlapSlope (hx : 0 < x) (hx1 : x < 1) (hy : 0 < y) (hy1 : y < 1) (k : ℝ) :
     HasDerivAt (overlapSlope x k) ((1 - k) * y ^ (-k) * (2 * x ^ k * (1 - y) ^ (-k) - 1)) y := by
-  sorry
+  have h2 := Real.hasDerivAt_rpow_const (x := y) (p := 1 - k) (Or.inl hy.ne')
+  have e : (1 : ℝ) - k - 1 = -k := by ring
+  rw [e] at h2
+  have h := (hasDerivAt_overlapSlope_add hx hx1 hy hy1 k).sub h2
+  convert h using 1
+  · funext s
+    simp only [Pi.sub_apply]
+    ring
+  · ring
 
 /-- The derivative of `s ↦ (1 - s) ^ (1 - k)` at `y < 1`, for every real `k`:
 `-((1 - k) * (1 - y) ^ (-k))`.
