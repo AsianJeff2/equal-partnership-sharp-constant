@@ -17,7 +17,7 @@ let `α` and `β` be nondecreasing. Then
     c (1 - k) Σ_{i,j} p_i q_j |a_i - b_j|  ≤  Σ_{i,j} p_i q_j |α_i - β_j|.
 
 Status: skeleton. The statements below are written in Lean and the file tree builds. The items
-marked "leaf" are stated with their proofs open (23 leaves); every other item, including the
+marked "leaf" are stated with their proofs open (18 leaves); every other item, including the
 target, is proved in Lean from the leaves.
 
 ## 0. Files
@@ -26,9 +26,9 @@ target, is proved in Lean from the leaves.
 |---|---|---|---|
 | `Regular/Levels.lean` | level indicators (L1-L3) | mathlib | 3 |
 | `Regular/LevelIntegral.lean` | integration over the level (I1-I4) | `Levels` | 7 |
-| `Regular/Mixture.lean` | the potential as a function of the parameter (M1-M5) | `Scalar/Pair` | 6 |
+| `Regular/Mixture.lean` | the potential as a function of the parameter (M1-M5) | `Scalar/Pair` | 3 |
 | `Regular/Mixing.lean` | two steps with a dominating mixture (X1-X3) | `Mixture` | 2 |
-| `Regular/Dominated.lean` | domination of the image of a level indicator (D0-D5) | `Contraction`, `Levels` | 3 |
+| `Regular/Dominated.lean` | domination of the image of a level indicator (D0-D5) | `Contraction`, `Levels` | 1 |
 | `Regular/Pair.lean` | pairs of dominated laws (P1-P4) | `Mixing`, `Dominated` | 2 |
 | `Regular.lean` | one level, and the target (R1-R2) | `LevelIntegral`, `Pair`, `Kernel` | 0 |
 
@@ -111,11 +111,11 @@ then integrate the hypothesis (monotonicity of the integral) and use I3. No mono
 `ρ`, `ν` are measures on the line with `ρ([0, 1]ᶜ) = 0`.
 
 **M1 (`integrable_of_continuousOn_Icc`, `integrable_potential_left`, `integrable_rpow_left`,
-proved; `integral_add_mul_rpow`, leaf).** A function continuous on `[0, 1]` is integrable for a
+`integral_add_mul_rpow`, proved).** A function continuous on `[0, 1]` is integrable for a
 finite `ρ`; in particular `x ↦ Φ(x, τ)` (continuous on `[0, 1]` by `continuousOn_potential`)
 and `x ↦ x^k`. For a probability measure, `∫ (e₀ + e₁ x^k) dρ = e₀ + e₁ ∫ x^k dρ`.
 
-**M2 (`potential_le_one`, `continuousOn_potential_prod`, leaves).** For `x, τ ∈ [0, 1]`,
+**M2 (`potential_le_one`, leaf; `continuousOn_potential_prod`, proved).** For `x, τ ∈ [0, 1]`,
 `Φ(x, τ) ≤ 1`; and `(x, τ) ↦ Φ(x, τ)` is continuous on `[0, 1] × ℝ`. *Proof.* `V_x ∈ [0, 1]`
 almost surely. `Φ` is `1`-Lipschitz in `τ` uniformly in `x` (`lipschitzWith_potential`) and
 continuous in `x ∈ [0, 1]` for each `τ`.
@@ -125,7 +125,7 @@ and a continuous `σ` with `σ([0, 1]) ⊆ [0, 1]`, `(V, y) ↦ Φ(y, σ(V))` is
 `ν ⊗ ρ`. *Proof.* By M2 it is continuous on `[0, 1]²`, which carries the product measure, and
 bounded by `1` there.
 
-**M4 (`sum_mul_potential_eq_integral`, leaf).** For `x ∈ [0, 1]`:
+**M4 (`sum_mul_potential_eq_integral`, proved).** For `x ∈ [0, 1]`:
 `Σ_j q_j Φ(x, τ_j) = E[Σ_j q_j |V_x - τ_j|]`. *Proof.* Linearity of the integral.
 
 **M5 (`integral_potential_one_sub_powerMeasure`, proved;
@@ -165,12 +165,12 @@ on `[0, 1]`, and M1.
 conclusions of `exists_measure_of_gap_pos` and `exists_measure_of_gap_neg`
 ([sharp-threshold-contraction.md](sharp-threshold-contraction.md)).
 
-**D1 (`isDominated_of_le_twoPoint`, leaf).** If `z, A ≥ 0`, `z + A = 1` and
+**D1 (`isDominated_of_le_twoPoint`, proved).** If `z, A ≥ 0`, `z + A = 1` and
 `Σ_i w_i |v_i - τ| ≤ z |τ| + A |1 - τ|` for every `τ`, then `IsDominated k w v A`. *Proof.*
 The mixing measure `z δ_0 + A δ_1` (`exists_measure_of_atoms` with no further atom):
 `V_0 = 0`, `V_1 = 1`, so `∫ Φ(x, τ) dρ = z |τ| + A |1 - τ|` and `∫ x^k dρ = A`.
 
-**D2 (`sum_mul_abs_indicator_sub`, `sum_mul_indicator`, leaves).** For weights with sum one
+**D2 (`sum_mul_abs_indicator_sub`, leaf; `sum_mul_indicator`, proved).** For weights with sum one
 and the indicator `u` of the types above `j`:
 `Σ_i w_i |u_i - τ| = cum w j · |τ| + (1 - cum w j) |1 - τ|` and `Σ_i w_i u_i = 1 - cum w j`.
 *Proof.* Split the sum into the types `i ≤ j` and the others.
@@ -269,5 +269,6 @@ conclusion of the plan.
   the two statements of the folder `Contraction`, as a predicate).
 * The route differs from the written proof in the points listed above. The fallback of the
   plan (extreme anchors first) is not used: the statements hold for arbitrary anchor weights.
-* In this skeleton the target and the intermediate statements D3-D5, I4, P3, P4, R1, X3 are
-  already proved from the leaves; the leaves are the 23 statements marked above.
+* In this skeleton the target and the statements that assemble it (D3-D5, I4, P3, P4, R1, X3)
+  are already proved from the leaves, and so are five short statements (in M1, M2, M4, D1, D2);
+  the leaves are the 18 statements marked above.

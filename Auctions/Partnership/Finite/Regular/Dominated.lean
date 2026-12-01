@@ -47,7 +47,7 @@ def IsDominated (k : ℝ) (w v : Fin N → ℝ) (A : ℝ) : Prop :=
 with mean mass `A`: the mixing measure is `z δ_0 + A δ_1` in the parameter, since `V_0 = 0` and
 `V_1 = 1`.
 
-Proof sketch.  `exists_measure_of_atoms (∅ : Finset ℕ) (fun _ => 0) (fun _ => 0) hz hA` gives a
+Proof.  `exists_measure_of_atoms (∅ : Finset ℕ) (fun _ => 0) (fun _ => 0) hz hA` gives a
 probability measure `ρ` on `[0, 1]` with `∫ f ∂ρ = z * f 0 + A * f 1 + 0` for every `f`.  For
 `f x = x ^ k` this is `A` (`Real.zero_rpow hk.1.ne'`, `Real.one_rpow`); for
 `f x = Extremal.potential x k τ` it is `z * |τ| + A * |1 - τ|` (`potential_zero_left`,
@@ -55,7 +55,13 @@ probability measure `ρ` on `[0, 1]` with `∫ f ∂ρ = z * f 0 + A * f 1 + 0` 
 theorem isDominated_of_le_twoPoint (hk : k ∈ Ioo (0 : ℝ) 1) {z A : ℝ} (hz : 0 ≤ z)
     (hA : 0 ≤ A) (hzA : z + A = 1)
     (h : ∀ τ : ℝ, ∑ i, w i * |v i - τ| ≤ z * |τ| + A * |1 - τ|) : IsDominated k w v A := by
-  sorry
+  obtain ⟨ρ, h1, h2, h3⟩ := exists_measure_of_atoms (∅ : Finset ℕ) (fun _ => 0) (fun _ => 0)
+    hz hA (by simp) (by simpa using hzA) (by simp)
+  refine ⟨ρ, h1, h2, ?_, fun τ => ?_⟩
+  · rw [h3]
+    simp [Real.zero_rpow hk.1.ne']
+  · rw [h3]
+    simpa [potential_zero_left, potential_one_left] using h τ
 
 /-- The potential of the indicator of the types above `j`.
 
@@ -71,12 +77,16 @@ theorem sum_mul_abs_indicator_sub (w : Fin N → ℝ) (hw1 : ∑ i, w i = 1) (j 
 
 /-- The probability of the types above `j`.
 
-Proof sketch.  `mul_ite`, `mul_one`, `mul_zero`, `Finset.sum_ite` (or `Finset.sum_filter`
+Proof.  `mul_ite`, `mul_one`, `mul_zero`, `Finset.sum_ite` (or `Finset.sum_filter`
 from right to left); then `Finset.sum_filter_add_sum_filter_not Finset.univ (fun i => i ≤ j) w`
 with `not_le`, the definition of `cum` and `hw1`. -/
 theorem sum_mul_indicator (w : Fin N → ℝ) (hw1 : ∑ i, w i = 1) (j : Fin N) :
     ∑ i, w i * (if j < i then (1 : ℝ) else 0) = 1 - cum w j := by
-  sorry
+  have h2 := Finset.sum_filter_add_sum_filter_not Finset.univ (fun i : Fin N => i ≤ j) w
+  simp only [mul_ite, mul_one, mul_zero, ← Finset.sum_filter]
+  simp only [not_le] at h2
+  unfold cum
+  linarith
 
 /-- The indicator of the types above `j` is dominated with mean mass `1 - cum w j`, the
 probability of the types above `j`. -/

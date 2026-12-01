@@ -66,12 +66,13 @@ theorem integrable_rpow_left (hk : 0 ≤ k) {ρ : Measure ℝ} [IsFiniteMeasure 
 /-- The integral of an affine function of the mass `x ^ k` for a probability measure on
 `[0, 1]`.
 
-Proof sketch.  `integral_add (integrable_const _) ((integrable_rpow_left hk hρ).const_mul _)`,
+Proof.  `integral_add (integrable_const _) ((integrable_rpow_left hk hρ).const_mul _)`,
 `integral_const`, `probReal_univ`, `one_smul`, `integral_const_mul`. -/
 theorem integral_add_mul_rpow (hk : 0 ≤ k) {ρ : Measure ℝ} [IsProbabilityMeasure ρ]
     (hρ : ρ (Icc (0 : ℝ) 1)ᶜ = 0) (e₀ e₁ : ℝ) :
     ∫ x, (e₀ + e₁ * x ^ k) ∂ρ = e₀ + e₁ * ∫ x, x ^ k ∂ρ := by
-  sorry
+  rw [integral_add (integrable_const _) ((integrable_rpow_left hk hρ).const_mul _),
+    integral_const, probReal_univ, one_smul, integral_const_mul]
 
 /-! ### Bounds and joint continuity of the potential -/
 
@@ -88,13 +89,16 @@ theorem potential_le_one (hx : x ∈ Icc (0 : ℝ) 1) (hk : 0 < k) (hτ : τ ∈
 
 /-- The potential is jointly continuous in the parameter `x ∈ [0, 1]` and the point `τ`.
 
-Proof sketch.  `continuousOn_prod_of_continuousOn_lipschitzOnWith'` with the constant `1`: for
+Proof.  `continuousOn_prod_of_continuousOn_lipschitzOnWith'` with the constant `1`: for
 `x ∈ [0, 1]` the function `τ ↦ potential x k τ` is `1`-Lipschitz
 (`(lipschitzWith_potential hx hk.1).lipschitzOnWith`), and for every `τ` the function
 `x ↦ potential x k τ` is continuous on `[0, 1]` (`continuousOn_potential hk τ`). -/
 theorem continuousOn_potential_prod (hk : k ∈ Ioo (0 : ℝ) 1) :
     ContinuousOn (fun p : ℝ × ℝ => potential p.1 k p.2) (Icc (0 : ℝ) 1 ×ˢ univ) := by
-  sorry
+  exact continuousOn_prod_of_continuousOn_lipschitzOnWith'
+    (fun p : ℝ × ℝ => potential p.1 k p.2) 1
+    (fun _ hx => (lipschitzWith_potential hx hk.1).lipschitzOnWith)
+    (fun τ _ => continuousOn_potential hk τ)
 
 /-- For probability measures `ν`, `ρ` on `[0, 1]` and a continuous `σ` that maps `[0, 1]` into
 itself, `(V, y) ↦ potential y k (σ V)` is integrable for the product measure.
@@ -120,12 +124,16 @@ theorem integrable_potential_comp_prod (hk : k ∈ Ioo (0 : ℝ) 1) {ν ρ : Mea
 /-- A finite combination of potentials of the law of `V_x` is the expectation of the same
 combination of distances.
 
-Proof sketch.  Unfold `potential`; from right to left, `integral_finsetSum` with
+Proof.  Unfold `potential`; from right to left, `integral_finsetSum` with
 `(integrable_abs_sub_powerMeasure hx hk (τ j)).const_mul (q j)` and `integral_const_mul`. -/
 theorem sum_mul_potential_eq_integral (hx : x ∈ Icc (0 : ℝ) 1) (hk : 0 < k) {m : ℕ}
     (q τ : Fin m → ℝ) :
     ∑ j, q j * potential x k (τ j) = ∫ V, ∑ j, q j * |V - τ j| ∂powerMeasure x k := by
-  sorry
+  rw [integral_finsetSum _ fun j _ =>
+    (integrable_abs_sub_powerMeasure hx hk (τ j)).const_mul (q j)]
+  refine Finset.sum_congr rfl fun j _ => ?_
+  rw [integral_const_mul]
+  rfl
 
 /-- Opposite orientations: `(1 - k) * E[potential y k (1 - V_x)] = Dxy x y k`, the identity
 `(1 - k) * E|V_x + V_y - 1| = Dxy x y k` with the inner expectation written as a potential. -/
