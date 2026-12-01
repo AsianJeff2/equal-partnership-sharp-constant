@@ -53,11 +53,16 @@ theorem powerSeriesFrom_succ (N n : ℕ) (ci zn acc : Ivl) :
 
 /-- Proof: `Nat.shiftLeft_eq`, `Int.ofNat_eq_coe`, `Nat.cast_pow`, `one_mul`. -/
 theorem one_sound : (one P).Contains P 1 := by
-  sorry
+  have hs : Nat.shiftLeft 1 P = 2 ^ P := by
+    rw [show Nat.shiftLeft 1 P = 1 <<< P from rfl, Nat.shiftLeft_eq, one_mul]
+  have h : ((one P).lo : ℝ) = 1 * 2 ^ P ∧ ((one P).hi : ℝ) = 1 * 2 ^ P := by
+    simp only [one, hs, Int.ofNat_eq_natCast, one_mul, and_self]
+    push_cast; rfl
+  exact ⟨h.1.le, h.2.symm.le⟩
 
 /-- Proof: `0 * 2 ^ P = 0` and both ends are `0`. -/
 theorem zero_sound : zero.Contains P 0 := by
-  sorry
+  simp [Contains, zero]
 
 /-- Proof: induction on `N` for all `n`, `ci`, `zn`, `acc`, `A`. Step: `powerSeriesFrom_succ`;
 the new state encloses `c (n + 1)` (`hnext`), `x ^ (n + 1)` (`mul_sound`, `pow_succ`) and
@@ -69,7 +74,19 @@ theorem powerSeriesFrom_sound
     (hzn : zn.Contains P (x ^ n)) (hacc : acc.Contains P A) :
     (powerSeriesFrom P next z N n ci zn acc).Contains P
       (A + ∑ i ∈ Finset.range N, c (n + i) * x ^ (n + i)) := by
-  sorry
+  induction N generalizing n ci zn acc A with
+  | zero => simpa using hacc
+  | succ N ih =>
+    rw [powerSeriesFrom_succ]
+    have h := ih (n + 1) (hnext n ci hc) (by rw [pow_succ]; exact mul_sound hzn hz)
+      (add_sound hacc (mul_sound hc hzn))
+    convert h using 1
+    rw [Finset.sum_range_succ', add_assoc]
+    congr 1
+    rw [add_comm]
+    congr 1
+    · refine Finset.sum_congr rfl fun i _ => ?_
+      rw [Nat.add_succ, Nat.succ_add]
 
 /-- The enclosure of the partial sum. Proof: `powerSeriesFrom_sound` with `n = 0`, `A = 0`,
 `one_sound` (`pow_zero`), `zero_sound`; `zero_add`. -/
@@ -77,7 +94,9 @@ theorem powerSeries_sound (hc0 : c0.Contains P (c 0))
     (hnext : ∀ n ci, ci.Contains P (c n) → (next n ci).Contains P (c (n + 1)))
     (hz : z.Contains P x) (N : ℕ) :
     (powerSeries P next z N c0).Contains P (∑ n ∈ Finset.range N, c n * x ^ n) := by
-  sorry
+  have h := powerSeriesFrom_sound (A := 0) hnext hz N 0 hc0 (by rw [pow_zero]; exact one_sound)
+    zero_sound
+  simpa [powerSeries] using h
 
 /-- For nonnegative terms the lower end bounds the sum of the series. Proof:
 `powerSeries_sound` and `sum_le_hasSum` (terms `c n * x ^ n ≥ 0` by `mul_nonneg`,
@@ -87,7 +106,10 @@ theorem powerSeries_lo_le (hc0 : c0.Contains P (c 0))
     (hz : z.Contains P x) (hc : ∀ n, 0 ≤ c n) (hx : 0 ≤ x)
     (hL : HasSum (fun n => c n * x ^ n) L) (N : ℕ) :
     ((powerSeries P next z N c0).lo : ℝ) ≤ L * 2 ^ P := by
-  sorry
+  have h := (powerSeries_sound hc0 hnext hz N).1
+  have hs : ∑ n ∈ Finset.range N, c n * x ^ n ≤ L :=
+    sum_le_hasSum _ (fun i _ => mul_nonneg (hc i) (pow_nonneg hx i)) hL
+  exact h.trans (mul_le_mul_of_nonneg_right hs (by positivity))
 
 /-- The enclosure of the sum of the series from a bound `τ / 2 ^ P` of its tail. Proof: the
 lower end is `powerSeries_lo_le`; for the upper end, `L * 2 ^ P` is at most the upper end of
@@ -98,7 +120,10 @@ theorem powerSeries_contains_of_tail (hc0 : c0.Contains P (c 0))
     (hL : HasSum (fun n => c n * x ^ n) L) (N : ℕ) {τ : ℕ}
     (hτ : (L - ∑ n ∈ Finset.range N, c n * x ^ n) * 2 ^ P ≤ (τ : ℝ)) :
     ((powerSeries P next z N c0).widenHi τ).Contains P L := by
-  sorry
+  refine ⟨powerSeries_lo_le hc0 hnext hz hc hx hL N, ?_⟩
+  have h := (powerSeries_sound hc0 hnext hz N).2
+  simp only [widenHi, iadd_eq, Int.cast_add, Int.ofNat_eq_natCast, Int.cast_natCast]
+  nlinarith
 
 example : powerSeries 4 (fun _ ci => ci) (ofRat 4 (1 / 2)) 3 (one 4) = ⟨28, 28⟩ ∧
     powerSeries 4 (fun n ci => ci.divPos 4 (ofRat 4 (n + 1))) (ofRat 4 1) 4 (one 4) = ⟨42, 43⟩ := by
