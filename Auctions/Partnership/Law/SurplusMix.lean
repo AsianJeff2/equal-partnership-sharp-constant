@@ -25,7 +25,7 @@ A mixture of two rules with monotone interim slopes has monotone interim slopes.
 
 ## Main statements
 
-* `LawTwoPartner.interimSlope_mix`, `LawTwoPartner.envelope_mix`, `LawTwoPartner.gains_mix`.
+* `LawTwoPartner.interimSlope_of_mix`, `LawTwoPartner.envelope_of_mix`, `LawTwoPartner.gains_of_mix`.
 * `LawTwoPartner.minRent_mix_le`, `LawTwoPartner.surplus_mix_ge`.
 * `LawTwoPartner.isInterimMonotone_of_mix`.
 -/
@@ -74,7 +74,7 @@ Integrability of `fun ω => θ * q i (y (update ω i s))`: it is measurable
 (`(env r L₀ L₁).measurable_q i`, `hy`, `measurable_update_left`) and bounded by
 `(env r L₀ L₁).bounded_q i` (`Integrable.of_bound`, `Integrable.const_mul`); no condition on
 `s` is needed. -/
-theorem interimSlope_mix (hy : Measurable y) (hy' : Measurable y') {θ : ℝ}
+theorem interimSlope_of_mix (hy : Measurable y) (hy' : Measurable y') {θ : ℝ}
     (hmix : ∀ ω, (z ω : ℝ) = θ * y ω + (1 - θ) * y' ω) (i : Fin 2) (s : ℝ) :
     (env r L₀ L₁).interimSlope z i s =
       θ * (env r L₀ L₁).interimSlope y i s + (1 - θ) * (env r L₀ L₁).interimSlope y' i s := by
@@ -83,11 +83,11 @@ theorem interimSlope_mix (hy : Measurable y) (hy' : Measurable y') {θ : ℝ}
 /-- The envelopes of a pointwise mixture of two measurable rules are the mixtures of the
 envelopes.
 
-Proof sketch.  Unfold `envelope`; rewrite the integrand with `interimSlope_mix` (`simp_rw` or
+Proof sketch.  Unfold `envelope`; rewrite the integrand with `interimSlope_of_mix` (`simp_rw` or
 `intervalIntegral.integral_congr`), then `intervalIntegral.integral_add` and
 `intervalIntegral.integral_const_mul`, with
 `((env r L₀ L₁).intervalIntegrable_interimSlope hy i _ _).const_mul θ` and the same for `y'`. -/
-theorem envelope_mix (hy : Measurable y) (hy' : Measurable y') {θ : ℝ}
+theorem envelope_of_mix (hy : Measurable y) (hy' : Measurable y') {θ : ℝ}
     (hmix : ∀ ω, (z ω : ℝ) = θ * y ω + (1 - θ) * y' ω) (i : Fin 2) (t : ℝ) :
     envelope r L₀ L₁ z i t =
       θ * envelope r L₀ L₁ y i t + (1 - θ) * envelope r L₀ L₁ y' i t := by
@@ -100,7 +100,7 @@ integrand of `y` plus `1 - θ` times the integrand of `y'` (`ring`; the coeffici
 `(1 - x) - (1 - r)` are affine in `x` and the weights add up to one).  Then `integral_add` and
 `integral_const_mul` with `(integrable_gains_integrand r L₀ L₁ hy).const_mul θ` and the same
 for `y'` (the prior of `env r L₀ L₁` is `prior L₀ L₁` by `rfl`). -/
-theorem gains_mix (hy : Measurable y) (hy' : Measurable y') {θ : ℝ}
+theorem gains_of_mix (hy : Measurable y) (hy' : Measurable y') {θ : ℝ}
     (hmix : ∀ ω, (z ω : ℝ) = θ * y ω + (1 - θ) * y' ω) :
     gains r L₀ L₁ z = θ * gains r L₀ L₁ y + (1 - θ) * gains r L₀ L₁ y' := by
   sorry
@@ -108,7 +108,7 @@ theorem gains_mix (hy : Measurable y) (hy' : Measurable y') {θ : ℝ}
 /-- A pointwise mixture, with weights in `[0, 1]`, of two measurable rules with monotone interim
 slopes has monotone interim slopes.
 
-Proof sketch.  `intro i s hs t ht hst`; rewrite both sides with `interimSlope_mix`; add
+Proof sketch.  `intro i s hs t ht hst`; rewrite both sides with `interimSlope_of_mix`; add
 `mul_le_mul_of_nonneg_left (hm i hs ht hst) hθ.1` and
 `mul_le_mul_of_nonneg_left (hm' i hs ht hst) (sub_nonneg.2 hθ.2)`. -/
 theorem isInterimMonotone_of_mix (hy : Measurable y) (hy' : Measurable y') {θ : ℝ}
@@ -119,7 +119,7 @@ theorem isInterimMonotone_of_mix (hy : Measurable y) (hy' : Measurable y') {θ :
 
 /-- The least rent is convex under pointwise mixtures of measurable rules.
 
-Proof sketch.  Unfold `minRent` for `z`.  Expected envelope: by `envelope_mix` (`funext`),
+Proof sketch.  Unfold `minRent` for `z`.  Expected envelope: by `envelope_of_mix` (`funext`),
 `integral_add`, `integral_const_mul` with `(integrable_envelope r L₀ L₁ hy i).const_mul θ` and
 the same for `y'`, it is the mixture of the expected envelopes.  Infimum: by `le_csInf` (the
 image of the nonempty type interval, `Environment.typeSet_nonempty`), for `t` in the type
@@ -139,7 +139,7 @@ theorem surplus_mix_ge (hy : Measurable y) (hy' : Measurable y') {θ : ℝ}
     θ * surplus r L₀ L₁ y + (1 - θ) * surplus r L₀ L₁ y' ≤ surplus r L₀ L₁ z := by
   have h0 := minRent_mix_le r L₀ L₁ hy hy' hθ hmix 0
   have h1 := minRent_mix_le r L₀ L₁ hy hy' hθ hmix 1
-  rw [surplus, surplus, surplus, gains_mix r L₀ L₁ hy hy' hmix]
+  rw [surplus, surplus, surplus, gains_of_mix r L₀ L₁ hy hy' hmix]
   linarith
 
 /-- Sanity check: with weight one the mixture is the first rule. -/
