@@ -52,7 +52,15 @@ theorem convexOn_lagrangian_anchors {κ : ℝ} (hκ : 0 ≤ κ) {y : Fin n → F
     (hy : y ∈ I.monotoneRules) :
     ConvexOn ℝ (anchors n ×ˢ anchors m)
       fun x : (Fin n → ℝ) × (Fin m → ℝ) => I.lagrangian κ x.1 x.2 y := by
-  sorry
+  refine ⟨(convex_anchors n).prod (convex_anchors m), fun x hx x' hx' s t hs ht hst => ?_⟩
+  have h₀ := (concaveOn_sideRent (w := I.p) I.strictMono_a hy.2.1).2 hx.1 hx'.1 hs ht hst
+  have h₁ := (concaveOn_sideRent (w := I.q) I.strictMono_b hy.2.2).2 hx.2 hx'.2 hs ht hst
+  simp only [smul_eq_mul] at h₀ h₁ ⊢
+  simp only [lagrangian, rent₀, rent₁, Prod.fst_add, Prod.snd_add, Prod.smul_fst,
+    Prod.smul_snd]
+  have e : t = 1 - s := by linarith
+  subst e
+  nlinarith [mul_le_mul_of_nonneg_left h₀ hκ, mul_le_mul_of_nonneg_left h₁ hκ]
 
 /-- The Lagrangian is continuous in the pair of anchor weights. -/
 theorem continuous_lagrangian_anchors (κ : ℝ) (y : Fin n → Fin m → ℝ) :
