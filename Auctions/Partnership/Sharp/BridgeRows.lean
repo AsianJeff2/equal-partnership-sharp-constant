@@ -19,6 +19,8 @@ consecutive types, lies below the lowest type or lies above the highest type
 
 * `FinPartnership.rowWeight_atom`, `FinPartnership.rowWeight_gap`,
   `FinPartnership.rowWeight_below`, `FinPartnership.rowWeight_above`: the weights.
+* `FinPartnership.rowWeight_gap_of_le`, `FinPartnership.rowWeight_gap_of_ge`: the two halves of
+  `FinPartnership.rowWeight_gap`, for the types up to `h` and from `h + 1` on.
 * `FinPartnership.sum_rowWeight_mul_atom`, `FinPartnership.sum_rowWeight_mul_gap`,
   `FinPartnership.sum_rowWeight_mul_below`, `FinPartnership.sum_rowWeight_mul_above`: the
   weighted sums.
@@ -41,26 +43,79 @@ Proof sketch.  Unfold `rowWeight` at `t = v j`.  First term: `v j = v i ↔ j = 
 would give `i < j < i + 1` (`hv.lt_iff_lt`, `apply_lt_ext_iff hv`), and
 `ext v (i - 1) < v j ∧ v j < v i` would give `i - 1 < j < i` (`ext_lt_apply_iff hv`);
 `(i : ℕ) = 0 ∧ v j < v i` and `(i : ℕ) + 1 = N ∧ v i < v j` contradict `j.isLt` and
-`Nat.zero_le` (`Fin.lt_def`, `omega`).  Rewrite each `if` with `if_neg`, `if_pos`. -/
+`Nat.zero_le` (`Fin.lt_def`, `omega`).  Rewrite each `if` with `ite_eq_right`, `ite_eq_left`,
+as in `rowWeight_gap_of_le`. -/
 theorem rowWeight_atom {v : Fin N → ℝ} (hv : StrictMono v) (X u : Fin N → ℝ) (j i : Fin N) :
     rowWeight v X u (v j) i = if i = j then 1 else 0 := by
   sorry
 
-/-- Strictly between the types `h` and `h + 1` the row weight is `1 - mixWeight v X u h` on
-`h`, `mixWeight v X u h` on `h + 1` and `0` elsewhere.
+/-- Strictly between the types `h` and `h + 1`, the row weight of a type `i` with `i ≤ h` is
+`1 - mixWeight v X u h` if `i = h` and `0` otherwise. -/
+theorem rowWeight_gap_of_le {v : Fin N → ℝ} (hv : StrictMono v) (X u : Fin N → ℝ) {h : ℕ}
+    (hh : h + 1 < N) {t : ℝ} (h1 : ext v h < t) (h2 : t < ext v (h + 1)) {i : Fin N}
+    (hi : (i : ℕ) ≤ h) :
+    rowWeight v X u t i = if (i : ℕ) = h then 1 - mixWeight v X u h else 0 := by
+  rw [ext_of_lt v (Nat.lt_of_succ_lt hh)] at h1
+  have hlt : v i < t := (hv.monotone (Fin.le_def.2 hi)).trans_lt h1
+  have c1 : ¬ t = v i := hlt.ne'
+  have c3 : ¬ (0 < (i : ℕ) ∧ ext v ((i : ℕ) - 1) < t ∧ t < v i) := fun c => lt_asymm hlt c.2.2
+  have c4 : ¬ ((i : ℕ) = 0 ∧ t < v i ∧ X i ≤ 0) := fun c => lt_asymm hlt c.2.1
+  have c5 : ¬ ((i : ℕ) + 1 = N ∧ v i < t ∧ 0 ≤ X i) := fun c => by omega
+  rw [rowWeight, ite_eq_right c1, ite_eq_right c3, ite_eq_right c4, ite_eq_right c5]
+  by_cases e : (i : ℕ) = h
+  · have c2 : (i : ℕ) + 1 < N ∧ v i < t ∧ t < ext v ((i : ℕ) + 1) :=
+      ⟨by omega, hlt, by rw [e]; exact h2⟩
+    rw [ite_eq_left c2, ite_eq_left e, e]
+    ring
+  · have c2 : ¬ ((i : ℕ) + 1 < N ∧ v i < t ∧ t < ext v ((i : ℕ) + 1)) := by
+      rintro ⟨hi1, -, c⟩
+      rw [ext_of_lt v hi1] at c
+      have hih : (i : ℕ) + 1 ≤ h := by omega
+      exact not_le.2 (h1.trans c) (hv.monotone (Fin.mk_le_mk.2 hih))
+    rw [ite_eq_right c2, ite_eq_right e]
+    ring
 
-Proof sketch.  Unfold `rowWeight`.  From `h1`, `h2` and `hv` (`ext_lt_apply_iff`,
-`apply_lt_ext_iff`, `ext_of_lt`): `v i < t → (i : ℕ) ≤ h` and `t < v i → h + 1 ≤ (i : ℕ)`; so
-`t ≠ v i`, the second condition holds exactly when `(i : ℕ) = h`, the third exactly when
-`(i : ℕ) = h + 1` (then `(i : ℕ) - 1 = h`), and the last two fail (`t < v i` with `(i : ℕ) = 0`,
-and `v i < t` with `(i : ℕ) + 1 = N`, are impossible).  Split on `(i : ℕ) = h` and
-`(i : ℕ) = h + 1` and simplify. -/
+/-- Strictly between the types `h` and `h + 1`, the row weight of a type `i` with `h + 1 ≤ i`
+is `mixWeight v X u h` if `i = h + 1` and `0` otherwise. -/
+theorem rowWeight_gap_of_ge {v : Fin N → ℝ} (hv : StrictMono v) (X u : Fin N → ℝ) {h : ℕ}
+    (hh : h + 1 < N) {t : ℝ} (h1 : ext v h < t) (h2 : t < ext v (h + 1)) {i : Fin N}
+    (hi : h + 1 ≤ (i : ℕ)) :
+    rowWeight v X u t i = if (i : ℕ) = h + 1 then mixWeight v X u h else 0 := by
+  rw [ext_of_lt v hh] at h2
+  have hlt : t < v i := h2.trans_le (hv.monotone (Fin.le_def.2 hi))
+  have c1 : ¬ t = v i := hlt.ne
+  have c2 : ¬ ((i : ℕ) + 1 < N ∧ v i < t ∧ t < ext v ((i : ℕ) + 1)) :=
+    fun c => lt_asymm hlt c.2.1
+  have c4 : ¬ ((i : ℕ) = 0 ∧ t < v i ∧ X i ≤ 0) := fun c => by omega
+  have c5 : ¬ ((i : ℕ) + 1 = N ∧ v i < t ∧ 0 ≤ X i) := fun c => lt_asymm hlt c.2.1
+  rw [rowWeight, ite_eq_right c1, ite_eq_right c2, ite_eq_right c4, ite_eq_right c5]
+  by_cases e : (i : ℕ) = h + 1
+  · have e' : (i : ℕ) - 1 = h := by omega
+    have c3 : 0 < (i : ℕ) ∧ ext v ((i : ℕ) - 1) < t ∧ t < v i :=
+      ⟨by omega, by rw [e']; exact h1, hlt⟩
+    rw [ite_eq_left c3, ite_eq_left e, e']
+    ring
+  · have c3 : ¬ (0 < (i : ℕ) ∧ ext v ((i : ℕ) - 1) < t ∧ t < v i) := by
+      rintro ⟨-, c, -⟩
+      have hi1 : (i : ℕ) - 1 < N := by omega
+      rw [ext_of_lt v hi1] at c
+      have hih : h + 1 ≤ (i : ℕ) - 1 := by omega
+      exact not_le.2 (c.trans h2) (hv.monotone (Fin.mk_le_mk.2 hih))
+    rw [ite_eq_right c3, ite_eq_right e]
+    ring
+
+/-- Strictly between the types `h` and `h + 1` the row weight is `1 - mixWeight v X u h` on
+`h`, `mixWeight v X u h` on `h + 1` and `0` elsewhere. -/
 theorem rowWeight_gap {v : Fin N → ℝ} (hv : StrictMono v) (X u : Fin N → ℝ) {h : ℕ}
     (hh : h + 1 < N) {t : ℝ} (h1 : ext v h < t) (h2 : t < ext v (h + 1)) (i : Fin N) :
     rowWeight v X u t i =
       if (i : ℕ) = h then 1 - mixWeight v X u h
       else if (i : ℕ) = h + 1 then mixWeight v X u h else 0 := by
-  sorry
+  rcases Nat.lt_or_ge h (i : ℕ) with hi | hi
+  · have hne : ¬ (i : ℕ) = h := by omega
+    rw [rowWeight_gap_of_ge hv X u hh h1 h2 hi, ite_eq_right hne]
+  · have hne : ¬ (i : ℕ) = h + 1 := by omega
+    rw [rowWeight_gap_of_le hv X u hh h1 h2 hi, ite_eq_right hne]
 
 /-- Below the lowest type the row weight is `1` on the lowest type if its net share is
 nonpositive, and `0` otherwise.

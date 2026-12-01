@@ -34,15 +34,16 @@ quantities at the types and the budget are unchanged.
 | file | content | open statements |
 |---|---|---|
 | `Partnership/Sharp/BridgeWeights.lean` | definitions; slope of the utilities; position of a value (W1-W8) | 8 |
-| `Partnership/Sharp/BridgeRows.lean` | the row weights in the four positions (R1-R8) | 8 |
-| `Partnership/Sharp/BridgeSlope.lean` | the net share of the mixture is a nondecreasing step function (S1-S8) | 6 |
+| `Partnership/Sharp/BridgeRows.lean` | the row weights in the four positions (R1-R8) | 7 |
+| `Partnership/Sharp/BridgeSlope.lean` | the net share of the mixture is a nondecreasing step function (S1-S8) | 5 |
 | `Partnership/Sharp/BridgeEnvelope.lean` | integrals of the step function (E1-E9) | 8 |
 | `Partnership/Sharp/BridgeRule.lean` | the extended rule, gains, first best, interim slopes (B1-B10) | 8 |
 | `Partnership/Sharp/FiniteBridge.lean` | least rents, surplus, the two headline statements (H1-H7) | 4 |
 
 Each file uses only the statements of the files above it, so the six files can be proved
-independently. The statements that only combine earlier ones (W1, S2, S3, E2, E9, B1, B3, the
-second half of B4, H4, H5, H6, H7) are already proved from them.
+independently. The statements that only combine earlier ones (W1, S2, S3, S8 with S8a, E2, E9,
+B1, B3, the second half of B4, H4, H5, H6, H7) are already proved from them, and so is R2 with
+its two halves R2a and R2b.
 
 ## 1. One side: definitions (`BridgeWeights.lean`)
 
@@ -89,14 +90,23 @@ singleton or of an interval, hence measurable in `t`.
 
 **R1 `rowWeight_atom`.** `rowWeight (v_j) i = [i = j]`.
 
-**R2 `rowWeight_gap`.** For `v_h < t < v_{h+1}`: `rowWeight t i` is `1 - λ_h` at `i = h`,
-`λ_h` at `i = h + 1`, and `0` elsewhere.
+**R2 `rowWeight_gap`** (proved). For `v_h < t < v_{h+1}`: `rowWeight t i` is `1 - λ_h` at
+`i = h`, `λ_h` at `i = h + 1`, and `0` elsewhere. It is split into two halves:
+
+- **R2a `rowWeight_gap_of_le`** (proved). For `i ≤ h`: `v_i ≤ v_h < t`, so only the second
+  indicator can be nonzero, and it is nonzero exactly when `i = h` (for `i < h`,
+  `v_{i+1} ≤ v_h < t`); the weight is `1 - λ_h` if `i = h` and `0` otherwise.
+- **R2b `rowWeight_gap_of_ge`** (proved). For `i ≥ h + 1`: `t < v_{h+1} ≤ v_i`, so only the
+  third indicator can be nonzero, and it is nonzero exactly when `i = h + 1` (for `i > h + 1`,
+  `t < v_{h+1} ≤ v_{i-1}`); the weight is `λ_h` if `i = h + 1` and `0` otherwise.
+
+R2 follows, since every `i` has `i ≤ h` or `i ≥ h + 1`.
 
 **R3 `rowWeight_below`.** For `t < v_0`: `rowWeight t i = [i = 0 and X_0 ≤ 0]`.
 
 **R4 `rowWeight_above`.** For `t > v_{N-1}`: `rowWeight t i = [i = N-1 and X_{N-1} ≥ 0]`.
 
-Proofs of R1-R4: compare `t` with each `v_i` by W1; exactly the stated indicator survives.
+Proofs of R1, R3, R4: compare `t` with each `v_i` by W1; exactly the stated indicator survives.
 
 **R5-R8 `sum_rowWeight_mul_atom`, `_gap`, `_below`, `_above`.** For every function `f` of the
 type, `Σ_i rowWeight t i · f_i` is: `f_j` at `t = v_j`; `(1 - λ_h) f_h + λ_h f_{h+1}` for
@@ -125,11 +135,17 @@ the lowest type: impossible.
 **S7 `bridgeSlope_le_of_le`.** Under IC, `t ≤ v_i` implies `bridgeSlope t ≤ X_i`. Mirror image
 of S6.
 
-**S8 `monotone_bridgeSlope`.** Under IC, `bridgeSlope` is nondecreasing on the real line.
-Proof: let `s ≤ t`. If a type lies in `[s, t]`, S7 and S6 give
-`bridgeSlope s ≤ X_i ≤ bridgeSlope t`. Otherwise `s` and `t` lie in the same open piece (both
-below the lowest type, both above the highest type, or both strictly between the same two
-consecutive types, by W2), where the function is constant (S3, S4, S5).
+**S8a `bridgeSlope_eq_of_forall_notMem_Icc`** (proved). Under IC, if `s ≤ t` and no type lies
+in `[s, t]`, then `bridgeSlope s = bridgeSlope t`. Proof: take the position of `s` (W2). Below
+the lowest type: `t < v_0` too (else `v_0` lies in `[s, t]`), and both values are
+`min(X_0, 0)` (S4). Above the highest type: so is `t`, and both values are `max(X_{N-1}, 0)`
+(S5). At a type: that type lies in `[s, t]`, impossible. Strictly between `h` and `h + 1`:
+`t < v_{h+1}` too (else `v_{h+1}` lies in `[s, t]`), and both values are `s_h` (S3). With no
+type at all both values are empty sums.
+
+**S8 `monotone_bridgeSlope`** (proved). Under IC, `bridgeSlope` is nondecreasing on the real
+line. Proof: let `s ≤ t`. If a type lies in `[s, t]`, S7 and S6 give
+`bridgeSlope s ≤ X_i ≤ bridgeSlope t`. Otherwise S8a gives equality.
 
 ## 4. One side: integrals (`BridgeEnvelope.lean`)
 

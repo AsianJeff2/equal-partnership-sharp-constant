@@ -26,6 +26,8 @@ It is nondecreasing on the whole real line.
   `FinPartnership.bridgeSlope_below`, `FinPartnership.bridgeSlope_above`: the four values.
 * `FinPartnership.le_bridgeSlope_of_le`, `FinPartnership.bridgeSlope_le_of_le`: comparison with
   the net shares of the types below and above a value.
+* `FinPartnership.bridgeSlope_eq_of_forall_notMem_Icc`: the same value at the two ends of an
+  interval that contains no type.
 * `FinPartnership.monotone_bridgeSlope`.
 -/
 
@@ -111,19 +113,36 @@ theorem bridgeSlope_le_of_le {v X u : Fin N → ℝ} (hv : StrictMono v)
     bridgeSlope v X u t ≤ X i := by
   sorry
 
-/-- The net share of the mixture of rows is a nondecreasing function of the value.
+/-- The net share of the mixture of rows takes the same value at the two ends of an interval
+`[s, t]` that contains no type. -/
+theorem bridgeSlope_eq_of_forall_notMem_Icc {v X u : Fin N → ℝ} (hv : StrictMono v)
+    (hIC : ∀ i i', u i' + X i' * (v i - v i') ≤ u i) {s t : ℝ} (hst : s ≤ t)
+    (hno : ∀ i, v i ∉ Set.Icc s t) : bridgeSlope v X u s = bridgeSlope v X u t := by
+  rcases Nat.eq_zero_or_pos N with hN | hN
+  · subst hN
+    simp [bridgeSlope]
+  rcases exists_position hv hN s with hs | hs | ⟨j, hj⟩ | ⟨h, hh, h1, h2⟩
+  · have ht : t < ext v 0 := by
+      by_contra hc
+      rw [ext_of_lt v hN] at hs hc
+      exact hno ⟨0, hN⟩ ⟨hs.le, not_lt.1 hc⟩
+    rw [bridgeSlope_below hv X u hN hs, bridgeSlope_below hv X u hN ht]
+  · rw [bridgeSlope_above hv X u hN hs, bridgeSlope_above hv X u hN (hs.trans_le hst)]
+  · exact absurd ⟨hj.le, hj ▸ hst⟩ (hno j)
+  · have ht : t < ext v (h + 1) := by
+      by_contra hc
+      rw [ext_of_lt v hh] at h2 hc
+      exact hno ⟨h + 1, hh⟩ ⟨h2.le, not_lt.1 hc⟩
+    rw [bridgeSlope_gap hv hIC hh h1 h2, bridgeSlope_gap hv hIC hh (h1.trans_le hst) ht]
 
-Proof sketch.  If `N = 0` the function is `0` (empty sum).  Let `s ≤ t`.  If some type has
-`s ≤ v i ≤ t`, then `bridgeSlope_le_of_le` and `le_bridgeSlope_of_le` give
-`bridgeSlope s ≤ X i ≤ bridgeSlope t`.  Otherwise take the position of `s`
-(`exists_position hv hN s`).  Below the lowest type: `t < ext v 0` too (else the lowest type is
-between), and both values are `min (ext X 0) 0` (`bridgeSlope_below`).  Above the highest type:
-so is `t`, both values are `max (ext X (N - 1)) 0` (`bridgeSlope_above`).  At a type: that type
-is between.  Strictly between `h` and `h + 1`: `t < ext v (h + 1)` too (else the type `h + 1` is
-between), and both values are `chordSlope v u h` (`bridgeSlope_gap`). -/
+/-- The net share of the mixture of rows is a nondecreasing function of the value. -/
 theorem monotone_bridgeSlope {v X u : Fin N → ℝ} (hv : StrictMono v)
     (hIC : ∀ i i', u i' + X i' * (v i - v i') ≤ u i) : Monotone (bridgeSlope v X u) := by
-  sorry
+  intro s t hst
+  by_cases hex : ∃ i, v i ∈ Set.Icc s t
+  · obtain ⟨i, hi⟩ := hex
+    exact (bridgeSlope_le_of_le hv hIC hi.1).trans (le_bridgeSlope_of_le hv hIC hi.2)
+  · exact (bridgeSlope_eq_of_forall_notMem_Icc hv hIC hst (not_exists.1 hex)).le
 
 /-! ### Sanity checks -/
 
