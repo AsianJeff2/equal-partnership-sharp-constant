@@ -47,7 +47,15 @@ Proof sketch.  `le_total y x`.  If `y ≤ x`, rewrite with `levelDiff_eq_indicat
 is finite, `Real.volume_Ico`).  If `x ≤ y`, the function is `fun t => -levelDiff y x t`
 (`levelDiff_swap`), integrable by the first case and `Integrable.neg`. -/
 theorem integrable_levelDiff (x y : ℝ) : Integrable (levelDiff x y) := by
-  sorry
+  have key : ∀ {x y : ℝ}, y ≤ x → Integrable (levelDiff x y) := by
+    intro x y hyx
+    rw [levelDiff_eq_indicator hyx]
+    exact (integrableOn_const (by simp [Real.volume_Ico])).integrable_indicator measurableSet_Ico
+  rcases le_total y x with h | h
+  · exact key h
+  · have : levelDiff x y = fun t => -levelDiff y x t := funext (levelDiff_swap x y)
+    rw [this]
+    exact (key h).neg
 
 /-- The integral over the level of the difference of two level indicators is the difference of
 the two numbers.
@@ -56,7 +64,14 @@ Proof sketch.  `le_total y x`.  If `y ≤ x`: `levelDiff_eq_indicator`,
 `integral_indicator_one measurableSet_Ico` and `Real.volume_real_Ico_of_le`.  If `x ≤ y`:
 `levelDiff_swap`, `integral_neg`, the first case, `neg_sub`. -/
 theorem integral_levelDiff (x y : ℝ) : ∫ t, levelDiff x y t = x - y := by
-  sorry
+  have key : ∀ {x y : ℝ}, y ≤ x → ∫ t, levelDiff x y t = x - y := by
+    intro x y hyx
+    rw [levelDiff_eq_indicator hyx, integral_indicator_one measurableSet_Ico,
+      Real.volume_real_Ico_of_le hyx]
+  rcases le_total y x with h | h
+  · exact key h
+  · simp_rw [levelDiff_swap x y]
+    rw [integral_neg, key h, neg_sub]
 
 /-- The integral over the level of the distance of two level indicators is the distance of the
 two numbers.
@@ -67,11 +82,32 @@ Proof sketch.  `le_total y x`.  If `y ≤ x`: by `levelDiff_eq_indicator` the in
 (`integral_indicator_one`, `Real.volume_real_Ico_of_le`, `abs_of_nonneg`).  If `x ≤ y`:
 `levelDiff_swap`, `abs_neg`, the first case and `abs_sub_comm`. -/
 theorem integral_abs_levelDiff (x y : ℝ) : ∫ t, |levelDiff x y t| = |x - y| := by
-  sorry
+  have key : ∀ {x y : ℝ}, y ≤ x → ∫ t, |levelDiff x y t| = |x - y| := by
+    intro x y hyx
+    have h1 : (fun t => |levelDiff x y t|) = (Ico y x).indicator 1 := by
+      rw [levelDiff_eq_indicator hyx]
+      funext t
+      exact abs_of_nonneg (Set.indicator_nonneg (fun _ _ => zero_le_one) t)
+    rw [h1, integral_indicator_one measurableSet_Ico, Real.volume_real_Ico_of_le hyx,
+      abs_of_nonneg (sub_nonneg.2 hyx)]
+  rcases le_total y x with h | h
+  · exact key h
+  · simp_rw [levelDiff_swap x y, abs_neg]
+    rw [key h, abs_sub_comm]
 
 section Matrix
 
 variable {K₀ : Matrix (Fin n) (Fin n) ℝ} {K₁ : Matrix (Fin m) (Fin m) ℝ}
+
+/-- The difference of an entry of `K₀ (level α t)` and an entry of `K₁ (level β t)`, as a
+function of the level `t`, is a weighted sum of differences of level indicators. -/
+theorem mulVec_level_sub_eq (hK₀ : ∀ i, ∑ l, K₀ i l = 1) (hK₁ : ∀ j, ∑ l, K₁ j l = 1)
+    {α : Fin n → ℝ} {β : Fin m → ℝ} {i : Fin n} {j : Fin m} :
+    (fun t : ℝ => K₀.mulVec (level α t) i - K₁.mulVec (level β t) j) =
+      fun t => ∑ l, ∑ l', K₀ i l * K₁ j l' * levelDiff (α l) (β l') t := by
+  funext t
+  rw [mulVec_sub_mulVec hK₀ hK₁]
+  rfl
 
 /-- The difference of an entry of `K₀ (level α t)` and an entry of `K₁ (level β t)` is
 integrable in the level `t`.
@@ -82,7 +118,9 @@ the function is `fun t => ∑ l, ∑ l', K₀ i l * K₁ j l' * levelDiff (α l)
 theorem integrable_mulVec_level_sub (hK₀ : ∀ i, ∑ l, K₀ i l = 1) (hK₁ : ∀ j, ∑ l, K₁ j l = 1)
     (α : Fin n → ℝ) (β : Fin m → ℝ) (i : Fin n) (j : Fin m) :
     Integrable fun t : ℝ => K₀.mulVec (level α t) i - K₁.mulVec (level β t) j := by
-  sorry
+  rw [mulVec_level_sub_eq hK₀ hK₁]
+  exact integrable_finsetSum _ fun l _ => integrable_finsetSum _ fun l' _ =>
+    (integrable_levelDiff _ _).const_mul _
 
 /-- The integral over the level of the difference of an entry of `K₀ (level α t)` and an entry
 of `K₁ (level β t)` is the difference of the entries of `K₀ α` and `K₁ β`.
@@ -94,7 +132,13 @@ theorem integral_mulVec_level_sub (hK₀ : ∀ i, ∑ l, K₀ i l = 1) (hK₁ : 
     (α : Fin n → ℝ) (β : Fin m → ℝ) (i : Fin n) (j : Fin m) :
     ∫ t, (K₀.mulVec (level α t) i - K₁.mulVec (level β t) j) =
       K₀.mulVec α i - K₁.mulVec β j := by
-  sorry
+  rw [mulVec_level_sub_eq hK₀ hK₁, mulVec_sub_mulVec hK₀ hK₁ α β i j,
+    integral_finsetSum _ fun l _ => integrable_finsetSum _ fun l' _ =>
+      (integrable_levelDiff _ _).const_mul _]
+  refine Finset.sum_congr rfl fun l _ => ?_
+  rw [integral_finsetSum _ fun l' _ => (integrable_levelDiff _ _).const_mul _]
+  refine Finset.sum_congr rfl fun l' _ => ?_
+  rw [integral_const_mul, integral_levelDiff]
 
 /-- The distance of an entry of `K₀ α` and an entry of `K₁ β` is at most the integral over the
 level of the distance of the entries for the level indicators. -/
@@ -113,8 +157,9 @@ Proof sketch.  `level_sub_level`; `integrable_finsetSum` twice and
 `(integrable_levelDiff _ _).abs.const_mul _`. -/
 theorem integrable_sum_abs_level_sub (p : Fin n → ℝ) (q : Fin m → ℝ) (α : Fin n → ℝ)
     (β : Fin m → ℝ) :
-    Integrable fun t : ℝ => ∑ i, ∑ j, p i * q j * |level α t i - level β t j| := by
-  sorry
+    Integrable fun t : ℝ => ∑ i, ∑ j, p i * q j * |level α t i - level β t j| :=
+  integrable_finsetSum _ fun i _ => integrable_finsetSum _ fun j _ =>
+    (integrable_levelDiff (α i) (β j)).abs.const_mul (p i * q j)
 
 /-- The integral over the level of the expected distance of the level indicators is the expected
 distance of the two sequences.
@@ -126,7 +171,14 @@ theorem integral_sum_abs_level_sub (p : Fin n → ℝ) (q : Fin m → ℝ) (α :
     (β : Fin m → ℝ) :
     ∫ t, ∑ i, ∑ j, p i * q j * |level α t i - level β t j| =
       ∑ i, ∑ j, p i * q j * |α i - β j| := by
-  sorry
+  simp_rw [level_sub_level]
+  rw [integral_finsetSum _ fun i _ => integrable_finsetSum _ fun j _ =>
+    (integrable_levelDiff (α i) (β j)).abs.const_mul (p i * q j)]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [integral_finsetSum _ fun j _ =>
+    (integrable_levelDiff (α i) (β j)).abs.const_mul (p i * q j)]
+  refine Finset.sum_congr rfl fun j _ => ?_
+  rw [integral_const_mul, integral_abs_levelDiff]
 
 /-- Integration of an inequality between level indicators.  Let `K₀`, `K₁` have row sums one and
 let `p`, `q`, `κ` be nonnegative.  If at every level `t` the expected distance of the images of
