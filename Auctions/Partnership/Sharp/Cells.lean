@@ -114,7 +114,13 @@ Proof sketch.  For `u ∈ [a, b]` the integer `⌊(u - a) * (N + 1)⌋` lies in
 the image of this finite set of integers (`Set.finite_Icc`) under `k ↦ a + k / (N + 1)`
 (`Set.Finite.image`, `Set.Finite.subset`). -/
 theorem finite_gridFloor_image (a b : ℝ) (N : ℕ) : (gridFloor a N '' Icc a b).Finite := by
-  sorry
+  have hN : (0 : ℝ) < (N : ℝ) + 1 := by positivity
+  refine ((Set.finite_Icc (0 : ℤ) ⌊(b - a) * ((N : ℝ) + 1)⌋).image
+    (fun k : ℤ => a + (k : ℝ) / ((N : ℝ) + 1))).subset ?_
+  rintro _ ⟨u, hu, rfl⟩
+  refine ⟨⌊(u - a) * ((N : ℝ) + 1)⌋, ⟨?_, ?_⟩, rfl⟩
+  · exact Int.floor_nonneg.2 (mul_nonneg (sub_nonneg.2 hu.1) hN.le)
+  · exact Int.floor_mono (mul_le_mul_of_nonneg_right (by linarith [hu.2]) hN.le)
 
 /-- Sanity check: with base point `0` and `N = 0` the grid is `ℤ` and the map is the integer
 part. -/
@@ -169,7 +175,16 @@ of `u` with `gridFloor L.lo N u ∉ s`, which is contained in the complement of 
 (`Set.Finite.mem_toFinset`, `Set.mem_image_of_mem`); that complement is null by `L.law_Icc`
 (`prob_compl_eq_zero_iff measurableSet_Icc`), so `measure_mono_null` closes the goal. -/
 theorem hasFiniteSupport_coarsen : (L.coarsen N).HasFiniteSupport := by
-  sorry
+  refine ⟨(finite_gridFloor_image L.lo L.hi N).toFinset, ?_⟩
+  rw [coarsen_law, Measure.map_apply (measurable_gridFloor L.lo N)
+    (Finset.measurableSet _).compl]
+  have hnull : L.law (Icc L.lo L.hi)ᶜ = 0 :=
+    (prob_compl_eq_zero_iff measurableSet_Icc).2 L.law_Icc
+  refine measure_mono_null (fun u hu => ?_) hnull
+  intro huI
+  apply hu
+  simp only [Set.Finite.coe_toFinset]
+  exact Set.mem_image_of_mem _ huI
 
 /-- Integrals for the coarsened law are integrals of the function at the rounded valuation. -/
 theorem integral_coarsen {f : ℝ → ℝ} (hf : Measurable f) :
