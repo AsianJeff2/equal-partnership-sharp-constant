@@ -16,9 +16,9 @@ let `α` and `β` be nondecreasing. Then
 
     c (1 - k) Σ_{i,j} p_i q_j |a_i - b_j|  ≤  Σ_{i,j} p_i q_j |α_i - β_j|.
 
-Status: skeleton. The statements below are written in Lean and the file tree builds. The items
-marked "leaf" are stated with their proofs open (15 leaves); every other item, including the
-target, is proved in Lean from the leaves.
+Status: proved. Every statement below, including the target, is proved in Lean. The items
+marked "leaf" were the 15 statements left open in the skeleton; the column "leaves" of the table
+counts them.
 
 ## 0. Files
 
@@ -280,6 +280,7 @@ conclusion of the plan.
   the two statements of the folder `Contraction`, as a predicate).
 * The route differs from the written proof in the points listed above. The fallback of the
   plan (extreme anchors first) is not used: the statements hold for arbitrary anchor weights.
-* In this skeleton the target and the statements that assemble it (D3-D5, I4, P3, P4, R1, X3)
-  are already proved from the leaves, and so are all the statements of M1-M5 and two short
-  statements in D1, D2; the leaves are the 15 statements marked above.
+* In the skeleton the target and the statements that assemble it (D3-D5, I4, P3, P4, R1, X3)
+  were proved from the leaves, and so were all the statements of M1-M5 and two short
+  statements in D1, D2; the 15 leaves marked above were proved afterwards, with one added helper
+  statement (`mulVec_level_sub_eq` in `LevelIntegral.lean`).

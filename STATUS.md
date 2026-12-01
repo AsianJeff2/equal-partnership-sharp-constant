@@ -7,7 +7,7 @@ each result lives, and what it does not prove. `RESULTS.md` summarizes the main 
 ## Audit
 
 `scripts/check.sh` builds the library and finds no `sorry`, `admit`, `native_decide` or `axiom`
-declaration; the 187 headline theorems in `AxiomAudit.lean`, all 5641 declarations of the library
+declaration; the 188 headline theorems in `AxiomAudit.lean`, all 5704 declarations of the library
 (checked by `AxiomAuditAll.lean`) and the statements of `Results.lean` depend only on the three
 standard axioms `propext`, `Classical.choice` and `Quot.sound`.
 
@@ -300,6 +300,16 @@ standard axioms `propext`, `Classical.choice` and `Quot.sound`.
   inequality `|moment - τ · mass| + (x/y)^k Φ(y, τ) ≤ Φ(x, τ)` of the power law on `[x, y)`
   (`Block.lean`). Explained in section 10, Step 16, of `docs/how-the-proofs-work.md`. The sharp
   constant itself is not yet formalized.
+- The inequality for a regular dual point: `Auctions/Partnership/Finite/Regular.lean` and
+  `Regular/` (namespace `FinPartnership`, the potential as a function of the parameter in
+  `Extremal`). For `k ∈ (0, 1)`, `c ∈ [0, 1]` with `c * Dxy x y k ≤ psi (x^k) (y^k)` on the
+  unit square, and anchor weights `M₀`, `M₁` at which both virtual values `α`, `β` are
+  nondecreasing, `c * (1 - k) * ∑ i, ∑ j, p i * q j * |a i - b j|` is at most
+  `∑ i, ∑ j, p i * q j * |α i - β j|` (`FinPartnership.Instance.regular_bound`). The proof writes
+  both virtual values as integrals of level indicators over the level, bounds the images of the
+  level indicators by mixtures of power laws (Step 16, with two-point laws for zero gaps), and
+  applies the scalar inequality to the mixtures at each level. Explained in section 10, Step 17,
+  of `docs/how-the-proofs-work.md`. The sharp constant itself is not yet formalized.
 - Ironing of a finite weighted sequence: `Auctions/Partnership/Finite/Ironing.lean` and
   `Ironing/` (namespace `FinPartnership`), with finite instances of the problem at equal shares
   in `Finite/Model.lean`. For positive weights, `iron w f` (the weighted least-squares projection

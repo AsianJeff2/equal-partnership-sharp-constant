@@ -209,7 +209,8 @@ inverse kernel of the finite-type dual (Step 11), the ironing of a finite weight
 a rule for arbitrary laws (Step 14), and the inequality of the scalar problem outside a bounded
 box (Step 15), with series bounds, a closed form and a reduction to the diagonal for the scalar
 problem (Step 9), and the bound of the potential of a threshold law by a mixture of the
-potentials of the power laws (Step 16).
+potentials of the power laws (Step 16), and the inequality for a dual point at which both
+virtual values are nondecreasing (Step 17).
 
 ## 2. The model in Lean
 
@@ -2871,15 +2872,48 @@ The numbering of the steps follows `blueprint/sharp-threshold-contraction.md`.
   transfers this to the explicit formulas for `v` of Step 11 (`threshold_of_gap_pos`,
   `threshold_of_gap_neg`); for a negative gap the stretch is read downwards.
 
+### Step 17. The inequality for a regular dual point (`Partnership/Finite/Regular.lean`, `Regular/`)
+
+This step is part of the work toward the sharp constant at equal shares, which is not yet
+formalized. Take a finite instance with probabilities `p`, `q`, values `a`, `b`, a multiplier
+`k ∈ (0, 1)`, anchor weights `M₀`, `M₁` at which the virtual values `α`, `β` of both partners
+are nondecreasing, and a constant `c ∈ [0, 1]` with `c · Dxy x y k ≤ ψ(x^k, y^k)` on the unit
+square. The library proves
+`c (1 − k) ∑ p_i q_j |a_i − b_j| ≤ ∑ p_i q_j |α_i − β_j|`
+(`FinPartnership.Instance.regular_bound`). The numbering of the steps follows
+`blueprint/sharp-regular-bound.md`.
+
+- Level indicators (`Levels.lean`, `LevelIntegral.lean`). For a level `t` the indicator
+  `1{t < α}` of a nondecreasing sequence is the constant `1` or the indicator of the types above
+  some type. Integrated over the whole line, the differences of two level indicators give
+  `α_i − β_j` and their distances give `|α_i − β_j|`; with the inverse kernels `K₀`, `K₁` of
+  Step 11 (row sums one, `a = K₀ α`, `b = K₁ β`) this gives
+  `|a_i − b_j| ≤ ∫ |(K₀ 1{t < α})_i − (K₁ 1{t < β})_j| dt`.
+- Domination (`Dominated.lean`). The image `v` of a level indicator, or `1 − v`, is dominated
+  potential by potential by a mixture of power laws whose mean of `x^k` is the probability of
+  the level set (respectively of its complement): by Step 16 for a threshold with nonzero gap,
+  and by the two-point mixture of the point masses at `0` and `1` for a zero gap or the
+  constant `1`.
+- Mixtures (`Mixture.lean`, `Mixing.lean`). The potential `Φ(x, τ)` is continuous and bounded on
+  the unit square, so it can be integrated against the mixing measures, with one exchange of
+  integrals.
+- Pairs (`Pair.lean`). For two dominated laws the scalar inequality passes to the mixtures
+  because its right side is affine in each mass: with the constant one for the same
+  orientation (the bound for two power laws of the same orientation, `Scalar/Pair`) and with `c` for opposite orientations. In
+  all four cases `c (1 − k)` times the expected distance of the two images is at most the
+  expected distance of the two level indicators.
+- The target (`Regular.lean`). The inequality at each level, integrated over the level, with the
+  first point.
+
 ## 11. What "machine-checked" means here
 
 - Every definition and every step above, except the steps marked as informal or as not
   proved, is written in Lean 4 and checked by Lean's kernel. `lake build` re-checks all of
   it.
 - The library contains no `sorry` (Lean's placeholder for a missing proof) and declares
-  no axioms. `AxiomAudit.lean` prints the axioms each of the 187 headline theorems depends
+  no axioms. `AxiomAudit.lean` prints the axioms each of the 188 headline theorems depends
   on; they are the three standard ones (`propext`, `Classical.choice`, `Quot.sound`).
-  `AxiomAuditAll.lean` checks the same for every declaration of the library, 5641 in all.
+  `AxiomAuditAll.lean` checks the same for every declaration of the library, 5704 in all.
   `scripts/check.sh` runs the build, the scan and both audits.
 - The examples show the hypotheses can be met, so the theorems are not empty: the
   uniform two-partner example is dissolvable with equal shares and not with a single
