@@ -192,7 +192,55 @@ case `0 ≤ b.lo`, `b.hi < 0` contradicts `hb.lo_le_hi`. Each of the three other
 nonnegative differences. -/
 theorem mulPos_sound {al ah : ℕ} (hl : (al : ℝ) ≤ r * 2 ^ P) (hh : r * 2 ^ P ≤ (ah : ℝ))
     (hb : b.Contains P s) : (mulPos al ah P b).Contains P (r * s) := by
-  sorry
+  obtain ⟨lo, hi⟩ := b
+  obtain ⟨hb1, hb2⟩ := hb
+  dsimp only at hb1 hb2
+  have hal : (0 : ℝ) ≤ al := Nat.cast_nonneg _
+  cases lo with
+  | ofNat bl =>
+    cases hi with
+    | ofNat bh =>
+      push_cast [Int.ofNat_eq_natCast] at hb1 hb2
+      have hbl : (0 : ℝ) ≤ bl := Nat.cast_nonneg _
+      have hbh : (0 : ℝ) ≤ bh := Nat.cast_nonneg _
+      apply contains_of_mul_bounds
+      · apply ofNat_mulFl_le
+        nlinarith [mul_nonneg (sub_nonneg.2 hl) (le_trans hbl hb1),
+          mul_nonneg hal (sub_nonneg.2 hb1)]
+      · apply le_ofNat_mulCl
+        nlinarith [mul_nonneg (sub_nonneg.2 hh) hbh,
+          mul_nonneg (le_trans hal hl) (sub_nonneg.2 hb2)]
+    | negSucc bh =>
+      push_cast [Int.ofNat_eq_natCast] at hb1 hb2
+      have hbl : (0 : ℝ) ≤ bl := Nat.cast_nonneg _
+      exfalso; linarith
+  | negSucc bl =>
+    cases hi with
+    | ofNat bh =>
+      push_cast [Int.ofNat_eq_natCast] at hb1 hb2
+      have hbh : (0 : ℝ) ≤ bh := Nat.cast_nonneg _
+      have hbl : (0 : ℝ) ≤ bl := Nat.cast_nonneg _
+      apply contains_of_mul_bounds
+      · apply negOf_mulCl_le
+        push_cast
+        nlinarith [mul_nonneg (le_trans hal hl) (by linarith : (0 : ℝ) ≤ s * 2 ^ P + (bl + 1)),
+          mul_nonneg (sub_nonneg.2 hh) (by linarith : (0 : ℝ) ≤ bl + 1)]
+      · apply le_ofNat_mulCl
+        nlinarith [mul_nonneg (sub_nonneg.2 hh) hbh,
+          mul_nonneg (le_trans hal hl) (sub_nonneg.2 hb2)]
+    | negSucc bh =>
+      push_cast [Int.ofNat_eq_natCast] at hb1 hb2
+      have hbh : (0 : ℝ) ≤ bh := Nat.cast_nonneg _
+      have hbl : (0 : ℝ) ≤ bl := Nat.cast_nonneg _
+      apply contains_of_mul_bounds
+      · apply negOf_mulCl_le
+        push_cast
+        nlinarith [mul_nonneg (le_trans hal hl) (by linarith : (0 : ℝ) ≤ s * 2 ^ P + (bl + 1)),
+          mul_nonneg (sub_nonneg.2 hh) (by linarith : (0 : ℝ) ≤ bl + 1)]
+      · apply le_negOf_mulFl
+        push_cast
+        nlinarith [mul_nonneg (sub_nonneg.2 hl) (by linarith : (0 : ℝ) ≤ -(s * 2 ^ P)),
+          mul_nonneg hal (by linarith : (0 : ℝ) ≤ -(s * 2 ^ P) - (bh + 1))]
 
 /-- Proof: as `mulPos_sound`, with `x ∈ [-(al + 1), ah]`. For `0 ≤ b.lo`:
 `-((al + 1) * bh) ≤ x * y ≤ ah * bh`. For `b.hi < 0`:
@@ -202,7 +250,58 @@ theorem mulPos_sound {al ah : ℕ} (hl : (al : ℝ) ≤ r * 2 ^ P) (hh : r * 2 ^
 `D = bh` (`Nat.cast_succ`). -/
 theorem mulMix_sound {al ah : ℕ} (hl : -((al : ℝ) + 1) ≤ r * 2 ^ P) (hh : r * 2 ^ P ≤ (ah : ℝ))
     (hb : b.Contains P s) : (mulMix al ah P b).Contains P (r * s) := by
-  sorry
+  obtain ⟨lo, hi⟩ := b
+  obtain ⟨hb1, hb2⟩ := hb
+  dsimp only at hb1 hb2
+  have hal : (0 : ℝ) ≤ al := Nat.cast_nonneg _
+  have hah : (0 : ℝ) ≤ ah := Nat.cast_nonneg _
+  cases lo with
+  | ofNat bl =>
+    cases hi with
+    | ofNat bh =>
+      push_cast [Int.ofNat_eq_natCast] at hb1 hb2
+      have hbl : (0 : ℝ) ≤ bl := Nat.cast_nonneg _
+      have hbh : (0 : ℝ) ≤ bh := Nat.cast_nonneg _
+      apply contains_of_mul_bounds
+      · apply negOf_mulCl_le
+        push_cast
+        nlinarith [mul_nonneg (by linarith : (0 : ℝ) ≤ r * 2 ^ P + (al + 1)) (le_trans hbl hb1),
+          mul_nonneg (by linarith : (0 : ℝ) ≤ al + 1) (sub_nonneg.2 hb2)]
+      · apply le_ofNat_mulCl
+        nlinarith [mul_nonneg (sub_nonneg.2 hh) (le_trans hbl hb1),
+          mul_nonneg hah (sub_nonneg.2 hb2)]
+    | negSucc bh =>
+      push_cast [Int.ofNat_eq_natCast] at hb1 hb2
+      have hbl : (0 : ℝ) ≤ bl := Nat.cast_nonneg _
+      exfalso; linarith
+  | negSucc bl =>
+    cases hi with
+    | ofNat bh =>
+      push_cast [Int.ofNat_eq_natCast] at hb1 hb2
+      have hbh : (0 : ℝ) ≤ bh := Nat.cast_nonneg _
+      have hbl : (0 : ℝ) ≤ bl := Nat.cast_nonneg _
+      apply contains_of_mul_bounds
+      · apply negOf_shrUp_natMax_le
+        push_cast
+        exact neg_max_le_mul_of_mem (by linarith) hah (by linarith) hbh hl hh hb1 hb2
+      · apply le_ofNat_shrUp_natMax
+        push_cast
+        exact mul_le_max_of_mem (by linarith) hah (by linarith) hbh hl hh hb1 hb2
+    | negSucc bh =>
+      push_cast [Int.ofNat_eq_natCast] at hb1 hb2
+      have hbh : (0 : ℝ) ≤ bh := Nat.cast_nonneg _
+      have hbl : (0 : ℝ) ≤ bl := Nat.cast_nonneg _
+      apply contains_of_mul_bounds
+      · apply negOf_mulCl_le
+        push_cast
+        nlinarith [mul_nonneg (sub_nonneg.2 hh) (by linarith : (0 : ℝ) ≤ -(s * 2 ^ P)),
+          mul_nonneg hah (by linarith : (0 : ℝ) ≤ s * 2 ^ P + (bl + 1))]
+      · apply le_ofNat_mulCl
+        push_cast
+        nlinarith [mul_nonneg (by linarith : (0 : ℝ) ≤ r * 2 ^ P + (al + 1))
+            (by linarith : (0 : ℝ) ≤ -(s * 2 ^ P)),
+          mul_nonneg (by linarith : (0 : ℝ) ≤ al + 1)
+              (by linarith : (0 : ℝ) ≤ s * 2 ^ P + (bl + 1))]
 
 /-- Proof: as `mulPos_sound`, with `x ∈ [-(al + 1), -(ah + 1)]`, `x < 0`. For `0 ≤ b.lo`:
 `-((al + 1) * bh) ≤ x * y ≤ -((ah + 1) * bl)`. For `b.lo < 0 ≤ b.hi`:
@@ -211,13 +310,92 @@ theorem mulMix_sound {al ah : ℕ} (hl : -((al : ℝ) + 1) ≤ r * 2 ^ P) (hh : 
 theorem mulNeg_sound {al ah : ℕ} (hl : -((al : ℝ) + 1) ≤ r * 2 ^ P)
     (hh : r * 2 ^ P ≤ -((ah : ℝ) + 1)) (hb : b.Contains P s) :
     (mulNeg al ah P b).Contains P (r * s) := by
-  sorry
+  obtain ⟨lo, hi⟩ := b
+  obtain ⟨hb1, hb2⟩ := hb
+  dsimp only at hb1 hb2
+  have hal : (0 : ℝ) ≤ al := Nat.cast_nonneg _
+  have hah : (0 : ℝ) ≤ ah := Nat.cast_nonneg _
+  cases lo with
+  | ofNat bl =>
+    cases hi with
+    | ofNat bh =>
+      push_cast [Int.ofNat_eq_natCast] at hb1 hb2
+      have hbl : (0 : ℝ) ≤ bl := Nat.cast_nonneg _
+      have hbh : (0 : ℝ) ≤ bh := Nat.cast_nonneg _
+      apply contains_of_mul_bounds
+      · apply negOf_mulCl_le
+        push_cast
+        nlinarith [mul_nonneg (by linarith : (0 : ℝ) ≤ r * 2 ^ P + (al + 1)) (le_trans hbl hb1),
+          mul_nonneg (by linarith : (0 : ℝ) ≤ al + 1) (sub_nonneg.2 hb2)]
+      · apply le_negOf_mulFl
+        push_cast
+        nlinarith [mul_nonneg (by linarith : (0 : ℝ) ≤ -(r * 2 ^ P) - (ah + 1)) (le_trans hbl hb1),
+          mul_nonneg (by linarith : (0 : ℝ) ≤ ah + 1) (sub_nonneg.2 hb1)]
+    | negSucc bh =>
+      push_cast [Int.ofNat_eq_natCast] at hb1 hb2
+      have hbl : (0 : ℝ) ≤ bl := Nat.cast_nonneg _
+      exfalso; linarith
+  | negSucc bl =>
+    cases hi with
+    | ofNat bh =>
+      push_cast [Int.ofNat_eq_natCast] at hb1 hb2
+      have hbh : (0 : ℝ) ≤ bh := Nat.cast_nonneg _
+      have hbl : (0 : ℝ) ≤ bl := Nat.cast_nonneg _
+      apply contains_of_mul_bounds
+      · apply negOf_mulCl_le
+        push_cast
+        nlinarith [mul_nonneg (by linarith : (0 : ℝ) ≤ r * 2 ^ P + (al + 1)) hbh,
+          mul_nonneg (by linarith : (0 : ℝ) ≤ -(r * 2 ^ P)) (sub_nonneg.2 hb2)]
+      · apply le_ofNat_mulCl
+        push_cast
+        nlinarith [mul_nonneg (by linarith : (0 : ℝ) ≤ r * 2 ^ P + (al + 1))
+            (by linarith : (0 : ℝ) ≤ bl + 1),
+          mul_nonneg (by linarith : (0 : ℝ) ≤ -(r * 2 ^ P))
+              (by linarith : (0 : ℝ) ≤ s * 2 ^ P + (bl + 1))]
+    | negSucc bh =>
+      push_cast [Int.ofNat_eq_natCast] at hb1 hb2
+      have hbh : (0 : ℝ) ≤ bh := Nat.cast_nonneg _
+      have hbl : (0 : ℝ) ≤ bl := Nat.cast_nonneg _
+      apply contains_of_mul_bounds
+      · apply ofNat_mulFl_le
+        push_cast
+        nlinarith [mul_nonneg (by linarith : (0 : ℝ) ≤ -(r * 2 ^ P) - (ah + 1))
+            (by linarith : (0 : ℝ) ≤ -(s * 2 ^ P)),
+          mul_nonneg (by linarith : (0 : ℝ) ≤ ah + 1)
+              (by linarith : (0 : ℝ) ≤ -(s * 2 ^ P) - (bh + 1))]
+      · apply le_ofNat_mulCl
+        push_cast
+        nlinarith [mul_nonneg (by linarith : (0 : ℝ) ≤ r * 2 ^ P + (al + 1))
+            (by linarith : (0 : ℝ) ≤ bl + 1),
+          mul_nonneg (by linarith : (0 : ℝ) ≤ -(r * 2 ^ P))
+              (by linarith : (0 : ℝ) ≤ s * 2 ^ P + (bl + 1))]
 
 /-- The product interval contains the product. Proof: cases on `a.lo` and `a.hi`; the case
 `0 ≤ a.lo`, `a.hi < 0` contradicts `ha.lo_le_hi`; the other three are `mulPos_sound`,
 `mulMix_sound`, `mulNeg_sound` after `Int.cast_natCast`, `Int.cast_negSucc` (`push_cast`). -/
 theorem mul_sound (ha : a.Contains P r) (hb : b.Contains P s) : (a.mul P b).Contains P (r * s) := by
-  sorry
+  obtain ⟨lo, hi⟩ := a
+  obtain ⟨ha1, ha2⟩ := ha
+  dsimp only at ha1 ha2
+  cases lo with
+  | ofNat al =>
+    cases hi with
+    | ofNat ah =>
+      push_cast [Int.ofNat_eq_natCast] at ha1 ha2
+      exact mulPos_sound ha1 ha2 hb
+    | negSucc ah =>
+      push_cast [Int.ofNat_eq_natCast] at ha1 ha2
+      have hal : (0 : ℝ) ≤ al := Nat.cast_nonneg _
+      have hah : (0 : ℝ) ≤ ah := Nat.cast_nonneg _
+      exfalso; linarith
+  | negSucc al =>
+    cases hi with
+    | ofNat ah =>
+      push_cast [Int.ofNat_eq_natCast] at ha1 ha2
+      exact mulMix_sound ha1 ha2 hb
+    | negSucc ah =>
+      push_cast [Int.ofNat_eq_natCast] at ha1 ha2
+      exact mulNeg_sound ha1 ha2 hb
 
 /-- The square interval contains the square. Proof: cases on `a.lo`, `a.hi`; with
 `x = r * 2 ^ P`, `r ^ 2 = r * r` and `contains_of_mul_bounds` at the endpoint lemmas:
@@ -226,7 +404,57 @@ theorem mul_sound (ha : a.Contains P r) (hb : b.Contains P s) : (a.mul P b).Cont
 `0 ≤ x * x` (`mul_self_nonneg`) and the upper end is `le_ofNat_shrUp_natMax` at
 `mul_le_max_of_mem` with `A = C = al + 1`, `B = D = ah`. -/
 theorem sqr_sound (ha : a.Contains P r) : (a.sqr P).Contains P (r ^ 2) := by
-  sorry
+  obtain ⟨lo, hi⟩ := a
+  obtain ⟨ha1, ha2⟩ := ha
+  dsimp only at ha1 ha2
+  rw [sq]
+  cases lo with
+  | ofNat al =>
+    cases hi with
+    | ofNat ah =>
+      push_cast [Int.ofNat_eq_natCast] at ha1 ha2
+      have hal : (0 : ℝ) ≤ al := Nat.cast_nonneg _
+      apply contains_of_mul_bounds
+      · apply ofNat_mulFl_le
+        nlinarith [mul_nonneg (sub_nonneg.2 ha1) (le_trans hal ha1),
+          mul_nonneg hal (sub_nonneg.2 ha1)]
+      · apply le_ofNat_mulCl
+        nlinarith [mul_nonneg (sub_nonneg.2 ha2) (le_trans hal (ha1.trans ha2)),
+          mul_nonneg (le_trans hal ha1) (sub_nonneg.2 ha2)]
+    | negSucc ah =>
+      push_cast [Int.ofNat_eq_natCast] at ha1 ha2
+      have hal : (0 : ℝ) ≤ al := Nat.cast_nonneg _
+      have hah : (0 : ℝ) ≤ ah := Nat.cast_nonneg _
+      exfalso; linarith
+  | negSucc al =>
+    cases hi with
+    | ofNat ah =>
+      push_cast [Int.ofNat_eq_natCast] at ha1 ha2
+      have hal : (0 : ℝ) ≤ al := Nat.cast_nonneg _
+      have hah : (0 : ℝ) ≤ ah := Nat.cast_nonneg _
+      apply contains_of_mul_bounds
+      · rw [Int.ofNat_eq_natCast, Int.cast_natCast, Nat.cast_zero, zero_mul]
+        exact mul_self_nonneg _
+      · apply le_ofNat_shrUp_natMax
+        push_cast
+        exact mul_le_max_of_mem (by linarith) hah (by linarith) hah ha1 ha2 ha1 ha2
+    | negSucc ah =>
+      push_cast [Int.ofNat_eq_natCast] at ha1 ha2
+      have hal : (0 : ℝ) ≤ al := Nat.cast_nonneg _
+      have hah : (0 : ℝ) ≤ ah := Nat.cast_nonneg _
+      apply contains_of_mul_bounds
+      · apply ofNat_mulFl_le
+        push_cast
+        nlinarith [mul_nonneg (by linarith : (0 : ℝ) ≤ -(r * 2 ^ P) - (ah + 1))
+            (by linarith : (0 : ℝ) ≤ -(r * 2 ^ P)),
+          mul_nonneg (by linarith : (0 : ℝ) ≤ ah + 1)
+              (by linarith : (0 : ℝ) ≤ -(r * 2 ^ P) - (ah + 1))]
+      · apply le_ofNat_mulCl
+        push_cast
+        nlinarith [mul_nonneg (by linarith : (0 : ℝ) ≤ r * 2 ^ P + (al + 1))
+            (by linarith : (0 : ℝ) ≤ al + 1),
+          mul_nonneg (by linarith : (0 : ℝ) ≤ -(r * 2 ^ P))
+              (by linarith : (0 : ℝ) ≤ r * 2 ^ P + (al + 1))]
 
 example : (ofRat 4 (1 / 3)).mul 4 (ofRat 4 (1 / 2)) = ⟨2, 3⟩ ∧
     (ofRat 4 (-1 / 3)).mul 4 (ofRat 4 (1 / 2)) = ⟨-3, -2⟩ ∧
