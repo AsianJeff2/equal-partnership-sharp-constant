@@ -208,7 +208,8 @@ inverse kernel of the finite-type dual (Step 11), the ironing of a finite weight
 (Step 12), an interval arithmetic the Lean kernel can evaluate (Step 13), the budget surplus of
 a rule for arbitrary laws (Step 14), and the inequality of the scalar problem outside a bounded
 box (Step 15), with series bounds, a closed form and a reduction to the diagonal for the scalar
-problem (Step 9).
+problem (Step 9), and the bound of the potential of a threshold law by a mixture of the
+potentials of the power laws (Step 16).
 
 ## 2. The model in Lean
 
@@ -2834,15 +2835,51 @@ and another when `1 ≤ x + y` (`Scalar/Defs.lean`).
   the bounded box `1/2 ≤ A`, `1/2 ≤ B`, `1/32 ≤ k ≤ 1/2`, `x + y < 1`
   (`Extremal.mul_Dxy_le_psi_of_not_box`). The inequality inside the box is not formalized.
 
+### Step 16. Threshold laws and mixtures of power laws (`Partnership/Finite/Contraction.lean`, `Contraction/`)
+
+This step is part of the work toward the sharp constant at equal shares, which is not yet
+formalized. Take one partner of a finite instance with multiplier `k ∈ (0, 1)`, probabilities
+`w`, anchor weights `M` and gaps `D` as in Step 11, and let the virtual values of `v` be the
+indicator of the types above `j`. For `0 ≤ x ≤ 1` let `V_x` have the power law
+`Extremal.powerMeasure x k` and write `Φ(x, τ) = E|V_x − τ|` (`Extremal.potential x k τ`). The
+library proves: if `D j > 0`, there is a probability measure `ρ` on `[0, 1]` with
+`∫ x^k dρ = 1 − cum w j` such that `∑ i, w i |v i − τ| ≤ ∫ Φ(x, τ) dρ(x)` for every `τ`
+(`FinPartnership.exists_measure_of_gap_pos`); if `D j < 0`, the same holds for `1 − v` with
+`∫ x^k dρ = cum w j` (`FinPartnership.exists_measure_of_gap_neg`). The measure used in the proof
+has finitely many atoms: `0`, `1` and one atom for each type of the stretch of the threshold.
+The numbering of the steps follows `blueprint/sharp-threshold-contraction.md`.
+
+- The block inequality (`Block.lean`). On `[x, y)` the law of `V_x` has mass
+  `1 − (x/y)^k` and first moment `k/(1 − k) (x^k y^(1−k) − x)`, and conditioned on `V_x ≥ y` it
+  is the law of `V_y`. From the closed forms of `Φ` and the inequality of weighted means
+  `u^k v^(1−k) ≤ k u + (1 − k) v`, a case distinction on the position of `τ` gives
+  `|moment − τ · mass| + (x/y)^k Φ(y, τ) ≤ Φ(x, τ)`
+  (`Extremal.abs_powerBlockMoment_sub_add_le_potential`).
+- The atoms of a stretch (`Atoms.lean`). On a stretch of types with positive probabilities `p`
+  and positive gaps `Δ`, the values `v_h` are products of the factors `k Δ_l / (p_l + k Δ_l)`.
+  With the products `ϑ_h` of the factors `Δ_l / (p_l + Δ_l)`, each type gets an atom
+  `x_h = (v_h / ϑ_h)^(1/(1−k))` and a weight `π_h = v_h / x_h`; the library proves
+  `v_h ≤ ϑ_h`, `x_h ≤ x_(h+1) ≤ 1`, `π_h x_h^k = ϑ_h` and `π_h ≤ 1`.
+- One block (`Flow.lean`). The products satisfy flow identities from one type to the next,
+  and multiplying the block inequality for `x_h ≤ x_(h+1)` by `(Δ_h + p_h) π_h` gives a bound of
+  `p_h |v_h − τ|` by a difference of consecutive weighted potentials plus a nonnegative rest
+  times `|τ|` (`block_bound`, `scaled_block_bound`).
+- The mixing measure (`Atomic.lean`, `Stretch.lean`, `Positive.lean`, `Negative.lean`).
+  Summing the bounds of the blocks along the stretch telescopes. The masses of the atoms are
+  nonnegative and, with the masses put at `0` and `1`, sum to one, and the mean of `x^k` is the
+  stated probability (`exists_measure_of_stretch`). The index bookkeeping (`Index.lean`)
+  transfers this to the explicit formulas for `v` of Step 11 (`threshold_of_gap_pos`,
+  `threshold_of_gap_neg`); for a negative gap the stretch is read downwards.
+
 ## 11. What "machine-checked" means here
 
 - Every definition and every step above, except the steps marked as informal or as not
   proved, is written in Lean 4 and checked by Lean's kernel. `lake build` re-checks all of
   it.
 - The library contains no `sorry` (Lean's placeholder for a missing proof) and declares
-  no axioms. `AxiomAudit.lean` prints the axioms each of the 185 headline theorems depends
+  no axioms. `AxiomAudit.lean` prints the axioms each of the 187 headline theorems depends
   on; they are the three standard ones (`propext`, `Classical.choice`, `Quot.sound`).
-  `AxiomAuditAll.lean` checks the same for every declaration of the library, 5452 in all.
+  `AxiomAuditAll.lean` checks the same for every declaration of the library, 5641 in all.
   `scripts/check.sh` runs the build, the scan and both audits.
 - The examples show the hypotheses can be met, so the theorems are not empty: the
   uniform two-partner example is dissolvable with equal shares and not with a single

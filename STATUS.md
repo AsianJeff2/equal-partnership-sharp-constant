@@ -7,7 +7,7 @@ each result lives, and what it does not prove. `RESULTS.md` summarizes the main 
 ## Audit
 
 `scripts/check.sh` builds the library and finds no `sorry`, `admit`, `native_decide` or `axiom`
-declaration; the 185 headline theorems in `AxiomAudit.lean`, all 5452 declarations of the library
+declaration; the 187 headline theorems in `AxiomAudit.lean`, all 5641 declarations of the library
 (checked by `AxiomAuditAll.lean`) and the statements of `Results.lean` depend only on the three
 standard axioms `propext`, `Classical.choice` and `Quot.sound`.
 
@@ -288,6 +288,17 @@ standard axioms `propext`, `Classical.choice` and `Quot.sound`.
   `FinPartnership.threshold_of_gap_neg`, `Threshold.lean`, with `ThresholdPos.lean`,
   `ThresholdNeg.lean`); the gaps satisfy `D j ≤ 1 - cum w j`, `D i ≤ D (i + 1) + w (i + 1)` and
   `-D i ≤ cum w i`. Explained in section 10, Step 11, of `docs/how-the-proofs-work.md`. The sharp
+  constant itself is not yet formalized.
+- Threshold laws dominated by mixtures of power laws: `Auctions/Partnership/Finite/Contraction.lean`
+  and `Contraction/` (namespace `FinPartnership`, the block inequality in `Extremal`). Let the
+  virtual values of `v` be the indicator of the types above `j`. If `D j > 0` there is a
+  probability measure `ρ` on `[0, 1]` with `∫ x^k dρ = 1 - cum w j` and
+  `∑ i, w i * |v i - τ| ≤ ∫ Extremal.potential x k τ dρ(x)` for every `τ`
+  (`FinPartnership.exists_measure_of_gap_pos`); if `D j < 0` the same holds for `1 - v` with
+  `∫ x^k dρ = cum w j` (`FinPartnership.exists_measure_of_gap_neg`). The proof builds `ρ` with
+  atoms at `0`, `1` and one point for each type of the stretch of the threshold, from the block
+  inequality `|moment - τ · mass| + (x/y)^k Φ(y, τ) ≤ Φ(x, τ)` of the power law on `[x, y)`
+  (`Block.lean`). Explained in section 10, Step 16, of `docs/how-the-proofs-work.md`. The sharp
   constant itself is not yet formalized.
 - Ironing of a finite weighted sequence: `Auctions/Partnership/Finite/Ironing.lean` and
   `Ironing/` (namespace `FinPartnership`), with finite instances of the problem at equal shares

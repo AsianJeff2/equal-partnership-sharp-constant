@@ -23,11 +23,9 @@ there is a probability measure `ρ` on `[0, 1]` with `∫ x^k dρ = 1 - cum w j`
 (`ρ([0, 1]ᶜ) = 0`) and nothing else about its support; the proof uses a measure with finitely
 many atoms: `0`, `1`, and one atom for each type of the stretch of the threshold.
 
-Status: skeleton. Every statement below is stated in Lean; the proofs marked "leaf" are open,
-the others are proved. The open leaves are in `Block` (8), `Atoms` (8), `Flow` (8) and `Stretch`
-(7): the block inequality, the atoms of a stretch, the bound of one block and the sums along a
-stretch. `Atomic`, `Index`, `Positive` and `Negative` are proved, and so are
-`exists_measure_of_stretch` and the two headlines, from the open leaves.
+Status: proved. Every statement below is proved in Lean, with no `sorry`; the items marked
+"leaf" were the open leaves of the skeleton (in `Block`, `Atoms`, `Flow` and `Stretch`) and are
+now proved along the lines sketched here.
 
 ## 0. Files
 
