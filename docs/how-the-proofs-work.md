@@ -208,7 +208,8 @@ inverse kernel of the finite-type dual (Step 11), the ironing of a finite weight
 (Step 12), an interval arithmetic the Lean kernel can evaluate (Step 13), the budget surplus of
 a rule for arbitrary laws (Step 14), and the inequality of the scalar problem outside a bounded
 box (Step 15), with series bounds, a closed form and a reduction to the diagonal for the scalar
-problem (Step 9).
+problem (Step 9), and the reduction from all pairs of laws to pairs of laws with finite support
+(Step 16).
 
 ## 2. The model in Lean
 
@@ -2834,15 +2835,45 @@ and another when `1 ≤ x + y` (`Scalar/Defs.lean`).
   the bounded box `1/2 ≤ A`, `1/2 ≤ B`, `1/32 ≤ k ≤ 1/2`, `x + y < 1`
   (`Extremal.mul_Dxy_le_psi_of_not_box`). The inequality inside the box is not formalized.
 
+### Step 16. From laws with finite support to all laws (`Partnership/Sharp/`)
+
+For a share `r` in `(0, 1)` and `c ≥ 0`, if `c · FB_r ≤ SB_r` holds for every pair of value laws
+with finite support, it holds for every pair of value laws
+(`LawTwoPartner.mul_firstBest_le_secondBest_of_forall_finiteSupport_of_mem_Ioo`); at equal shares
+the statement is made for `c` in `[0, 1]`
+(`LawTwoPartner.mul_firstBest_le_secondBest_of_forall_finiteSupport`). A value law is a
+probability law on `ℝ` that gives mass one to a bounded interval, which is part of the data.
+
+- Rounding down to a grid (`Cells.lean`). For `N` a natural number, each value is rounded down to
+  the grid `lo + ℤ / (N + 1)` of its law's interval (`gridFloor`); the image of the law is a law on
+  the same interval with finite support (`ValueLaw.coarsen`, `ValueLaw.hasFiniteSupport_coarsen`).
+- A rule for the coarsened laws as a rule for the laws (`CoarseRule.lean`). A rule `y` for the
+  coarsened laws, composed with the rounding, is a rule for the laws (`coarseRule`); it is
+  measurable and its interim slopes are monotone when those of `y` are. Its gains differ from the
+  gains of `y` for the coarsened laws by at most the width `1 / (N + 1)`, and the first best of
+  the laws is at most the first best of the coarsened laws plus the width
+  (`firstBest_le_firstBest_coarsen_add`).
+- Envelopes and least rents (`MonotoneShift.lean`, `CoarseRent.lean`). For a monotone function
+  `Q` on `[a, b]` and a map `m` that lowers its argument by at most `δ`, the integral of
+  `Q - Q ∘ m` is at most `δ · (Q b - Q a)` (`integral_sub_comp_le_of_monotoneOn`). With interim
+  slopes between `-1` and `1`, this keeps the envelope of the composed rule within one width of
+  the envelope for the coarsened laws, so each least rent rises by at most three widths
+  (`minRent_coarseRule_le`) and the surplus falls by at most seven widths
+  (`surplus_coarseRule_ge`).
+- The limit (`Coarsening.lean`). With the constant `C` of Step 14, the second best of the
+  coarsened laws is at most `SB_r + (1 + 7C) / (N + 1)` (`exists_secondBest_coarsen_le`). Applying
+  the hypothesis to the coarsened laws gives `c · FB_r ≤ SB_r + K / (N + 1)` for every `N` with a
+  fixed `K`, and letting `N` grow gives the inequality.
+
 ## 11. What "machine-checked" means here
 
 - Every definition and every step above, except the steps marked as informal or as not
   proved, is written in Lean 4 and checked by Lean's kernel. `lake build` re-checks all of
   it.
 - The library contains no `sorry` (Lean's placeholder for a missing proof) and declares
-  no axioms. `AxiomAudit.lean` prints the axioms each of the 185 headline theorems depends
+  no axioms. `AxiomAudit.lean` prints the axioms each of the 187 headline theorems depends
   on; they are the three standard ones (`propext`, `Classical.choice`, `Quot.sound`).
-  `AxiomAuditAll.lean` checks the same for every declaration of the library, 5452 in all.
+  `AxiomAuditAll.lean` checks the same for every declaration of the library, 5525 in all.
   `scripts/check.sh` runs the build, the scan and both audits.
 - The examples show the hypotheses can be met, so the theorems are not empty: the
   uniform two-partner example is dissolvable with equal shares and not with a single

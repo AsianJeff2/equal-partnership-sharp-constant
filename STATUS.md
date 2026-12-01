@@ -7,7 +7,7 @@ each result lives, and what it does not prove. `RESULTS.md` summarizes the main 
 ## Audit
 
 `scripts/check.sh` builds the library and finds no `sorry`, `admit`, `native_decide` or `axiom`
-declaration; the 185 headline theorems in `AxiomAudit.lean`, all 5452 declarations of the library
+declaration; the 187 headline theorems in `AxiomAudit.lean`, all 5525 declarations of the library
 (checked by `AxiomAuditAll.lean`) and the statements of `Results.lean` depend only on the three
 standard axioms `propext`, `Classical.choice` and `Quot.sound`.
 
@@ -232,6 +232,19 @@ standard axioms `propext`, `Classical.choice` and `Quot.sound`.
   (`LawTwoPartner.exists_const_sub_le_secondBest`). Laws with finite support are finite sums of
   point masses (`ValueLaw.HasFiniteSupport.exists_strictMono`). Explained in section 10, Step 14,
   of `docs/how-the-proofs-work.md`.
+- From laws with finite support to all laws: `Auctions/Partnership/Sharp/` (`Cells.lean`,
+  `MonotoneShift.lean`, `CoarseRule.lean`, `CoarseRent.lean`, `Coarsening.lean`). For a share in
+  `(0, 1)` and `c ≥ 0`, if `c · FB ≤ SB` for every pair of value laws with finite support, then
+  for every pair of value laws
+  (`LawTwoPartner.mul_firstBest_le_secondBest_of_forall_finiteSupport_of_mem_Ioo`); at equal
+  shares for `c` in `[0, 1]` (`LawTwoPartner.mul_firstBest_le_secondBest_of_forall_finiteSupport`).
+  Values are rounded down to a grid of width `1 / (N + 1)` (`ValueLaw.coarsen`, with finite
+  support); a rule for the coarsened laws composed with the rounding has gains within one width,
+  least rents at most three widths higher and surplus at most seven widths lower
+  (`surplus_coarseRule_ge`), and the first best falls by at most one width under coarsening
+  (`firstBest_le_firstBest_coarsen_add`). Explained in section 10, Step 16, of
+  `docs/how-the-proofs-work.md`. The finite-support bound itself at the sharp constant is not
+  yet formalized.
 - Upper bounds on the worst-case ratio from an explicit family of laws:
   `Auctions/Partnership/Extremal/` (namespace `Extremal`) and `Auctions/Partnership/Law/Rent.lean`.
   For `0 < x < 1/2` and `0 < k < 1`, partner `0`'s law has the survival function
