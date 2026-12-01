@@ -145,7 +145,8 @@ theorem integral_mul_density_Ioo (hx : 0 < x) (hk1 : k < 1) {a b : ℝ} (ha : x 
     (hab : a ≤ b) :
     ∫ t in Ioo a b, t * density x k t = k * x ^ k * (b ^ (1 - k) - a ^ (1 - k)) / (1 - k) := by
   have ha0 : 0 < a := hx.trans_le ha
-  have hcongr : EqOn (fun t => t * density x k t) (fun t => k * x ^ k * t ^ (-k)) (Ioo a b) := by
+  have hcongr :
+      EqOn (fun t => t * density x k t) (fun t => k * x ^ k * t ^ (-k)) (Ioo a b) := by
     intro t ht
     have ht0 : 0 < t := ha0.trans ht.1
     simp only [density]
