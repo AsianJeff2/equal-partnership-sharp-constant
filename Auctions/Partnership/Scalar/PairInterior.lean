@@ -131,7 +131,35 @@ Proof sketch.  As `integral_revGains`.  `intervalIntegral.integral_congr` with
 `revPair`; `ring`. -/
 theorem integral_revPair (hx : 0 < x) (hy : 0 < y) (hxy : x + y ≤ 1) (hk1 : k < 1) :
     ∫ τ in x..(1 - y), (1 - (x / τ) ^ k) * (1 - (y / (1 - τ)) ^ k) = revPair x y k := by
-  sorry
+  have hle : x ≤ 1 - y := by linarith
+  rw [intervalIntegral.integral_congr (g := fun τ => 1 - x ^ k * τ ^ (-k) - y ^ k * (1 - τ) ^ (-k) +
+      x ^ k * y ^ k * (τ ^ (-k) * (1 - τ) ^ (-k))) fun τ hτ => by
+    rw [uIcc_of_le hle] at hτ
+    exact revPairIntegrand_eq hx hy hτ]
+  have c1 : ContinuousOn (fun τ : ℝ => τ ^ (-k)) (Icc x (1 - y)) :=
+    continuousOn_id.rpow_const fun _ hτ => Or.inl (hx.trans_le hτ.1).ne'
+  have c2 : ContinuousOn (fun τ : ℝ => (1 - τ) ^ (-k)) (Icc x (1 - y)) :=
+    (continuousOn_const.sub continuousOn_id).rpow_const fun τ hτ =>
+      Or.inl (by have := hτ.2; linarith : (1 : ℝ) - τ ≠ 0)
+  have hI : ∀ {f : ℝ → ℝ}, ContinuousOn f (Icc x (1 - y)) →
+      IntervalIntegrable f volume x (1 - y) := fun hf => by
+    refine ContinuousOn.intervalIntegrable ?_
+    rw [uIcc_of_le hle]
+    exact hf
+  have i1 := hI c1
+  have i2 := hI c2
+  have i3 : IntervalIntegrable (fun τ : ℝ => τ ^ (-k) * (1 - τ) ^ (-k)) volume x (1 - y) :=
+    hI (c1.mul c2)
+  have ic : IntervalIntegrable (fun _ : ℝ => (1 : ℝ)) volume x (1 - y) := intervalIntegrable_const
+  rw [intervalIntegral.integral_add ((ic.sub (i1.const_mul _)).sub (i2.const_mul _))
+      (i3.const_mul _),
+    intervalIntegral.integral_sub (ic.sub (i1.const_mul _)) (i2.const_mul _),
+    intervalIntegral.integral_sub ic (i1.const_mul _),
+    intervalIntegral.integral_const_mul, intervalIntegral.integral_const_mul,
+    intervalIntegral.integral_const_mul, integral_rpow_neg_pair x y hk1,
+    integral_one_sub_rpow_neg_pair x y hk1, intervalIntegral.integral_const, smul_eq_mul]
+  unfold revPair Hint
+  ring
 
 /-- The overlap case of `Dxy` in terms of the two means and `revPair`:
 `D = (1 - k) * (m_x + m_y - 1 + 2 * R)`, using `x ^ k * x ^ (1 - k) = x` and
@@ -174,7 +202,36 @@ distribution function is `1` (`ValueLaw.cdf_of_hi_le`), so the second piece is `
 theorem firstBest_one_pair (hxy : x + y ≤ 1) :
     firstBest 1 (buyerLaw hx hx1 hk) (sellerLaw hy hy1 hk) =
       ∫ τ in x..(1 - y), (1 - (x / τ) ^ k) * (1 - (y / (1 - τ)) ^ k) := by
-  sorry
+  have hb₁ : (sellerLaw hy hy1 hk).hi ≤ 1 := by
+    show 1 - y ≤ 1
+    linarith
+  rw [firstBest_one_eq_integral_cdf (buyerLaw hx hx1 hk) (sellerLaw hy hy1 hk) (a := x) (b := 1)
+    le_rfl le_rfl hb₁]
+  set F₀ := (buyerLaw hx hx1 hk).cdf
+  set F₁ := (sellerLaw hy hy1 hk).cdf
+  have hfun : (fun u => F₀ u * (1 - F₁ u)) = fun u => F₀ u - F₀ u * F₁ u := by
+    funext u
+    ring
+  have hint : ∀ a b : ℝ, IntervalIntegrable (fun u => F₀ u * (1 - F₁ u)) volume a b := by
+    intro a b
+    rw [hfun]
+    exact (buyerLaw hx hx1 hk).monotone_cdf.intervalIntegrable.sub
+      (Monotone.intervalIntegrable fun s t hst =>
+        mul_le_mul ((buyerLaw hx hx1 hk).monotone_cdf hst)
+          ((sellerLaw hy hy1 hk).monotone_cdf hst) ((sellerLaw hy hy1 hk).cdf_nonneg _)
+          ((buyerLaw hx hx1 hk).cdf_nonneg _))
+  rw [← intervalIntegral.integral_add_adjacent_intervals (hint x (1 - y)) (hint (1 - y) 1)]
+  have hz : ∫ u in (1 - y)..1, F₀ u * (1 - F₁ u) = 0 := by
+    rw [← intervalIntegral.integral_zero (a := 1 - y) (b := 1) (μ := volume)]
+    refine intervalIntegral.integral_congr fun u hu => ?_
+    rw [uIcc_of_le (by linarith)] at hu
+    rw [show F₁ u = 1 from ValueLaw.cdf_of_hi_le _ (show (sellerLaw hy hy1 hk).hi ≤ u from hu.1)]
+    ring
+  rw [hz, add_zero]
+  refine intervalIntegral.integral_congr fun u hu => ?_
+  rw [uIcc_of_le (by linarith)] at hu
+  rw [show F₀ u = _ from buyerLaw_cdf hx hx1 hk ⟨hu.1, by linarith [hu.2]⟩,
+    show F₁ u = _ from sellerLaw_cdf hy hy1 hk ⟨by linarith [hu.1], hu.2⟩]
 
 /-- For `1 ≤ x + y` the supports are ordered and `E[(v₁ - v₀)⁺] = 0`.
 
@@ -184,7 +241,17 @@ Proof sketch.  `firstBest_one_eq_integral_cdf` with `a = x`, `b = 1`; for `u ∈
 `intervalIntegral.integral_zero`). -/
 theorem firstBest_one_pair_of_le (hxy : 1 ≤ x + y) :
     firstBest 1 (buyerLaw hx hx1 hk) (sellerLaw hy hy1 hk) = 0 := by
-  sorry
+  have hb₁ : (sellerLaw hy hy1 hk).hi ≤ 1 := by
+    show 1 - y ≤ 1
+    linarith
+  rw [firstBest_one_eq_integral_cdf (buyerLaw hx hx1 hk) (sellerLaw hy hy1 hk) (a := x) (b := 1)
+    le_rfl le_rfl hb₁]
+  rw [← intervalIntegral.integral_zero (a := x) (b := 1) (μ := volume)]
+  refine intervalIntegral.integral_congr fun u hu => ?_
+  rw [uIcc_of_le hx1.le] at hu
+  rw [ValueLaw.cdf_of_hi_le _ (show (sellerLaw hy hy1 hk).hi ≤ u from
+    show 1 - y ≤ u by linarith [hu.1])]
+  ring
 
 /-- The iterated integral of `|v + s - 1|` against two power laws is `E|v₀ - v₁|` for the pair
 of value laws `(buyerLaw x, sellerLaw y)`.
