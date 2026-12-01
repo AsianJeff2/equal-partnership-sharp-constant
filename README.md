@@ -124,8 +124,9 @@ at `1`, and partner `1`'s value has the law of `1 - v`. The library proves by we
 the second best of the family is at most a closed form `UB q x k`
 (`Auctions.Extremal.secondBest_le_UB`) and computes its first best `FB q x k`
 (`Auctions.Extremal.firstBest_family`); at `x = (11/13)^13`, `k = 1/13` this gives
-`rho(1/2) <= 0.968582` in exact rational arithmetic (the paper's value at numerically optimized
-parameters is 0.968580). Concavity of `SB_r` in the share, the efficient shares and posted
+`rho(1/2) <= 0.968582` in exact rational arithmetic (the paper encloses the value as
+`0.968579669716 <= rho(1/2) < 0.968579669717`, see above; with the upper bound rounded up to six
+decimals, `rho(1/2) < 0.968580`). Concavity of `SB_r` in the share, the efficient shares and posted
 prices also hold for arbitrary laws (files under `Auctions/Partnership/Law/`). On paper only
 (not machine checked): the value `rho(1/2) = B(1/2)` and its enclosure (above), the limit at
 the endpoints, and the conjecture that the family is extremal at the other interior shares.
@@ -405,11 +406,11 @@ All on 30 November 2026; details in the paper, footnote 1 and Section 11.
 This repository continues
 [AsianJeff2/partnership-dissolution-lean](https://github.com/AsianJeff2/partnership-dissolution-lean)
 by the same author, which holds the bounds `7/8 <= rho(1/2) <= 0.968582`, the Lean library and an
-earlier draft of the paper. That repository grew out of the author's private repository
-`auctions-lean-proof`, where the general theory of mechanisms, the bilateral-trade development and
-the partnership results were first developed. All the Lean code here comes from these
-repositories; the Lean library keeps its name `Auctions`. This repository adds the value at
-equal shares: the final paper, the two certificate programs and this presentation.
+earlier draft of the paper. Apart from the two definition files of the formalization in progress
+(`Auctions/Partnership/Finite/Model.lean` and `Auctions/Partnership/Scalar/Defs.lean`), the Lean
+code here comes from that repository; the Lean library keeps its name `Auctions`. This repository
+adds the value at equal shares: the working draft of the paper, the two certificate programs and
+this presentation.
 
 ## How to cite
 
