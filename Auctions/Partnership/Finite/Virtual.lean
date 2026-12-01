@@ -105,6 +105,34 @@ theorem downWeight_of_gap_nonpos (k : ℝ) {w M : Fin N → ℝ} {l i : Fin N}
   unfold downWeight
   rw [ite_eq_left (by omega), ext_pred_of_eq _ hli, max_eq_left (neg_nonneg.mpr h)]
 
+/-- The lower weight vanishes at a type just above a nonnegative gap (natural index). -/
+theorem downWeight_of_ext_nonneg (k : ℝ) {w M : Fin N → ℝ} {i : Fin N}
+    (h : 0 ≤ ext (gap w M) ((i : ℕ) - 1)) : downWeight k w M i = 0 := by
+  unfold downWeight
+  rw [max_eq_right (neg_nonpos.mpr h), mul_zero, ite_self]
+
+/-- The lower weight at a type that is not the first one, just above a nonpositive gap (natural
+index). -/
+theorem downWeight_of_ext_nonpos (k : ℝ) {w M : Fin N → ℝ} {i : Fin N} (hi : 0 < (i : ℕ))
+    (h : ext (gap w M) ((i : ℕ) - 1) ≤ 0) :
+    downWeight k w M i = k * (-ext (gap w M) ((i : ℕ) - 1)) := by
+  unfold downWeight
+  rw [ite_eq_left hi, max_eq_left (neg_nonneg.mpr h)]
+
+/-- Against the upper weight, the extension by zero of a sequence on `ℕ` is the sequence. -/
+theorem upWeight_mul_ext (k : ℝ) (w M : Fin N → ℝ) (g : ℕ → ℝ) (i : Fin N) :
+    upWeight k w M i * ext (fun l : Fin N => g l) ((i : ℕ) + 1) =
+      upWeight k w M i * g ((i : ℕ) + 1) := by
+  rcases Nat.lt_or_ge ((i : ℕ) + 1) N with hN | hN
+  · rw [ext_restrict g hN]
+  · rw [upWeight_of_last k w M (by have := i.2; omega), zero_mul, zero_mul]
+
+/-- Against the lower weight, the extension by zero of a sequence on `ℕ` is the sequence. -/
+theorem downWeight_mul_ext (k : ℝ) (w M : Fin N → ℝ) (g : ℕ → ℝ) (i : Fin N) :
+    downWeight k w M i * ext (fun l : Fin N => g l) ((i : ℕ) - 1) =
+      downWeight k w M i * g ((i : ℕ) - 1) := by
+  rw [ext_restrict g (by have := i.2; omega)]
+
 /-- Formula (17):
 `w i * α i = (w i + c i + d i) * v i - c i * v (i + 1) - d i * v (i - 1)`, with the weights
 `c = upWeight k w M` and `d = downWeight k w M`. -/
@@ -142,6 +170,77 @@ theorem virtualValue_eq_of_three_term {k t : ℝ} {v w M : Fin N → ℝ} {i : F
     virtualValue k v w M i = t := by
   apply mul_left_cancel₀ hw
   rw [mul_virtualValue_eq hw, h]
+  ring
+
+/-! ### Criteria for the virtual values of a sequence on natural indices -/
+
+/-- If the two neighbours of the type `i` contribute nothing (each has weight zero or the same
+value as `i`), the virtual value at `i` is the value.  No condition on `w i` is needed. -/
+theorem virtualValue_eq_self_of_eq_zero {k : ℝ} {v w M : Fin N → ℝ} {i : Fin N}
+    (hc : upWeight k w M i * (ext v ((i : ℕ) + 1) - v i) = 0)
+    (hd : downWeight k w M i * (v i - ext v ((i : ℕ) - 1)) = 0) :
+    virtualValue k v w M i = v i := by
+  have h : k / w i *
+      ((if (i : ℕ) + 1 < N then max (gap w M i) 0 * (ext v (i + 1) - v i) else 0) -
+        (if 0 < (i : ℕ) then max (-ext (gap w M) (i - 1)) 0 * (v i - ext v (i - 1)) else 0)) =
+      (upWeight k w M i * (ext v ((i : ℕ) + 1) - v i) -
+        downWeight k w M i * (v i - ext v ((i : ℕ) - 1))) / w i := by
+    unfold upWeight downWeight
+    split_ifs <;> ring
+  unfold virtualValue
+  rw [h, hc, hd, sub_zero, zero_div, sub_zero]
+
+/-- `virtualValue_eq_self_of_eq_zero` for the restriction of a sequence on `ℕ`. -/
+theorem virtualValue_restrict_eq_self {k : ℝ} {w M : Fin N → ℝ} (g : ℕ → ℝ) (i : Fin N)
+    (hc : upWeight k w M i * (g ((i : ℕ) + 1) - g i) = 0)
+    (hd : downWeight k w M i * (g i - g ((i : ℕ) - 1)) = 0) :
+    virtualValue k (fun l : Fin N => g l) w M i = g i := by
+  apply virtualValue_eq_self_of_eq_zero
+  · rw [mul_sub, upWeight_mul_ext, ← mul_sub]
+    exact hc
+  · rw [mul_sub, downWeight_mul_ext, ← mul_sub]
+    exact hd
+
+/-- `virtualValue_eq_of_three_term` for the restriction of a sequence on `ℕ`. -/
+theorem virtualValue_restrict_eq {k t : ℝ} {w M : Fin N → ℝ} (g : ℕ → ℝ) {i : Fin N}
+    (hw : w i ≠ 0)
+    (h : (w i + upWeight k w M i + downWeight k w M i) * g i =
+      w i * t + upWeight k w M i * g ((i : ℕ) + 1) + downWeight k w M i * g ((i : ℕ) - 1)) :
+    virtualValue k (fun l : Fin N => g l) w M i = t := by
+  apply virtualValue_eq_of_three_term hw
+  rw [upWeight_mul_ext, downWeight_mul_ext]
+  exact h
+
+/-- Cancelling the denominator of a share. -/
+theorem mul_div_mul_cancel {a c u : ℝ} (ha : a ≠ 0) : a * (c / a * u) = c * u := by
+  field_simp
+
+/-- The sum of the three weights of formula (17) is positive. -/
+theorem weights_pos {k : ℝ} (hk : 0 ≤ k) {w M : Fin N → ℝ} {i : Fin N} (hw : 0 < w i) :
+    0 < w i + upWeight k w M i + downWeight k w M i :=
+  add_pos_of_pos_of_nonneg (add_pos_of_pos_of_nonneg hw (upWeight_nonneg hk w M i))
+    (downWeight_nonneg hk w M i)
+
+/-- A sequence on `ℕ` whose value at `i` is the share `c i / (w i + c i + d i)` of its value at
+`i + 1`, the lower neighbour contributing nothing, has virtual value zero at `i`. -/
+theorem virtualValue_restrict_eq_zero_of_up {k : ℝ} {w M : Fin N → ℝ} (hk : 0 ≤ k) (g : ℕ → ℝ)
+    {i : Fin N} (hw : 0 < w i) (hd : downWeight k w M i * g ((i : ℕ) - 1) = 0)
+    (hg : g i = upWeight k w M i / (w i + upWeight k w M i + downWeight k w M i) *
+      g ((i : ℕ) + 1)) :
+    virtualValue k (fun l : Fin N => g l) w M i = 0 := by
+  refine virtualValue_restrict_eq g hw.ne' ?_
+  rw [hd, hg, mul_div_mul_cancel (weights_pos hk hw).ne']
+  ring
+
+/-- A sequence on `ℕ` whose value at `i` is the share `d i / (w i + c i + d i)` of its value at
+`i - 1`, the upper neighbour contributing nothing, has virtual value zero at `i`. -/
+theorem virtualValue_restrict_eq_zero_of_down {k : ℝ} {w M : Fin N → ℝ} (hk : 0 ≤ k)
+    (g : ℕ → ℝ) {i : Fin N} (hw : 0 < w i) (hc : upWeight k w M i * g ((i : ℕ) + 1) = 0)
+    (hg : g i = downWeight k w M i / (w i + upWeight k w M i + downWeight k w M i) *
+      g ((i : ℕ) - 1)) :
+    virtualValue k (fun l : Fin N => g l) w M i = 0 := by
+  refine virtualValue_restrict_eq g hw.ne' ?_
+  rw [hc, hg, mul_div_mul_cancel (weights_pos hk hw).ne']
   ring
 
 /-! ### The rent identity and identity (19) -/

@@ -15,8 +15,9 @@ on natural indices: `0` below `i₀`, `1` above `j`, and on the stretch the prod
 extra weight `k * (D_{i₀ - 1})⁻` is present at `h = i₀` only.
 
 The main statement `virtualValue_posThreshold` says that the virtual values of this vector are
-the indicator of the types above `j`.  It is checked type by type: below the stretch, at its
-start, inside it, and above the threshold.  Indices are natural numbers throughout; the
+the indicator of the types above `j`.  It is checked type by type: below the stretch, on the
+stretch (where the factor is the share of the upper neighbour in formula (17),
+`posFactor_eq_weights`), and above the threshold.  Indices are natural numbers throughout; the
 hypotheses on the gaps are stated for `ext (gap w M)`.
 -/
 
@@ -46,99 +47,142 @@ theorem posThreshold_of_gt (k : ℝ) (w M : Fin N → ℝ) {i₀ j i : ℕ} (h�
   have h1 : ¬ i < i₀ := by omega
   simp [posThreshold, h, h1]
 
-/-- On the stretch the threshold vector is its factor times its value at the next type.
-
-Proof sketch.  Unfold `posThreshold` at `i` (neither `i < i₀` nor `j < i`).  If `i = j` the
-product is over `Finset.Icc j j = {j}` (`Finset.Icc_self`, `Finset.prod_singleton`) and the
-value at `j + 1` is `1` (`posThreshold_of_gt`).  If `i < j` the value at `i + 1` is the product
-over `Finset.Icc (i + 1) j`, and `Finset.Icc i j = insert i (Finset.Icc (i + 1) j)`
-(`Finset.prod_Ioc_mul_eq_prod_Icc` with `Finset.Icc_add_one_left_eq_Ioc`, or
-`Finset.Icc_eq_cons_Ioc` with `Finset.prod_cons`). -/
+/-- On the stretch the threshold vector is its factor times its value at the next type. -/
 theorem posThreshold_eq_mul (k : ℝ) (w M : Fin N → ℝ) {i₀ j i : ℕ} (h₀ : i₀ ≤ i) (hj : i ≤ j) :
     posThreshold k w M i₀ j i = posFactor k w M i₀ i * posThreshold k w M i₀ j (i + 1) := by
-  sorry
+  have h1 : ¬ i < i₀ := by omega
+  have h2 : ¬ j < i := by omega
+  have h3 : ¬ i + 1 < i₀ := by omega
+  have hu : posThreshold k w M i₀ j (i + 1) = ∏ h ∈ Finset.Ioc i j, posFactor k w M i₀ h := by
+    rcases Nat.eq_or_lt_of_le hj with rfl | hlt
+    · simp [posThreshold, h3]
+    · have h4 : ¬ j < i + 1 := by omega
+      simp only [posThreshold, h3, h4, ↓reduceIte]
+      rw [Finset.Icc_add_one_left_eq_Ioc]
+  rw [hu, Finset.mul_prod_Ioc_eq_prod_Icc hj]
+  simp only [posThreshold, h1, h2, ↓reduceIte]
 
-/-- Formula (24) in terms of the indices of `Fin N`.
-
-Proof sketch.  `Fin.lt_def` turns the two conditions into conditions on values.  For the
-product, `Fin.map_valEmbedding_Icc` and `Finset.prod_map` give
-`∏ h ∈ Finset.Icc (i : ℕ) j, g h = ∏ h ∈ Finset.Icc i j, g h` for `g : ℕ → ℝ`; each factor is
-`posFactor k w M i₀ h` after `ext_val` and `Fin.ext_iff` (for `h = i₀`). -/
+/-- Formula (24) in terms of the indices of `Fin N`. -/
 theorem posThreshold_eq (k : ℝ) (w M : Fin N → ℝ) (i₀ j i : Fin N) :
     posThreshold k w M i₀ j i = if i < i₀ then 0 else if j < i then 1 else
       ∏ h ∈ Finset.Icc i j, k * gap w M h /
         (w h + k * gap w M h + if h = i₀ then k * max (-ext (gap w M) (i₀ - 1)) 0 else 0) := by
-  sorry
+  have hprod : ∏ h ∈ Finset.Icc i j, k * gap w M h /
+      (w h + k * gap w M h + if h = i₀ then k * max (-ext (gap w M) (i₀ - 1)) 0 else 0) =
+      ∏ h ∈ Finset.Icc (i : ℕ) j, posFactor k w M i₀ h := by
+    rw [← prod_Icc_fin (posFactor k w M i₀) i j]
+    refine Finset.prod_congr rfl fun h _ => ?_
+    simp only [posFactor, ext_val, Fin.ext_iff]
+  rw [hprod]
+  simp only [posThreshold, Fin.lt_def]
 
-/-- Below the stretch the virtual value of the threshold vector is zero.
-
-Proof sketch.  Unfold `virtualValue`.  The value at `i` and at `i - 1` is `0`
-(`posThreshold_of_lt`, `ext_restrict`), so the second bracket vanishes.  In the first bracket
-the value at `i + 1` is `0` unless `i + 1 = i₀`, and then `max (gap w M i) 0 = 0` by `hstart`
-(`ext_val`, `max_eq_right`). -/
+/-- Below the stretch the virtual value of the threshold vector is zero: the vector vanishes at
+the type and at its neighbours, except at the upper neighbour `i₀`, whose weight is zero. -/
 theorem virtualValue_posThreshold_of_lt {k : ℝ} {w M : Fin N → ℝ} {i₀ j : ℕ}
     (hstart : ∀ h, h + 1 = i₀ → ext (gap w M) h ≤ 0) (i : Fin N) (hi : (i : ℕ) < i₀) :
     virtualValue k (fun l : Fin N => posThreshold k w M i₀ j l) w M i = 0 := by
-  sorry
+  have h0 : posThreshold k w M i₀ j i = 0 := posThreshold_of_lt k w M j hi
+  refine (virtualValue_restrict_eq_self (posThreshold k w M i₀ j) i ?_ ?_).trans h0
+  · rcases Nat.lt_or_ge ((i : ℕ) + 1) i₀ with h1 | h1
+    · rw [posThreshold_of_lt k w M j h1, h0, sub_zero, mul_zero]
+    · have hg : gap w M i ≤ 0 := by
+        have h := hstart i (by omega)
+        rwa [ext_val] at h
+      rw [upWeight_of_gap_nonpos k hg, zero_mul]
+  · rw [h0, posThreshold_of_lt k w M j (by omega : (i : ℕ) - 1 < i₀), sub_zero, mul_zero]
 
-/-- Above the threshold the virtual value of the threshold vector is one.
-
-Proof sketch.  Unfold `virtualValue`.  The value at `i` and at `i + 1` (if `i + 1 < N`) is `1`
-(`posThreshold_of_gt`, `ext_restrict`), so the first bracket vanishes.  In the second bracket
-the value at `i - 1` is `1` unless `i - 1 = j`, and then `max (-ext (gap w M) j) 0 = 0` because
-`0 < ext (gap w M) j` (`hpos j hij le_rfl`). -/
+/-- Above the threshold the virtual value of the threshold vector is one: the vector is one at
+the type and at its neighbours, except at the lower neighbour `j`, whose weight is zero. -/
 theorem virtualValue_posThreshold_of_gt {k : ℝ} {w M : Fin N → ℝ} {i₀ j : ℕ} (hij : i₀ ≤ j)
     (hpos : ∀ h, i₀ ≤ h → h ≤ j → 0 < ext (gap w M) h) (i : Fin N) (hi : j < (i : ℕ)) :
     virtualValue k (fun l : Fin N => posThreshold k w M i₀ j l) w M i = 1 := by
-  sorry
+  have h1 : posThreshold k w M i₀ j i = 1 := posThreshold_of_gt k w M hij hi
+  refine (virtualValue_restrict_eq_self (posThreshold k w M i₀ j) i ?_ ?_).trans h1
+  · rw [posThreshold_of_gt k w M hij (by omega : j < (i : ℕ) + 1), h1, sub_self, mul_zero]
+  · rcases Nat.lt_or_ge j ((i : ℕ) - 1) with h2 | h2
+    · rw [posThreshold_of_gt k w M hij h2, h1, sub_self, mul_zero]
+    · have hg : 0 ≤ ext (gap w M) ((i : ℕ) - 1) := by
+        have hji : (i : ℕ) - 1 = j := by omega
+        rw [hji]
+        exact (hpos j hij le_rfl).le
+      rw [downWeight_of_ext_nonneg k hg, zero_mul]
 
-/-- Strictly inside the stretch the virtual value of the threshold vector is zero.
+/-- On the stretch the lower weight of a type is the extra weight of its factor: the negative
+part of the gap just below `i₀` at the start of the stretch, and zero elsewhere. -/
+theorem downWeight_eq_of_mem_stretch {k : ℝ} {w M : Fin N → ℝ} {i₀ j : ℕ}
+    (hpos : ∀ h, i₀ ≤ h → h ≤ j → 0 < ext (gap w M) h) (i : Fin N) (hi₀ : i₀ ≤ (i : ℕ))
+    (hi : (i : ℕ) ≤ j) :
+    downWeight k w M i = if (i : ℕ) = i₀ then k * max (-ext (gap w M) (i₀ - 1)) 0 else 0 := by
+  split_ifs with h
+  · rcases Nat.eq_zero_or_pos (i : ℕ) with h0 | h0
+    · have hg : 0 ≤ ext (gap w M) (i₀ - 1) := by
+        have h' := (hpos (i : ℕ) hi₀ hi).le
+        rwa [show i₀ - 1 = (i : ℕ) by omega]
+      rw [downWeight_of_first k w M h0, max_eq_right (neg_nonpos.mpr hg), mul_zero]
+    · unfold downWeight
+      rw [ite_eq_left h0, h]
+  · exact downWeight_of_ext_nonneg k (hpos _ (by omega) (by omega)).le
 
-Proof sketch.  Here `0 < i`, `i + 1 < N`, `0 < gap w M i` and `0 < ext (gap w M) (i - 1)`
-(`hpos`), so the second bracket of `virtualValue` vanishes and the first is
-`gap w M i * (u (i + 1) - u i)` with `u = posThreshold k w M i₀ j` (`ext_restrict`,
-`max_eq_left`).  By `posThreshold_eq_mul`, `u i = r * u (i + 1)` with
-`r = k * D / (w i + k * D + 0)`, `D = gap w M i` (`posFactor`, `ext_val`, `i ≠ i₀`).  Then
-`u i - k / w i * (D * (u (i + 1) - u i)) = 0` by `field_simp` and `ring`
-(`w i + k * D > 0`). -/
+/-- On the stretch the factor of formula (24) is the share `c i / (w i + c i + d i)` of the
+upper neighbour in formula (17). -/
+theorem posFactor_eq_weights {k : ℝ} {w M : Fin N → ℝ} {i₀ j : ℕ} (hjN : j + 1 < N)
+    (hpos : ∀ h, i₀ ≤ h → h ≤ j → 0 < ext (gap w M) h) (i : Fin N) (hi₀ : i₀ ≤ (i : ℕ))
+    (hi : (i : ℕ) ≤ j) :
+    posFactor k w M i₀ i =
+      upWeight k w M i / (w i + upWeight k w M i + downWeight k w M i) := by
+  have hg : 0 < gap w M i := by
+    have h := hpos i hi₀ hi
+    rwa [ext_val] at h
+  rw [upWeight_of_gap_nonneg k (by omega) hg.le, downWeight_eq_of_mem_stretch hpos i hi₀ hi]
+  simp only [posFactor, ext_val]
+
+/-- On the stretch (its start included) the virtual value of the threshold vector is zero. -/
+theorem virtualValue_posThreshold_of_mem_stretch {k : ℝ} {w M : Fin N → ℝ} (hk : 0 ≤ k)
+    (hw : ∀ i, 0 < w i) {i₀ j : ℕ} (hjN : j + 1 < N)
+    (hpos : ∀ h, i₀ ≤ h → h ≤ j → 0 < ext (gap w M) h) (i : Fin N) (hi₀ : i₀ ≤ (i : ℕ))
+    (hi : (i : ℕ) ≤ j) :
+    virtualValue k (fun l : Fin N => posThreshold k w M i₀ j l) w M i = 0 := by
+  refine virtualValue_restrict_eq_zero_of_up hk (posThreshold k w M i₀ j) (hw i) ?_ ?_
+  · rcases Nat.eq_zero_or_pos (i : ℕ) with h0 | h0
+    · rw [downWeight_of_first k w M h0, zero_mul]
+    · rcases Nat.eq_or_lt_of_le hi₀ with h1 | h1
+      · rw [posThreshold_of_lt k w M j (by omega : (i : ℕ) - 1 < i₀), mul_zero]
+      · rw [downWeight_of_ext_nonneg k (hpos _ (by omega) (by omega)).le, zero_mul]
+  · rw [← posFactor_eq_weights hjN hpos i hi₀ hi]
+    exact posThreshold_eq_mul k w M hi₀ hi
+
+/-- Strictly inside the stretch the virtual value of the threshold vector is zero. -/
 theorem virtualValue_posThreshold_of_mem {k : ℝ} {w M : Fin N → ℝ} (hk : 0 ≤ k)
     (hw : ∀ i, 0 < w i) {i₀ j : ℕ} (hjN : j + 1 < N)
     (hpos : ∀ h, i₀ ≤ h → h ≤ j → 0 < ext (gap w M) h) (i : Fin N) (hi₀ : i₀ < (i : ℕ))
     (hi : (i : ℕ) ≤ j) :
-    virtualValue k (fun l : Fin N => posThreshold k w M i₀ j l) w M i = 0 := by
-  sorry
+    virtualValue k (fun l : Fin N => posThreshold k w M i₀ j l) w M i = 0 :=
+  virtualValue_posThreshold_of_mem_stretch hk hw hjN hpos i hi₀.le hi
 
-/-- At the start of the stretch the virtual value of the threshold vector is zero.
-
-Proof sketch.  Here `i + 1 < N` and `0 < gap w M i`; the value at `i - 1` (if `0 < i`) is `0`
-(`posThreshold_of_lt`).  With `u = posThreshold k w M i₀ j`, `D = gap w M i` and
-`e = if 0 < i then k * max (-ext (gap w M) (i - 1)) 0 else 0`, `mul_virtualValue` gives
-`w i * α i = (w i + k * D + e) * u i - k * D * u (i + 1)`.  By `posThreshold_eq_mul`,
-`u i = k * D / (w i + k * D + k * max (-ext (gap w M) (i₀ - 1)) 0) * u (i + 1)`.  If `0 < i` the
-extra weights agree; if `i = 0` then `i₀ - 1 = 0` and `max (-D) 0 = 0`, so both are zero.  The
-denominator is positive (`hk`, `hw`, `le_max_right`); conclude with `field_simp` and `ring`,
-and cancel `w i ≠ 0`. -/
+/-- At the start of the stretch the virtual value of the threshold vector is zero. -/
 theorem virtualValue_posThreshold_start {k : ℝ} {w M : Fin N → ℝ} (hk : 0 ≤ k)
     (hw : ∀ i, 0 < w i) {i₀ j : ℕ} (hij : i₀ ≤ j) (hjN : j + 1 < N)
     (hpos : ∀ h, i₀ ≤ h → h ≤ j → 0 < ext (gap w M) h) (i : Fin N) (hi : (i : ℕ) = i₀) :
-    virtualValue k (fun l : Fin N => posThreshold k w M i₀ j l) w M i = 0 := by
-  sorry
+    virtualValue k (fun l : Fin N => posThreshold k w M i₀ j l) w M i = 0 :=
+  virtualValue_posThreshold_of_mem_stretch hk hw hjN hpos i hi.ge (hi.le.trans hij)
 
 /-- The virtual values of the threshold vector of formula (24) are the indicator of the types
 above `j`: here `0 < gap` on the stretch `[i₀, j]`, the gap just below `i₀` (if any) is
-nonpositive, and `j` is not the last type.
-
-Proof sketch.  `funext i` and four cases: `i < i₀` (`virtualValue_posThreshold_of_lt`),
-`i = i₀` (`virtualValue_posThreshold_start`), `i₀ < i ≤ j`
-(`virtualValue_posThreshold_of_mem`), `j < i` (`virtualValue_posThreshold_of_gt`); the
-right side is evaluated with `if_pos`/`if_neg` or `simp` and `omega`. -/
+nonpositive, and `j` is not the last type. -/
 theorem virtualValue_posThreshold {k : ℝ} {w M : Fin N → ℝ} (hk : 0 ≤ k) (hw : ∀ i, 0 < w i)
     {i₀ j : ℕ} (hij : i₀ ≤ j) (hjN : j + 1 < N)
     (hpos : ∀ h, i₀ ≤ h → h ≤ j → 0 < ext (gap w M) h)
     (hstart : ∀ h, h + 1 = i₀ → ext (gap w M) h ≤ 0) :
     virtualValue k (fun l : Fin N => posThreshold k w M i₀ j l) w M =
       fun i : Fin N => if j < (i : ℕ) then (1 : ℝ) else 0 := by
-  sorry
+  funext i
+  show _ = if j < (i : ℕ) then (1 : ℝ) else 0
+  rcases Nat.lt_or_ge (i : ℕ) i₀ with h1 | h1
+  · rw [virtualValue_posThreshold_of_lt hstart i h1, ite_eq_right (by omega)]
+  · rcases Nat.lt_or_ge j (i : ℕ) with h2 | h2
+    · rw [virtualValue_posThreshold_of_gt hij hpos i h2, ite_eq_left h2]
+    · rw [virtualValue_posThreshold_of_mem_stretch hk hw hjN hpos i h1 h2,
+        ite_eq_right (by omega)]
 
 /-- The index `i₀ - 1` in the extra weight is a natural number (truncated subtraction). -/
 example (f : Fin N → ℝ) (i₀ : Fin N) : ext f (i₀ - 1) = ext f ((i₀ : ℕ) - 1) :=
