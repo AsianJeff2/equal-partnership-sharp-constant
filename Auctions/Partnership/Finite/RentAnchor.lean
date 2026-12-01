@@ -49,7 +49,13 @@ Proof sketch. Let `i ≤ j`, so `slopeChoice X i ≤ slopeChoice X j` (`slopeCho
 the others are `le_rfl`, `zero_le_one`, the bounds of `cum_mem_Icc` or `cum_mono`. -/
 theorem rentCum_mono {w X : Fin N → ℝ} (hw : w ∈ anchors N) (hX : Monotone X) :
     Monotone (rentCum w X) := by
-  sorry
+  intro i j hij
+  have hs := slopeChoice_mono hX (show (i : ℕ) ≤ j from hij) j.2
+  have hc := cum_mono hw.1 hij
+  have hi := cum_mem_Icc hw i
+  have hj := cum_mem_Icc hw j
+  simp only [rentCum]
+  split_ifs <;> linarith [hi.1, hi.2, hj.1, hj.2]
 
 /-- The last cumulative anchor weight is one.
 
@@ -60,7 +66,22 @@ branch is excluded.  In the third branch the value is `cum w ⟨N - 1, _⟩ = �
 `ext_cum_pred` (with `ext_of_lt`) and `hw1`. -/
 theorem ext_rentCum_pred {w : Fin N → ℝ} (hw1 : ∑ i, w i = 1) (X : Fin N → ℝ) :
     ext (rentCum w X) (N - 1) = 1 := by
-  sorry
+  have hN : N ≠ 0 := by
+    rintro rfl
+    simp at hw1
+  have hlt : N - 1 < N := by omega
+  rw [ext_of_lt _ hlt]
+  have hlast : ext X (N - 1 + 1) = 0 := ext_of_le X (by omega)
+  have hs : 0 ≤ slopeChoice X ((⟨N - 1, hlt⟩ : Fin N) : ℕ) := by
+    simp only [slopeChoice, hlast, min_self]
+    exact le_max_right _ _
+  simp only [rentCum]
+  rw [ite_eq_right (not_lt.mpr hs)]
+  split_ifs
+  · rfl
+  · have h1 := ext_cum_pred w
+    rw [ext_of_lt _ hlt] at h1
+    rw [h1, hw1]
 
 /-- `rentAnchor w X` is a vector of anchor weights.
 
@@ -71,7 +92,18 @@ each branch (`cum_mem_Icc hw`); otherwise `ext (rentCum w X) (i - 1) = rentCum w
 `ext (rentCum w X) (N - 1) = 1` by `cum_rentAnchor` and `ext_rentCum_pred hw.2 X`. -/
 theorem rentAnchor_mem_anchors {w X : Fin N → ℝ} (hw : w ∈ anchors N) (hX : Monotone X) :
     rentAnchor w X ∈ anchors N := by
-  sorry
+  refine ⟨fun i => ?_, ?_⟩
+  · simp only [rentAnchor]
+    split_ifs with hi
+    · have h0 := cum_mem_Icc hw i
+      rw [sub_zero]
+      unfold rentCum
+      split_ifs <;> linarith [h0.1]
+    · rw [ext_of_lt _ (by omega : (i : ℕ) - 1 < N), sub_nonneg]
+      exact rentCum_mono hw hX (Fin.le_iff_val_le_val.mpr (by simp))
+  · have h1 := ext_cum_pred (rentAnchor w X)
+    rw [cum_rentAnchor, ext_rentCum_pred hw.2 X] at h1
+    exact h1.symm
 
 /-- The rent of one gap at the anchor `rentCum`: with `θ` the point of `[a, b]` nearest to
 zero and `C` equal to `0`, `1` or `F` according to the sign of `θ`,
@@ -86,7 +118,31 @@ with `ring` or `simp`. -/
 theorem rent_term_eq {a b F θ C : ℝ} (hab : a ≤ b) (hF : F ∈ Set.Icc (0 : ℝ) 1)
     (hθ : θ = max a (min b 0)) (hC : C = if θ < 0 then 0 else if 0 < θ then 1 else F) :
     max (C - F) 0 * a - max (-(C - F)) 0 * b = max θ 0 * (1 - F) + max (-θ) 0 * F := by
-  sorry
+  subst hθ hC
+  rcases lt_trichotomy (max a (min b 0)) 0 with h | h | h
+  · have hmin : min b 0 < 0 := lt_of_le_of_lt (le_max_right _ _) h
+    have hb : b < 0 := by
+      rcases min_lt_iff.mp hmin with h' | h'
+      · exact h'
+      · exact absurd h' (lt_irrefl 0)
+    have hθ : max a (min b 0) = b := by rw [min_eq_left hb.le, max_eq_right hab]
+    rw [ite_eq_left h, hθ, max_eq_right (show (0 : ℝ) - F ≤ 0 by linarith [hF.1]),
+      max_eq_left (show (0 : ℝ) ≤ -(0 - F) by linarith [hF.1]), max_eq_right hb.le,
+      max_eq_left (show (0 : ℝ) ≤ -b by linarith)]
+    ring
+  · rw [h]
+    simp
+  · have hmin : min b 0 ≤ 0 := min_le_right _ _
+    have ha : 0 < a := by
+      rcases lt_max_iff.mp h with h' | h'
+      · exact h'
+      · linarith
+    have hθ : max a (min b 0) = a := max_eq_left (by linarith)
+    rw [ite_eq_right (not_lt.mpr h.le), ite_eq_left h, hθ,
+      max_eq_left (show (0 : ℝ) ≤ 1 - F by linarith [hF.2]),
+      max_eq_right (show -((1 : ℝ) - F) ≤ 0 by linarith [hF.2]), max_eq_left ha.le,
+      max_eq_right (show -a ≤ 0 by linarith)]
+    ring
 
 /-- The rent at the anchor weights `rentAnchor w X`.
 
@@ -101,7 +157,18 @@ theorem sideRent_rentAnchor (v : Fin N → ℝ) {w X : Fin N → ℝ} (hw : w �
       ∑ h ∈ range (N - 1), (ext v (h + 1) - ext v h) *
         (max (slopeChoice X h) 0 * (1 - ext (cum w) h) +
           max (-slopeChoice X h) 0 * ext (cum w) h) := by
-  sorry
+  unfold sideRent
+  refine Finset.sum_congr rfl fun h hh => ?_
+  have hh' : h + 1 < N := by
+    rw [Finset.mem_range] at hh
+    omega
+  have h0 : h < N := by omega
+  congr 1
+  have hg : ext (gap w (rentAnchor w X)) h = rentCum w X ⟨h, h0⟩ - cum w ⟨h, h0⟩ := by
+    rw [ext_of_lt _ h0]
+    simp only [gap, cum_rentAnchor]
+  rw [hg, ext_of_lt (cum w) h0]
+  exact rent_term_eq (ext_le_ext_succ hX hh') (cum_mem_Icc hw _) rfl rfl
 
 /-- Net shares of opposite signs at two equally likely types: the anchor is split. -/
 example : rentCum ![1 / 2, 1 / 2] ![-1 / 10, 1 / 5] (0 : Fin 2) = 1 / 2 := by
