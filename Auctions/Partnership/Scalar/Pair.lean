@@ -16,9 +16,13 @@ For `x, y ∈ [0, 1]` and `0 < k < 1` let `V_x`, `V_y` be independent with the l
 
 * `Extremal.integral_abs_powerMeasure`: `(1 - k) * E|V_x + V_y - 1| = Dxy x y k`, in the overlap
   case `x + y < 1`, in the ordered case `1 ≤ x + y`, and when `x` or `y` is `0` or `1`.
-* `Extremal.integral_posPart_same_le`: `(1 - k) * E[(V_x - V_y)⁺] ≤ x ^ k * (1 - y ^ k)`.
+* `Extremal.integral_posPart_same_le`: `(1 - k) * E[(V_x - V_y)⁺] ≤ x ^ k * (1 - y ^ k)`, and
+  `Extremal.integral_posPart_same_le_swap`, the same bound for `E[(V_y - V_x)⁺]` with the same
+  order of integration.
 * `Extremal.Dxy_self_eq_FB`: for `0 < x < 1 / 2`, `Dxy x x k = 2 * (1 - k) * FB (1 / 2) x k`,
-  the first best of the family of `Auctions.Partnership.Extremal.FirstBest` at equal shares.
+  the closed form of the first best of the family of `Auctions.Partnership.Extremal.FirstBest`
+  at equal shares, and `Extremal.Dxy_self_eq_firstBest`, the same identity with the first best
+  `LawTwoPartner.firstBest (1 / 2)` of the two laws of the family.
 
 The interior case of the first statement is `Extremal.integral_abs_buyerMeasure`.  When one of
 the two laws is a point mass, the expectation is a potential at `0` or `1`
@@ -30,6 +34,8 @@ open MeasureTheory Set
 namespace Auctions
 
 namespace Extremal
+
+open LawTwoPartner
 
 variable {x y k : ℝ}
 
@@ -117,7 +123,8 @@ theorem integral_posPart_sub_powerMeasure_le (hy : y ∈ Icc (0 : ℝ) 1) (hk : 
   sorry
 
 /-- **Headline.**  For `x, y ∈ [0, 1]` and `0 < k < 1`, and independent `V_x`, `V_y` with the
-power laws `powerMeasure x k`, `powerMeasure y k`:
+power laws `powerMeasure x k`, `powerMeasure y k` (two laws with the same orientation, formula
+(30) of the written proof):
 `(1 - k) * E[(V_x - V_y)⁺] ≤ x ^ k * (1 - y ^ k)`.
 
 Proof sketch.  `integral_mono_of_nonneg` for the outer integral: the inner integral is
@@ -134,13 +141,58 @@ theorem integral_posPart_same_le (hx : x ∈ Icc (0 : ℝ) 1) (hy : y ∈ Icc (0
       x ^ k * (1 - y ^ k) := by
   sorry
 
+/-- `(v, s) ↦ (s - v)⁺` is integrable for the product of two power laws: it is at most
+`|v| + |s|`, and each coordinate is bounded on the support. -/
+theorem integrable_posPart_sub_prod (hx : x ∈ Icc (0 : ℝ) 1) (hy : y ∈ Icc (0 : ℝ) 1)
+    (hk : 0 < k) :
+    Integrable (Function.uncurry fun v s : ℝ => max (s - v) 0)
+      ((powerMeasure x k).prod (powerMeasure y k)) := by
+  have := isProbabilityMeasure_powerMeasure hx hk
+  have := isProbabilityMeasure_powerMeasure hy hk
+  have habs : ∀ {z : ℝ}, z ∈ Icc (0 : ℝ) 1 → Integrable (fun v : ℝ => |v|) (powerMeasure z k) :=
+    fun hz => integrable_powerMeasure hz hk (C := 1) (by fun_prop) fun v hv => by
+      rw [abs_abs, abs_le]
+      constructor <;> linarith [hv.1, hv.2]
+  have hsum : Integrable (fun p : ℝ × ℝ => |p.1| + |p.2|)
+      ((powerMeasure x k).prod (powerMeasure y k)) :=
+    ((habs hx).comp_fst (powerMeasure y k)).add ((habs hy).comp_snd (powerMeasure x k))
+  refine hsum.mono' (by fun_prop) (Filter.Eventually.of_forall fun p => ?_)
+  show ‖max (p.2 - p.1) 0‖ ≤ |p.1| + |p.2|
+  rw [Real.norm_eq_abs, abs_of_nonneg (le_max_right _ _)]
+  refine max_le ?_ (by positivity)
+  linarith [le_abs_self p.2, neg_abs_le p.1]
+
+/-- The bound of `integral_posPart_same_le` for the reverse positive part, with the same order
+of integration (`V_x` outside): `(1 - k) * E[(V_y - V_x)⁺] ≤ y ^ k * (1 - x ^ k)`.  This is
+`integral_posPart_same_le` with `x` and `y` exchanged, after the order of integration is
+exchanged (`integral_integral_swap`). -/
+theorem integral_posPart_same_le_swap (hx : x ∈ Icc (0 : ℝ) 1) (hy : y ∈ Icc (0 : ℝ) 1)
+    (hk : k ∈ Ioo (0 : ℝ) 1) :
+    (1 - k) * ∫ v, ∫ s, max (s - v) 0 ∂powerMeasure y k ∂powerMeasure x k ≤
+      y ^ k * (1 - x ^ k) := by
+  have := isProbabilityMeasure_powerMeasure hx hk.1
+  have := isProbabilityMeasure_powerMeasure hy hk.1
+  rw [integral_integral_swap (integrable_posPart_sub_prod hx hy hk.1)]
+  exact integral_posPart_same_le hy hx hk
+
 /-- Consistency with the family of `Auctions.Partnership.Extremal.FirstBest`: for
 `0 < x < 1 / 2` the diagonal value `Dxy x x k` is `2 * (1 - k)` times the closed form
-`FB (1 / 2) x k` of the first best at equal shares (`firstBest_family`). -/
+`FB (1 / 2) x k` of the first best at equal shares.  This is an identity between closed forms;
+`Dxy_self_eq_firstBest` states it for the first best itself. -/
 theorem Dxy_self_eq_FB (hx : 0 < x) (hx2 : x < 1 / 2) (hk : k ∈ Ioo (0 : ℝ) 1) :
     Dxy x x k = 2 * (1 - k) * FB (1 / 2) x k := by
   rw [Dxy_of_lt hx hx hk.2 (by linarith), revPair_self, FB, meanGap]
   ring
+
+/-- For `0 < x < 1 / 2` the diagonal value `Dxy x x k` is `2 * (1 - k)` times the first-best
+gains at equal shares of the two laws of the family, `buyerLaw x` and `sellerLaw x`
+(`firstBest_family`). -/
+theorem Dxy_self_eq_firstBest (hx : 0 < x) (hx2 : x < 1 / 2) (hk : k ∈ Ioo (0 : ℝ) 1) :
+    Dxy x x k = 2 * (1 - k) *
+      firstBest (1 / 2) (buyerLaw hx (hx2.trans one_half_lt_one) hk.1)
+        (sellerLaw hx (hx2.trans one_half_lt_one) hk.1) := by
+  rw [firstBest_family hx (hx2.trans one_half_lt_one) hk.1 hx2 hk.2 (1 / 2)]
+  exact Dxy_self_eq_FB hx hx2 hk
 
 /-- Sanity check: with two point masses at `0` the expectation is `E|0 + 0 - 1| = 1`, and
 `Dxy 0 0 k = 1 - k`. -/

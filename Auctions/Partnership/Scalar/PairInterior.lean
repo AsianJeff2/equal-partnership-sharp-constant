@@ -39,16 +39,36 @@ theorem integral_prior_eq_integral_integral {f : (Fin 2 → ℝ) → ℝ} (hf : 
   refine integral_congr_ae (Filter.Eventually.of_forall fun v => ?_)
   exact interim_zero L₀ L₁ 0 hf v
 
+/-- Pointwise, `|a - b|` is the sum of the first-best integrands at the shares `0` and `1`. -/
+theorem abs_sub_eq_firstBest_integrands (a b : ℝ) :
+    |a - b| = (max a b - (0 * a + (1 - 0) * b)) + (max a b - (1 * a + (1 - 1) * b)) := by
+  rcases le_total a b with h | h
+  · rw [max_eq_right h, abs_of_nonpos (sub_nonpos.2 h)]
+    ring
+  · rw [max_eq_left h, abs_of_nonneg (sub_nonneg.2 h)]
+    ring
+
+/-- `|v₀ - v₁|` is integrable for the prior of two value laws: it is the sum of the first-best
+integrands at the shares `0` and `1` (`integrable_firstBest`). -/
+theorem integrable_abs_sub_prior :
+    Integrable (fun θ : Fin 2 → ℝ => |θ 0 - θ 1|) (prior L₀ L₁) :=
+  ((integrable_firstBest 0 L₀ L₁).add (integrable_firstBest 1 L₀ L₁)).congr
+    (Filter.Eventually.of_forall fun θ => (abs_sub_eq_firstBest_integrands (θ 0) (θ 1)).symm)
+
 /-- `E|v₀ - v₁| = E[v₀] - E[v₁] + 2 * E[(v₁ - v₀)⁺]` for two independent value laws.
 
-Proof sketch.  Pointwise
-`|a - b| = (max a b - (0 * a + (1 - 0) * b)) + (max a b - (1 * a + (1 - 1) * b))`
-(`le_total`, `max_eq_left`/`max_eq_right`, `abs_of_nonneg`/`abs_of_nonpos`).  So the left side is
-`firstBest 0 L₀ L₁ + firstBest 1 L₀ L₁` (`integral_add` with `integrable_firstBest 0`,
-`integrable_firstBest 1`; `firstBest` unfolds by `rfl`/`prior_eq`); `firstBest_zero_eq`; `ring`. -/
+By `abs_sub_eq_firstBest_integrands` the left side is `firstBest 0 L₀ L₁ + firstBest 1 L₀ L₁`,
+and `firstBest_zero_eq` gives `firstBest 0 L₀ L₁ = L₀.mean - L₁.mean + firstBest 1 L₀ L₁`. -/
 theorem integral_abs_sub_prior :
     ∫ θ, |θ 0 - θ 1| ∂prior L₀ L₁ = L₀.mean - L₁.mean + 2 * firstBest 1 L₀ L₁ := by
-  sorry
+  have e : ∫ θ, |θ 0 - θ 1| ∂prior L₀ L₁ = firstBest 0 L₀ L₁ + firstBest 1 L₀ L₁ := by
+    unfold firstBest
+    rw [prior_eq, prior_eq,
+      ← integral_add (integrable_firstBest 0 L₀ L₁) (integrable_firstBest 1 L₀ L₁)]
+    exact integral_congr_ae
+      (Filter.Eventually.of_forall fun θ => abs_sub_eq_firstBest_integrands (θ 0) (θ 1))
+  rw [e, firstBest_zero_eq]
+  ring
 
 end LawTwoPartner
 
@@ -169,17 +189,24 @@ theorem firstBest_one_pair_of_le (hxy : 1 ≤ x + y) :
 /-- The iterated integral of `|v + s - 1|` against two power laws is `E|v₀ - v₁|` for the pair
 of value laws `(buyerLaw x, sellerLaw y)`.
 
-Proof sketch.  `integral_prior_eq_integral_integral` for `f θ = |θ 0 - θ 1|` (measurable by
-`measurable_pi_apply`; integrable as the sum of the integrands of `integrable_firstBest 0` and
-`integrable_firstBest 1`, see `integral_abs_sub_prior`).  The laws are `buyerMeasure x k` and
-`sellerMeasure y k` (`buyerLaw_law`, `sellerLaw_law`); `![v, s] 0 = v`, `![v, s] 1 = s`
-(`Matrix.cons_val_zero`, `Matrix.cons_val_one`).  For fixed `v`, `integral_sellerMeasure y k`
-turns `∫ s, |v - s| ∂sellerMeasure y k` into `∫ s, |v - (1 - s)| ∂buyerMeasure y k`, and
+`integral_prior_eq_integral_integral` for `f θ = |θ 0 - θ 1|` (integrable by
+`integrable_abs_sub_prior`); for fixed `v`, `integral_sellerMeasure y k` turns
+`∫ s, |v - s| ∂sellerMeasure y k` into `∫ s, |v - (1 - s)| ∂buyerMeasure y k`, and
 `v - (1 - s) = v + s - 1`. -/
 theorem integral_integral_abs_buyerMeasure :
     ∫ v, ∫ s, |v + s - 1| ∂buyerMeasure y k ∂buyerMeasure x k =
       ∫ θ, |θ 0 - θ 1| ∂prior (buyerLaw hx hx1 hk) (sellerLaw hy hy1 hk) := by
-  sorry
+  have hm : Measurable fun θ : Fin 2 → ℝ => |θ 0 - θ 1| :=
+    continuous_abs.measurable.comp ((measurable_pi_apply 0).sub (measurable_pi_apply 1))
+  rw [integral_prior_eq_integral_integral _ _ hm (integrable_abs_sub_prior _ _), buyerLaw_law,
+    sellerLaw_law]
+  refine integral_congr_ae (Filter.Eventually.of_forall fun v => ?_)
+  simp only [Matrix.cons_val_zero, Matrix.cons_val_one]
+  rw [integral_sellerMeasure y k fun s => |v - s|]
+  refine integral_congr_ae (Filter.Eventually.of_forall fun s => ?_)
+  show |v + s - 1| = |v - (1 - s)|
+  congr 1
+  ring
 
 end
 
@@ -187,15 +214,25 @@ end
 `(1 - k) * E|V_x + V_y - 1| = Dxy x y k` for independent `V_x`, `V_y` with the laws
 `buyerMeasure x k`, `buyerMeasure y k`.
 
-Proof sketch.  `integral_integral_abs_buyerMeasure`, `integral_abs_sub_prior`,
-`mean_buyerLaw` (for `x`) and `mean_sellerLaw` (for `y`): the iterated integral is
+By `integral_integral_abs_buyerMeasure`, `integral_abs_sub_prior`, `mean_buyerLaw` (for `x`) and
+`mean_sellerLaw` (for `y`) the iterated integral is
 `buyerMean x k - (1 - buyerMean y k) + 2 * firstBest 1 _ _`.  If `x + y < 1`:
 `firstBest_one_pair`, `integral_revPair` and `Dxy_of_lt`.  Otherwise `firstBest_one_pair_of_le`
-and `Dxy_of_one_le`.  `ring` in both cases. -/
+and `Dxy_of_one_le`. -/
 theorem integral_abs_buyerMeasure (hx : x ∈ Ioo (0 : ℝ) 1) (hy : y ∈ Ioo (0 : ℝ) 1)
     (hk : k ∈ Ioo (0 : ℝ) 1) :
     (1 - k) * ∫ v, ∫ s, |v + s - 1| ∂buyerMeasure y k ∂buyerMeasure x k = Dxy x y k := by
-  sorry
+  obtain ⟨hx0, hx1⟩ := hx
+  obtain ⟨hy0, hy1⟩ := hy
+  obtain ⟨hk0, hk1⟩ := hk
+  rw [integral_integral_abs_buyerMeasure hx0 hx1 hy0 hy1 hk0, integral_abs_sub_prior,
+    mean_buyerLaw hx0 hx1 hk0 hk1, mean_sellerLaw hy0 hy1 hk0 hk1]
+  rcases lt_or_ge (x + y) 1 with h | h
+  · rw [firstBest_one_pair hx0 hx1 hy0 hy1 hk0 h.le, integral_revPair hx0 hy0 h.le hk1,
+      Dxy_of_lt hx0 hy0 hk1 h]
+    ring
+  · rw [firstBest_one_pair_of_le hx0 hx1 hy0 hy1 hk0 h, Dxy_of_one_le hk1 h]
+    ring
 
 /-- Sanity check: on the diagonal the overlap form of `Dxy` is the one of the family,
 `(1 - k) * (meanGap x k + 2 * revGains x k)`. -/
