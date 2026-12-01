@@ -146,7 +146,32 @@ theorem expHornerLo_le (ht : 0 ≤ t) (hz : 0 ≤ z) (hT : (T : ℝ) ≤ t * 2 ^
 `le_divUp_mul` (cast to `ℝ`) for the two roundings up. -/
 theorem le_expHornerHi (ht : 0 ≤ t) (hz : 0 ≤ z) (hT : t * 2 ^ W ≤ (T : ℝ))
     (hh : z * 2 ^ W ≤ (h : ℝ)) : expH t n z * 2 ^ W ≤ (expHornerHi W T n h : ℝ) := by
-  sorry
+  induction n generalizing h z with
+  | zero => simpa using hh
+  | succ n ih =>
+    rw [expHornerHi_succ, expH_succ]
+    have hn : (0 : ℝ) < (n : ℝ) + 1 := by positivity
+    have hW : (0 : ℝ) < 2 ^ W := by positivity
+    refine ih (by positivity) ?_
+    rw [Nat.shiftLeft_eq, one_mul]
+    push_cast
+    have h1 : ((T * h : ℕ) : ℝ) ≤ (shrUp (T * h) W : ℝ) * 2 ^ W := by
+      exact_mod_cast le_shrUp_mul (T * h) W
+    have h2 : (shrUp (T * h) W : ℝ) ≤ (divUp (shrUp (T * h) W) (n + 1) : ℝ) * ((n : ℝ) + 1) := by
+      exact_mod_cast le_divUp_mul (shrUp (T * h) W) (Nat.succ_pos n)
+    have h3 : t * z * 2 ^ W * 2 ^ W ≤ (T : ℝ) * h := by
+      have := mul_le_mul hT hh (by positivity) (Nat.cast_nonneg _)
+      nlinarith
+    push_cast at h1
+    have h4 : t * z * 2 ^ W ≤ (shrUp (T * h) W : ℝ) := by
+      have := h3.trans h1
+      exact le_of_mul_le_mul_right this hW
+    have h5 : t * z * 2 ^ W / ((n : ℝ) + 1) ≤ (divUp (shrUp (T * h) W) (n + 1) : ℝ) := by
+      rw [div_le_iff₀ hn]; exact h4.trans h2
+    have h6 : (1 + t * z / ((n : ℝ) + 1)) * 2 ^ W = 2 ^ W + t * z * 2 ^ W / ((n : ℝ) + 1) := by
+      field_simp
+    rw [h6]
+    linarith
 
 /-- Proof: induction on `n` for all `y`, `x`. Step: `sqDown_succ`; by `shr_mul_le`,
 `⌊y * y / 2 ^ W⌋ * 2 ^ W ≤ y * y ≤ (x * 2 ^ W) ^ 2`, so the new value is at most
