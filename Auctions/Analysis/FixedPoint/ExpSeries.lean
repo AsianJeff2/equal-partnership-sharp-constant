@@ -77,18 +77,37 @@ theorem sqUp_succ (W n y : ℕ) : sqUp W (n + 1) y = sqUp W n (shrUp (y * y) W) 
 theorem expH_eq (t : ℝ) (n : ℕ) (z : ℝ) :
     expH t n z =
       ∑ m ∈ Finset.range n, t ^ m / (m.factorial : ℝ) + z * t ^ n / (n.factorial : ℝ) := by
-  sorry
+  induction n generalizing z with
+  | zero => simp
+  | succ n ih =>
+    rw [expH_succ, ih, Finset.sum_range_succ, Nat.factorial_succ, pow_succ]
+    push_cast
+    have h1 : (n.factorial : ℝ) ≠ 0 := by positivity
+    have h2 : (n : ℝ) + 1 ≠ 0 := by positivity
+    field_simp
+    ring
 
 /-- Proof: by `expH_eq`, `expH t n 1 = ∑ m < n + 1, t ^ m / m!` (`Finset.sum_range_succ`,
 `one_mul`), and `Real.sum_le_exp_of_nonneg ht (n + 1)`. -/
 theorem expH_le_exp (ht : 0 ≤ t) (n : ℕ) : expH t n 1 ≤ Real.exp t := by
-  sorry
+  rw [expH_eq, one_mul, ← Finset.sum_range_succ]
+  exact Real.sum_le_exp_of_nonneg ht (n + 1)
 
 /-- Proof: `Real.exp_bound' ht0 ht1 (Nat.succ_pos n)` bounds `exp t` by
 `∑ m < n + 1, t ^ m / m! + t ^ (n + 1) * (n + 2) / ((n + 1)! * (n + 1))`; `expH_eq` and
 `(n + 2) / (n + 1) ≤ 2` (`div_le_iff₀`, `pow_nonneg`) finish. -/
 theorem exp_le_expH (ht0 : 0 ≤ t) (ht1 : t ≤ 1) (n : ℕ) : Real.exp t ≤ expH t (n + 1) 2 := by
-  sorry
+  have hb := Real.exp_bound' ht0 ht1 (Nat.succ_pos n)
+  rw [expH_eq]
+  refine hb.trans (add_le_add_right ?_ _)
+  have hf : (0 : ℝ) < ((n + 1).factorial : ℝ) := by positivity
+  have hn : (0 : ℝ) < (n : ℝ) + 1 := by positivity
+  have htp : 0 ≤ t ^ (n + 1) := pow_nonneg ht0 _
+  simp only [Nat.succ_eq_add_one]
+  push_cast
+  rw [div_le_div_iff₀ (by positivity) hf]
+  have : t ^ (n + 1) * ((n : ℝ) + 1 + 1) ≤ 2 * t ^ (n + 1) * ((n : ℝ) + 1) := by nlinarith
+  nlinarith
 
 /-- Proof: induction on `n` for all `h`, `z`. Step: `expHornerLo_succ`
 (`Nat.shiftLeft_eq`, `Nat.shiftRight_eq_div_pow`), `expH_succ`; the new
