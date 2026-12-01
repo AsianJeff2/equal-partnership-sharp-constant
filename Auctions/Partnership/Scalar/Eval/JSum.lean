@@ -193,7 +193,8 @@ tests.  First case: `1 / 2 ≤ x`, so `Hint_eq_of_half_le`, `HintK_eq_of_half_le
 at `1 - x ≤ 1 / 2` and `y ≤ 1 - x ≤ 1 / 2`.  Second case: the same with `Hint_eq_of_half_le'`,
 `HintK_eq_of_half_le'`.  Third case: `Hint_eq_two_mul_J_half_sub` and its analogue for `HintK`
 (`HintK_eq_JK_sub_JK`, `JK_one_sub`, `JK_one`), `jI_sound` at `1 / 2` (`halfI_sound`; its lower
-end is positive for every `P`) and `jAny_sound` twice. -/
+end `2 ^ (P - 1)` is positive because `h0`, `h1` and `hk` force `1 ≤ P`) and `jAny_sound`
+twice. -/
 theorem hintI_sound {X Y u v : Ivl} {x y : ℝ} (hx : X.Contains P x) (hy : Y.Contains P y)
     (hu : u.Contains P (1 - x)) (hv : v.Contains P (1 - y)) (hk : K.Contains P k)
     (hx0 : 0 < X.lo) (hy0 : 0 < Y.lo) (hu0 : 0 < u.lo) (hv0 : 0 < v.lo) (h0 : 0 < K.lo)
