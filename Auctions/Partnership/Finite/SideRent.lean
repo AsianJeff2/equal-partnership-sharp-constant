@@ -40,7 +40,13 @@ Proof sketch. `rcases le_total 0 D with h | h`.  If `0 ≤ D`: `max_eq_left h`,
 `min_eq_right (mul_le_mul_of_nonpos_left hab h)`; finish with `ring`. -/
 theorem max_mul_sub_max_neg_mul {a b : ℝ} (hab : a ≤ b) (D : ℝ) :
     max D 0 * a - max (-D) 0 * b = min (D * a) (D * b) := by
-  sorry
+  rcases le_total 0 D with h | h
+  · rw [max_eq_left h, max_eq_right (neg_nonpos.2 h),
+      min_eq_left (mul_le_mul_of_nonneg_left hab h)]
+    ring
+  · rw [max_eq_right h, max_eq_left (neg_nonneg.2 h),
+      min_eq_right (mul_le_mul_of_nonpos_left hab h)]
+    ring
 
 /-- The rent of one gap is at most the gap times the increment of the utility, when the
 increment `δ` lies between `a * d` and `b * d`.
@@ -50,7 +56,11 @@ Proof sketch. `rcases le_total 0 D with h | h`, rewrite the two maxima as in
 first case and `nlinarith [mul_le_mul_of_nonpos_left h2 h]` in the second. -/
 theorem mul_max_sub_le {D d a b δ : ℝ} (h1 : a * d ≤ δ) (h2 : δ ≤ b * d) :
     d * (max D 0 * a - max (-D) 0 * b) ≤ D * δ := by
-  sorry
+  rcases le_total 0 D with h | h
+  · rw [max_eq_left h, max_eq_right (neg_nonpos.2 h)]
+    nlinarith [mul_le_mul_of_nonneg_left h1 h]
+  · rw [max_eq_right h, max_eq_left (neg_nonneg.2 h)]
+    nlinarith [mul_le_mul_of_nonpos_left h2 h]
 
 /-- The map `D ↦ min (D * a) (D * b)` is concave: a combination with nonnegative coefficients
 of its values at `D` and `D'` is at most its value at the combination. -/
@@ -72,7 +82,15 @@ Proof sketch. Unfold `sideRent`; rewrite the right side with `Finset.mul_sum` an
 `0 = s * 0 + t * 0`); finish with `ring`. -/
 theorem sideRent_combo (v w M X X' : Fin N → ℝ) (s t : ℝ) :
     sideRent v w M (s • X + t • X') = s * sideRent v w M X + t * sideRent v w M X' := by
-  sorry
+  have hext : ∀ h, ext (s • X + t • X') h = s * ext X h + t * ext X' h := by
+    intro h
+    unfold ext
+    split_ifs <;> simp
+  unfold sideRent
+  rw [Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib]
+  refine Finset.sum_congr rfl fun h _ => ?_
+  rw [hext, hext]
+  ring
 
 /-- For nondecreasing net shares, the rent is the sum over the gaps of the value increment times
 the smaller of the gap times the lower net share and the gap times the upper net share. -/
@@ -93,7 +111,16 @@ from it with `Continuous.max`, `continuous_const`, `Continuous.mul`, `Continuous
 `Continuous.neg`. -/
 theorem continuous_sideRent_anchor (v w X : Fin N → ℝ) :
     Continuous fun M : Fin N → ℝ => sideRent v w M X := by
-  sorry
+  unfold sideRent
+  refine continuous_finsetSum _ fun h _ => continuous_const.mul ?_
+  have hg : Continuous fun M : Fin N → ℝ => ext (gap w M) h := by
+    unfold ext gap cum
+    split_ifs
+    · exact (continuous_finsetSum _ fun j _ =>
+      (continuous_apply j : Continuous fun M : Fin N → ℝ => M j)).sub continuous_const
+    · exact continuous_const
+  exact ((hg.max continuous_const).mul continuous_const).sub
+    ((hg.neg.max continuous_const).mul continuous_const)
 
 /-- The rent is continuous in the net shares.
 
@@ -102,7 +129,15 @@ for every `k`: unfold `ext` and split on `k < N` (`continuous_apply` or `continu
 The term is a constant times a difference of constant multiples of two such maps. -/
 theorem continuous_sideRent_share (v w M : Fin N → ℝ) :
     Continuous fun X : Fin N → ℝ => sideRent v w M X := by
-  sorry
+  have hext : ∀ k, Continuous fun X : Fin N → ℝ => ext X k := by
+    intro k
+    unfold ext
+    split_ifs
+    · exact continuous_apply _
+    · exact continuous_const
+  unfold sideRent
+  exact continuous_finsetSum _ fun h _ => continuous_const.mul
+    ((continuous_const.mul (hext h)).sub (continuous_const.mul (hext (h + 1))))
 
 /-- Upward incentive constraints from the adjacent ones: if every increment `u (h + 1) - u h`
 is at least `X h * (v (h + 1) - v h)`, then `X i' * (v i - v i') ≤ u i - u i'` for `i' ≤ i`.
@@ -117,7 +152,30 @@ theorem le_sub_of_adjacent {v X u : Fin N → ℝ} (hv : Monotone v) (hX : Monot
     (hadj : ∀ h, h + 1 < N →
       ext X h * (ext v (h + 1) - ext v h) ≤ ext u (h + 1) - ext u h)
     {i i' : Fin N} (hii : i' ≤ i) : X i' * (v i - v i') ≤ u i - u i' := by
-  sorry
+  have key : ∀ k (hk : (i' : ℕ) + k < N),
+      X i' * (v ⟨i' + k, hk⟩ - v i') ≤ u ⟨i' + k, hk⟩ - u i' := by
+    intro k
+    induction k with
+    | zero => intro hk; simp
+    | succ k ih =>
+      intro hk
+      have hk' : (i' : ℕ) + k < N := by omega
+      have h1 := ih hk'
+      have hk1 : (i' : ℕ) + k + 1 < N := hk
+      have h2 := hadj (i' + k) hk1
+      rw [ext_of_lt X hk', ext_of_lt v hk', ext_of_lt u hk', ext_of_lt v hk1,
+        ext_of_lt u hk1] at h2
+      have hXle : X i' ≤ X ⟨i' + k, hk'⟩ := hX (Fin.mk_le_mk.2 (by simp) : _)
+      have hvle : v ⟨i' + k, hk'⟩ ≤ v ⟨i' + k + 1, hk1⟩ :=
+        hv (Fin.mk_le_mk.2 (Nat.le_succ _))
+      have h3 := mul_le_mul_of_nonneg_right hXle (sub_nonneg.2 hvle)
+      show X i' * (v ⟨i' + k + 1, hk1⟩ - v i') ≤ u ⟨i' + k + 1, hk1⟩ - u i'
+      nlinarith
+  have hk : (i' : ℕ) + ((i : ℕ) - i') < N := by have := Fin.le_def.1 hii; omega
+  have e : (⟨(i' : ℕ) + ((i : ℕ) - i'), hk⟩ : Fin N) = i :=
+    Fin.ext (by have := Fin.le_def.1 hii; simp; omega)
+  have := key _ hk
+  rwa [e] at this
 
 /-- Downward incentive constraints from the adjacent ones: if every increment `u (h + 1) - u h`
 is at most `X (h + 1) * (v (h + 1) - v h)`, then `u i' - u i ≤ X i' * (v i' - v i)` for
@@ -133,7 +191,30 @@ theorem sub_le_of_adjacent {v X u : Fin N → ℝ} (hv : Monotone v) (hX : Monot
     (hadj : ∀ h, h + 1 < N →
       ext u (h + 1) - ext u h ≤ ext X (h + 1) * (ext v (h + 1) - ext v h))
     {i i' : Fin N} (hii : i ≤ i') : u i' - u i ≤ X i' * (v i' - v i) := by
-  sorry
+  have key : ∀ k (hk : (i : ℕ) + k < N),
+      u ⟨i + k, hk⟩ - u i ≤ X ⟨i + k, hk⟩ * (v ⟨i + k, hk⟩ - v i) := by
+    intro k
+    induction k with
+    | zero => intro hk; simp
+    | succ k ih =>
+      intro hk
+      have hk' : (i : ℕ) + k < N := by omega
+      have h1 := ih hk'
+      have hk1 : (i : ℕ) + k + 1 < N := hk
+      have h2 := hadj (i + k) hk1
+      rw [ext_of_lt X hk1, ext_of_lt v hk', ext_of_lt u hk', ext_of_lt v hk1,
+        ext_of_lt u hk1] at h2
+      have hXle : X ⟨i + k, hk'⟩ ≤ X ⟨i + k + 1, hk1⟩ :=
+        hX (Fin.mk_le_mk.2 (Nat.le_succ _))
+      have hvle : v i ≤ v ⟨i + k, hk'⟩ := hv (Fin.mk_le_mk.2 (by simp) : _)
+      have h3 := mul_le_mul_of_nonneg_right hXle (sub_nonneg.2 hvle)
+      show u ⟨i + k + 1, hk1⟩ - u i ≤ X ⟨i + k + 1, hk1⟩ * (v ⟨i + k + 1, hk1⟩ - v i)
+      nlinarith
+  have hk : (i : ℕ) + ((i' : ℕ) - i) < N := by have := Fin.le_def.1 hii; omega
+  have e : (⟨(i : ℕ) + ((i' : ℕ) - i), hk⟩ : Fin N) = i' :=
+    Fin.ext (by have := Fin.le_def.1 hii; simp; omega)
+  have := key _ hk
+  rwa [e] at this
 
 /-- For nondecreasing values and net shares, the incentive constraints between neighbouring
 types imply the incentive constraints between every pair of types. -/
