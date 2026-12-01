@@ -55,7 +55,10 @@ Proof sketch.  For each `j`, `(relabel N).expectedPayment j = N.expectedPayment 
 sides, `σ 0 = 1`, `σ 1 = 0` (`rfl` or `simp [σ]`) and `add_comm`. -/
 theorem sum_expectedPayment_relabel (N : Mechanism (env r L₀ L₁)) :
     ∑ j, (relabel N).expectedPayment j = ∑ i, N.expectedPayment i := by
-  sorry
+  have h : ∀ j, (relabel N).expectedPayment j = N.expectedPayment (σ j) := fun j =>
+    integral_swapProfile L₁ L₀ (N.payment (σ j))
+  simp only [Fin.sum_univ_two, h]
+  exact add_comm _ _
 
 /-- For `r ∈ (0, 1)`, a positive first best is positive in one of the two directions:
 `E[(v₁ - v₀)⁺] > 0` for the laws `(L₀, L₁)`, or the same for the laws `(L₁, L₀)`.
@@ -68,7 +71,18 @@ Proof sketch.  `firstBest_eq r L₀ L₁` writes the first best as
 `firstBest_relabel (r := 0)` and `sub_zero`. -/
 theorem firstBest_one_pos_or_of_firstBest_pos (hr : r ∈ Ioo (0 : ℝ) 1)
     (hF : 0 < firstBest r L₀ L₁) : 0 < firstBest 1 L₀ L₁ ∨ 0 < firstBest 1 L₁ L₀ := by
-  sorry
+  have h1 : 0 ≤ firstBest 1 L₀ L₁ := firstBest_nonneg L₀ L₁ ⟨zero_le_one, le_rfl⟩
+  have h0 : 0 ≤ firstBest 0 L₀ L₁ := firstBest_nonneg L₀ L₁ ⟨le_rfl, zero_le_one⟩
+  have hrel : firstBest 1 L₁ L₀ = firstBest 0 L₀ L₁ := by
+    have h := firstBest_relabel (r := 0) (L₀ := L₀) (L₁ := L₁)
+    rwa [sub_zero] at h
+  rw [hrel]
+  by_contra hc
+  simp only [not_or, not_lt] at hc
+  have e1 : firstBest 1 L₀ L₁ = 0 := le_antisymm hc.1 h1
+  have e0 : firstBest 0 L₀ L₁ = 0 := le_antisymm hc.2 h0
+  rw [firstBest_eq, e1, e0] at hF
+  simp at hF
 
 /-- For `r ∈ (0, 1)` and a positive first best, some Bayesian incentive compatible, interim
 individually rational mechanism has expected payments of positive sum. -/
@@ -117,7 +131,30 @@ theorem mix_gains_le_secondBest (hr : r ∈ Icc (0 : ℝ) 1) {ys : (Fin 2 → �
     (hS : -δ ≤ surplus r L₀ L₁ y) :
     surplus r L₀ L₁ ys / (δ + surplus r L₀ L₁ ys) * gains r L₀ L₁ y +
       δ / (δ + surplus r L₀ L₁ ys) * gains r L₀ L₁ ys ≤ secondBest r L₀ L₁ := by
-  sorry
+  set σs := surplus r L₀ L₁ ys with hσs
+  have hpos : 0 < δ + σs := by linarith
+  have hθ : σs / (δ + σs) ∈ Icc (0 : ℝ) 1 :=
+    ⟨div_nonneg hσ.le hpos.le, (div_le_one hpos).2 (by linarith)⟩
+  have h1θ : 1 - σs / (δ + σs) = δ / (δ + σs) := by
+    field_simp
+    ring
+  have hmix := coe_mixRule y ys hθ
+  have hz := measurable_mixRule hy hys hθ
+  have hmz := isInterimMonotone_of_mix r L₀ L₁ hy hys hθ hmix hm hms
+  have hge := surplus_mix_ge r L₀ L₁ y ys (mixRule y ys hθ) hy hys hθ hmix
+  have hS0 : 0 ≤ surplus r L₀ L₁ (mixRule y ys hθ) := by
+    refine le_trans ?_ hge
+    rw [h1θ]
+    have hA : σs / (δ + σs) * (-δ) ≤ σs / (δ + σs) * surplus r L₀ L₁ y :=
+      mul_le_mul_of_nonneg_left hS hθ.1
+    have hB : σs / (δ + σs) * (-δ) + δ / (δ + σs) * σs = 0 := by
+      field_simp
+      ring
+    linarith
+  have hmem := gains_mem_feasibleGains_of_surplus_nonneg r L₀ L₁ (mixRule y ys hθ) hz hmz hS0
+  have hle := le_secondBest_of_mem hr hmem
+  rw [gains_of_mix r L₀ L₁ hy hys hmix, h1θ] at hle
+  exact hle
 
 /-- The gains of a measurable rule with monotone interim slopes and surplus at least `-δ`
 exceed the second best by at most `(firstBest - gains ys) / surplus ys * δ`, for every rule `ys`
