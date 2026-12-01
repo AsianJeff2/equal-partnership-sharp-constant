@@ -65,22 +65,62 @@ theorem potential_of_one_le (hx : x ∈ Icc (0 : ℝ) 1) (hk : k ∈ Ioo (0 : �
     potential x k τ = τ - buyerMean x k := by
   sorry
 
+/-- The interior case of `potential_of_mem_Icc`: for `0 < x < 1` and `x ≤ τ ≤ 1`,
+`E|V_x - τ| = m + τ - 2 * x - 2 * (x ^ k * τ ^ (1 - k) - x) / (1 - k)` with `m = buyerMean x k`.
+
+Pointwise `|v - τ| = (v - τ) + 2 * (τ - v)⁺`; the mean is `mean_buyerLaw` and the positive part
+is `integral_posPart_sub_buyerMeasure`. -/
+theorem integral_abs_sub_buyerMeasure (hx : 0 < x) (hx1 : x < 1) (hk : 0 < k) (hk1 : k < 1)
+    (hxτ : x ≤ τ) (hτ1 : τ ≤ 1) :
+    ∫ v, |v - τ| ∂buyerMeasure x k =
+      buyerMean x k + τ - 2 * x - 2 * (x ^ k * τ ^ (1 - k) - x) / (1 - k) := by
+  have := isProbabilityMeasure_buyerMeasure hx hx1 hk
+  have hid : Integrable (fun v : ℝ => v) (buyerMeasure x k) :=
+    integrable_buyerMeasure_of_forall_mem_Icc hx hx1 hk (C := 1) measurable_id fun v hv => by
+      rw [abs_le]
+      constructor <;> linarith [hv.1, hv.2]
+  have hpos : Integrable (fun v : ℝ => max (τ - v) 0) (buyerMeasure x k) :=
+    integrable_buyerMeasure_of_forall_mem_Icc hx hx1 hk (C := 1) (by fun_prop) fun v hv => by
+      rw [abs_of_nonneg (le_max_right _ _)]
+      exact max_le (by linarith [hv.1]) zero_le_one
+  have hpt : ∀ v : ℝ, |v - τ| = (v - τ) + 2 * max (τ - v) 0 := fun v => by
+    rcases le_total v τ with h | h
+    · rw [abs_of_nonpos (by linarith), max_eq_left (by linarith)]
+      ring
+    · rw [abs_of_nonneg (by linarith), max_eq_right (by linarith)]
+      ring
+  have hmean : ∫ v, v ∂buyerMeasure x k = buyerMean x k := mean_buyerLaw hx hx1 hk hk1
+  have e1 : ∫ v, (v - τ + 2 * max (τ - v) 0) ∂buyerMeasure x k =
+      (∫ v, (v - τ) ∂buyerMeasure x k) + ∫ v, 2 * max (τ - v) 0 ∂buyerMeasure x k :=
+    integral_add (hid.sub (integrable_const τ)) (hpos.const_mul 2)
+  have e2 : ∫ v, (v - τ) ∂buyerMeasure x k =
+      (∫ v, v ∂buyerMeasure x k) - ∫ _, τ ∂buyerMeasure x k :=
+    integral_sub hid (integrable_const τ)
+  simp_rw [hpt]
+  rw [e1, e2, integral_const_mul, hmean, integral_const, probReal_univ,
+    integral_posPart_sub_buyerMeasure hx hx1 hk hk1 hxτ hτ1, one_smul]
+  ring
+
 /-- Inside the support: for `x ≤ τ ≤ 1`,
 `E|V_x - τ| = m + τ - 2 * x - 2 * (x ^ k * τ ^ (1 - k) - x) / (1 - k)` with `m = buyerMean x k`.
 
-Proof sketch.  `eq_zero_or_eq_one_or_mem_Ioo hx`.  At `x = 0`: `potential`, `powerMeasure_zero`,
-`integral_dirac` give `|0 - τ| = τ`; on the right `buyerMean 0 k = 0` and `0 ^ k = 0`
-(`Real.zero_rpow hk.1.ne'`).  At `x = 1`: `τ = 1`, the left side is `|1 - 1| = 0`, and
-`buyerMean 1 k = 1` (`Real.one_rpow`, `div_self`).  For `0 < x < 1`: pointwise
-`|v - τ| = (v - τ) + 2 * max (τ - v) 0`; `powerMeasure_of_mem_Ioo`, `integral_add`,
-`integral_sub`, `integral_const_mul` (integrability from `integrable_buyerMeasure` or
-`Integrable.of_bound` on the support), the mean by `integral_id_powerMeasure` (or
-`mean_buyerLaw`), and `integral_posPart_sub_buyerMeasure`; `ring`. -/
+At `x = 0` both sides are `τ`; at `x = 1` (so `τ = 1`) both sides are `0`; for `0 < x < 1` this
+is `integral_abs_sub_buyerMeasure`. -/
 theorem potential_of_mem_Icc (hx : x ∈ Icc (0 : ℝ) 1) (hk : k ∈ Ioo (0 : ℝ) 1) (hxτ : x ≤ τ)
     (hτ1 : τ ≤ 1) :
     potential x k τ =
       buyerMean x k + τ - 2 * x - 2 * (x ^ k * τ ^ (1 - k) - x) / (1 - k) := by
-  sorry
+  have h1k : (1 : ℝ) - k ≠ 0 := by linarith [hk.2]
+  rcases eq_zero_or_eq_one_or_mem_Ioo hx with rfl | rfl | h
+  · rw [potential, powerMeasure_zero, integral_dirac, zero_sub, abs_neg, abs_of_nonneg hxτ,
+      buyerMean, Real.zero_rpow hk.1.ne']
+    simp
+  · obtain rfl : τ = 1 := le_antisymm hτ1 hxτ
+    have hm : buyerMean 1 k = 1 := by rw [buyerMean, Real.one_rpow, mul_one, div_self h1k]
+    rw [potential, powerMeasure_one, integral_dirac, hm, Real.one_rpow]
+    norm_num
+  · rw [potential, powerMeasure_of_mem_Ioo h]
+    exact integral_abs_sub_buyerMeasure h.1 h.2 hk.1 hk.2 hxτ hτ1
 
 /-- `E|V_x| = E[V_x]`. -/
 theorem potential_zero (hx : x ∈ Icc (0 : ℝ) 1) (hk : k ∈ Ioo (0 : ℝ) 1) :
@@ -128,22 +168,54 @@ theorem abs_potential_le (hx : x ∈ Icc (0 : ℝ) 1) (hk : k ∈ Ioo (0 : ℝ) 
     |potential x k τ| ≤ 1 + |τ| := by
   sorry
 
+/-- `x ↦ buyerMean x k` is continuous for `0 ≤ k`. -/
+theorem continuous_buyerMean (hk : 0 ≤ k) : Continuous fun x : ℝ => buyerMean x k := by
+  unfold buyerMean
+  exact ((Real.continuous_rpow_const hk).sub (continuous_const.mul continuous_id)).div_const _
+
+/-- For `x ∈ [0, 1]` and `τ ≤ 1` the two closed forms of the potential as one expression in
+`x`. -/
+theorem potential_eq_ite (hx : x ∈ Icc (0 : ℝ) 1) (hk : k ∈ Ioo (0 : ℝ) 1) (hτ1 : τ ≤ 1) :
+    potential x k τ =
+      if τ ≤ x then buyerMean x k - τ
+      else buyerMean x k + τ - 2 * x - 2 * (x ^ k * τ ^ (1 - k) - x) / (1 - k) := by
+  split_ifs with h
+  · exact potential_of_le hx hk h
+  · exact potential_of_mem_Icc hx hk (not_le.1 h).le hτ1
+
+/-- The expression of `potential_eq_ite` is continuous in `x` on the whole line, for `0 < τ`:
+the two branches agree at `x = τ` because `τ ^ k * τ ^ (1 - k) = τ`. -/
+theorem continuous_potential_ite (hk : 0 ≤ k) (hτ : 0 < τ) :
+    Continuous fun x : ℝ =>
+      if τ ≤ x then buyerMean x k - τ
+      else buyerMean x k + τ - 2 * x - 2 * (x ^ k * τ ^ (1 - k) - x) / (1 - k) := by
+  have hm := continuous_buyerMean hk
+  have hp : Continuous fun x : ℝ => x ^ k := Real.continuous_rpow_const hk
+  refine Continuous.if_le (hm.sub continuous_const) ?_ continuous_const continuous_id ?_
+  · exact ((hm.add continuous_const).sub (continuous_const.mul continuous_id)).sub
+      ((continuous_const.mul ((hp.mul continuous_const).sub continuous_id)).div_const _)
+  · rintro x rfl
+    have e : τ ^ k * τ ^ (1 - k) = τ := by
+      rw [← Real.rpow_add hτ, show k + (1 - k) = 1 by ring, Real.rpow_one]
+    rw [e]
+    ring
+
 /-- The potential is continuous in the parameter `x` on `[0, 1]`: the law of `V_x` tends to the
 point mass at `0` as `x → 0` and to the point mass at `1` as `x → 1`.
 
-Proof sketch.  `x ↦ x ^ k` is continuous (`Real.continuous_rpow_const hk.1.le`), hence so is
-`x ↦ buyerMean x k`.  Three cases, each closed by `ContinuousOn.congr` from a function that is
-continuous on the whole line.
-`τ ≤ 0`: on `[0, 1]`, `potential x k τ = buyerMean x k - τ` (`potential_of_le`, `τ ≤ 0 ≤ x`).
-`1 ≤ τ`: `potential x k τ = τ - buyerMean x k` (`potential_of_one_le`).
-`0 < τ < 1`: on `[0, 1]` the potential is
-`if τ ≤ x then buyerMean x k - τ else buyerMean x k + τ - 2 * x - 2 * (x ^ k * τ ^ (1 - k) - x) /
-(1 - k)` (`potential_of_le`, `potential_of_mem_Icc`); this function of `x` is continuous by
-`Continuous.if_le` (with `continuous_const`, `continuous_id`): the two branches agree at `x = τ`
-because `τ ^ k * τ ^ (1 - k) = τ` (`Real.rpow_add`, `Real.rpow_one`). -/
+Three cases.  `τ ≤ 0`: on `[0, 1]` the potential is `buyerMean x k - τ` (`potential_of_le`).
+`1 ≤ τ`: it is `τ - buyerMean x k` (`potential_of_one_le`).  `0 < τ < 1`: it is the expression
+of `potential_eq_ite`, continuous by `continuous_potential_ite`. -/
 theorem continuousOn_potential (hk : k ∈ Ioo (0 : ℝ) 1) (τ : ℝ) :
     ContinuousOn (fun x => potential x k τ) (Icc (0 : ℝ) 1) := by
-  sorry
+  have hm : Continuous fun x : ℝ => buyerMean x k := continuous_buyerMean hk.1.le
+  rcases le_or_gt τ 0 with h0 | h0
+  · exact (hm.sub continuous_const).continuousOn.congr fun x hx =>
+      potential_of_le hx hk (h0.trans hx.1)
+  rcases le_or_gt 1 τ with h1 | h1
+  · exact (continuous_const.sub hm).continuousOn.congr fun x hx => potential_of_one_le hx hk h1
+  · exact (continuous_potential_ite hk.1.le h0).continuousOn.congr fun x hx =>
+      potential_eq_ite hx hk h1.le
 
 /-- Sanity check: the potentials of the two point masses are `|τ|` and `|1 - τ|`. -/
 example (k τ : ℝ) : potential 0 k τ = |τ| ∧ potential 1 k τ = |1 - τ| := by
