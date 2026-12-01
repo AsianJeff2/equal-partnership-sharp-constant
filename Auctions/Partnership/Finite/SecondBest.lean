@@ -30,18 +30,21 @@ namespace Instance
 
 variable {n m : ℕ} (I : Instance n m)
 
-/-- Partner `0` has at least one type.
+/-- Partner `0` has at least one type, because the probabilities sum to one. -/
+theorem pos_left (I : Instance n m) : 0 < n := by
+  rcases Nat.eq_zero_or_pos n with h | h
+  · subst h
+    have h1 := I.sum_p
+    simp at h1
+  · exact h
 
-Proof sketch. `Nat.pos_of_ne_zero`; if `n = 0` (`subst`) then `∑ i, I.p i = 0`
-(`Finset.univ_eq_empty`, `Finset.sum_empty`), against `I.sum_p` (`one_ne_zero`). -/
-theorem pos_left : 0 < n := by
-  sorry
-
-/-- Partner `1` has at least one type.
-
-Proof sketch. As `pos_left`, with `I.sum_q`. -/
-theorem pos_right : 0 < m := by
-  sorry
+/-- Partner `1` has at least one type, because the probabilities sum to one. -/
+theorem pos_right (I : Instance n m) : 0 < m := by
+  rcases Nat.eq_zero_or_pos m with h | h
+  · subst h
+    have h1 := I.sum_q
+    simp at h1
+  · exact h
 
 /-- The probabilities of partner `0` are anchor weights. -/
 theorem p_mem_anchors : I.p ∈ anchors n :=
