@@ -47,7 +47,24 @@ variable {P : ℕ} {a b c : Ivl} {r s : ℝ}
 /-- Proof: cases on the first `intLe`; `intLe_iff`, `negOf_eq`, `Nat.shiftLeft_eq`,
 `Int.ofNat_eq_natCast`, `push_cast`. -/
 theorem rangeOk_iff : c.rangeOk P = true ↔ -(128 * 2 ^ P : ℤ) ≤ c.lo ∧ c.hi ≤ 128 * 2 ^ P := by
-  sorry
+  have h0 : Nat.shiftLeft 128 P = 128 * 2 ^ P := Nat.shiftLeft_eq 128 P
+  have h1 : negOf (Nat.shiftLeft 128 P) = -(128 * 2 ^ P : ℤ) := by
+    rw [negOf_eq, h0]; push_cast; rfl
+  have h2 : Int.ofNat (Nat.shiftLeft 128 P) = (128 * 2 ^ P : ℤ) := by
+    rw [Int.ofNat_eq_natCast, h0]; push_cast; rfl
+  unfold rangeOk
+  cases h : intLe (negOf (Nat.shiftLeft 128 P)) c.lo with
+  | false =>
+    have h' : ¬ (negOf (Nat.shiftLeft 128 P) ≤ c.lo) := by
+      rw [← intLe_iff, h]; simp
+    rw [h1] at h'
+    simp only [Bool.false_eq_true, false_iff, not_and]
+    intro h''; exact absurd h'' h'
+  | true =>
+    rw [intLe_iff, h1] at h
+    change intLe c.hi _ = true ↔ _
+    rw [intLe_iff, h2]
+    exact ⟨fun h' => ⟨h, h'⟩, fun h' => h'.2⟩
 
 theorem powOk_iff : a.powOk P b = true ↔
     -(128 * 2 ^ P : ℤ) ≤ (a.powArg P b).lo ∧ (a.powArg P b).hi ≤ 128 * 2 ^ P :=
@@ -59,7 +76,13 @@ encloses `s * log r` (`mul_comm`); `expWith_sound` (`powI` unfolds to `expI`, wh
 `expWith` at the default parameters). -/
 theorem powI_sound (ha : a.Contains P r) (hb : b.Contains P s) (h0 : 0 < a.lo) :
     (a.powI P b).Contains P (r ^ s) := by
-  sorry
+  have hr : 0 < r := by
+    have h1 := ha.1
+    have h2 : (0 : ℝ) < (a.lo : ℝ) := by exact_mod_cast h0
+    have h3 : (0 : ℝ) < r * 2 ^ P := lt_of_lt_of_le h2 h1
+    exact pos_of_mul_pos_left h3 (by positivity)
+  rw [Real.rpow_def_of_pos hr, mul_comm]
+  exact Ivl.expWith_sound _ _ _ (mul_sound hb (Ivl.log_sound ha h0))
 
 set_option linter.unusedVariables false in
 /-- **Headline** The power interval contains the power. The range test is not used by the proof
