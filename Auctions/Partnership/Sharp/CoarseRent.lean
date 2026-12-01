@@ -251,7 +251,20 @@ theorem minRent_coarseRule_le (hr : r ∈ Icc (0 : ℝ) 1) (hy : Measurable y)
     (hm : IsInterimMonotone r (L₀.coarsen N) (L₁.coarsen N) y) (i : Fin 2) :
     minRent r L₀ L₁ (coarseRule L₀ L₁ N y) i ≤
       minRent r (L₀.coarsen N) (L₁.coarsen N) y i + 3 / ((N : ℝ) + 1) := by
-  sorry
+  have hts : (env r (L₀.coarsen N) (L₁.coarsen N)).typeSet i = (env r L₀ L₁).typeSet i := by
+    unfold Environment.typeSet
+    show Icc (laws (L₀.coarsen N) (L₁.coarsen N) i).lo (laws (L₀.coarsen N) (L₁.coarsen N) i).hi =
+      Icc (laws L₀ L₁ i).lo (laws L₀ L₁ i).hi
+    rw [laws_coarsen]; rfl
+  have hI := integral_envelope_coarseRule_le L₀ L₁ N hr hy hm i
+  have hS := abs_le.1 (abs_sInf_image_sub_sInf_image_le ((env r L₀ L₁).typeSet_nonempty i)
+    (bddBelow_envelope_image r L₀ L₁ (coarseRule L₀ L₁ N y) i)
+    (hts ▸ bddBelow_envelope_image r (L₀.coarsen N) (L₁.coarsen N) y i)
+    (fun t ht => abs_envelope_coarseRule_sub_le r L₀ L₁ N hy hm i ht))
+  have e : (3 : ℝ) / ((N : ℝ) + 1) = 2 / ((N : ℝ) + 1) + 1 / ((N : ℝ) + 1) := by ring
+  unfold minRent
+  rw [hts]
+  linarith [hS.1]
 
 variable {r y} in
 /-- For `r ∈ [0, 1]`, a measurable rule `y` whose interim slopes are monotone for the coarsened
