@@ -67,21 +67,25 @@ the sense above. The paper shows, on paper, that the two ratios coincide (Sectio
 ## Rerunning the computer-assisted part
 
 [`certificates/`](certificates/) contains the two programs behind Lemma 4.24, with their
-witness files and the logs of a run from this repository. Both use only the Python standard
-library and integer (or exact rational) arithmetic; no floating-point operation enters a
-certified inequality.
+witness files and the logs of a run from this repository. Both need only the Python standard
+library, and both certify with integer (or exact rational) arithmetic only; no floating-point
+operation enters a certified inequality.
 
 ```sh
 cd certificates/original
-python3 check_lower.py     # lower bound, minimizer on the diagonal: about 40 s
+python3 check_lower.py     # lower bound, minimizer on the diagonal: under a minute
 python3 check_upper.py     # upper bound at a rational point: under 1 s
 
 cd ../independent
 python3 verify_cover.py                # tiling check of the recorded subdivision: a few seconds
-for i in 0 1 2 3; do python3 local.py 8 part $i/4; done; python3 local.py 8 combine 4
+for i in 0 1 2 3; do python3 local.py 8 part $i/4; done   # local box: about 2 minutes
+python3 local.py 8 combine 4
 python3 upper.py                       # upper bound at a dyadic point
-NJ=6 ./run_cover.sh                    # full recomputation of the subdivision (see the README there)
 ```
+
+The subdivision of the second program is recorded in `certificates/independent/out/`; recomputing
+it from scratch (about 5 minutes with six processes on the machine used here) is done in a copy of that directory, as
+described in [`certificates/README.md`](certificates/README.md).
 
 [`certificates/README.md`](certificates/README.md) states what each program proves, the
 enclosure lemmas it relies on, the expected output, the running times and the SHA-256 digests

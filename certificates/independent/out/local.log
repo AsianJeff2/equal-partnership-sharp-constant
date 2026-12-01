@@ -33,5 +33,5 @@ Hessian: n=8 initial split, 8192 leaves, certified mu = 1/8 (worst leaf 0.2029),
  "taylor_lb_lo": 7.525002076490075e-13,
  "taylor_lb_lo_exact": "256062551767301928821495303/340282366920938463463374607431768211456",
  "PASS": true,
- "secs": 0.007014751434326172
+ "secs": 0.0074748992919921875
 }

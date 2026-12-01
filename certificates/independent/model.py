@@ -1,6 +1,6 @@
 """The objective on K = [1/2,1]^2 x [1/32,1/2].  Second program.
 
-Notation (own derivation, see README / report):
+Notation (derived from the definitions; paper, Section 4.13 and Appendix D.4):
   a(t) = min(1, A t^-k),  b(t) = min(1, B (1-t)^-k),  x = A^(1/k), y = B^(1/k)
   E(A,B,k) = E|V_A + V_B - 1| = int_0^1 [1 - a - b + 2ab] dt
   psi = 1 - A - B + 2AB,  D = (1-k) E,  F_c = psi - c D.
