@@ -172,6 +172,10 @@ import Auctions.Partnership.Main
 import Auctions.Partnership.Mixing
 import Auctions.Partnership.NetGain
 import Auctions.Partnership.Relabel
+import Auctions.Partnership.Scalar.Pair
+import Auctions.Partnership.Scalar.PairInterior
+import Auctions.Partnership.Scalar.Potential
+import Auctions.Partnership.Scalar.PowerMeasure
 import Auctions.Partnership.SpecialCases
 import Auctions.Partnership.TradingMechanism
 import Auctions.Partnership.TwoLot
@@ -726,6 +730,14 @@ An upper bound on the worst-case ratio from an explicit family of pairs of laws 
 * `Auctions.Partnership.Extremal.Main` — `rho q ≤ UB q x k / FB q x k`.
 * `Auctions.Partnership.Extremal.Series`, `Auctions.Partnership.Extremal.Numeric` — a rational
   lower bound for the incomplete beta integral and `rho (1 / 2) ≤ 0.968582`.
+
+The scalar problem behind the constant at equal shares (two independent power laws with
+parameters `x` and `y`):
+
+* `Auctions.Partnership.Scalar.PowerMeasure`, `Auctions.Partnership.Scalar.Potential` — the
+  power laws on `[0, 1]` including the two point masses, and the potential `E|V_x - τ|`.
+* `Auctions.Partnership.Scalar.PairInterior`, `Auctions.Partnership.Scalar.Pair` —
+  `(1 - k) * E|V_x + V_y - 1| = Dxy x y k` and `(1 - k) * E[(V_x - V_y)⁺] ≤ x ^ k * (1 - y ^ k)`.
 
 Symmetric auctions with affiliated signals (Milgrom and Weber):
 

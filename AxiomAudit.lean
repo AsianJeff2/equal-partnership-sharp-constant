@@ -212,6 +212,9 @@ While a headline theorem still depends on an unproved lemma, its line reports
 #print axioms Auctions.Extremal.rho_le_UB_div_FB
 #print axioms Auctions.Extremal.rho_one_sub_le_UB_div_FB
 #print axioms Auctions.Extremal.rho_half_le
+-- The scalar denominator as an expectation of two independent power laws:
+#print axioms Auctions.Extremal.integral_abs_powerMeasure
+#print axioms Auctions.Extremal.integral_posPart_same_le
 -- Equal shares, arbitrary laws: the second best is at least 7/8 of the first best:
 #print axioms Auctions.Mechanism.exists_isBIC_isIR_isBudgetBalanced_of_sum_expectedPayment_nonneg
 #print axioms Auctions.LawTwoPartner.gains_mem_feasibleGains_of_anchored

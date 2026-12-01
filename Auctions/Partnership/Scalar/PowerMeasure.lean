@@ -63,14 +63,13 @@ theorem isProbabilityMeasure_powerMeasure (hx : x ∈ Icc (0 : ℝ) 1) (hk : 0 <
   · rw [powerMeasure_one]; infer_instance
   · rw [powerMeasure_of_mem_Ioo h]; exact isProbabilityMeasure_buyerMeasure h.1 h.2 hk
 
-/-- The law of `V_x` gives mass one to `[x, 1]`.
-
-Proof sketch.  `eq_zero_or_eq_one_or_mem_Ioo`.  For the two point masses
-`Measure.dirac_apply_of_mem` (`0 ∈ Icc 0 1`, `1 ∈ Icc 1 1`); for `0 < x < 1`,
-`powerMeasure_of_mem_Ioo` and `buyerMeasure_Icc`. -/
+/-- The law of `V_x` gives mass one to `[x, 1]`. -/
 theorem powerMeasure_Icc (hx : x ∈ Icc (0 : ℝ) 1) (hk : 0 < k) :
     powerMeasure x k (Icc x 1) = 1 := by
-  sorry
+  rcases eq_zero_or_eq_one_or_mem_Ioo hx with rfl | rfl | h
+  · rw [powerMeasure_zero]; exact Measure.dirac_apply_of_mem (by simp)
+  · rw [powerMeasure_one]; exact Measure.dirac_apply_of_mem (by simp)
+  · rw [powerMeasure_of_mem_Ioo h]; exact buyerMeasure_Icc h.1 h.2 hk
 
 /-- Almost surely `V_x ∈ [x, 1]`. -/
 theorem ae_mem_Icc_powerMeasure (hx : x ∈ Icc (0 : ℝ) 1) (hk : 0 < k) :
