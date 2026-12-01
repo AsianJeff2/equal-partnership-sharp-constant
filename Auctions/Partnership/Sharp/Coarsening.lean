@@ -50,7 +50,11 @@ Proof sketch.  `fun N : ℕ => y + K / ((N : ℝ) + 1)` tends to `y`: write
 `add_zero`).  Conclude with `ge_of_tendsto'`. -/
 theorem le_of_forall_nat_le_add_div {x y K : ℝ} (h : ∀ N : ℕ, x ≤ y + K / ((N : ℝ) + 1)) :
     x ≤ y := by
-  sorry
+  have ht : Tendsto (fun N : ℕ => y + K / ((N : ℝ) + 1)) atTop (𝓝 y) := by
+    have h1 := (tendsto_one_div_add_atTop_nhds_zero_nat.const_mul K).const_add y
+    simp only [mul_zero, add_zero, mul_one_div] at h1
+    exact h1
+  exact ge_of_tendsto' ht h
 
 namespace LawTwoPartner
 
@@ -75,7 +79,18 @@ theorem le_secondBest_add_of_mem_feasibleGains_coarsen (hr : r ∈ Icc (0 : ℝ)
       -δ ≤ surplus r L₀ L₁ y → gains r L₀ L₁ y - C * δ ≤ secondBest r L₀ L₁)
     (N : ℕ) {g : ℝ} (hg : g ∈ feasibleGains r (L₀.coarsen N) (L₁.coarsen N)) :
     g ≤ secondBest r L₀ L₁ + (1 + 7 * C) / ((N : ℝ) + 1) := by
-  sorry
+  obtain ⟨y, hy, hm, hs, hgy⟩ :=
+    exists_surplus_nonneg_of_mem_feasibleGains r (L₀.coarsen N) (L₁.coarsen N) hg
+  have hz := measurable_coarseRule L₀ L₁ N hy
+  have hmz := isInterimMonotone_coarseRule (r := r) L₀ L₁ N hy hm
+  have hsz := surplus_coarseRule_ge L₀ L₁ N hr hy hm
+  have hδ : (0 : ℝ) ≤ 7 / ((N : ℝ) + 1) := by positivity
+  have h1 := hC _ hz hmz _ hδ (by linarith)
+  have h2 := (abs_le.1 (abs_gains_coarseRule_sub_le L₀ L₁ N hr hy)).1
+  have e : (1 + 7 * C) / ((N : ℝ) + 1) = 1 / ((N : ℝ) + 1) + C * (7 / ((N : ℝ) + 1)) := by
+    ring
+  rw [e]
+  linarith
 
 /-- For `r ∈ (0, 1)` and value laws `L₀`, `L₁` there is a constant `C ≥ 0` such that, for every
 `N`, the second best of the laws coarsened to the grid of width `1 / (N + 1)` is at most the
