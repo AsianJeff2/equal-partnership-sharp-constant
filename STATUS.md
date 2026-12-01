@@ -7,7 +7,7 @@ each result lives, and what it does not prove. `RESULTS.md` summarizes the main 
 ## Audit
 
 `scripts/check.sh` builds the library and finds no `sorry`, `admit`, `native_decide` or `axiom`
-declaration; the 153 headline theorems in `AxiomAudit.lean`, all 4243 declarations of the library
+declaration; the 154 headline theorems in `AxiomAudit.lean`, all 4354 declarations of the library
 (checked by `AxiomAuditAll.lean`) and the statements of `Results.lean` depend only on the three
 standard axioms `propext`, `Classical.choice` and `Quot.sound`.
 
@@ -237,6 +237,18 @@ standard axioms `propext`, `Classical.choice` and `Quot.sound`.
   `x = (11/13)^13`, `k = 1/13` the truncated binomial series of `Series.lean` and rational
   bounds give `rho (1/2) ≤ 0.968582` (`Extremal.rho_half_le`, `Numeric.lean`), with no
   floating-point evaluation. Explained in section 10, Step 9, of `docs/how-the-proofs-work.md`.
+- Reduction of the scalar problem to its diagonal (`Auctions/Partnership/Scalar/`, namespace
+  `Extremal`), a step toward the sharp constant at equal shares. For `0 < k < 1` and atom masses
+  `A`, `B ∈ (0, 1)`: on the overlap region `A^(1/k) + B^(1/k) < 1` the first derivatives of `DAB`
+  in `A` and in `B` (`hasDerivAt_DAB_left`, `hasDerivAt_DAB_right`) and its second derivatives
+  `∂²DAB/∂A² = -(1-k) x/(k A²) (2B(1-x)^(-k) - 1)` and `∂²DAB/∂A∂B = 2(1-k) Hint x y k`
+  with `x = A^(1/k)`, `y = B^(1/k)` (`deriv_deriv_DAB_left`, `deriv_deriv_DAB_mixed`,
+  `Derivatives.lean`); continuity of `DAB` on `[0, 1]² × (0, 1)`, across the boundary
+  `x + y = 1` of the overlap region (`continuousOn_DAB`, `Continuity.lean`); and, if the segment
+  from `(B, A)` to `(A, B)` lies in the overlap region and `4 ≤ c (1 - k) antiS` on it, then
+  `psi - c * DAB` at `((A + B)/2, (A + B)/2)` is at most its value at `(A, B)`
+  (`psi_sub_mul_DAB_antidiag`, `Antidiagonal.lean`), together with the first and second
+  derivative of `psi - c * DAB` along the diagonal.
 
 ## Not formalized
 

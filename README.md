@@ -43,7 +43,11 @@ the second best of the family is at most a closed form `UB q x k`
 parameters is 0.968580). Concavity of `SB_r` in the share, the efficient shares and posted
 prices also hold for arbitrary laws (files under `Auctions/Partnership/Law/`). On paper only
 (not machine checked): the sharper value 0.968580, the limit at the endpoints and the conjecture
-that this family is extremal.
+that this family is extremal. Toward the sharp constant at equal shares, the library reduces the
+scalar problem `psi A B - c * DAB A B k` to its diagonal along antidiagonals: if the segment from
+`(B, A)` to `(A, B)` lies in the overlap region and `4 <= c (1 - k) antiS` on it, the value at
+`((A + B)/2, (A + B)/2)` is at most the value at `(A, B)`
+(`Auctions.Extremal.psi_sub_mul_DAB_antidiag`, files under `Auctions/Partnership/Scalar/`).
 
 **Distributions with continuous positive densities.** For every pair of value distributions with
 continuous densities that are positive on compact intervals and every `r` in `[0, 1]` (all names
@@ -174,8 +178,8 @@ and Section 11):
 
    It builds the library and fails on any `sorry` (in the build output or in the sources),
    `admit`, `native_decide` or `axiom` declaration. It then runs `AxiomAudit.lean`, which prints
-   the axioms behind each of the 153 headline theorems; `AxiomAuditAll.lean`, which checks all
-   4243 declarations of the library; and `Results.lean`. Only the three standard axioms of Lean
+   the axioms behind each of the 154 headline theorems; `AxiomAuditAll.lean`, which checks all
+   4354 declarations of the library; and `Results.lean`. Only the three standard axioms of Lean
    and mathlib, `propext`, `Classical.choice` and `Quot.sound`, appear: no `sorry` and no added
    axiom. The last line of a successful run is `check.sh: all checks passed`. Continuous
    integration on GitHub runs the same check on every push.

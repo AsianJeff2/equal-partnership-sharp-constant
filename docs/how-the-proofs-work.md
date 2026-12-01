@@ -2579,6 +2579,22 @@ every feasible mechanism, not only for the mechanisms one can write down.
   by `norm_num`, and gives `rho (1/2) ≤ 0.968582` (`Extremal.rho_half_le`). The paper's value
   0.968580 is at numerically optimized parameters; the limit of the bound at the endpoints, the
   attainment of the bound and the conjecture that the family is extremal are not formalized.
+- Reduction to the diagonal (`Partnership/Scalar/`). The sharp constant at equal shares leads to
+  a scalar problem in two atom masses `A`, `B` and an exponent `k`, with numerator `psi A B` and
+  denominator `DAB A B k`. Put `x = A^(1/k)`, `y = B^(1/k)`. On the overlap region `x + y < 1`,
+  `DAB` is an explicit expression plus `2(1 − k) A B Hint x y k`, where `Hint` integrates
+  `t^(−k) (1 − t)^(−k)` over `[x, 1 − y]`. Differentiating in `A` moves the lower limit `x`; that
+  boundary term cancels against the derivative of the other terms, which gives the first
+  derivative and then `∂²DAB/∂A² = −(1 − k) x/(k A²) (2B(1 − x)^(−k) − 1)` and
+  `∂²DAB/∂A∂B = 2(1 − k) Hint x y k` (`Derivatives.lean`). `DAB` is continuous on
+  `[0, 1]² × (0, 1)`, also across `x + y = 1`, by dominated convergence for the integral
+  (`Continuity.lean`). Along the segment `t ↦ (tA + (1 − t)B, (1 − t)A + tB)` the sum of the two
+  masses is constant; the chain rule gives the second derivative of `F = psi − c DAB` along it as
+  `(A − B)² (c(1 − k) antiS − 4)`. If this is nonnegative on the segment, `F` is convex there; it
+  takes equal values at both ends by symmetry, so its value at the midpoint, a diagonal point, is
+  at most its value at `(A, B)` (`Extremal.psi_sub_mul_DAB_antidiag`, `Antidiagonal.lean`). The
+  conditions that the segment stays in the overlap region and that `4 ≤ c(1 − k) antiS` on it are
+  hypotheses of the theorem.
 
 ## 11. What "machine-checked" means here
 
@@ -2586,9 +2602,9 @@ every feasible mechanism, not only for the mechanisms one can write down.
   proved, is written in Lean 4 and checked by Lean's kernel. `lake build` re-checks all of
   it.
 - The library contains no `sorry` (Lean's placeholder for a missing proof) and declares
-  no axioms. `AxiomAudit.lean` prints the axioms each of the 153 headline theorems depends
+  no axioms. `AxiomAudit.lean` prints the axioms each of the 154 headline theorems depends
   on; they are the three standard ones (`propext`, `Classical.choice`, `Quot.sound`).
-  `AxiomAuditAll.lean` checks the same for every declaration of the library, 4243 in all.
+  `AxiomAuditAll.lean` checks the same for every declaration of the library, 4354 in all.
   `scripts/check.sh` runs the build, the scan and both audits.
 - The examples show the hypotheses can be met, so the theorems are not empty: the
   uniform two-partner example is dissolvable with equal shares and not with a single
