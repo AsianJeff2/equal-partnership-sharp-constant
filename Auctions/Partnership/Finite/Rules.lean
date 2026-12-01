@@ -34,7 +34,9 @@ Proof sketch. `refine ⟨fun _ _ => ⟨by norm_num, by norm_num⟩, fun i i' _ =
 fun j j' _ => ?_⟩`; both net shares vanish identically (`slope₀_half`, `slope₁_half`), so the
 two inequalities are `le_rfl` after rewriting. -/
 theorem half_mem_monotoneRules : (fun _ _ => (1 / 2 : ℝ)) ∈ I.monotoneRules := by
-  sorry
+  refine ⟨fun _ _ => ⟨by norm_num, by norm_num⟩, fun i i' _ => ?_, fun j j' _ => ?_⟩
+  · rw [I.slope₀_half, I.slope₀_half]
+  · rw [I.slope₁_half, I.slope₁_half]
 
 /-- Partner `0`'s interim net shares are affine in the rule.
 
@@ -43,14 +45,30 @@ Proof sketch. `funext i`; unfold `slope₀`; `Pi.add_apply`, `Pi.smul_apply`, `s
 constants match because `s + t = 1` (`linear_combination (1 / 2 : ℝ) * hst`, up to sign). -/
 theorem slope₀_combo (y y' : Fin n → Fin m → ℝ) {s t : ℝ} (hst : s + t = 1) :
     I.slope₀ (s • y + t • y') = s • I.slope₀ y + t • I.slope₀ y' := by
-  sorry
+  funext i
+  simp only [slope₀, Pi.add_apply, Pi.smul_apply, smul_eq_mul, mul_add,
+    Finset.sum_add_distrib]
+  have h1 : ∑ j, I.q j * (s * y i j) = s * ∑ j, I.q j * y i j := by
+    rw [Finset.mul_sum]; exact Finset.sum_congr rfl fun _ _ => by ring
+  have h2 : ∑ j, I.q j * (t * y' i j) = t * ∑ j, I.q j * y' i j := by
+    rw [Finset.mul_sum]; exact Finset.sum_congr rfl fun _ _ => by ring
+  rw [h1, h2]
+  linear_combination ((1 / 2 : ℝ)) * hst
 
 /-- Partner `1`'s interim net shares are affine in the rule.
 
 Proof sketch. As `slope₀_combo`, with `slope₁`. -/
 theorem slope₁_combo (y y' : Fin n → Fin m → ℝ) {s t : ℝ} (hst : s + t = 1) :
     I.slope₁ (s • y + t • y') = s • I.slope₁ y + t • I.slope₁ y' := by
-  sorry
+  funext j
+  simp only [slope₁, Pi.add_apply, Pi.smul_apply, smul_eq_mul, mul_add,
+    Finset.sum_add_distrib]
+  have h1 : ∑ i, I.p i * (s * y i j) = s * ∑ i, I.p i * y i j := by
+    rw [Finset.mul_sum]; exact Finset.sum_congr rfl fun _ _ => by ring
+  have h2 : ∑ i, I.p i * (t * y' i j) = t * ∑ i, I.p i * y' i j := by
+    rw [Finset.mul_sum]; exact Finset.sum_congr rfl fun _ _ => by ring
+  rw [h1, h2]
+  linear_combination (-(1 / 2 : ℝ)) * hst
 
 /-- The gains are affine in the rule.
 
@@ -60,7 +78,13 @@ Proof sketch. Unfold `gains`; `Finset.mul_sum`, `← Finset.sum_add_distrib` (tw
 `s + t = 1`; close with `linear_combination` (a multiple of `hst`). -/
 theorem gains_combo (y y' : Fin n → Fin m → ℝ) {s t : ℝ} (hst : s + t = 1) :
     I.gains (s • y + t • y') = s * I.gains y + t * I.gains y' := by
-  sorry
+  unfold gains
+  rw [Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib]
+  refine Finset.sum_congr rfl fun j _ => ?_
+  simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul]
+  linear_combination ((1 / 2 : ℝ) * I.p i * I.q j * (I.a i - I.b j)) * hst
 
 /-- Partner `0`'s rent at fixed anchor weights is affine in the rule. -/
 theorem rent₀_combo (y y' : Fin n → Fin m → ℝ) (M₀ : Fin n → ℝ) {s t : ℝ} (hst : s + t = 1) :
@@ -92,7 +116,24 @@ Proof sketch. `intro y hy y' hy' s t hs ht hst`.  Values: `0 ≤ s * y i j + t *
 `s * X i + t * X' i ≤ s * X i' + t * X' i'` (`Pi.add_apply`, `Pi.smul_apply`, `smul_eq_mul`),
 from `hy.2.1`, `hy'.2.1` (respectively `hy.2.2`, `hy'.2.2`) and `mul_le_mul_of_nonneg_left`. -/
 theorem convex_monotoneRules : Convex ℝ I.monotoneRules := by
-  sorry
+  intro y hy y' hy' s t hs ht hst
+  refine ⟨fun i j => ?_, ?_, ?_⟩
+  · simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul]
+    obtain ⟨h0, h1⟩ := hy.1 i j
+    obtain ⟨h0', h1'⟩ := hy'.1 i j
+    constructor
+    · positivity
+    · nlinarith [mul_le_mul_of_nonneg_left h1 hs, mul_le_mul_of_nonneg_left h1' ht]
+  · rw [I.slope₀_combo y y' hst]
+    intro i i' hii'
+    simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul]
+    exact add_le_add (mul_le_mul_of_nonneg_left (hy.2.1 hii') hs)
+      (mul_le_mul_of_nonneg_left (hy'.2.1 hii') ht)
+  · rw [I.slope₁_combo y y' hst]
+    intro j j' hjj'
+    simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul]
+    exact add_le_add (mul_le_mul_of_nonneg_left (hy.2.2 hjj') hs)
+      (mul_le_mul_of_nonneg_left (hy'.2.2 hjj') ht)
 
 end Instance
 
