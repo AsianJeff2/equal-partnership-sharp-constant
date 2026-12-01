@@ -234,3 +234,10 @@ While a headline theorem still depends on an unproved lemma, its line reports
 #print axioms Auctions.FinPartnership.exists_kernel
 #print axioms Auctions.FinPartnership.threshold_of_gap_pos
 #print axioms Auctions.FinPartnership.threshold_of_gap_neg
+-- Ironing of a finite weighted sequence (weighted isotonic regression):
+#print axioms Auctions.FinPartnership.iron_monotone
+#print axioms Auctions.FinPartnership.iron_of_monotone
+#print axioms Auctions.FinPartnership.sum_mul_iron
+#print axioms Auctions.FinPartnership.cum_iron_le
+#print axioms Auctions.FinPartnership.cum_iron_eq
+#print axioms Auctions.FinPartnership.iron_eq_iff

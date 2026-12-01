@@ -275,6 +275,16 @@ standard axioms `propext`, `Classical.choice` and `Quot.sound`.
   `ThresholdNeg.lean`); the gaps satisfy `D j ≤ 1 - cum w j`, `D i ≤ D (i + 1) + w (i + 1)` and
   `-D i ≤ cum w i`. Explained in section 10, Step 10, of `docs/how-the-proofs-work.md`. The sharp
   constant itself is not yet formalized.
+- Ironing of a finite weighted sequence: `Auctions/Partnership/Finite/Ironing.lean` and
+  `Ironing/` (namespace `FinPartnership`), with finite instances of the problem at equal shares
+  in `Finite/Model.lean`. For positive weights, `iron w f` (the weighted least-squares projection
+  on the nondecreasing sequences) is nondecreasing, leaves nondecreasing sequences unchanged,
+  has the same weighted sum as `f` against any sequence constant on its level sets, and has
+  cumulative sums below those of `f` with equality at the last index and at the ends of its
+  runs of equal values; it is the only nondecreasing sequence with these properties of the
+  cumulative sums (`FinPartnership.iron_monotone`, `iron_of_monotone`, `sum_mul_iron`,
+  `cum_iron_le`, `cum_iron_eq`, `iron_eq_iff`). Explained in section 10, Step 10, of
+  `docs/how-the-proofs-work.md`.
 
 ## Not formalized
 

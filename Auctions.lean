@@ -163,6 +163,11 @@ import Auctions.Partnership.Finite.ThresholdNeg
 import Auctions.Partnership.Finite.ThresholdPos
 import Auctions.Partnership.Finite.Virtual
 import Auctions.Partnership.Finite.VirtualMap
+import Auctions.Partnership.Finite.Ironing
+import Auctions.Partnership.Finite.Ironing.Abel
+import Auctions.Partnership.Finite.Ironing.Characterization
+import Auctions.Partnership.Finite.Ironing.Projection
+import Auctions.Partnership.Finite.Ironing.Variational
 import Auctions.Partnership.General
 import Auctions.Partnership.HalfEfficiency
 import Auctions.Partnership.Law.Anchored
@@ -732,21 +737,6 @@ Two-person partnerships with arbitrary value laws (atoms allowed; shares `r` and
 * `Auctions.Partnership.Law.SevenEighths` — with equal shares the second best is at least `7/8`
   of the first best for all pairs of laws.
 
-Finite instances at equal shares (finitely many types on each side, constraints at the types):
-
-* `Auctions.Partnership.Finite.Model` — the instance, feasibility, the rent at anchor weights,
-  the virtual value, the Lagrangian, the second best.
-* `Auctions.Partnership.Finite.Cum` — extension by zero, cumulative sums and gaps.
-* `Auctions.Partnership.Finite.Virtual` — the virtual value as the coefficient of the interim
-  net share, the mean of the virtual values, the Lagrangian identity.
-* `Auctions.Partnership.Finite.VirtualMap` — the virtual map is linear and injective (minimum
-  principle).
-* `Auctions.Partnership.Finite.Kernel` — the inverse kernel of the virtual map: nonnegative
-  entries, row sums one, nondecreasing vectors preserved.
-* `Auctions.Partnership.Finite.ThresholdPos`, `Auctions.Partnership.Finite.ThresholdNeg`,
-  `Auctions.Partnership.Finite.Threshold` — the images of the threshold indicators under the
-  inverse kernel (product formulas), and the bounds on the gaps of anchor weights.
-
 An upper bound on the worst-case ratio from an explicit family of pairs of laws (partner `0`:
 `P(v > t) = (x / t) ^ k` on `[x, 1)` and an atom at `1`; partner `1`: the law of `1 - v`):
 
@@ -766,8 +756,8 @@ An upper bound on the worst-case ratio from an explicit family of pairs of laws 
 Finite instances of the dissolution problem at equal shares (constraints at the types of the
 instance):
 
-* `Auctions.Partnership.Finite.Model` — the instance, rents at anchor weights, the Lagrangian
-  and the second best.
+* `Auctions.Partnership.Finite.Model` — the instance, feasibility, rents at anchor weights, the
+  virtual value, the Lagrangian and the second best.
 * `Auctions.Partnership.Finite.Cum`, `Auctions.Partnership.Finite.SideRent` — cumulative sums,
   summation by parts, and the rent as a function of the net shares and of the anchor weights.
 * `Auctions.Partnership.Finite.RentUtility`, `Auctions.Partnership.Finite.RentAnchor` — the
@@ -781,6 +771,22 @@ instance):
 * `Auctions.Analysis.PlanarSeparation` — a multiplier from strict separation in the plane.
 * `Auctions.Partnership.Finite.Saddle`, `Auctions.Partnership.Finite.Duality` — the minimax
   step for the anchor weights, and the passage from Lagrangian values to the second best.
+* `Auctions.Partnership.Finite.Virtual` — the virtual value as the coefficient of the interim
+  net share, the mean of the virtual values, the Lagrangian identity.
+* `Auctions.Partnership.Finite.VirtualMap` — the virtual map is linear and injective (minimum
+  principle).
+* `Auctions.Partnership.Finite.Kernel` — the inverse kernel of the virtual map: nonnegative
+  entries, row sums one, nondecreasing vectors preserved.
+* `Auctions.Partnership.Finite.ThresholdPos`, `Auctions.Partnership.Finite.ThresholdNeg`,
+  `Auctions.Partnership.Finite.Threshold` — the images of the threshold indicators under the
+  inverse kernel (product formulas), and the bounds on the gaps of anchor weights.
+* `Auctions.Partnership.Finite.Ironing` — ironing of a finite weighted sequence (weighted
+  isotonic regression): monotonicity, block averages, the cumulative sums and the
+  characterization by them; `Auctions.Partnership.Finite.Ironing.Projection` (definition,
+  existence, uniqueness), `Auctions.Partnership.Finite.Ironing.Abel` (summation by parts on
+  `Fin N`), `Auctions.Partnership.Finite.Ironing.Variational` and
+  `Auctions.Partnership.Finite.Ironing.Characterization` (consequences of the variational
+  inequality).
 
 Symmetric auctions with affiliated signals (Milgrom and Weber):
 

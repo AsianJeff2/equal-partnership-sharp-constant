@@ -2671,6 +2671,33 @@ value `α` (formula (17); the numbering of formulas follows
   weights satisfy `D j ≤ 1 − cum w j`, `D i ≤ D (i + 1) + w (i + 1)` and `−D i ≤ cum w i`
   (`gap_le_one_sub_cum`, `gap_le_gap_add`, `neg_gap_le_cum`, the bounds (25)).
 
+### Step 10. Ironing of a finite weighted sequence (`Partnership/Finite/Ironing.lean`, `Ironing/`)
+
+For finite instances of the problem at equal shares (`Partnership/Finite/Model.lean`), the
+library proves the properties of ironing that a finite analysis uses. For positive weights `w`
+and a sequence `f` on `N` points, `FinPartnership.iron w f` is the weighted least-squares
+projection of `f` on the nondecreasing sequences (`Ironing/Projection.lean`): it exists and is
+unique, and it is characterized by a variational inequality against nondecreasing sequences.
+From that inequality and summation by parts on `Fin N` (`Ironing/Abel.lean`) the library proves:
+
+- `iron w f` is nondecreasing, and equals `f` when `f` is nondecreasing
+  (`FinPartnership.iron_monotone`, `FinPartnership.iron_of_monotone`);
+- a sequence `g` that is constant on the level sets of `iron w f` has the same weighted sum
+  against `iron w f` as against `f` (`FinPartnership.sum_mul_iron`); on each maximal run of
+  equal values, `iron w f` is the weighted mean of `f`;
+- the cumulative sums of `w · iron w f` lie below those of `w · f`, with equality at the last
+  index and at every index followed by a strictly larger ironed value
+  (`FinPartnership.cum_iron_le`, `FinPartnership.cum_iron_eq`);
+- `iron w f` is the only nondecreasing sequence with these two properties of the cumulative
+  sums (`FinPartnership.iron_eq_iff`, `Ironing/Characterization.lean`);
+- adding a constant or multiplying by a nonnegative factor commutes with ironing, and every
+  lower or upper bound of `f` is also one of `iron w f` (`FinPartnership.iron_add_const`,
+  `iron_smul`, `le_iron`, `iron_le`).
+
+In the classical description the cumulative sums of the ironed sequence form the greatest convex
+minorant of the cumulative sums of `f`; that description is a remark only, and no Lean statement
+mentions a convex minorant. Nothing in these files depends on the partnership model.
+
 ## 11. What "machine-checked" means here
 
 - Every definition and every step above, except the steps marked as informal or as not
