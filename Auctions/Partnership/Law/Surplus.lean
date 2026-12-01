@@ -61,7 +61,16 @@ theorem sum_expectedPayment_eq_gains_sub (M : Mechanism (env r L₀ L₁)) :
     ∑ i, M.expectedPayment i =
       gains r L₀ L₁ M.alloc -
         (∫ t, M.truthfulUtility 0 t ∂L₀.law + ∫ t, M.truthfulUtility 1 t ∂L₁.law) := by
-  sorry
+  have h0 := M.integral_truthfulUtility 0
+  have h1 := M.integral_truthfulUtility 1
+  change ∫ t, M.truthfulUtility 0 t ∂L₀.law =
+    ∫ θ, (env r L₀ L₁).value 0 (M.alloc θ) (θ 0) ∂prior L₀ L₁ - M.expectedPayment 0 at h0
+  change ∫ t, M.truthfulUtility 1 t ∂L₁.law =
+    ∫ θ, (env r L₀ L₁).value 1 (M.alloc θ) (θ 1) ∂prior L₀ L₁ - M.expectedPayment 1 at h1
+  have hsum := sum_integral_value r L₀ L₁ M.measurable_alloc
+  rw [Fin.sum_univ_two] at hsum
+  rw [Fin.sum_univ_two, h0, h1]
+  linarith
 
 /-! ### Sufficiency: the mechanism of the worst-off types -/
 
@@ -89,7 +98,13 @@ Proof sketch.  `Mechanism.truthfulUtility_addPayment _ _ i ht` and
 theorem truthfulUtility_worstOff (i : Fin 2) {t : ℝ} (ht : t ∈ (env r L₀ L₁).typeSet i) :
     (worstOff r L₀ L₁ hy).truthfulUtility i t =
       envelope r L₀ L₁ y i t - sInf (envelope r L₀ L₁ y i '' (env r L₀ L₁).typeSet i) := by
-  sorry
+  rw [worstOff, Mechanism.truthfulUtility_addPayment _ _ i ht, truthfulUtility_anchored r L₀ L₁ hy 0 i ht]
+  have h := intervalIntegral.integral_interval_sub_left
+    ((env r L₀ L₁).intervalIntegrable_interimSlope hy i ((env r L₀ L₁).lo i) t)
+    ((env r L₀ L₁).intervalIntegrable_interimSlope hy i ((env r L₀ L₁).lo i) 0)
+  unfold envelope
+  rw [← h]
+  ring
 
 /-- Monotone interim slopes make the mechanism of the worst-off types Bayesian incentive
 compatible. -/
@@ -111,7 +126,10 @@ the two integrands agree by `truthfulUtility_worstOff`. -/
 theorem integral_truthfulUtility_worstOff (i : Fin 2) :
     ∫ t, (worstOff r L₀ L₁ hy).truthfulUtility i t ∂(laws L₀ L₁ i).law =
       minRent r L₀ L₁ y i := by
-  sorry
+  rw [minRent_eq_integral r L₀ L₁ hy i]
+  refine integral_congr_ae ?_
+  filter_upwards [(env r L₀ L₁).ae_mem_typeSet i] with t ht
+  exact truthfulUtility_worstOff r L₀ L₁ hy i ht
 
 /-- The expected payments of the mechanism of the worst-off types sum to the surplus. -/
 theorem sum_expectedPayment_worstOff :
@@ -155,7 +173,25 @@ Integrate: `∫ t, U t = ∫ t, (U lo + envelope t)` by `integral_congr_ae` and
 theorem minRent_le_integral_truthfulUtility (M : Mechanism (env r L₀ L₁)) (hBIC : M.IsBIC)
     (hIR : M.IsIR) (i : Fin 2) :
     minRent r L₀ L₁ M.alloc i ≤ ∫ t, M.truthfulUtility i t ∂(laws L₀ L₁ i).law := by
-  sorry
+  set U := M.truthfulUtility i
+  set lo := (env r L₀ L₁).lo i
+  have hU : ∀ t ∈ (env r L₀ L₁).typeSet i, U t = U lo + envelope r L₀ L₁ M.alloc i t :=
+    fun t ht => hBIC.truthfulUtility_eq_add_integral ((env r L₀ L₁).lo_mem_typeSet i) ht
+  have hlb : -U lo ≤ sInf (envelope r L₀ L₁ M.alloc i '' (env r L₀ L₁).typeSet i) := by
+    refine le_csInf (((env r L₀ L₁).typeSet_nonempty i).image _) ?_
+    rintro _ ⟨t, ht, rfl⟩
+    have h1 := hU t ht
+    have h2 := hIR i t ht
+    linarith
+  have hae : (fun t => U t) =ᵐ[(laws L₀ L₁ i).law]
+      fun t => U lo + envelope r L₀ L₁ M.alloc i t := by
+    filter_upwards [(env r L₀ L₁).ae_mem_typeSet i] with t ht
+    exact hU t ht
+  rw [integral_congr_ae hae,
+    integral_add (integrable_const _) (integrable_envelope r L₀ L₁ M.measurable_alloc i),
+    integral_const, probReal_univ, one_smul]
+  unfold minRent
+  linarith
 
 variable {r L₀ L₁} in
 /-- The expected payments of a Bayesian incentive compatible, interim individually rational
