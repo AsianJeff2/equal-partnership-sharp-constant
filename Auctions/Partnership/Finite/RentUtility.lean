@@ -52,7 +52,7 @@ Proof sketch. Unfold `slopeChoice`; `max_le` with `ext X h ≤ ext X (h + 1)`
 (`ext_le_ext_succ hX hh`) and `min_le_left`. -/
 theorem slopeChoice_le {X : Fin N → ℝ} (hX : Monotone X) {h : ℕ} (hh : h + 1 < N) :
     slopeChoice X h ≤ ext X (h + 1) := by
-  sorry
+  exact max_le (ext_le_ext_succ hX hh) (min_le_left _ _)
 
 /-- The chosen slopes are nondecreasing along the types.
 
@@ -61,7 +61,13 @@ Proof sketch. If `h = h'` this is `le_rfl`.  Otherwise `h + 1 ≤ h'` and
 `ext_of_lt`), `ext X h' ≤ slopeChoice X h'` (`ext_le_slopeChoice`). -/
 theorem slopeChoice_mono {X : Fin N → ℝ} (hX : Monotone X) {h h' : ℕ} (hle : h ≤ h')
     (hh' : h' < N) : slopeChoice X h ≤ slopeChoice X h' := by
-  sorry
+  rcases Nat.eq_or_lt_of_le hle with rfl | hlt
+  · exact le_rfl
+  · have h1 : slopeChoice X h ≤ ext X (h + 1) := slopeChoice_le hX (by omega)
+    have h2 : ext X (h + 1) ≤ ext X h' := by
+      rw [ext_of_lt X (by omega : h + 1 < N), ext_of_lt X hh']
+      exact hX (Fin.mk_le_mk.2 hlt)
+    exact h1.trans (h2.trans (ext_le_slopeChoice X h'))
 
 /-- The utility `rentUtility` is nonnegative.
 
@@ -70,7 +76,14 @@ so `0 ≤ ext v (h + 1) - ext v h` by `hv` (`ext_of_lt`, `sub_nonneg`); the seco
 `max _ 0` in both branches (`split_ifs`, `le_max_right`); `mul_nonneg`. -/
 theorem rentUtility_nonneg {v : Fin N → ℝ} (hv : Monotone v) (X : Fin N → ℝ) (i : Fin N) :
     0 ≤ rentUtility v X i := by
-  sorry
+  unfold rentUtility
+  refine Finset.sum_nonneg fun h hh => ?_
+  have hh' : h + 1 < N := by simp at hh; omega
+  have hd : 0 ≤ ext v (h + 1) - ext v h := by
+    rw [ext_of_lt v hh', ext_of_lt v (by omega : h < N), sub_nonneg]
+    exact hv (Fin.mk_le_mk.2 (Nat.le_succ h))
+  refine mul_nonneg hd ?_
+  split_ifs <;> exact le_max_right _ _
 
 /-- The increments of `rentUtility`.
 
@@ -82,7 +95,17 @@ because `h + 1 < N`) the bracket is `max θ 0 - max (-θ) 0 = θ` with `θ = slo
 theorem rentUtility_succ_sub (v X : Fin N → ℝ) {h : ℕ} (hh : h + 1 < N) :
     ext (rentUtility v X) (h + 1) - ext (rentUtility v X) h =
       (ext v (h + 1) - ext v h) * slopeChoice X h := by
-  sorry
+  rw [ext_of_lt _ hh, ext_of_lt _ (by omega : h < N)]
+  unfold rentUtility
+  rw [← Finset.sum_sub_distrib]
+  rw [Finset.sum_eq_single h]
+  · simp only [lt_add_iff_pos_right, ite_true, lt_irrefl, ite_false, ← mul_sub,
+      max_zero_sub_max_neg_zero_eq_self, zero_lt_one]
+  · intro k _ hk
+    have hiff : (k < h + 1) ↔ (k < h) := by omega
+    simp only [hiff, sub_self]
+  · intro hmem
+    exact absurd (Finset.mem_range.2 (by omega)) hmem
 
 /-- The utility `rentUtility` satisfies the incentive constraints between every pair of types.
 
@@ -92,7 +115,16 @@ the increment with `rentUtility_succ_sub v X hh`; with `d = ext v (h + 1) - ext 
 `ext_le_slopeChoice X h` and `slopeChoice_le hX hh`, up to `mul_comm`. -/
 theorem rentUtility_ic {v X : Fin N → ℝ} (hv : Monotone v) (hX : Monotone X) (i i' : Fin N) :
     rentUtility v X i' + X i' * (v i - v i') ≤ rentUtility v X i := by
-  sorry
+  refine ic_of_adjacent hv hX (fun h hh => ?_) i i'
+  rw [rentUtility_succ_sub v X hh]
+  have hd : 0 ≤ ext v (h + 1) - ext v h := by
+    rw [ext_of_lt v hh, ext_of_lt v (by omega : h < N), sub_nonneg]
+    exact hv (Fin.mk_le_mk.2 (Nat.le_succ h))
+  constructor
+  · rw [mul_comm]
+    exact mul_le_mul_of_nonneg_left (ext_le_slopeChoice X h) hd
+  · rw [mul_comm (ext X (h + 1))]
+    exact mul_le_mul_of_nonneg_left (slopeChoice_le hX hh) hd
 
 /-- The expectation of `rentUtility` under weights with sum one: each increment is paid by the
 types above it on its positive part and by the types up to it on its negative part.
@@ -108,7 +140,23 @@ theorem sum_mul_rentUtility (v w X : Fin N → ℝ) (hw1 : ∑ i, w i = 1) :
       ∑ h ∈ range (N - 1), (ext v (h + 1) - ext v h) *
         (max (slopeChoice X h) 0 * (1 - ext (cum w) h) +
           max (-slopeChoice X h) 0 * ext (cum w) h) := by
-  sorry
+  unfold rentUtility
+  simp_rw [Finset.mul_sum]
+  rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun h hh => ?_
+  have hhN : h < N := by simp at hh; omega
+  have key : ∀ i : Fin N, w i * ((ext v (h + 1) - ext v h) *
+      (if h < (i : ℕ) then max (slopeChoice X h) 0 else max (-slopeChoice X h) 0)) =
+      (ext v (h + 1) - ext v h) * (if h < (i : ℕ) then w i * max (slopeChoice X h) 0
+        else w i * max (-slopeChoice X h) 0) := by
+    intro i; split_ifs <;> ring
+  rw [Finset.sum_congr rfl fun i _ => key i, ← Finset.mul_sum, Finset.sum_ite,
+    ← Finset.sum_mul, ← Finset.sum_mul, sum_filter_lt_eq w hw1 hhN]
+  have hle : ∑ i ∈ univ.filter (fun i : Fin N => ¬ h < (i : ℕ)), w i = ext (cum w) h := by
+    rw [← sum_filter_le_eq_ext_cum w hhN]
+    simp only [not_lt]
+  rw [hle]
+  ring
 
 /-- Net shares of opposite signs at two types: the chosen slope is zero. -/
 example : slopeChoice ![-1 / 10, 1 / 5] 0 = 0 := by
