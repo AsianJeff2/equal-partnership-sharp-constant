@@ -42,7 +42,13 @@ Proof sketch. `intro M hM M' hM' s t hs ht hst`; nonnegativity of each coordinat
 `add_nonneg` and `mul_nonneg` (after `Pi.add_apply`, `Pi.smul_apply`, `smul_eq_mul`); the sum
 is `s * 1 + t * 1 = 1` by `Finset.sum_add_distrib`, `← Finset.mul_sum`, `hM.2`, `hM'.2`. -/
 theorem convex_anchors (N : ℕ) : Convex ℝ (anchors N) := by
-  sorry
+  intro M hM M' hM' s t hs ht hst
+  refine ⟨fun i => ?_, ?_⟩
+  · simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul]
+    exact add_nonneg (mul_nonneg hs (hM.1 i)) (mul_nonneg ht (hM'.1 i))
+  · simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, Finset.sum_add_distrib,
+      ← Finset.mul_sum, hM.2, hM'.2]
+    linarith
 
 /-- The set of anchor weights is compact.
 
@@ -52,14 +58,27 @@ intersection of `⋂ i, {M | 0 ≤ M i}` (`isClosed_iInter`, `isClosed_le contin
 (continuous_apply i)`) and `{M | ∑ i, M i = 1}` (`isClosed_eq` with `continuous_finsetSum`).
 In the box: `M i ≤ ∑ j, M j = 1` by `Finset.single_le_sum`. -/
 theorem isCompact_anchors (N : ℕ) : IsCompact (anchors N) := by
-  sorry
+  have hbox : IsCompact (Set.pi Set.univ fun _ : Fin N => Set.Icc (0 : ℝ) 1) :=
+    isCompact_univ_pi fun _ => isCompact_Icc
+  refine hbox.of_isClosed_subset ?_ ?_
+  · have h1 : IsClosed (⋂ i : Fin N, {M : Fin N → ℝ | 0 ≤ M i}) :=
+      isClosed_iInter fun i => isClosed_le continuous_const (continuous_apply i)
+    have h2 : IsClosed {M : Fin N → ℝ | ∑ i, M i = 1} :=
+      isClosed_eq (continuous_finsetSum _ fun i _ => continuous_apply i) continuous_const
+    convert h1.inter h2 using 1
+    ext M
+    simp [anchors]
+  · intro M hM i _
+    exact ⟨hM.1 i, hM.2 ▸ Finset.single_le_sum (fun j _ => hM.1 j) (Finset.mem_univ i)⟩
 
 /-- The set of anchor weights on at least one type is nonempty.
 
 Proof sketch. The point mass `Pi.single ⟨0, hN⟩ 1`: nonnegative by `Pi.single_apply` and
 `split_ifs`, with sum one by `Finset.sum_pi_single'` (or `Fintype.sum_pi_single'`). -/
 theorem anchors_nonempty (hN : 0 < N) : (anchors N).Nonempty := by
-  sorry
+  refine ⟨Pi.single ⟨0, hN⟩ 1, fun i => ?_, ?_⟩
+  · by_cases h : i = ⟨0, hN⟩ <;> simp [h]
+  · simp
 
 /-- **Weak duality for the rent.**  A nonnegative utility vector that satisfies the incentive
 constraints for the net shares `X` has expectation at least the rent at any anchor weights.
@@ -76,7 +95,22 @@ theorem sideRent_le_sum {v w M X u : Fin N → ℝ} (hw1 : ∑ i, w i = 1)
     (hM : M ∈ anchors N) (hu : ∀ i, 0 ≤ u i)
     (hIC : ∀ i i', u i' + X i' * (v i - v i') ≤ u i) :
     sideRent v w M X ≤ ∑ i, w i * u i := by
-  sorry
+  have hMu : 0 ≤ ∑ i, M i * u i := Finset.sum_nonneg fun i _ => mul_nonneg (hM.1 i) (hu i)
+  have hsplit : ∑ i, (w i - M i) * u i = ∑ i, w i * u i - ∑ i, M i * u i := by
+    simp only [sub_mul, Finset.sum_sub_distrib]
+  have key : sideRent v w M X ≤ ∑ i, (w i - M i) * u i := by
+    rw [sum_sub_mul_eq_sum_gap (hw1.trans hM.2.symm) u]
+    unfold sideRent
+    refine Finset.sum_le_sum fun h hh => ?_
+    have hh' : h + 1 < N := by have := Finset.mem_range.1 hh; omega
+    have hh0 : h < N := Nat.lt_of_succ_lt hh'
+    simp only [ext_of_lt _ hh', ext_of_lt _ hh0]
+    apply mul_max_sub_le
+    · have := hIC ⟨h + 1, hh'⟩ ⟨h, hh0⟩
+      linarith
+    · have := hIC ⟨h, hh0⟩ ⟨h + 1, hh'⟩
+      linarith
+  linarith
 
 /-- **Attainment of the rent.**  For nondecreasing net shares some nonnegative utility vector
 that satisfies the incentive constraints has expectation equal to the rent at some anchor
@@ -122,7 +156,20 @@ fun j j' hjj => ?_⟩`.  For partner `0`: if `i = i'` this is `le_rfl`; otherwis
 `I.strictMono_b`. -/
 theorem monotone_slope_of_isFeasible {y : Fin n → Fin m → ℝ} {u₀ : Fin n → ℝ} {u₁ : Fin m → ℝ}
     (h : I.IsFeasible y u₀ u₁) : y ∈ I.monotoneRules := by
-  sorry
+  obtain ⟨h01, -, -, ic₀, ic₁, -⟩ := h
+  refine ⟨h01, fun i i' hii => ?_, fun j j' hjj => ?_⟩
+  · rcases hii.lt_or_eq with hlt | rfl
+    · have ha := I.strictMono_a hlt
+      have h1 := ic₀ i i'
+      have h2 := ic₀ i' i
+      nlinarith
+    · exact le_rfl
+  · rcases hjj.lt_or_eq with hlt | rfl
+    · have hb := I.strictMono_b hlt
+      have h1 := ic₁ j j'
+      have h2 := ic₁ j' j
+      nlinarith
+    · exact le_rfl
 
 /-- **Headline.**  A rule with values in `[0, 1]` and nondecreasing interim net shares admits
 feasible interim utilities if and only if its gains are at least the sum of the two rents at
@@ -137,7 +184,21 @@ the hypothesis at `M₀`, `M₁`. -/
 theorem exists_isFeasible_iff {y : Fin n → Fin m → ℝ} (hy : y ∈ I.monotoneRules) :
     (∃ u₀ u₁, I.IsFeasible y u₀ u₁) ↔
       ∀ M₀ ∈ anchors n, ∀ M₁ ∈ anchors m, I.rent₀ y M₀ + I.rent₁ y M₁ ≤ I.gains y := by
-  sorry
+  constructor
+  · rintro ⟨u₀, u₁, -, hu₀, hu₁, ic₀, ic₁, hb⟩ M₀ hM₀ M₁ hM₁
+    have e₀ := sideRent_le_sum I.sum_p hM₀ hu₀ ic₀
+    have e₁ := sideRent_le_sum I.sum_q hM₁ hu₁ ic₁
+    unfold rent₀ rent₁
+    linarith
+  · intro h
+    obtain ⟨u₀, M₀, hM₀, hu₀, ic₀, e₀⟩ :=
+      exists_sum_eq_sideRent I.strictMono_a I.p_pos I.sum_p hy.2.1
+    obtain ⟨u₁, M₁, hM₁, hu₁, ic₁, e₁⟩ :=
+      exists_sum_eq_sideRent I.strictMono_b I.q_pos I.sum_q hy.2.2
+    refine ⟨u₀, u₁, hy.1, hu₀, hu₁, ic₀, ic₁, ?_⟩
+    have hle := h M₀ hM₀ M₁ hM₁
+    unfold rent₀ rent₁ at hle
+    linarith
 
 end Instance
 
