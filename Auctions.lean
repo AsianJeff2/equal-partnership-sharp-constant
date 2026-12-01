@@ -157,6 +157,12 @@ import Auctions.Partnership.Finite.RulesTopology
 import Auctions.Partnership.Finite.Saddle
 import Auctions.Partnership.Finite.SecondBest
 import Auctions.Partnership.Finite.SideRent
+import Auctions.Partnership.Finite.Kernel
+import Auctions.Partnership.Finite.Threshold
+import Auctions.Partnership.Finite.ThresholdNeg
+import Auctions.Partnership.Finite.ThresholdPos
+import Auctions.Partnership.Finite.Virtual
+import Auctions.Partnership.Finite.VirtualMap
 import Auctions.Partnership.General
 import Auctions.Partnership.HalfEfficiency
 import Auctions.Partnership.Law.Anchored
@@ -725,6 +731,21 @@ Two-person partnerships with arbitrary value laws (atoms allowed; shares `r` and
   nondecreasing and a nonincreasing function on `(a, b)`.
 * `Auctions.Partnership.Law.SevenEighths` — with equal shares the second best is at least `7/8`
   of the first best for all pairs of laws.
+
+Finite instances at equal shares (finitely many types on each side, constraints at the types):
+
+* `Auctions.Partnership.Finite.Model` — the instance, feasibility, the rent at anchor weights,
+  the virtual value, the Lagrangian, the second best.
+* `Auctions.Partnership.Finite.Cum` — extension by zero, cumulative sums and gaps.
+* `Auctions.Partnership.Finite.Virtual` — the virtual value as the coefficient of the interim
+  net share, the mean of the virtual values, the Lagrangian identity.
+* `Auctions.Partnership.Finite.VirtualMap` — the virtual map is linear and injective (minimum
+  principle).
+* `Auctions.Partnership.Finite.Kernel` — the inverse kernel of the virtual map: nonnegative
+  entries, row sums one, nondecreasing vectors preserved.
+* `Auctions.Partnership.Finite.ThresholdPos`, `Auctions.Partnership.Finite.ThresholdNeg`,
+  `Auctions.Partnership.Finite.Threshold` — the images of the threshold indicators under the
+  inverse kernel (product formulas), and the bounds on the gaps of anchor weights.
 
 An upper bound on the worst-case ratio from an explicit family of pairs of laws (partner `0`:
 `P(v > t) = (x / t) ^ k` on `[x, 1)` and an atom at `1`; partner `1`: the law of `1 - v`):

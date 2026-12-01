@@ -253,6 +253,28 @@ standard axioms `propext`, `Classical.choice` and `Quot.sound`.
   (`Instance.le_secondBest_of_forall_lagrangian`, `Duality.lean`); strong duality of linear
   programming is not used. Explained in section 10, Step 10, of `docs/how-the-proofs-work.md`.
   Not yet formalized: the evaluation of the Lagrangian that gives the sharp constant.
+- Virtual values of the finite-type dual (`Auctions/Partnership/Finite/`, namespace
+  `FinPartnership`), a step toward the sharp constant at equal shares. For one side with values
+  `v`, probabilities `w > 0`, anchor weights `M` (nonnegative, sum one) and `D = gap w M`, the
+  virtual value of the shared model (`Model.lean`) satisfies
+  `w i * α i = (w i + c i + d i) * v i - c i * v (i + 1) - d i * v (i - 1)` with
+  `c i = k * (D i)⁺` and `d i = k * (D (i - 1))⁻` (`mul_virtualValue_eq`), and
+  `∑ i, w i * α i * X i = ∑ i, w i * v i * X i - k * sideRent v w M X` for every vector `X`
+  (`sum_mul_virtualValue`, `Virtual.lean`). Hence, for every rule `y`, every `κ ≥ 0` and all
+  anchor weights, the Lagrangian of an instance is `(1 + κ)` times the expectation of
+  `(y - 1/2)` times the difference of the two virtual values at `κ / (1 + κ)`
+  (`FinPartnership.Instance.lagrangian_eq`). The virtual map is linear, fixes constants and,
+  for `k ≥ 0` and `w > 0`, satisfies a minimum principle and is injective (`VirtualMap.lean`);
+  for `k ∈ (0, 1)` its inverse is a matrix with nonnegative entries and row sums one that is a
+  two-sided inverse and preserves nondecreasing vectors (`FinPartnership.exists_kernel`,
+  `Kernel.lean`). The inverse image of the indicator of
+  the types above `j` is the indicator itself when `D j = 0`, and an explicit product over the
+  maximal stretch of positive (negative) gaps ending (starting) at `j` otherwise
+  (`threshold_of_gap_eq_zero`, `FinPartnership.threshold_of_gap_pos`,
+  `FinPartnership.threshold_of_gap_neg`, `Threshold.lean`, with `ThresholdPos.lean`,
+  `ThresholdNeg.lean`); the gaps satisfy `D j ≤ 1 - cum w j`, `D i ≤ D (i + 1) + w (i + 1)` and
+  `-D i ≤ cum w i`. Explained in section 10, Step 10, of `docs/how-the-proofs-work.md`. The sharp
+  constant itself is not yet formalized.
 
 ## Not formalized
 

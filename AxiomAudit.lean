@@ -228,3 +228,9 @@ While a headline theorem still depends on an unproved lemma, its line reports
 -- passage from Lagrangian values to the second best:
 #print axioms Auctions.FinPartnership.Instance.exists_isFeasible_iff
 #print axioms Auctions.FinPartnership.Instance.le_secondBest_of_forall_lagrangian
+-- Finite instances at equal shares: the Lagrangian identity, the inverse kernel of the virtual
+-- map and its thresholds:
+#print axioms Auctions.FinPartnership.Instance.lagrangian_eq
+#print axioms Auctions.FinPartnership.exists_kernel
+#print axioms Auctions.FinPartnership.threshold_of_gap_pos
+#print axioms Auctions.FinPartnership.threshold_of_gap_neg

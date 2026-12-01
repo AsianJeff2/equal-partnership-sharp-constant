@@ -275,6 +275,17 @@ most the second best (`Instance.le_secondBest_of_forall_lagrangian`, `Duality.le
 uses one multiplier from strict separation in the plane and Sion's minimax theorem for the
 anchor weights.
 
+Toward the sharp constant at equal shares, the library proves the finite-type part of the dual
+(files under `Auctions/Partnership/Finite/`, namespace `Auctions.FinPartnership`). For two
+partners with finitely many types, every rule `y`, every multiplier `κ >= 0` and all anchor
+weights, the Lagrangian of the second-best problem is `(1 + κ)` times the expectation of
+`(y - 1/2)` times the difference of the two partners' virtual values at `κ / (1 + κ)`
+(`Instance.lagrangian_eq`). The virtual map has an inverse given by a matrix with nonnegative
+entries and row sums one that maps nondecreasing vectors to nondecreasing vectors
+(`exists_kernel`), and the inverse image of the indicator of the types above a threshold is an
+explicit product over the stretch of gaps of one sign (`threshold_of_gap_pos`,
+`threshold_of_gap_neg`). The sharp constant itself is not yet formalized.
+
 ## Relation to earlier work
 
 The value at the endpoints is due to Liu, Qin, Ren and Wang (arXiv:2606.03849): `rho(1) =
