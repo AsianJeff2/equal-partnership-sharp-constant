@@ -95,7 +95,20 @@ theorem hasDerivAt_rpow_mul_sum_add (k : ℝ) (M : ℕ) {v : ℝ} (hv : v < 1) :
       (fun w : ℝ => (1 - w) ^ k * ∑ j ∈ Finset.range (M + 1), binomCoeff k j * w ^ j
         + (1 - w) ^ (k - 1) * (binomCoeff k (M + 1) * w ^ (M + 1)))
       (binomCoeff k (M + 1) * (1 - k) * (1 - v) ^ (k - 2) * v ^ (M + 1)) v := by
-  sorry
+  have h1 : HasDerivAt (fun w : ℝ => 1 - w) (-1) v := by
+    simpa using (hasDerivAt_id v).const_sub 1
+  have h2 := h1.rpow_const (p := k - 1) (Or.inl (by linarith))
+  have h3 := (hasDerivAt_pow (M + 1) v).const_mul (binomCoeff k (M + 1))
+  convert (hasDerivAt_rpow_mul_sum k M hv).add (h2.mul h3) using 1
+  have hpos : 0 < 1 - v := by linarith
+  have he : (1 - v) ^ (k - 1) = (1 - v) ^ (k - 2) * (1 - v) := by
+    rw [← Real.rpow_add_one hpos.ne']; ring_nf
+  have he2 : k - 1 - 1 = k - 2 := by ring
+  have hc : binomCoeff k (M + 1) * ((M : ℝ) + 1) = binomCoeff k M * (k + M) := by
+    rw [binomCoeff_succ]; field_simp
+  rw [he2, he]
+  simp only [Nat.add_sub_cancel, Nat.cast_add, Nat.cast_one, pow_succ]
+  linear_combination (-((1 - v) ^ (k - 2) * (1 - v) * v ^ M)) * hc
 
 /-- For `0 ≤ k ≤ 1` and `0 ≤ u < 1`,
 `1 ≤ (1 - u) ^ k * ∑ j ≤ M, c j * u ^ j + (1 - u) ^ (k - 1) * (c (M + 1) * u ^ (M + 1))`.
@@ -112,7 +125,31 @@ theorem one_le_rpow_mul_sum_add (hk0 : 0 ≤ k) (hk1 : k ≤ 1) (hu0 : 0 ≤ u) 
     (M : ℕ) :
     1 ≤ (1 - u) ^ k * ∑ j ∈ Finset.range (M + 1), binomCoeff k j * u ^ j
       + (1 - u) ^ (k - 1) * (binomCoeff k (M + 1) * u ^ (M + 1)) := by
-  sorry
+  set G : ℝ → ℝ := fun w => (1 - w) ^ k * ∑ j ∈ Finset.range (M + 1), binomCoeff k j * w ^ j
+      + (1 - w) ^ (k - 1) * (binomCoeff k (M + 1) * w ^ (M + 1)) with hG
+  have hd : ∀ w ∈ Ico (0 : ℝ) 1, HasDerivAt G
+      (binomCoeff k (M + 1) * (1 - k) * (1 - w) ^ (k - 2) * w ^ (M + 1)) w :=
+    fun w hw => hasDerivAt_rpow_mul_sum_add k M hw.2
+  have hmono : MonotoneOn G (Ico 0 1) := by
+    refine monotoneOn_of_deriv_nonneg (convex_Ico 0 1)
+      (fun w hw => (hd w hw).continuousAt.continuousWithinAt) ?_ ?_
+    · rw [interior_Ico]
+      exact fun w hw => (hd w (Ioo_subset_Ico_self hw)).differentiableAt.differentiableWithinAt
+    · rw [interior_Ico]
+      intro w hw
+      rw [(hd w (Ioo_subset_Ico_self hw)).deriv]
+      have h1 : 0 ≤ (1 - w) ^ (k - 2) := Real.rpow_nonneg (by linarith [hw.2]) _
+      have h2 : 0 ≤ binomCoeff k (M + 1) := binomCoeff_nonneg hk0 _
+      have h3 : 0 ≤ 1 - k := sub_nonneg.2 hk1
+      have h4 : 0 ≤ w ^ (M + 1) := pow_nonneg hw.1.le _
+      positivity
+  have h0 : G 0 = 1 := by
+    simp only [hG, sub_zero, Real.one_rpow, one_mul]
+    rw [Finset.sum_range_succ']
+    simp
+  have := hmono ⟨le_refl 0, zero_lt_one⟩ ⟨hu0, hu1⟩ hu0
+  rw [h0] at this
+  exact this
 
 /-- The upper bound for the binomial series: for `0 ≤ k ≤ 1` and `0 ≤ u < 1`,
 `(1 - u) ^ (-k) ≤ ∑ n < N, c n * u ^ n + c N * u ^ N / (1 - u)`.
@@ -127,7 +164,24 @@ Proof sketch.  Cases on `N`.  For `N = 0` the claim is `(1 - u) ^ (-k) ≤ 1 / (
 theorem rpow_neg_le_sum_add (hk0 : 0 ≤ k) (hk1 : k ≤ 1) (hu0 : 0 ≤ u) (hu1 : u < 1) (N : ℕ) :
     (1 - u) ^ (-k) ≤
       ∑ n ∈ Finset.range N, binomCoeff k n * u ^ n + binomCoeff k N * u ^ N / (1 - u) := by
-  sorry
+  have hpos : 0 < 1 - u := by linarith
+  cases N with
+  | zero =>
+    simp only [Finset.range_zero, Finset.sum_empty, binomCoeff_zero, pow_zero, one_mul,
+      zero_add]
+    rw [one_div, ← Real.rpow_neg_one]
+    exact Real.rpow_le_rpow_of_exponent_ge hpos (by linarith) (by linarith)
+  | succ M =>
+    have h := one_le_rpow_mul_sum_add hk0 hk1 hu0 hu1 M
+    have hq : 0 < (1 - u) ^ (-k) := Real.rpow_pos_of_pos hpos _
+    have ha : (1 - u) ^ (-k) * (1 - u) ^ k = 1 := by
+      rw [← Real.rpow_add hpos]; simp
+    have hb : (1 - u) ^ (-k) * (1 - u) ^ (k - 1) = (1 - u)⁻¹ := by
+      rw [← Real.rpow_add hpos, ← Real.rpow_neg_one]; ring_nf
+    have := mul_le_mul_of_nonneg_left h hq.le
+    rw [mul_one, mul_add, ← mul_assoc, ← mul_assoc, ha, hb, one_mul] at this
+    rw [div_eq_mul_inv]
+    linarith
 
 /-- The upper bound for the binomial series with an explicit remainder: for `0 ≤ k ≤ 1` and
 `0 ≤ u ≤ 1 / 2`, `(1 - u) ^ (-k) ≤ ∑ n < N, c n * u ^ n + 2 * u ^ N`.
@@ -139,7 +193,15 @@ Proof sketch.  `rpow_neg_le_sum_add` (with `u < 1`), then
 theorem rpow_neg_le_sum_add_two_mul (hk0 : 0 ≤ k) (hk1 : k ≤ 1) (hu0 : 0 ≤ u)
     (hu1 : u ≤ 1 / 2) (N : ℕ) :
     (1 - u) ^ (-k) ≤ ∑ n ∈ Finset.range N, binomCoeff k n * u ^ n + 2 * u ^ N := by
-  sorry
+  have h := rpow_neg_le_sum_add hk0 hk1 hu0 (by linarith) N
+  have hpos : 0 < 1 - u := by linarith
+  have hc : binomCoeff k N * u ^ N ≤ u ^ N :=
+    mul_le_of_le_one_left (pow_nonneg hu0 _) (binomCoeff_le_one hk0 hk1 N)
+  have hc0 : 0 ≤ binomCoeff k N * u ^ N :=
+    mul_nonneg (binomCoeff_nonneg hk0 N) (pow_nonneg hu0 _)
+  have ht : binomCoeff k N * u ^ N / (1 - u) ≤ 2 * u ^ N := by
+    rw [div_le_iff₀ hpos]; nlinarith
+  linarith
 
 /-- The binomial series: for `0 ≤ k ≤ 1` and `0 ≤ u < 1`,
 `∑' n, c n * u ^ n = (1 - u) ^ (-k)`, as a `HasSum`.
@@ -153,7 +215,22 @@ because `u ^ N → 0` (`tendsto_pow_atTop_nhds_zero_of_lt_one hu0 hu1`, `Tendsto
 `Tendsto.const_sub`, `sub_zero`). -/
 theorem hasSum_binomCoeff_mul_pow (hk0 : 0 ≤ k) (hk1 : k ≤ 1) (hu0 : 0 ≤ u) (hu1 : u < 1) :
     HasSum (fun n : ℕ => binomCoeff k n * u ^ n) ((1 - u) ^ (-k)) := by
-  sorry
+  have hpos : 0 < 1 - u := by linarith
+  rw [hasSum_iff_tendsto_nat_of_nonneg
+    (fun n => mul_nonneg (binomCoeff_nonneg hk0 n) (pow_nonneg hu0 n))]
+  have hlim : Tendsto (fun N : ℕ => (1 - u) ^ (-k) - u ^ N / (1 - u)) atTop
+      (𝓝 ((1 - u) ^ (-k))) := by
+    have := ((tendsto_pow_atTop_nhds_zero_of_lt_one hu0 hu1).div_const (1 - u)).const_sub
+      ((1 - u) ^ (-k))
+    simpa using this
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le hlim tendsto_const_nhds (fun N => ?_)
+    (fun N => sum_range_binomCoeff_le hk0 hu0 hu1 N)
+  have h := rpow_neg_le_sum_add hk0 hk1 hu0 hu1 N
+  have hc : binomCoeff k N * u ^ N / (1 - u) ≤ u ^ N / (1 - u) :=
+    div_le_div_of_nonneg_right
+      (mul_le_of_le_one_left (pow_nonneg hu0 _) (binomCoeff_le_one hk0 hk1 N)) hpos.le
+  simp only
+  linarith
 
 /-- Sanity check: for `N = 1` the two bounds read `1 ≤ (1 - u) ^ (-k) ≤ 1 + k * u / (1 - u)`. -/
 example (hk0 : 0 ≤ k) (hk1 : k ≤ 1) (hu0 : 0 ≤ u) (hu1 : u < 1) :
