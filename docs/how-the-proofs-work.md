@@ -2579,6 +2579,19 @@ every feasible mechanism, not only for the mechanisms one can write down.
   by `norm_num`, and gives `rho (1/2) ≤ 0.968582` (`Extremal.rho_half_le`). The paper's value
   0.968580 is at numerically optimized parameters; the limit of the bound at the endpoints, the
   attainment of the bound and the conjecture that the family is extremal are not formalized.
+- Series bounds for the incomplete beta integral (`Partnership/Scalar/`). The sharp constant at
+  equal shares leads to a scalar problem whose denominator contains the integral `Hint x y k` of
+  `t^(−k) (1 − t)^(−k)` over `[x, 1 − y]`. With `J z k`, the same integral over `[0, z]`, the
+  substitution `t ↦ 1 − t` gives `J (1 − z) k = J 1 k − J z k` and `J 1 k = 2 J (1/2) k`, so
+  `Hint` is a combination of values of `J` at arguments in `[0, 1/2]`
+  (`Extremal.Hint_eq_of_le_half`, `Extremal.Hint_eq_of_half_le`). There `(1 − t)^(−k)` is the
+  binomial series `∑ c n t^n` with `c n = binomCoeff k n`, all terms nonnegative and `c n ≤ 1` for
+  `0 ≤ k ≤ 1`. Cutting it after `N` terms gives a lower bound; the remainder is at most
+  `c N t^N / (1 − t) ≤ 2 t^N` for `t ≤ 1/2` (shown by differentiating a comparison function).
+  Integrating term by term against `t^(−k)` turns `t^n` into `z^(n+1−k) / (n + 1 − k)`, so
+  `z^(1−k) ∑_{n<N} c n z^n / (n + 1 − k) ≤ J z k` and `J z k` exceeds this sum by at most
+  `2 z^(N+1−k) / (N + 1 − k)` (`Extremal.J_lower`, `Extremal.J_upper`). Both bounds are finite sums
+  of explicit terms, which is the form needed to evaluate `J` with certified error.
 
 ## 11. What "machine-checked" means here
 
@@ -2588,7 +2601,7 @@ every feasible mechanism, not only for the mechanisms one can write down.
 - The library contains no `sorry` (Lean's placeholder for a missing proof) and declares
   no axioms. `AxiomAudit.lean` prints the axioms each of the 153 headline theorems depends
   on; they are the three standard ones (`propext`, `Classical.choice`, `Quot.sound`).
-  `AxiomAuditAll.lean` checks the same for every declaration of the library, 4243 in all.
+  `AxiomAuditAll.lean` checks the same for every declaration of the library, 4295 in all.
   `scripts/check.sh` runs the build, the scan and both audits.
 - The examples show the hypotheses can be met, so the theorems are not empty: the
   uniform two-partner example is dissolvable with equal shares and not with a single
