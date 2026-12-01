@@ -247,8 +247,10 @@ standard axioms `propext`, `Classical.choice` and `Quot.sound`.
   The bilateral theorem of Liu, Qin, Ren and Wang covers every distribution on `[0, 1]`.
 - From the paper's upper-bound section: the bound `rho(1/2) <= 0.968580` at numerically
   optimized parameters (the library proves `0.968582` at a rational parameter point), the
-  statement that the bound of the family is attained, the limit at the endpoints and the
-  conjecture that the family is extremal: these are on paper only (`paper/`).
+  statement that the bound of the family is attained, the limit at the endpoints, the value
+  `rho(1/2) = B(1/2)` with `968579669716/10^12 <= rho(1/2) < 968579669717/10^12` (Theorem 4.12;
+  proved on paper, computer-assisted, not machine checked) and the conjecture that the family is
+  extremal at the other interior shares: these are on paper only (`paper/`, `certificates/`).
 - For public goods: the second part of Mailath and Postlewaite's Theorem 2 and the first part of
   their Corollary for densities that are not continuous, the second part of their Corollary,
   Rob's Theorems 2 and 3 for a profit per resident at most the mean damage, and his Theorem 4.

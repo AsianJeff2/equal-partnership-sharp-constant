@@ -2578,7 +2578,9 @@ every feasible mechanism, not only for the mechanisms one can write down.
   binomial series with seventeen terms. Everything is a comparison of rational numbers checked
   by `norm_num`, and gives `rho (1/2) ≤ 0.968582` (`Extremal.rho_half_le`). The paper's value
   0.968580 is at numerically optimized parameters; the limit of the bound at the endpoints, the
-  attainment of the bound and the conjecture that the family is extremal are not formalized.
+  attainment of the bound, the value `rho(1/2) = B(1/2)` (proved on paper and computer-assisted,
+  Theorem 4.12 of the paper) and the conjecture that the family is extremal at the other
+  interior shares are not formalized.
 
 ## 11. What "machine-checked" means here
 

@@ -26,7 +26,7 @@ with more general distributions; see "proved on paper only" below.
 ## What is new here
 
 New, to the author's knowledge (the searches behind these claims are listed in
-[`README.md`](README.md#what-is-new-here) and in the paper, footnote 1 and Section 11):
+[`README.md`](README.md#what-is-new-and-what-is-not-for-the-library-and-the-bounds) and in the paper, footnote 1 and Section 11):
 
 - **The worst-case efficiency of partnership dissolution as a function of the ownership shares.**
   Two partners own shares `r` and `1 - r` of an asset and have private values. The question is
@@ -36,8 +36,8 @@ New, to the author's knowledge (the searches behind these claims are listed in
   worst-case ratio has not been studied before at interior shares. The uniform lower bound
   `2 sqrt(1 - R) / (1 + sqrt(1 - R))` with `R = max(r, 1 - r)` (in particular `2 sqrt 2 - 2`,
   about 0.828, at equal shares), the explicit family of distributions that gives the upper
-  bounds (about 0.968580 at equal shares), and the conjecture that this family is extremal are
-  new. The lower bounds of section (A) are machine checked for the class above; the upper bound
+  bounds (about 0.968580 at equal shares), the value at equal shares below, and the conjecture
+  that this family is extremal at the other interior shares are new. The lower bounds of section (A) are machine checked for the class above; the upper bound
   of the family is machine checked with the constant 0.968582 at equal shares (section (L)).
 - **A machine check of the one-half theorem for bilateral trade.** To the author's knowledge,
   the first machine check of the one-half theorem: `BilateralTrade.half_firstBest_le_secondBest`
@@ -129,9 +129,21 @@ The upper bound that the family gives (Theorem 4.2) is machine checked for the w
 over arbitrary laws of section (L) (L5), with the constant 0.968582 at equal shares (L1). On
 paper only:
 
+- **The value at equal shares** (Theorem 4.12): `rho(1/2) = B(1/2)`, with
+  `968579669716/10^12 <= rho(1/2) < 968579669717/10^12`, for all pairs of independent laws with
+  finite means that are not the same point mass, and mechanisms with integrable payments
+  (Definition 2.1 of the paper); the minimum is attained at one instance of the family.
+  Status: proved on paper; computer-assisted (interval computations in integer arithmetic, two
+  independent programs); not machine checked. The programs are in
+  [`certificates/`](certificates/). To the
+  author's knowledge the value is new; the method of its reduction to three parameters is that
+  of Liu, Qin and Wang (arXiv:2609.37366), as described in the paper (Section 4.8, "Relation to
+  earlier work") and in [`README.md`](README.md#relation-to-earlier-work).
 - The lower bound `463/500 <= rho(1/2)` (0.926) at equal shares, whose last step is a finite
   computation in exact integer arithmetic, and the bound `L_2(r) <= rho(r)` at interior shares
-  (Section 3 and Appendix C of the paper); the library proves `7/8` at equal shares (L1).
+  (Section 3 and Appendix C of the paper); the library proves `7/8` at equal shares (L1). As a
+  bound at equal shares, `463/500` is superseded by the value above; it remains the guarantee
+  of an explicit mechanism.
 - The sharper value `rho(1/2) <= 0.968580` (Corollary 4.5), the minimum of the family's bound
   at numerically optimized parameters; the library proves `0.968582` at one rational parameter
   point. The library proves that the second best of the family is at most the closed form `UB`,
@@ -139,11 +151,11 @@ paper only:
 - The same family gives `limsup rho(r) <= 1/2` as `r` tends to 0 or 1; with the bilateral
   theorem, `rho(r)` tends to `1/2` at the endpoints and `rho` is continuous there
   (Corollary 4.6).
-- Conjecture 5.1: `rho(r) = B(min(r, 1 - r))` for every share, in particular
-  `rho(1/2) = 0.9685796697...`; the family is extremal. The evidence is numerical (a search by
-  linear programming over discretized distributions found no pair below the bound). The library
-  proves `7/8 <= rho(1/2) <= 0.968582` for arbitrary laws (L1); the exact value is not
-  determined.
+- Conjecture 5.1: `rho(r) = B(min(r, 1 - r))` for every share; the family is extremal. At
+  `r = 1/2` it is Theorem 4.12 above (on paper, computer-assisted, not machine checked); at the
+  other interior shares it is open, and the evidence is numerical (a search by linear
+  programming over discretized distributions found no pair below the bound). The library
+  proves `7/8 <= rho(1/2) <= 0.968582` for arbitrary laws (L1).
 - The lower bounds of Section 3 of the paper (Theorems 3.1, 3.2 and 3.9, with Proposition 3.3 and
   Lemma 3.5 for the efficient share) are stated there for all distributions; for the class above
   they are the machine-checked statements A2 to A7. For arbitrary laws the uniform bound (L2),
