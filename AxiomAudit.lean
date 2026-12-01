@@ -273,3 +273,5 @@ While a headline theorem still depends on an unproved lemma, its line reports
 -- Finite instances and value laws with finite support at equal shares:
 #print axioms Auctions.ValueLaw.exists_instance_of_hasFiniteSupport
 #print axioms Auctions.FinPartnership.Instance.secondBest_le_of_law
+-- The reduction to finite instances at equal shares:
+#print axioms Auctions.LawTwoPartner.le_rho_half_of_forall_instance

@@ -245,6 +245,7 @@ import Auctions.Partnership.Sharp.CoarseRent
 import Auctions.Partnership.Sharp.CoarseRule
 import Auctions.Partnership.Sharp.Coarsening
 import Auctions.Partnership.Sharp.MonotoneShift
+import Auctions.Partnership.Sharp.Reduction
 import Auctions.Partnership.SpecialCases
 import Auctions.Partnership.TradingMechanism
 import Auctions.Partnership.TwoLot
@@ -916,8 +917,7 @@ and the exponent `k`):
 * `Auctions.Partnership.Scalar.Antidiagonal` — reduction of `psi - c * DAB` to the diagonal
   along antidiagonals, in closed form.
 
-Finite instances and value laws with finite support at equal shares (statements written, proofs
-open):
+Finite instances and value laws with finite support at equal shares:
 
 * `Auctions.Partnership.Sharp.BridgeWeights`, `Auctions.Partnership.Sharp.BridgeRows` — the
   mixture of rows given to a value outside the support of a finite instance: the weights on the
@@ -930,6 +930,12 @@ open):
 * `Auctions.Partnership.Sharp.FiniteBridge` — two value laws with finite support are the laws
   of the two sides of a finite instance; the second best of the instance is at most the second
   best of the laws, and the first bests are equal.
+
+The reduction to finite instances at equal shares:
+
+* `Auctions.Partnership.Sharp.Reduction` — a constant `c ∈ [0, 1]` with
+  `c * I.fb ≤ I.secondBest` for every finite instance `I` is at most the worst-case ratio
+  `rho (1 / 2)` over all pairs of value laws.
 
 Symmetric auctions with affiliated signals (Milgrom and Weber):
 
