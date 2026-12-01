@@ -48,7 +48,19 @@ the left side with `Extremal.sum_mul_potential_eq_integral hx hk.1 q s` and `abs
 theorem mul_sum_potential_le_same (hk : k ∈ Ioo (0 : ℝ) 1) (h₁ : IsDominated k q s B) {x : ℝ}
     (hx : x ∈ Icc (0 : ℝ) 1) :
     (1 - k) * ∑ j, q j * Extremal.potential x k (s j) ≤ B + (1 - 2 * B) * x ^ k := by
-  sorry
+  obtain ⟨ρ, hρ1, hρ, hmean, hdom⟩ := h₁
+  have := Extremal.isProbabilityMeasure_powerMeasure hx hk.1
+  have h := Extremal.mul_integral_le_of_dominated hk hρ hdom
+    (Extremal.powerMeasure_compl_Icc hx hk.1) (σ := id) continuous_id (fun V hV => hV)
+    (κ := 1 - k) (e₀ := x ^ k) (e₁ := 1 - 2 * x ^ k) (sub_nonneg.2 hk.2.le)
+    fun y hy => by
+      have h := Extremal.integral_potential_powerMeasure_le hx hy hk
+      simp only [id]
+      linarith
+  rw [hmean] at h
+  rw [Extremal.sum_mul_potential_eq_integral hx hk.1 q s]
+  simp only [id, abs_sub_comm (s _)] at h
+  linarith
 
 /-- Opposite orientations, one power law `V_x` on the first side: if `(q, s)` is dominated with
 mean mass `B` and `c * Dxy x y k ≤ psi (x ^ k) (y ^ k)` on the unit square, then
@@ -68,7 +80,28 @@ theorem mul_sum_potential_le_opp (hk : k ∈ Ioo (0 : ℝ) 1) (hc : 0 ≤ c)
     (h₁ : IsDominated k q s B) {x : ℝ} (hx : x ∈ Icc (0 : ℝ) 1) :
     c * (1 - k) * ∑ j, q j * Extremal.potential x k (1 - s j) ≤
       (1 - B) + (2 * B - 1) * x ^ k := by
-  sorry
+  obtain ⟨ρ, hρ1, hρ, hmean, hdom⟩ := h₁
+  have := Extremal.isProbabilityMeasure_powerMeasure hx hk.1
+  have h := Extremal.mul_integral_le_of_dominated hk hρ hdom
+    (Extremal.powerMeasure_compl_Icc hx hk.1) (σ := fun V => 1 - V)
+    (continuous_const.sub continuous_id)
+    (fun V hV => ⟨sub_nonneg.2 hV.2, sub_le_self _ hV.1⟩)
+    (κ := c * (1 - k)) (e₀ := 1 - x ^ k) (e₁ := 2 * x ^ k - 1)
+    (mul_nonneg hc (sub_nonneg.2 hk.2.le))
+    fun y hy => by
+      have h := Extremal.integral_potential_one_sub_powerMeasure hx hy hk
+      have h2 := hs x hx y hy
+      rw [mul_assoc, h]
+      unfold Extremal.psi at h2
+      linarith
+  rw [hmean] at h
+  rw [Extremal.sum_mul_potential_eq_integral hx hk.1 q fun j => 1 - s j]
+  have e : ∀ V, ∑ j, q j * |s j - (1 - V)| = ∑ j, q j * |V - (1 - s j)| := fun V =>
+    Finset.sum_congr rfl fun j _ => by
+      congr 2
+      ring
+  simp only [e] at h
+  linarith
 
 /-- Two dominated laws with the same orientation (formula (30) of the written proof for
 mixtures): the constant is one. -/
