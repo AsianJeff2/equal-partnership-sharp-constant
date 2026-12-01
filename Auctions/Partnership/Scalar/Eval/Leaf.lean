@@ -15,11 +15,15 @@ implies `c * DAB A B k ≤ psi A B` on the box (`Scalar.checkLeaf_sound` in
 
 * `LeafKind.ordered`: `1 ≤ x + y` on the box (with `x = A ^ (1 / k)`, `y = B ^ (1 / k)`) and
   `c ≤ 1`; no evaluation of the denominator;
-* `LeafKind.zero`: an upper bound of the denominator on the box, from the ordered formula and a
+* `LeafKind.zero`: an enclosure of the denominator on the box, from the ordered formula and a
   bound of the difference of the two formulas (`zeroI`), valid on both sides of `x + y = 1`;
 * `LeafKind.first`: the centred form of first order on a box inside the overlap region
   `x + y < 1`: the value at the midpoint minus the bounds of the three partial derivatives
-  times the half-widths.
+  times the half-widths.  On the box the integral `Hint` and its derivative in `k` are enclosed
+  from two corners (`hintC`).
+
+A statement on the diagonal `B = A` is obtained from a box whose intervals of `A` and `B`
+coincide.
 
 `checkUpper` tests `psi A B ≤ c * DAB A B k` at a rational point, and `checkAnti` tests
 `4 ≤ c * (1 - k) * antiS A B k` and `x + y < 1` on a box.  This file contains the definitions
@@ -44,7 +48,7 @@ structure Box where
 inductive LeafKind
   /-- The box lies in `1 ≤ x + y`. -/
   | ordered
-  /-- An upper bound of the denominator on the box. -/
+  /-- An enclosure of the denominator valid on both sides of `x + y = 1`. -/
   | zero
   /-- The centred form of first order, on a box in `x + y < 1`. -/
   | first
@@ -138,18 +142,25 @@ def gradI (P : ℕ) (c A B K : Ivl) (p : Pre) (H : JPair) : Ivl × Ivl × Ivl :=
     ((dbl A).sub (one P)).sub (c.mul P (dAI P B A p.y p.pu p.omk H.j)),
     (c.mul P (dKI P A B K p H)).neg)
 
+/-- The three partial derivatives on the box, with the shared quantities of the box and the
+corner enclosure of `Hint` and `HintK`. -/
+def gradBox (P : ℕ) (c A B K : Ivl) : Ivl × Ivl × Ivl :=
+  gradI P c A B K (pre P A B K) (hintC P (pre P A B K).x (pre P A B K).y K)
+
 /-- The test of first order: the box is in the overlap region and the value at the midpoint is
 at least the bound of the loss. -/
 def checkFirst (P : ℕ) (c A B K : Ivl) : Bool :=
   boxOk P A B K && preOk P (pre P A B K) && preOk P (pre P (midI A) (midI B) (midI K)) &&
-    intLe (Int.ofNat (lossN P
-      (gradI P c A B K (pre P A B K)
-        (hintI P (pre P A B K).x (pre P A B K).y (pre P A B K).u (pre P A B K).v K)).1
-      (gradI P c A B K (pre P A B K)
-        (hintI P (pre P A B K).x (pre P A B K).y (pre P A B K).u (pre P A B K).v K)).2.1
-      (gradI P c A B K (pre P A B K)
-        (hintI P (pre P A B K).x (pre P A B K).y (pre P A B K).u (pre P A B K).v K)).2.2
-      A B K)) (centreI P c A B K).lo
+    intLe (Int.ofNat (lossN P (gradBox P c A B K).1 (gradBox P c A B K).2.1
+      (gradBox P c A B K).2.2 A B K)) (centreI P c A B K).lo
+
+/-- The ordered formula `A + B - k * (x + y) - 1 + k`. -/
+def ordI (P : ℕ) (A B K x y : Ivl) : Ivl :=
+  (((A.add B).sub (K.mul P (x.add y))).sub (one P)).add K
+
+/-- The factor `max (1 - A * w ^ (-k)) 0`, for `w` in `W`. -/
+def facI (P : ℕ) (A K W : Ivl) : Ivl :=
+  posPart ((one P).sub (A.mul P (expMul P K.neg (W.logI P))))
 
 /-- An enclosure of `DAB A B k` on a box that may meet both regions: the ordered formula
 `A + B - k * (x + y) - 1 + k`, and above it
@@ -159,13 +170,9 @@ def checkFirst (P : ℕ) (c A B K : Ivl) : Bool :=
 def zeroI (P : ℕ) (A B K : Ivl) : Ivl :=
   let x := rootI P (A.logI P) K
   let y := rootI P (B.logI P) K
-  let u : Ivl := ⟨y.lo, ((one P).sub x).hi⟩
-  let v : Ivl := ⟨x.lo, ((one P).sub y).hi⟩
-  let g := posPart (((one P).sub x).sub y)
-  let f₁ := posPart ((one P).sub (A.mul P (expMul P K.neg (v.logI P))))
-  let f₂ := posPart ((one P).sub (B.mul P (expMul P K.neg (u.logI P))))
-  ((((A.add B).sub (K.mul P (x.add y))).sub (one P)).add K).add
-    (dbl (((one P).sub K).mul P ((g.mul P f₁).mul P f₂)))
+  (ordI P A B K x y).add (dbl (((one P).sub K).mul P
+    (((posPart (((one P).sub x).sub y)).mul P (facI P A K ⟨x.lo, ((one P).sub y).hi⟩)).mul P
+      (facI P B K ⟨y.lo, ((one P).sub x).hi⟩))))
 
 /-- The test of order zero. -/
 def checkZero (P : ℕ) (c A B K : Ivl) : Bool :=
@@ -213,7 +220,7 @@ def checkAntiIvl (P : ℕ) (c A B K : Ivl) : Bool :=
   boxOk P A B K && preOk P (pre P A B K) && posB (K.mul P (A.sqr P)) &&
     posB (K.mul P (B.sqr P)) &&
     leB (natI P 4) ((c.mul P (pre P A B K).omk).mul P (antiI P A B K (pre P A B K)
-      (hintI P (pre P A B K).x (pre P A B K).y (pre P A B K).u (pre P A B K).v K).j))
+      (hintC P (pre P A B K).x (pre P A B K).y K).j))
 
 /-- The test on a box: `true` implies `4 ≤ c * (1 - k) * antiS A B k` and
 `A ^ (1 / k) + B ^ (1 / k) < 1` on the box. -/

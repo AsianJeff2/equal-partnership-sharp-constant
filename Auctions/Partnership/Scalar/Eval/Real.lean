@@ -17,6 +17,8 @@ Statements about real numbers only, used by the soundness of the tests of
   formula by at most `2 * (1 - k) * (1 - x - y) * (1 - x ^ k * (1 - y) ^ (-k)) *
   (1 - y ^ k * (1 - x) ^ (-k))` (the test of order zero);
 * `Scalar.mul_DAB_le_psi_of_ordered`: the ordered region, for `c ≤ 1`;
+* `Scalar.Hint_le_Hint`, `Scalar.HintK_le_HintK`: the integral `Hint` and its derivative in `k`
+  decrease in the two endpoints and increase in `k` (the evaluation at two corners of a box);
 * `Scalar.abs_gap_sub_le_left`, `Scalar.abs_gap_sub_le_right`, `Scalar.abs_gap_sub_le_k`: the
   mean value inequality for `gap c A B k = psi A B - c * DAB A B k` along each coordinate, on
   the overlap region, and `Scalar.gap_centred_bound`: the centred form of first order on a box.
@@ -40,25 +42,37 @@ theorem one_sub_rpow_mul_rpow_neg_mem (hx : 0 < x) (hy : 0 < y) (hxy : x + y < 1
     (hk : 0 < k) : 1 - x ^ k * (1 - y) ^ (-k) ∈ Icc (0:ℝ) 1 := by
   sorry
 
+/-- The integral `revPair` is at most its length times the values of the two factors of the
+integrand at the far ends: for `0 < x`, `0 < y`, `x + y ≤ 1`, `0 ≤ k`,
+`revPair x y k ≤ (1 - x - y) * (1 - x ^ k * (1 - y) ^ (-k)) * (1 - y ^ k * (1 - x) ^ (-k))`.
+
+Proof: as `revPair_le`.  For `t ∈ Icc x (1 - y)`, `(1 - y) ^ (-k) ≤ t ^ (-k)`
+(`Real.rpow_le_rpow_of_exponent_nonpos` with `0 < t ≤ 1 - y`, `-k ≤ 0`), so the first factor
+satisfies `0 ≤ 1 - x ^ k * t ^ (-k) ≤ 1 - x ^ k * (1 - y) ^ (-k)` (`rpow_mul_rpow_neg_mem`,
+`mul_le_mul_of_nonneg_left`, `Real.rpow_nonneg`), and likewise the second with `1 - t ≤ 1 - x`;
+`mul_le_mul`, then `intervalIntegral.integral_mono_on` with
+`intervalIntegrable_revPairIntegrand` and `intervalIntegrable_const`,
+`intervalIntegral.integral_const`, `smul_eq_mul`. -/
+theorem revPair_le_ends (hx : 0 < x) (hy : 0 < y) (hxy : x + y ≤ 1) (hk : 0 ≤ k) :
+    revPair x y k ≤
+      (1 - x - y) * (1 - x ^ k * (1 - y) ^ (-k)) * (1 - y ^ k * (1 - x) ^ (-k)) := by
+  sorry
+
 /-- On the overlap region the denominator lies between the ordered formula and the ordered
 formula plus `2 * (1 - k) * (1 - x - y) * (1 - x ^ k * (1 - y) ^ (-k)) *
-(1 - y ^ k * (1 - x) ^ (-k))`.
-
-Proof: `Dxy_eq_means_of_lt` and `buyerMean` (`field_simp`) give
-`Dxy x y k = x ^ k + y ^ k - k * (x + y) - 1 + k + 2 * (1 - k) * revPairClosed x y k`, and
-`integral_revPair` identifies `revPairClosed x y k` with the integral `revPair x y k` over
-`[x, 1 - y]`.  For `t` in that interval the two factors of the integrand satisfy
-`0 ≤ 1 - x ^ k * t ^ (-k) ≤ 1 - x ^ k * (1 - y) ^ (-k)` and
-`0 ≤ 1 - y ^ k * (1 - t) ^ (-k) ≤ 1 - y ^ k * (1 - x) ^ (-k)` (`rpow_mul_rpow_neg_mem`,
-`Real.rpow_le_rpow_of_exponent_nonpos`), so the integral is between `0` (`revPair_nonneg`) and
-the constant times the length (`intervalIntegral.integral_mono_on` with
-`intervalIntegrable_revPairIntegrand`, `intervalIntegral.integral_const`). -/
+(1 - y ^ k * (1 - x) ^ (-k))`: the difference is `2 * (1 - k) * revPair x y k`
+(`Dxy_of_lt`, `DxyOverlap_eq_revPair`), and `0 ≤ revPair x y k` (`revPair_nonneg`) is at most
+the bound of `revPair_le_ends`. -/
 theorem Dxy_sub_ordered_mem (hx : 0 < x) (hy : 0 < y) (hxy : x + y < 1) (hk : k ∈ Ioo (0:ℝ) 1) :
     x ^ k + y ^ k - k * (x + y) - 1 + k ≤ Dxy x y k ∧
       Dxy x y k ≤ x ^ k + y ^ k - k * (x + y) - 1 + k +
         2 * (1 - k) * ((1 - x - y) * (1 - x ^ k * (1 - y) ^ (-k)) *
           (1 - y ^ k * (1 - x) ^ (-k))) := by
-  sorry
+  have hk1 : 0 ≤ 1 - k := (sub_pos.2 hk.2).le
+  have h0 := mul_nonneg hk1 (revPair_nonneg hx hy hxy.le hk.1.le)
+  have h1 := mul_le_mul_of_nonneg_left (revPair_le_ends hx hy hxy.le hk.1.le) hk1
+  rw [Dxy_of_lt hxy, DxyOverlap_eq_revPair hx hy hxy.le hk.2]
+  constructor <;> linarith
 
 /-- The bounds of `Dxy_sub_ordered_mem` in the atom masses, on both regions: with
 `x = A ^ (1 / k)`, `y = B ^ (1 / k)` there is `ρ` with
@@ -67,9 +81,13 @@ theorem Dxy_sub_ordered_mem (hx : 0 < x) (hy : 0 < y) (hxy : x + y < 1) (hk : k 
 `f₂ ∈ [0, 1 - B * (1 - x) ^ (-k)]` if `x + y < 1`.
 
 Proof: `(A ^ (1 / k)) ^ k = A` (`rpow_one_div_rpow`); for `1 ≤ x + y`, `Dxy_of_le`; for
-`x + y < 1`, `Dxy_sub_ordered_mem` with `0 < x`, `0 < y` (`Real.rpow_pos_of_pos`): take
-`g = (Dxy - ordered) / (2 * (1 - k) * F₁ * F₂)` when `F₁ * F₂ > 0` (and `g = 0`, with the
-difference `0`, when the product vanishes), `f₁ = F₁`, `f₂ = F₂`. -/
+`x + y < 1`, with `0 < x`, `0 < y` (`Real.rpow_pos_of_pos`) and `R = revPair x y k`
+(`Dxy_of_lt`, `DxyOverlap_eq_revPair`, `revPair_nonneg`, `revPair_le_ends`): take
+`g = 1 - x - y`, `f₁ = F₁ = 1 - A * (1 - y) ^ (-k)` (nonnegative by
+`one_sub_rpow_mul_rpow_neg_mem`) and `f₂ = R / (g * F₁)`.  Then `0 ≤ f₂` (`div_nonneg`),
+`f₂ ≤ F₂` (`div_le_iff₀` when `0 < g * F₁`, and `div_zero` otherwise), and
+`g * f₁ * f₂ = R` (`mul_div_cancel₀` when `g * F₁ ≠ 0`; if `g * F₁ = 0` then `R = 0` because
+`0 ≤ R ≤ g * F₁ * F₂`). -/
 theorem DAB_eq_ordered_add (hA : 0 < A) (hB : 0 < B) (hk : k ∈ Ioo (0:ℝ) 1) :
     (1 ≤ A ^ (1 / k) + B ^ (1 / k) ∧
         DAB A B k = A + B - k * (A ^ (1 / k) + B ^ (1 / k)) - 1 + k) ∨
@@ -93,6 +111,35 @@ theorem mul_DAB_le_psi_of_ordered (hc : c ≤ 1) (hA : A ∈ Icc (0:ℝ) 1) (hB 
 `1 ≤ A ^ (1 / k)` (`Real.one_le_rpow`), and `0 < B ^ (1 / k)`. -/
 theorem lt_one_of_overlap (hA : 0 < A) (hB : 0 < B) (hk : 0 < k)
     (hov : A ^ (1 / k) + B ^ (1 / k) < 1) : A < 1 ∧ B < 1 := by
+  sorry
+
+/-- The integral `Hint` decreases in its two endpoints and increases in `k`: for
+`0 < x₁ ≤ x₂`, `0 < y₁ ≤ y₂`, `x₂ + y₂ ≤ 1` and `k₁ ≤ k₂ < 1`,
+`Hint x₂ y₂ k₁ ≤ Hint x₁ y₁ k₂`.
+
+Proof: first `Hint x₂ y₂ k₁ ≤ Hint x₂ y₂ k₂`: unfold `Hint`;
+`intervalIntegral.integral_mono_on_of_le_Ioo` on `[x₂, 1 - y₂]` with
+`intervalIntegrable_betaIntegrand_of_mem` at `k₁` and at `k₂`, and for `t ∈ (0, 1)` the
+bases `t` and `1 - t` are in `(0, 1)`, so `Real.rpow_le_rpow_of_exponent_ge` with
+`-k₂ ≤ -k₁` and `mul_le_mul` (as in `J_mono_k`).  Then `Hint x₂ y₂ k₂ ≤ Hint x₁ y₁ k₂`:
+`Hint_eq_J_sub_J` twice and `J_mono_z` twice (`J (1 - y₂) ≤ J (1 - y₁)`, `J x₁ ≤ J x₂`). -/
+theorem Hint_le_Hint {x₁ x₂ y₁ y₂ k₁ k₂ : ℝ} (hx₁ : 0 < x₁) (hx : x₁ ≤ x₂) (hy₁ : 0 < y₁)
+    (hy : y₁ ≤ y₂) (hxy : x₂ + y₂ ≤ 1) (hk : k₁ ≤ k₂) (hk₂ : k₂ < 1) :
+    Hint x₂ y₂ k₁ ≤ Hint x₁ y₁ k₂ := by
+  sorry
+
+/-- The integral `HintK` decreases in its two endpoints and increases in `k`: for
+`0 < x₁ ≤ x₂`, `0 < y₁ ≤ y₂`, `x₂ + y₂ ≤ 1` and `k₁ ≤ k₂ < 1`,
+`HintK x₂ y₂ k₁ ≤ HintK x₁ y₁ k₂`.
+
+Proof: as `Hint_le_Hint`.  First step: unfold `HintK`;
+`intervalIntegral.integral_mono_on_of_le_Ioo` with
+`intervalIntegrable_logBetaIntegrand_of_mem` and `logBetaIntegrand_mono_k`.  Second step:
+`HintK_eq_JK_sub_JK` twice; `JK (1 - y₂) k₂ ≤ JK (1 - y₁) k₂` and `JK x₁ k₂ ≤ JK x₂ k₂` from
+`JK_sub_JK` and `intervalIntegral.integral_nonneg` with `logBetaIntegrand_nonneg`. -/
+theorem HintK_le_HintK {x₁ x₂ y₁ y₂ k₁ k₂ : ℝ} (hx₁ : 0 < x₁) (hx : x₁ ≤ x₂) (hy₁ : 0 < y₁)
+    (hy : y₁ ≤ y₂) (hxy : x₂ + y₂ ≤ 1) (hk : k₁ ≤ k₂) (hk₂ : k₂ < 1) :
+    HintK x₂ y₂ k₁ ≤ HintK x₁ y₁ k₂ := by
   sorry
 
 /-- The mean value inequality in `A`.  Proof: for `A₁ < A₂` in the segment,

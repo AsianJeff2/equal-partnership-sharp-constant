@@ -12,9 +12,11 @@ import Auctions.Partnership.Scalar.Antidiagonal
 
 For intervals `A`, `B`, `K` that contain the real numbers `a`, `b`, `k`, the interval formulas
 of `Auctions.Partnership.Scalar.Eval.Leaf` contain the real expressions they stand for: the
-shared quantities (`pre_spec`), the integral `Hint` and its derivative (`hint_pre_sound`), the
-denominator (`dabI_sound`), its partial derivatives (`dAI_sound`, `dKI_sound`), the
-antidiagonal curvature (`antiI_sound`) and the enclosure of order zero (`zeroI_sound`).
+shared quantities (`pre_spec`), the integral `Hint` and its derivative in `k` (`hint_pre_sound`
+for the natural enclosure, `hintC_sound` and `hintC_pre_sound` for the enclosure from two
+corners of a box), the denominator (`dabI_sound`), its partial derivatives (`dAI_sound`,
+`dKI_sound`), the antidiagonal curvature (`antiI_sound`) and the enclosure of order zero
+(`zeroI_sound`).
 -/
 
 open Set
@@ -30,10 +32,32 @@ variable {P : ℕ} {A B K H : Ivl} {a b k r : ℝ}
 theorem ratI_sound {q : ℚ × ℚ} (h : r ∈ Icc (q.1 : ℝ) q.2) : (ratI P q).Contains P r := by
   sorry
 
+/-- The point interval of the integer `m` contains `m / 2 ^ P`. -/
+theorem pt_sound (m : ℤ) : Ivl.Contains P ⟨m, m⟩ ((m : ℝ) / 2 ^ P) := by
+  have h : (m : ℝ) / 2 ^ P * 2 ^ P = m := div_mul_cancel₀ _ (by positivity)
+  exact ⟨h.ge, h.le⟩
+
+/-- A real number between the two ends of an interval, read at the scale `2 ^ P`, is contained
+in the interval. -/
+theorem contains_of_mem_Icc {a : Ivl} (h : r ∈ Icc ((a.lo : ℝ) / 2 ^ P) ((a.hi : ℝ) / 2 ^ P)) :
+    a.Contains P r :=
+  ⟨(div_le_iff₀ (by positivity)).1 h.1, (le_div_iff₀ (by positivity)).1 h.2⟩
+
+/-- A real number contained in an interval lies between its two ends, read at the scale
+`2 ^ P`. -/
+theorem mem_Icc_of_contains {a : Ivl} (h : a.Contains P r) :
+    r ∈ Icc ((a.lo : ℝ) / 2 ^ P) ((a.hi : ℝ) / 2 ^ P) :=
+  ⟨(div_le_iff₀ (by positivity)).2 h.1, (le_div_iff₀ (by positivity)).2 h.2⟩
+
 /-- Proof: both ends are natural numbers; `natOf_eq`, `Int.toNat_of_nonneg` or
 `Int.le_toNat`-style: `r * 2 ^ P ≤ a.hi ≤ max a.hi 0`. -/
 theorem posPart_sound {a : Ivl} (h0 : 0 ≤ r) (h : r * 2 ^ P ≤ (a.hi : ℝ)) :
     (posPart a).Contains P r := by
+  sorry
+
+/-- Proof: both ends of `posPart a` are natural numbers, the lower one is `0`
+(`Int.ofNat_eq_natCast`, `Nat.cast_nonneg`, `zero_mul`). -/
+theorem posPart_zero {a : Ivl} : (posPart a).Contains P 0 := by
   sorry
 
 /-- The midpoint and the radius.  Proof: `midZ_mem` (with `Contains.lo_le_hi`), division by
@@ -50,6 +74,14 @@ theorem boxOk_real (h : boxOk P A B K = true) (hA : A.Contains P a) (hB : B.Cont
     (hK : K.Contains P k) :
     a ∈ Ioc (0:ℝ) 1 ∧ b ∈ Ioc (0:ℝ) 1 ∧ k ∈ Ioo (0:ℝ) 1 ∧ 0 < A.lo ∧ 0 < B.lo ∧ 0 < K.lo ∧
       K.hi < 2 ^ P := by
+  sorry
+
+/-- The test `boxOk` holds at the midpoint of a box on which it holds.  Proof: unfold `boxOk`,
+`midI`; `Bool.and_eq_true`, `posB_iff`, `intLe_iff`, `iadd_eq`; by `midZ_mem` the three
+midpoints lie between the ends, so each of the six integer inequalities follows from the one
+for the box (`lt_of_lt_of_le`, `le_trans`, `omega`). -/
+theorem boxOk_mid (h : boxOk P A B K = true) (hA : A.lo ≤ A.hi) (hB : B.lo ≤ B.hi)
+    (hK : K.lo ≤ K.hi) : boxOk P (midI A) (midI B) (midI K) = true := by
   sorry
 
 /-- What the shared quantities of a box enclose at a point `(a, b, k)`. -/
@@ -69,6 +101,7 @@ structure Pre.Spec (P : ℕ) (p : Pre) (a b k : ℝ) : Prop where
   ypos : 0 < p.y.lo
   upos : 0 < p.u.lo
   vpos : 0 < p.v.lo
+  sum : p.x.hi + p.y.hi < 2 ^ P
   ov : a ^ (1 / k) + b ^ (1 / k) < 1
 
 /-- The enclosures of `a ^ (1 / k)` and `b ^ (1 / k)`.  Proof: `boxOk_real`, `Ivl.log_sound`,
@@ -82,19 +115,57 @@ theorem root_sound (h : boxOk P A B K = true) (hA : A.Contains P a) (hB : B.Cont
 /-- The shared quantities.  Proof: `root_sound`; `sub_sound` with `one_sound` for `u`, `v`,
 `omk`; from `hp` (`Bool.and_eq_true`, `posB_iff`) the four lower ends are positive, so
 `1 - x > 0`, `1 - y > 0` and `Ivl.log_sound`, `expMul_sound` give `lu`, `lv`, `pu`, `pv`;
-`lt_of_ltB` with `add_sound`, `one_sound` gives the overlap condition. -/
+the last test of `preOk` is `p.x.hi + p.y.hi + 1 ≤ 2 ^ P` (unfold `ltB`, `Ivl.add`, `one`;
+`intLe_iff`, `iadd_eq`, `Nat.shiftLeft_eq`), which is the field `sum`, and `lt_of_ltB` with
+`add_sound`, `one_sound` gives the overlap condition. -/
 theorem pre_spec (h : boxOk P A B K = true) (hp : preOk P (pre P A B K) = true)
     (hA : A.Contains P a) (hB : B.Contains P b) (hK : K.Contains P k) :
     (pre P A B K).Spec P a b k := by
   sorry
 
-/-- The enclosures of `Hint` and `HintK`.  Proof: `hintI_sound` with the fields of `hs`,
-`boxOk_real` and `hs.ov.le`. -/
+/-- The natural enclosures of `Hint` and `HintK`: `hintI_sound` with the fields of `hs`. -/
 theorem hint_pre_sound {p : Pre} (h : boxOk P A B K = true) (hs : p.Spec P a b k)
     (hA : A.Contains P a) (hB : B.Contains P b) (hK : K.Contains P k) :
     (hintI P p.x p.y p.u p.v K).j.Contains P (Hint (a ^ (1 / k)) (b ^ (1 / k)) k) ∧
       (hintI P p.x p.y p.u p.v K).jk.Contains P (HintK (a ^ (1 / k)) (b ^ (1 / k)) k) := by
+  obtain ⟨-, -, -, -, -, hK0, hK1⟩ := boxOk_real h hA hB hK
+  exact hintI_sound hs.x hs.y hs.u hs.v hK hs.xpos hs.ypos hs.upos hs.vpos hK0 hK1 hs.ov.le
+
+/-- The enclosures of `Hint` and `HintK` at a point with integer coordinates `m`, `n`, `κ` at
+the scale `2 ^ P`.  Proof: `pt_sound` three times; `sub_sound one_sound` encloses `1 - m / 2 ^ P`
+and `1 - n / 2 ^ P`, with lower ends `2 ^ P - m > 0` and `2 ^ P - n > 0` (unfold `Ivl.sub`,
+`one`; `iadd_eq`, `ineg_eq`, `Nat.shiftLeft_eq`; from `hmn`, `hm`, `hn`);
+`m / 2 ^ P + n / 2 ^ P ≤ 1` from `hmn` (`div_add_div_same`, `div_le_one`); `hintI_sound`. -/
+theorem hintI_pt_sound {m n κ : ℤ} (hm : 0 < m) (hn : 0 < n) (hmn : m + n < 2 ^ P)
+    (h0 : 0 < κ) (h1 : κ < 2 ^ P) :
+    (hintI P ⟨m, m⟩ ⟨n, n⟩ ((one P).sub ⟨m, m⟩) ((one P).sub ⟨n, n⟩) ⟨κ, κ⟩).j.Contains P
+        (Hint ((m : ℝ) / 2 ^ P) ((n : ℝ) / 2 ^ P) ((κ : ℝ) / 2 ^ P)) ∧
+      (hintI P ⟨m, m⟩ ⟨n, n⟩ ((one P).sub ⟨m, m⟩) ((one P).sub ⟨n, n⟩) ⟨κ, κ⟩).jk.Contains P
+        (HintK ((m : ℝ) / 2 ^ P) ((n : ℝ) / 2 ^ P) ((κ : ℝ) / 2 ^ P)) := by
   sorry
+
+/-- The enclosures of `Hint` and `HintK` on a box from two corners.  Proof: with
+`x⁻ = X.lo / 2 ^ P`, `x⁺ = X.hi / 2 ^ P` and likewise for `Y`, `K`
+(`mem_Icc_of_contains`), `Hint_le_Hint` and `HintK_le_HintK` give
+`Hint x⁺ y⁺ k⁻ ≤ Hint x y k ≤ Hint x⁻ y⁻ k⁺` and the same for `HintK` (`0 < x`, `0 < y`,
+`x⁺ + y⁺ ≤ 1` from `hxy`, `k⁺ < 1` from `h1`).  `hintI_pt_sound` at `(X.hi, Y.hi, K.lo)` and at
+`(X.lo, Y.lo, K.hi)` (`Contains.lo_le_hi` for the orders of the ends) bounds the two outer
+values; unfold `hintC`, `ptLo`, `ptHi` and multiply by `2 ^ P`
+(`mul_le_mul_of_nonneg_right`). -/
+theorem hintC_sound {X Y : Ivl} {x y : ℝ} (hx : X.Contains P x) (hy : Y.Contains P y)
+    (hk : K.Contains P k) (hx0 : 0 < X.lo) (hy0 : 0 < Y.lo) (hxy : X.hi + Y.hi < 2 ^ P)
+    (h0 : 0 < K.lo) (h1 : K.hi < 2 ^ P) :
+    (hintC P X Y K).j.Contains P (Hint x y k) ∧ (hintC P X Y K).jk.Contains P (HintK x y k) := by
+  sorry
+
+/-- The enclosures of `Hint` and `HintK` on a box from two corners, with the shared
+quantities: `hintC_sound` with the fields of `hs`. -/
+theorem hintC_pre_sound {p : Pre} (h : boxOk P A B K = true) (hs : p.Spec P a b k)
+    (hA : A.Contains P a) (hB : B.Contains P b) (hK : K.Contains P k) :
+    (hintC P p.x p.y K).j.Contains P (Hint (a ^ (1 / k)) (b ^ (1 / k)) k) ∧
+      (hintC P p.x p.y K).jk.Contains P (HintK (a ^ (1 / k)) (b ^ (1 / k)) k) := by
+  obtain ⟨-, -, -, -, -, hK0, hK1⟩ := boxOk_real h hA hB hK
+  exact hintC_sound hs.x hs.y hK hs.xpos hs.ypos hs.sum hK0 hK1
 
 /-- The enclosure of the denominator on the overlap region.  Proof:
 `DAB_eq_of_overlap hk.ne' ha.le hb.le hs.ov`, unfold `DABov` and `dabI`; `add_sound`,
@@ -136,13 +207,33 @@ theorem antiI_sound {p : Pre} (hs : p.Spec P a b k) (hA : A.Contains P a) (hB : 
     (antiI P A B K p H).Contains P (antiS a b k) := by
   sorry
 
+/-- The enclosure of the ordered formula, from enclosures `X`, `Y` of `x`, `y`. -/
+theorem ordI_sound {X Y : Ivl} {x y : ℝ} (hA : A.Contains P a) (hB : B.Contains P b)
+    (hK : K.Contains P k) (hX : X.Contains P x) (hY : Y.Contains P y) :
+    (ordI P A B K X Y).Contains P (a + b - k * (x + y) - 1 + k) :=
+  add_sound (sub_sound (sub_sound (add_sound hA hB) (mul_sound hK (add_sound hX hY))) one_sound)
+    hK
+
+/-- A factor of the bound of order zero: if `W` contains `w > 0` and
+`0 ≤ f ≤ 1 - a * w ^ (-k)`, then `facI P A K W` contains `f`.  Proof: `0 < w` from `hW0`;
+`Ivl.log_sound`, `neg_sound hK` and `expMul_sound` enclose `w ^ (-k)`; `mul_sound`,
+`sub_sound one_sound` enclose `1 - a * w ^ (-k)`, whose upper end bounds `f * 2 ^ P`
+(`mul_le_mul_of_nonneg_right`); `posPart_sound hf0`. -/
+theorem facI_sound {W : Ivl} {w f : ℝ} (hA : A.Contains P a) (hK : K.Contains P k)
+    (hW : W.Contains P w) (hW0 : 0 < W.lo) (hf0 : 0 ≤ f) (hf : f ≤ 1 - a * w ^ (-k)) :
+    (facI P A K W).Contains P f := by
+  sorry
+
 /-- The enclosure of order zero contains the denominator at every point of the box, on both
-regions.  Proof: `boxOk_real`, `root_sound`, `DAB_eq_ordered_add`.  The ordered formula is
-enclosed by the first summand (`add_sound`, `sub_sound`, `mul_sound`, `one_sound`).  If
-`1 ≤ x + y` the second summand contains `0` (its factors `g`, `f₁`, `f₂` have lower end `0`,
-`mul_sound` with `0`).  If `x + y < 1`: `g` by `posPart_sound`; `1 - y ∈ [x.lo, (1 - y).hi]`
-because `x < 1 - y`, so `expMul_sound`, `Ivl.log_sound` (lower end `x.lo > 0` by `hx`) enclose
-`(1 - y) ^ (-k)`, and `posPart_sound` gives `f₁`; likewise `f₂`. -/
+regions.  Proof: `boxOk_real`, `root_sound` (enclosures `X`, `Y` of `x = a ^ (1 / k)`,
+`y = b ^ (1 / k)`), `DAB_eq_ordered_add`; unfold `zeroI`.  The ordered formula is enclosed by
+`ordI_sound`.  If `1 ≤ x + y`, the three factors of the second summand contain `0`
+(`posPart_zero`, unfold `facI`), so the summand contains `2 * ((1 - k) * (0 * 0 * 0)) = 0`
+(`mul_sound`, `dbl_sound`, `sub_sound one_sound`).  If `x + y < 1`: `g` by `posPart_sound`
+(`g * 2 ^ P ≤ (1 - x - y) * 2 ^ P` is at most the upper end of the enclosure of `1 - x - y`);
+`1 - y` is contained in `⟨X.lo, ((one P).sub Y).hi⟩` because `x < 1 - y`, and the lower end
+`X.lo` is positive by `hx` (`posB_iff`), so `facI_sound` gives `f₁`; likewise `f₂`;
+`2 * (1 - k) * (g * f₁ * f₂) = 2 * ((1 - k) * (g * f₁ * f₂))` (`ring`). -/
 theorem zeroI_sound (h : boxOk P A B K = true) (hx : posB (rootI P (A.logI P) K) = true)
     (hy : posB (rootI P (B.logI P) K) = true) (hA : A.Contains P a) (hB : B.Contains P b)
     (hK : K.Contains P k) : (zeroI P A B K).Contains P (DAB a b k) := by

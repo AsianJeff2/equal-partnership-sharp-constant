@@ -17,7 +17,10 @@ encloses `Extremal.J z k` and `Extremal.JK z k` for `z ≤ 1 / 2`.  The number o
 from the size of `z` (`jTerms`); the statements hold for every number of terms.  `hintI`
 encloses `Extremal.Hint x y k` and `Extremal.HintK x y k` on the overlap region by the
 reflection rules of `Auctions.Partnership.Scalar.JBasic` and
-`Auctions.Partnership.Scalar.JKBasic`.
+`Auctions.Partnership.Scalar.JKBasic`.  On a box, `hintC` takes the lower ends of the two
+enclosures from the corner `(x.hi, y.hi, k.lo)` and the upper ends from `(x.lo, y.lo, k.hi)`,
+because both integrals decrease in `x` and `y` and increase in `k`; its statement is
+`Scalar.hintC_sound` in `Auctions.Partnership.Scalar.Eval.SoundPre`.
 
 The two components of a `JPair` are computed from separate accumulators, so an evaluation that
 uses only the first component never computes the second.
@@ -108,6 +111,15 @@ def hintI (P : ℕ) (x y u v K : Ivl) : JPair :=
   else ((jI P (halfI P) K).dbl.sub (jAny P x u K (jI P (halfI P) K))).sub
     (jAny P y v K (jI P (halfI P) K))
 
+/-- The enclosures of `Hint x y k` and `HintK x y k` on a box with `x + y ≤ 1`, from two
+evaluations of `hintI` at points: the lower ends at `(x.hi, y.hi, k.lo)` and the upper ends at
+`(x.lo, y.lo, k.hi)`. -/
+def hintC (P : ℕ) (x y K : Ivl) : JPair :=
+  ⟨⟨(hintI P (ptHi x) (ptHi y) ((one P).sub (ptHi x)) ((one P).sub (ptHi y)) (ptLo K)).j.lo,
+      (hintI P (ptLo x) (ptLo y) ((one P).sub (ptLo x)) ((one P).sub (ptLo y)) (ptHi K)).j.hi⟩,
+    ⟨(hintI P (ptHi x) (ptHi y) ((one P).sub (ptHi x)) ((one P).sub (ptHi y)) (ptLo K)).jk.lo,
+      (hintI P (ptLo x) (ptLo y) ((one P).sub (ptLo x)) ((one P).sub (ptLo y)) (ptHi K)).jk.hi⟩⟩
+
 /-- The invariant of the loop: the state before the term `n` encloses the five real numbers. -/
 structure JState.Inv (P : ℕ) (z k : ℝ) (n : ℕ) (s : JState) : Prop where
   c : s.c.Contains P (binomCoeff k n)
@@ -129,12 +141,28 @@ theorem jLoop_succ (N n : ℕ) (s : JState) :
 theorem jInit_inv : (jInit P).Inv P z k 0 := by
   sorry
 
-/-- One step preserves the invariant.  Proof: `n + 1 - k` and `k + n` are enclosed by
-`(natI P (n + 1)).sub K` and `K.add (natI P n)` (`natI_sound`, `sub_sound`, `add_sound`,
-`Nat.cast_succ`), with positive lower ends `2 ^ P * (n + 1) - K.hi` and `K.lo + 2 ^ P * n`
-(from `h0`, `h1`), so `divPos_sound` applies.  The five fields: `binomCoeff_succ'`,
-`harm_succ`, `pow_succ`, and `Finset.sum_range_succ` twice, with `mul_sound`, `add_sound`,
-`sub_sound`, `one_sound`; `c n * z ^ n / (n + 1 - k) = c n * z ^ n * (1 / (n + 1 - k))`. -/
+/-- The enclosure of `1 / (n + 1 - k)`.  Proof: `(natI P (n + 1)).sub K` contains `n + 1 - k`
+(`natI_sound`, `sub_sound`, `Nat.cast_succ`) and its lower end `(n + 1) * 2 ^ P - K.hi` is
+positive by `h1` (unfold `natI`, `Ivl.sub`; `Nat.shiftLeft_eq`, `iadd_eq`, `ineg_eq`);
+`divPos_sound` with `one_sound`. -/
+theorem inv_succ_sub_sound (n : ℕ) (hk : K.Contains P k) (h1 : K.hi < 2 ^ P) :
+    ((one P).divPos P ((natI P (Nat.succ n)).sub K)).Contains P (1 / ((n : ℝ) + 1 - k)) := by
+  sorry
+
+/-- The enclosure of `1 / (k + n)`.  Proof: `K.add (natI P n)` contains `k + n` (`add_sound`,
+`natI_sound`) and its lower end `K.lo + n * 2 ^ P` is positive by `h0`; `divPos_sound` with
+`one_sound`. -/
+theorem inv_add_nat_sound (n : ℕ) (hk : K.Contains P k) (h0 : 0 < K.lo) :
+    ((one P).divPos P (K.add (natI P n))).Contains P (1 / (k + (n : ℝ))) ∧
+      0 < (K.add (natI P n)).lo := by
+  sorry
+
+/-- One step preserves the invariant.  Proof: `inv_succ_sub_sound` and `inv_add_nat_sound`
+enclose `1 / (n + 1 - k)` and `1 / (k + n)`; `(natI P (n + 1))` has the positive lower end
+`(n + 1) * 2 ^ P`, so `divPos_sound` applies to the quotient by `n + 1`.  The five fields:
+`binomCoeff_succ'`, `harm_succ`, `pow_succ`, and `Finset.sum_range_succ` twice, with
+`mul_sound`, `add_sound`, `sub_sound`;
+`c n * z ^ n / (n + 1 - k) = c n * z ^ n * (1 / (n + 1 - k))`. -/
 theorem jStep_inv {n : ℕ} {s : JState} (hz : Z.Contains P z) (hk : K.Contains P k)
     (hl : lz.Contains P (Real.log z)) (h0 : 0 < K.lo) (h1 : K.hi < 2 ^ P)
     (hs : s.Inv P z k n) : (jStep P Z K lz n s).Inv P z k (n + 1) := by
@@ -147,22 +175,51 @@ theorem jLoop_inv {n : ℕ} {s : JState} (hz : Z.Contains P z) (hk : K.Contains 
     (hs : s.Inv P z k n) : (jLoop P Z K lz N n s).Inv P z k (n + N) := by
   sorry
 
+/-- A partial sum with a remainder: if `S` contains `σ`, `T` contains `τ` and
+`σ ≤ q ≤ σ + τ`, then `⟨S.lo, S.hi + T.hi⟩` contains `q`.  Proof: `iadd_eq`, `Int.cast_add`;
+`S.lo ≤ σ * 2 ^ P ≤ q * 2 ^ P` and `q * 2 ^ P ≤ (σ + τ) * 2 ^ P ≤ S.hi + T.hi`
+(`mul_le_mul_of_nonneg_right`, `add_mul`). -/
+theorem widen_sound {S T : Ivl} {σ τ q : ℝ} (hS : S.Contains P σ) (hT : T.Contains P τ)
+    (h1 : σ ≤ q) (h2 : q ≤ σ + τ) : Ivl.Contains P ⟨S.lo, iadd S.hi T.hi⟩ q := by
+  sorry
+
+/-- The enclosure of the remainder `2 * z ^ N / (N + 1 - k)` of the series of `J`.  Proof:
+`dbl_sound hzn`, `inv_succ_sub_sound`, `mul_sound`, and
+`2 * z ^ N * (1 / (N + 1 - k)) = 2 * z ^ N / (N + 1 - k)` (`mul_one_div`). -/
+theorem tj_sound (N : ℕ) {zn : Ivl} (hzn : zn.Contains P (z ^ N)) (hk : K.Contains P k)
+    (h1 : K.hi < 2 ^ P) :
+    ((dbl zn).mul P ((one P).divPos P ((natI P (Nat.succ N)).sub K))).Contains P
+      (2 * z ^ N / ((N : ℝ) + 1 - k)) := by
+  sorry
+
+/-- The enclosure of the remainder of the series of `JK`.  Proof: `tj_sound` for the first
+factor; the second factor `1 / k + (N + 1) + (1 / (N + 1 - k) - log z)` by `divPos_sound`
+(`one_sound`, `hk`, `h0`), `natI_sound` (`Nat.cast_succ`), `inv_succ_sub_sound`, `sub_sound`,
+`add_sound`; `mul_sound` and `ring_nf` for the association. -/
+theorem tk_sound (N : ℕ) {zn : Ivl} (hzn : zn.Contains P (z ^ N)) (hk : K.Contains P k)
+    (hl : lz.Contains P (Real.log z)) (h0 : 0 < K.lo) (h1 : K.hi < 2 ^ P) :
+    (((dbl zn).mul P ((one P).divPos P ((natI P (Nat.succ N)).sub K))).mul P
+      ((((one P).divPos P K).add (natI P (Nat.succ N))).add
+        (((one P).divPos P ((natI P (Nat.succ N)).sub K)).sub lz))).Contains P
+      (2 * z ^ N / ((N : ℝ) + 1 - k) *
+        (1 / k + N + 1 + 1 / ((N : ℝ) + 1 - k) - Real.log z)) := by
+  sorry
+
 /-- The enclosure of `J z k`, for every number of terms.  Proof: `0 < z` from `hz0`;
 `log_sound`, `jLoop_inv` from `jInit_inv` give enclosures `S` of the partial sum `σ` and of
-`z ^ N`; `expMul_sound` encloses `z ^ (1 - k)`; the interval `tj` encloses the remainder
-`τ = 2 * z ^ N / (N + 1 - k) ≥ 0`.  By `J_lower` and `J_upper`, `q = J z k / z ^ (1 - k)` has
-`σ ≤ q ≤ σ + τ`, so `⟨S.lo, S.hi + tj.hi⟩` contains `q` (`iadd_eq`), and `mul_sound` with
-`z ^ (1 - k) * q = J z k` (`mul_div_cancel₀`, `Real.rpow_pos_of_pos`). -/
+`z ^ N`; `expMul_sound` encloses `z ^ (1 - k)`; `tj_sound` encloses the remainder
+`τ = 2 * z ^ N / (N + 1 - k)`.  By `J_lower` and `J_upper`, `q = J z k / z ^ (1 - k)` has
+`σ ≤ q ≤ σ + τ` (`le_div_iff₀`, `div_le_iff₀` with `Real.rpow_pos_of_pos`), so
+`widen_sound` applies, and `mul_sound` with `z ^ (1 - k) * q = J z k` (`mul_div_cancel₀`). -/
 theorem jWith_sound_j (N : ℕ) (hz : Z.Contains P z) (hk : K.Contains P k) (hz0 : 0 < Z.lo)
     (hz2 : z ≤ 1 / 2) (h0 : 0 < K.lo) (h1 : K.hi < 2 ^ P) :
     (jWith P N Z K).j.Contains P (J z k) := by
   sorry
 
 /-- The enclosure of `JK z k`, for every number of terms.  Proof: as `jWith_sound_j`, with the
-second partial sum, `JK_lower`, `JK_upper` and the remainder
-`2 * z ^ N / (N + 1 - k) * (1 / k + N + 1 + 1 / (N + 1 - k) - log z) ≥ 0` (`Real.log_nonpos`,
-`0 < k < 1`), enclosed by `tk` (`mul_sound`, `add_sound`, `sub_sound`, `divPos_sound`,
-`natI_sound`). -/
+second partial sum, `JK_lower`, `JK_upper`, the remainder
+`2 * z ^ N / (N + 1 - k) * (1 / k + N + 1 + 1 / (N + 1 - k) - log z)` enclosed by `tk_sound`,
+and `widen_sound`. -/
 theorem jWith_sound_jk (N : ℕ) (hz : Z.Contains P z) (hk : K.Contains P k) (hz0 : 0 < Z.lo)
     (hz2 : z ≤ 1 / 2) (h0 : 0 < K.lo) (h1 : K.hi < 2 ^ P) :
     (jWith P N Z K).jk.Contains P (JK z k) := by
@@ -188,20 +245,62 @@ theorem jAny_sound {u : Ivl} {Jh : JPair} (hz : Z.Contains P z) (hu : u.Contains
     (jAny P Z u K Jh).j.Contains P (J z k) ∧ (jAny P Z u K Jh).jk.Contains P (JK z k) := by
   sorry
 
-/-- The enclosures of `Hint x y k` and `HintK x y k` on `x + y ≤ 1`.  Proof: by cases on the two
-tests.  First case: `1 / 2 ≤ x`, so `Hint_eq_of_half_le`, `HintK_eq_of_half_le` and `jI_sound`
-at `1 - x ≤ 1 / 2` and `y ≤ 1 - x ≤ 1 / 2`.  Second case: the same with `Hint_eq_of_half_le'`,
-`HintK_eq_of_half_le'`.  Third case: `Hint_eq_two_mul_J_half_sub` and its analogue for `HintK`
-(`HintK_eq_JK_sub_JK`, `JK_one_sub`, `JK_one`), `jI_sound` at `1 / 2` (`halfI_sound`; its lower
-end `2 ^ (P - 1)` is positive because `h0`, `h1` and `hk` force `1 ≤ P`) and `jAny_sound`
-twice. -/
+/-- The pair at `1 / 2`.  Proof: `halfI_sound`, `halfI_lo_pos` with `one_le_prec h0
+hk.lo_le_hi h1`, and `jI_sound` at `z = 1 / 2`. -/
+theorem jHalf_sound (hk : K.Contains P k) (h0 : 0 < K.lo) (h1 : K.hi < 2 ^ P) :
+    (jI P (halfI P) K).j.Contains P (J (1 / 2) k) ∧
+      (jI P (halfI P) K).jk.Contains P (JK (1 / 2) k) := by
+  sorry
+
+/-- The first rule of `hintI`, for `1 / 2 ≤ x`.  Proof: `k < 1` from `h1`, `0 < y` from `hy0`,
+so `x ≤ 1`; `Hint_eq_of_half_le` and `HintK_eq_of_half_le` give `J (1 - x) - J y` and
+`JK (1 - x) - JK y`; `jI_sound` at `1 - x ≤ 1 / 2` and at `y ≤ 1 - x ≤ 1 / 2`; `sub_sound`
+(unfold `JPair.sub`). -/
+theorem hintI_left_sound {Y u : Ivl} {x y : ℝ} (hy : Y.Contains P y)
+    (hu : u.Contains P (1 - x)) (hk : K.Contains P k) (hy0 : 0 < Y.lo) (hu0 : 0 < u.lo)
+    (h0 : 0 < K.lo) (h1 : K.hi < 2 ^ P) (hx2 : 1 / 2 ≤ x) (hxy : x + y ≤ 1) :
+    ((jI P u K).sub (jI P Y K)).j.Contains P (Hint x y k) ∧
+      ((jI P u K).sub (jI P Y K)).jk.Contains P (HintK x y k) := by
+  sorry
+
+/-- The second rule of `hintI`, for `1 / 2 ≤ y`.  Proof: as `hintI_left_sound`, with
+`Hint_eq_of_half_le'` and `HintK_eq_of_half_le'`. -/
+theorem hintI_right_sound {X v : Ivl} {x y : ℝ} (hx : X.Contains P x)
+    (hv : v.Contains P (1 - y)) (hk : K.Contains P k) (hx0 : 0 < X.lo) (hv0 : 0 < v.lo)
+    (h0 : 0 < K.lo) (h1 : K.hi < 2 ^ P) (hy2 : 1 / 2 ≤ y) (hxy : x + y ≤ 1) :
+    ((jI P v K).sub (jI P X K)).j.Contains P (Hint x y k) ∧
+      ((jI P v K).sub (jI P X K)).jk.Contains P (HintK x y k) := by
+  sorry
+
+/-- The third rule of `hintI`, for `x, y ∈ (0, 1)`.  Proof: `x, y ∈ (0, 1)` from the four
+positive lower ends; `Hint_eq_two_mul_J_half_sub` and its analogue
+`HintK x y k = 2 * JK (1 / 2) k - JK x k - JK y k` (`HintK_eq_JK_sub_JK`, `JK_one_sub`,
+`JK_one`); `jHalf_sound`, `jAny_sound` twice, `dbl_sound`, `sub_sound` (unfold `JPair.sub`,
+`JPair.dbl`). -/
+theorem hintI_mid_sound {X Y u v : Ivl} {x y : ℝ} (hx : X.Contains P x) (hy : Y.Contains P y)
+    (hu : u.Contains P (1 - x)) (hv : v.Contains P (1 - y)) (hk : K.Contains P k)
+    (hx0 : 0 < X.lo) (hy0 : 0 < Y.lo) (hu0 : 0 < u.lo) (hv0 : 0 < v.lo) (h0 : 0 < K.lo)
+    (h1 : K.hi < 2 ^ P) :
+    (((jI P (halfI P) K).dbl.sub (jAny P X u K (jI P (halfI P) K))).sub
+        (jAny P Y v K (jI P (halfI P) K))).j.Contains P (Hint x y k) ∧
+      (((jI P (halfI P) K).dbl.sub (jAny P X u K (jI P (halfI P) K))).sub
+        (jAny P Y v K (jI P (halfI P) K))).jk.Contains P (HintK x y k) := by
+  sorry
+
+/-- The enclosures of `Hint x y k` and `HintK x y k` on `x + y ≤ 1`: by cases on the two tests
+of `hintI`, the three rules `hintI_left_sound`, `hintI_right_sound`, `hintI_mid_sound`. -/
 theorem hintI_sound {X Y u v : Ivl} {x y : ℝ} (hx : X.Contains P x) (hy : Y.Contains P y)
     (hu : u.Contains P (1 - x)) (hv : v.Contains P (1 - y)) (hk : K.Contains P k)
     (hx0 : 0 < X.lo) (hy0 : 0 < Y.lo) (hu0 : 0 < u.lo) (hv0 : 0 < v.lo) (h0 : 0 < K.lo)
     (h1 : K.hi < 2 ^ P) (hxy : x + y ≤ 1) :
     (hintI P X Y u v K).j.Contains P (Hint x y k) ∧
       (hintI P X Y u v K).jk.Contains P (HintK x y k) := by
-  sorry
+  unfold hintI
+  cases h1' : intLe (halfI P).hi X.lo
+  · cases h2' : intLe (halfI P).hi Y.lo
+    · exact hintI_mid_sound hx hy hu hv hk hx0 hy0 hu0 hv0 h0 h1
+    · exact hintI_right_sound hx hv hk hx0 hv0 h0 h1 (half_le_of_intLe h2' hy) hxy
+  · exact hintI_left_sound hy hu hk hy0 hu0 h0 h1 (half_le_of_intLe h1' hx) hxy
 
 example : jTerms 64 (halfI 64) = 73 ∧ jTerms 64 ⟨1, 2 ^ 54⟩ = 8 ∧ jTerms 40 ⟨1, 2 ^ 20⟩ = 3 := by
   decide +kernel

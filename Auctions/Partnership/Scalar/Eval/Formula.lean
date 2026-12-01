@@ -15,7 +15,8 @@ evaluator of the scalar inequality `c * DAB A B k ≤ psi A B` is assembled, eac
 statement that it encloses the real expression it stands for.  All intervals are read at the
 scale `2 ^ P`.
 
-* constants and shape operations: `natI`, `halfI`, `dbl`, `hull`, `capHi`, `posB`;
+* constants and shape operations: `natI`, `halfI`, `dbl`, `hull`, `capHi`, `posB`, and the point
+  intervals `ptLo`, `ptHi` at the two ends of an interval;
 * the data of the centred form: `midI` (a point of the interval), `radN` (the largest distance
   from it) and `magN` (the largest absolute value);
 * formulas: `psiI` (the numerator `psi`), `rootI` (`A ^ (1 / k)` from an enclosure of `log A`)
@@ -41,6 +42,12 @@ def hull (a b : Ivl) : Ivl :=
 
 /-- The interval `a` with its upper end lowered to `m` when it exceeds `m`. -/
 def capHi (a : Ivl) (m : ℤ) : Ivl := ⟨a.lo, bif intLe a.hi m then a.hi else m⟩
+
+/-- The point interval at the lower end of `a`. -/
+def ptLo (a : Ivl) : Ivl := ⟨a.lo, a.lo⟩
+
+/-- The point interval at the upper end of `a`. -/
+def ptHi (a : Ivl) : Ivl := ⟨a.hi, a.hi⟩
 
 /-- The test `0 < a.lo`. -/
 def posB (a : Ivl) : Bool := intLe (Int.ofNat 1) a.lo
@@ -81,6 +88,28 @@ theorem natI_sound (n : ℕ) : (natI P n).Contains P (n : ℝ) := by
 `Nat.cast_ofNat`. -/
 theorem halfI_sound : (halfI P).Contains P (1 / 2 : ℝ) := by
   sorry
+
+/-- For `1 ≤ P` the enclosure of `1 / 2` has a positive lower end.  Proof: unfold `halfI`,
+`Ivl.ofDiv`; the lower end is `2 ^ P / 2` rounded down (`divLo_le` and its definition), and
+`2 ≤ 2 ^ P` (`Nat.pow_le_pow_right` from `hP`); alternatively `P = Q + 1` and `2 ^ Q` times `2`
+divided by `2`. -/
+theorem halfI_lo_pos (hP : 1 ≤ P) : 0 < (halfI P).lo := by
+  sorry
+
+/-- An interval inside `(0, 1)` forces `1 ≤ P`.  Proof: `0 < a.lo ≤ a.hi < 2 ^ P` gives
+`1 < 2 ^ P`, which fails for `P = 0` (`pow_zero`). -/
+theorem one_le_prec (h0 : 0 < a.lo) (h : a.lo ≤ a.hi) (h1 : a.hi < 2 ^ P) : 1 ≤ P := by
+  sorry
+
+/-- The test `(halfI P).hi ≤ a.lo` gives `1 / 2 ≤ r` for `r` in `a`. -/
+theorem half_le_of_intLe (h : intLe (halfI P).hi a.lo = true) (ha : a.Contains P r) :
+    1 / 2 ≤ r :=
+  le_of_leB halfI_sound ha h
+
+/-- The test `a.hi ≤ (halfI P).lo` gives `r ≤ 1 / 2` for `r` in `a`. -/
+theorem le_half_of_intLe (h : intLe a.hi (halfI P).lo = true) (ha : a.Contains P r) :
+    r ≤ 1 / 2 :=
+  le_of_leB ha halfI_sound h
 
 /-- Proof: `Ivl.add_sound ha ha` and `two_mul`. -/
 theorem dbl_sound (ha : a.Contains P r) : (dbl a).Contains P (2 * r) := by
