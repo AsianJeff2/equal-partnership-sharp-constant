@@ -183,8 +183,8 @@ exact statements and the paper's numbering.
 
    It builds the library and fails on any `sorry` (in the build output or in the sources),
    `admit`, `native_decide` or `axiom` declaration. It then runs `AxiomAudit.lean`, which prints
-   the axioms behind each of the 187 headline theorems; `AxiomAuditAll.lean`, which checks all
-   5565 declarations of the library; and `Results.lean`. Only the three standard axioms of Lean
+   the axioms behind each of the 189 headline theorems; `AxiomAuditAll.lean`, which checks all
+   5638 declarations of the library; and `Results.lean`. Only the three standard axioms of Lean
    and mathlib, `propext`, `Classical.choice` and `Quot.sound`, appear: no `sorry` and no added
    axiom. The last line of a successful run is `check.sh: all checks passed`. Continuous
    integration on GitHub runs the same check on every push.
@@ -312,6 +312,15 @@ built from two posted prices with a gap has positive surplus, and there is a con
 such that every measurable rule with monotone interim slopes and surplus at least `-δ` has gains
 at most `SB + C δ` (`Auctions.LawTwoPartner.exists_const_sub_le_secondBest`; files
 `Auctions/Partnership/Law/Surplus*.lean`, `GapPrice.lean`).
+
+**From finite supports to all laws.** For a share `r` in `(0, 1)` and `c >= 0`, if
+`c * FB_r <= SB_r` holds for all pairs of value laws with finite support, it holds for all pairs
+of value laws (probability laws on compact intervals, the interval part of the data); at equal
+shares this is stated for `c` in `[0, 1]`
+(`Auctions.LawTwoPartner.mul_firstBest_le_secondBest_of_forall_finiteSupport`). The proof rounds
+each value down to a grid of `N + 1` cells, uses a rule for the coarsened laws as a rule for the
+original laws, and shows that the first best falls and the second best rises by at most a
+constant over `N + 1` (files under `Auctions/Partnership/Sharp/`).
 
 **Series bounds.** The library proves two-sided bounds by truncated binomial sums, with an
 explicit remainder of order `z^N`, for the incomplete beta integral
