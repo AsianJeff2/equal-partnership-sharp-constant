@@ -224,3 +224,9 @@ While a headline theorem still depends on an unproved lemma, its line reports
 #print axioms Auctions.BilateralTrade.Discrete.dGains_add_mul_dSurplus_sub
 #print axioms Auctions.BilateralTrade.Discrete.dGains_add_mul_dSurplus_sub_eq_sum_HFull
 #print axioms Auctions.exists_multiplier_of_convex
+-- Finite instances at equal shares: the Lagrangian identity, the inverse kernel of the virtual
+-- map and its thresholds:
+#print axioms Auctions.FinPartnership.Instance.lagrangian_eq
+#print axioms Auctions.FinPartnership.exists_kernel
+#print axioms Auctions.FinPartnership.threshold_of_gap_pos
+#print axioms Auctions.FinPartnership.threshold_of_gap_neg
