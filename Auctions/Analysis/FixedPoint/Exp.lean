@@ -12,13 +12,15 @@ import Auctions.Analysis.FixedPoint.ExpSeries
 `Ivl.expI a P` encloses `exp r` for every `r` in `a`. The exponential is increasing, so the lower
 end is a lower bound of `exp` at `a.lo / 2 ^ P` and the upper end an upper bound at
 `a.hi / 2 ^ P`; both are computed with natural numbers only. For an argument `v / 2 ^ P ≥ 0` the
-number of squarings `k = k0 + max 0 (bit length of v - P)` makes `t = v / 2 ^ (P + k) ≤ 1`; the
-Horner form of the exponential series is evaluated at `t` at the scale `2 ^ (P + k + g)` (`g`
-guard bits, the reduced argument is exact), with rounding down from the start value `1` for the
-lower bound and rounding up from the start value `2` for the upper bound, and the result is
-squared `k` times and rounded to the scale `2 ^ P`. A negative argument is handled by the
-reciprocal. The parameters `k0`, `N` (number of terms), `g` affect the width of the result, not
-its validity (`Ivl.expWith_sound`); `Ivl.expI` fixes them as functions of `P`.
+number of squarings `k = k0 + (Nat.log2 v + 1 - P)` (truncated subtraction; `Nat.log2 v + 1` is
+the number of binary digits of `v` for `0 < v`, and `1` for `v = 0`) makes
+`t = v / 2 ^ (P + k) ≤ 1`; the Horner form of the exponential series is evaluated at `t` at the
+scale `2 ^ (P + k + g)` (`g` guard bits, the reduced argument is exact), with rounding down from
+the start value `1` for the lower bound and rounding up from the start value `2` for the upper
+bound, and the result is squared `k` times and rounded to the scale `2 ^ P`. A negative argument
+is handled by the reciprocal. The parameters `k0`, `N` (the series runs `N + 1` Horner steps),
+`g` affect the width of the result, not its validity (`Ivl.expWith_sound`); `Ivl.expI` fixes
+them as functions of `P`.
 
 ## Main statements
 
@@ -36,8 +38,8 @@ def expCoreLo (W k N T : ℕ) : ℕ :=
 def expCoreHi (W k N T : ℕ) : ℕ :=
   sqUp W k (expHornerHi W T (Nat.succ N) (Nat.shiftLeft 2 W))
 
-/-- The number of squarings for the argument `v / 2 ^ P`: `k0` plus the number of binary digits
-of `v` beyond `P`. -/
+/-- The number of squarings for the argument `v / 2 ^ P`: `k0 + (Nat.log2 v + 1 - P)`, with
+truncated subtraction. -/
 def expK (P k0 v : ℕ) : ℕ := Nat.add k0 (Nat.sub (Nat.succ (Nat.log2 v)) P)
 
 /-- Lower bound of `exp (v / 2 ^ P) * 2 ^ (P + k + g)`. -/
@@ -66,8 +68,8 @@ def expUp (P k0 N g : ℕ) (x : ℤ) : ℤ :=
 /-- The exponential with `k0` base squarings, `N + 1` Horner steps and `g` guard bits. -/
 def Ivl.expWith (a : Ivl) (P k0 N g : ℕ) : Ivl := ⟨expDown P k0 N g a.lo, expUp P k0 N g a.hi⟩
 
-/-- The exponential with the default parameters: 8 base squarings, `P / 9 + 2` Horner steps,
-10 guard bits. -/
+/-- The exponential with the default parameters: `k0 = 8` base squarings, `N = P / 9 + 1`, that
+is `P / 9 + 2` Horner steps, and `g = 10` guard bits. -/
 def Ivl.expI (a : Ivl) (P : ℕ) : Ivl := a.expWith P 8 (Nat.succ (Nat.div P 9)) 10
 
 variable {P k0 N g W k T v : ℕ} {a : Ivl} {r t : ℝ} {x : ℤ}
@@ -98,20 +100,72 @@ theorem pow_le_expCoreLo (W k N T : ℕ) : 2 ^ W ≤ expCoreLo W k N T := by
 theorem le_expK (P k0 v : ℕ) : v ≤ 2 ^ (P + expK P k0 v) := by
   sorry
 
-/-- Proof: cases on `x`. `Int.ofNat v`: with `k = expK P k0 v`, `W = P + k + g`,
-`t = v / 2 ^ (P + k)`, the reduced argument is exact, `v * 2 ^ g = t * 2 ^ W`, and
-`t * 2 ^ k = v / 2 ^ P`; `expCoreLo_le`, then `shr_mul_le` removes the factor `2 ^ (k + g)`, and
-`Real.exp_le_exp` with `v / 2 ^ P ≤ r`. `Int.negSucc v`: by `le_expK` and `le_expCoreHi` the
-divisor `D` satisfies `exp ((v + 1) / 2 ^ P) * 2 ^ W ≤ D`; `Nat.cast_div_le` and
-`Real.exp_neg` give `⌊2 ^ (P + W) / D⌋ ≤ exp (-(v + 1) / 2 ^ P) * 2 ^ P ≤ exp r * 2 ^ P`
-(`Int.cast_negSucc`). -/
+/-- The reduced argument is exact. Proof: unfold `expNatLo` (`Nat.shiftLeft_eq`, casts); apply
+`expCoreLo_le` with `W = P + k + g`, `t = v / 2 ^ (P + k) ≥ 0`: `T = v * 2 ^ g = t * 2 ^ W` and
+`t * 2 ^ k = v / 2 ^ P` (`pow_add`, `field_simp`). -/
+theorem expNatLo_le (P N g k v : ℕ) :
+    (expNatLo P N g k v : ℝ) ≤ Real.exp ((v : ℝ) / 2 ^ P) * 2 ^ (P + k + g) := by
+  sorry
+
+/-- Proof: as `expNatLo_le`, with `le_expCoreHi`; `t = v / 2 ^ (P + k) ≤ 1` by `hv`
+(`div_le_one`, `Nat.cast_le`, `Nat.cast_pow`). -/
+theorem le_expNatHi (N g : ℕ) (hv : v ≤ 2 ^ (P + k)) :
+    Real.exp ((v : ℝ) / 2 ^ P) * 2 ^ (P + k + g) ≤ (expNatHi P N g k v : ℝ) := by
+  sorry
+
+theorem pow_le_expNatLo (P N g k v : ℕ) : 2 ^ (P + k + g) ≤ expNatLo P N g k v :=
+  pow_le_expCoreLo _ _ _ _
+
+/-- The quotient rounded down bounds the reciprocal from below. Proof: `0 < D` over the reals
+(from `hD`, `Real.exp_pos`); `Nat.cast_div_le` gives `⌊2 ^ (P + W) / D⌋ ≤ 2 ^ (P + W) / D`;
+`div_le_iff₀`, `Real.exp_neg`, `pow_add`, and `hD` multiplied by `(exp y)⁻¹ * 2 ^ P ≥ 0`. -/
+theorem div_le_exp_neg {D : ℕ} {y : ℝ} (hD : Real.exp y * 2 ^ W ≤ (D : ℝ)) :
+    ((2 ^ (P + W) / D : ℕ) : ℝ) ≤ Real.exp (-y) * 2 ^ P := by
+  sorry
+
+/-- The quotient rounded up bounds the reciprocal from above. Proof: `le_divUp_mul _ hD0` cast to
+`ℝ` gives `2 ^ (P + W) ≤ divUp (2 ^ (P + W)) D * D ≤ divUp (2 ^ (P + W)) D * (exp y * 2 ^ W)`;
+`Real.exp_neg`, `pow_add`, and division by `exp y * 2 ^ W > 0`. -/
+theorem exp_neg_le_divUp {D : ℕ} {y : ℝ} (hD0 : 0 < D) (hD : (D : ℝ) ≤ Real.exp y * 2 ^ W) :
+    Real.exp (-y) * 2 ^ P ≤ (divUp (2 ^ (P + W)) D : ℝ) := by
+  sorry
+
+/-- The lower bound at a nonnegative endpoint. Proof: with `k = expK P k0 v`, the value is
+`Int.ofNat (expNatLo P N g k v >>> (k + g))`; `shr_mul_le` (cast to `ℝ`) and `expNatLo_le` give
+`value * 2 ^ (k + g) ≤ exp (v / 2 ^ P) * 2 ^ (P + k + g)`; cancel `2 ^ (k + g)` (`pow_add`). -/
+theorem expDown_ofNat_le (P k0 N g v : ℕ) :
+    ((expDown P k0 N g (Int.ofNat v) : ℤ) : ℝ) ≤ Real.exp ((v : ℝ) / 2 ^ P) * 2 ^ P := by
+  sorry
+
+/-- The lower bound at a negative endpoint. Proof: with `k = expK P k0 (v + 1)` and
+`W = P + k + g`, the value is `Int.ofNat (2 ^ (P + W) / D)` (`shl_one`) with
+`D = expNatHi P N g k (v + 1)`; `le_expNatHi` (hypothesis by `le_expK`) and `div_le_exp_neg` at
+`y = (v + 1) / 2 ^ P` (`neg_div`, `Nat.cast_succ`). -/
+theorem expDown_negSucc_le (P k0 N g v : ℕ) :
+    ((expDown P k0 N g (Int.negSucc v) : ℤ) : ℝ) ≤
+      Real.exp (-((v : ℝ) + 1) / 2 ^ P) * 2 ^ P := by
+  sorry
+
+/-- The upper bound at a nonnegative endpoint. Proof: as `expDown_ofNat_le`, with `le_expNatHi`
+(hypothesis by `le_expK`) and `le_shrUp_mul`. -/
+theorem le_expUp_ofNat (P k0 N g v : ℕ) :
+    Real.exp ((v : ℝ) / 2 ^ P) * 2 ^ P ≤ ((expUp P k0 N g (Int.ofNat v) : ℤ) : ℝ) := by
+  sorry
+
+/-- The upper bound at a negative endpoint. Proof: as `expDown_negSucc_le`, with `expNatLo_le`,
+`pow_le_expNatLo` (the divisor is positive) and `exp_neg_le_divUp`. -/
+theorem le_expUp_negSucc (P k0 N g v : ℕ) :
+    Real.exp (-((v : ℝ) + 1) / 2 ^ P) * 2 ^ P ≤ ((expUp P k0 N g (Int.negSucc v) : ℤ) : ℝ) := by
+  sorry
+
+/-- Proof: cases on `x`. `Int.ofNat v`: `expDown_ofNat_le` and `Real.exp_le_exp`, since
+`v / 2 ^ P ≤ r` by `hx` (`div_le_iff₀`, `Int.cast_natCast`). `Int.negSucc v`:
+`expDown_negSucc_le`, with `-(v + 1) / 2 ^ P ≤ r` by `hx` (`Int.cast_negSucc`). -/
 theorem expDown_le (k0 N g : ℕ) (hx : (x : ℝ) ≤ r * 2 ^ P) :
     (expDown P k0 N g x : ℝ) ≤ Real.exp r * 2 ^ P := by
   sorry
 
-/-- Proof: the mirror image of `expDown_le`: `le_expK`, `le_expCoreHi` and `le_shrUp_mul` for
-`Int.ofNat v`; `expCoreLo_le`, `pow_le_expCoreLo` (the divisor is positive) and `le_divUp_mul`
-for `Int.negSucc v`. -/
+/-- Proof: the mirror image of `expDown_le`, from `le_expUp_ofNat` and `le_expUp_negSucc`. -/
 theorem le_expUp (k0 N g : ℕ) (hx : r * 2 ^ P ≤ (x : ℝ)) :
     Real.exp r * 2 ^ P ≤ (expUp P k0 N g x : ℝ) := by
   sorry

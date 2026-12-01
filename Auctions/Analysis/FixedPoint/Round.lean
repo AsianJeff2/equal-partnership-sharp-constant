@@ -22,6 +22,8 @@ numerals in one step, and comes with the one-sided inequality that the soundness
 * `Auctions.FixedPoint.shr_mul_le`, `Auctions.FixedPoint.le_shrUp_mul`,
   `Auctions.FixedPoint.le_divUp_mul`: the rounding directions.
 * `Auctions.FixedPoint.natMax_eq`, `Auctions.FixedPoint.mulFl_le`, `Auctions.FixedPoint.le_mulCl`.
+* `Auctions.FixedPoint.shl_one`, `Auctions.FixedPoint.shl_two`: the shifts `1 <<< s = 2 ^ s` and
+  `2 <<< s = 2 ^ (s + 1)`, which the later files use to read the scale.
 -/
 
 namespace Auctions.FixedPoint
@@ -40,6 +42,12 @@ def mulFl (m n P : ℕ) : ℕ := Nat.shiftRight (Nat.mul m n) P
 
 /-- `⌈m * n / 2 ^ P⌉`. -/
 def mulCl (m n P : ℕ) : ℕ := shrUp (Nat.mul m n) P
+
+theorem shl_one (s : ℕ) : Nat.shiftLeft 1 s = 2 ^ s := by
+  rw [Nat.shiftLeft_eq', Nat.shiftLeft_eq, Nat.one_mul]
+
+theorem shl_two (s : ℕ) : Nat.shiftLeft 2 s = 2 ^ (s + 1) := by
+  rw [Nat.shiftLeft_eq', Nat.shiftLeft_eq, Nat.pow_succ, Nat.mul_comm]
 
 /-- Shifting right rounds down. Proof: `Nat.shiftRight_eq_div_pow` and `Nat.div_mul_le_self`. -/
 theorem shr_mul_le (n s : ℕ) : Nat.shiftRight n s * 2 ^ s ≤ n := by

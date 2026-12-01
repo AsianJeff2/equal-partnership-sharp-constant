@@ -83,18 +83,65 @@ theorem ln2Lo_le (W J : ℕ) : (ln2Lo W J : ℝ) ≤ Real.log 2 * 2 ^ W := by
 theorem le_ln2Hi (W J : ℕ) : Real.log 2 * 2 ^ W ≤ (ln2Hi W J : ℝ) := by
   sorry
 
-/-- Proof: let `b = v.log2`, so `2 ^ b ≤ v < 2 ^ (b + 1)` (`Nat.log2_self_le`,
-`Nat.lt_log2_self`). Cases on the Boolean test (its value is not used). First case:
-`log (v / 2 ^ P) = log (v / 2 ^ b) + (b - P) * log 2` (`Real.log_div`, `Real.log_pow`), and
-`((b - P : ℕ) : ℝ) - ((P - b : ℕ) : ℝ) = b - P` (`le_total`, `Nat.cast_sub`); `subNat_eq`,
-`logRatioLo_le` (with `q = 2 ^ b`, `Nat.shiftLeft_eq`), `ln2Lo_le`, `le_ln2Hi`. Second case:
-`log (v / 2 ^ P) = (b + 1 - P) * log 2 - log (2 ^ (b + 1) / v)`, `le_logRatioHi` with
-`p = 2 ^ (b + 1) = 2 <<< b ≤ 2 * v`. -/
+/-- Change of the power of two in the denominator. Proof: `Real.log_div`, `Real.log_pow`
+(`hx.ne'`, `pow_ne_zero`), `ring`. -/
+theorem log_div_two_pow {x : ℝ} (hx : 0 < x) (P b : ℕ) :
+    Real.log (x / 2 ^ P) = Real.log (x / 2 ^ b) + ((b : ℝ) - P) * Real.log 2 := by
+  sorry
+
+/-- The same with the reciprocal ratio. Proof: as `log_div_two_pow`. -/
+theorem log_div_two_pow' {x : ℝ} (hx : 0 < x) (P c : ℕ) :
+    Real.log (x / 2 ^ P) = ((c : ℝ) - P) * Real.log 2 - Real.log (2 ^ c / x) := by
+  sorry
+
+/-- The integer `m - n` from the two truncated differences. -/
+theorem cast_sub_sub_cast (m n : ℕ) : ((m - n : ℕ) : ℝ) - ((n - m : ℕ) : ℝ) = (m : ℝ) - n := by
+  rcases le_total m n with h | h
+  · rw [Nat.sub_eq_zero_of_le h, Nat.cast_sub h]; simp
+  · rw [Nat.sub_eq_zero_of_le h, Nat.cast_sub h]; simp
+
+/-- The lower bound in the first form. Proof: `subNat_eq`, `push_cast`; `log_div_two_pow hv P b`
+and `cast_sub_sub_cast b P` write the right side as
+`log (v / 2 ^ b) * 2 ^ W + (b - P : ℕ) * (log 2 * 2 ^ W) - (P - b : ℕ) * (log 2 * 2 ^ W)`;
+`logRatioLo_le` (with `q = 2 ^ b`, `Nat.cast_pow`), `ln2Lo_le`, `le_ln2Hi` multiplied by the
+nonnegative casts (`mul_le_mul_of_nonneg_left`), `linarith`. -/
+theorem logLoW_form1 (W J J2 P : ℕ) {b : ℕ} (hb : 2 ^ b ≤ v) :
+    ((subNat (logRatioLo W J v (2 ^ b) + (b - P) * ln2Lo W J2) ((P - b) * ln2Hi W J2) : ℤ) : ℝ) ≤
+      Real.log ((v : ℝ) / 2 ^ P) * 2 ^ W := by
+  sorry
+
+/-- The lower bound in the second form. Proof: as `logLoW_form1`, with `log_div_two_pow' hv P c`
+and `le_logRatioHi` (`p = 2 ^ c`, `q = v`). -/
+theorem logLoW_form2 (W J J2 P : ℕ) {c : ℕ} (hv : 0 < v) (h1 : v ≤ 2 ^ c) (h2 : 2 ^ c ≤ 2 * v) :
+    ((subNat ((c - P) * ln2Lo W J2) (logRatioHi W J (2 ^ c) v + (P - c) * ln2Hi W J2) : ℤ) : ℝ) ≤
+      Real.log ((v : ℝ) / 2 ^ P) * 2 ^ W := by
+  sorry
+
+/-- The upper bound in the first form. Proof: the mirror image of `logLoW_form1`, with
+`le_logRatioHi` (`q = 2 ^ b ≤ p = v ≤ 2 * q`). -/
+theorem le_logHiW_form1 (W J J2 P : ℕ) {b : ℕ} (hb : 2 ^ b ≤ v) (hb' : v ≤ 2 * 2 ^ b) :
+    Real.log ((v : ℝ) / 2 ^ P) * 2 ^ W ≤
+      ((subNat (logRatioHi W J v (2 ^ b) + (b - P) * ln2Hi W J2)
+        ((P - b) * ln2Lo W J2) : ℤ) : ℝ) := by
+  sorry
+
+/-- The upper bound in the second form. Proof: the mirror image of `logLoW_form2`, with
+`logRatioLo_le` (`q = v ≤ p = 2 ^ c`). -/
+theorem le_logHiW_form2 (W J J2 P : ℕ) {c : ℕ} (hv : 0 < v) (h1 : v ≤ 2 ^ c) :
+    Real.log ((v : ℝ) / 2 ^ P) * 2 ^ W ≤
+      ((subNat ((c - P) * ln2Hi W J2)
+        (logRatioLo W J (2 ^ c) v + (P - c) * ln2Lo W J2) : ℤ) : ℝ) := by
+  sorry
+
+/-- Proof: let `b = v.log2`, so `2 ^ b ≤ v < 2 ^ (b + 1)` (`Nat.log2_self_le hv.ne'`,
+`Nat.lt_log2_self`). Unfold `logLoW`, rewrite the shifts with `shl_one`, `shl_two`, and take
+cases on the Boolean test (its value is not used): the first case is `logLoW_form1` at `b`, the
+second `logLoW_form2` at `c = b + 1` (`2 ^ (b + 1) = 2 * 2 ^ b ≤ 2 * v`, `pow_succ`). -/
 theorem logLoW_le (hv : 0 < v) :
     (logLoW P W J J2 v : ℝ) ≤ Real.log ((v : ℝ) / 2 ^ P) * 2 ^ W := by
   sorry
 
-/-- Proof: the mirror image of `logLoW_le`. -/
+/-- Proof: the mirror image of `logLoW_le`, from `le_logHiW_form1` and `le_logHiW_form2`. -/
 theorem le_logHiW (hv : 0 < v) :
     Real.log ((v : ℝ) / 2 ^ P) * 2 ^ W ≤ (logHiW P W J J2 v : ℝ) := by
   sorry

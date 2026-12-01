@@ -11,12 +11,13 @@ import Mathlib.Analysis.SpecialFunctions.Exponential
 
 The real function `expH t n y`, obtained from `y` by the steps `y ↦ 1 + t * y / j` for
 `j = n, …, 1`, equals `∑ m < n, t ^ m / m! + y * t ^ n / n!`. With `y = 1` it is a partial sum of
-the exponential series, a lower bound of `exp t` for `0 ≤ t`; with `y = 2` it is an upper bound
-for `0 ≤ t ≤ 1` (`Real.exp_bound'`). The same steps on natural numbers at the scale `2 ^ W`,
-rounded down (`expHornerLo`) or up (`expHornerHi`), bound `expH` from below and above; so do the
-repeated squarings `sqDown`, `sqUp` for the power `x ^ 2 ^ n`. The loops are written with
-`Nat.rec`, which the kernel reduces with fewer steps than the compiled form of a recursive
-definition; their unfolding equations are the `rfl` lemmas below.
+the exponential series, a lower bound of `exp t` for `0 ≤ t`; with `y = 2` and at least one step
+(`expH t (n + 1) 2`) it is an upper bound of `exp t` for `0 ≤ t ≤ 1` (`Real.exp_bound'`; with no
+step the value is `2`, which is less than `exp 1`). The same steps on natural numbers at the
+scale `2 ^ W`, rounded down (`expHornerLo`) or up (`expHornerHi`), bound `expH` from below and
+above; so do the repeated squarings `sqDown`, `sqUp` for the power `x ^ 2 ^ n`. The loops are
+written with `Nat.rec`, which the kernel reduces with fewer steps than the compiled form of a
+recursive definition; their unfolding equations are the `rfl` lemmas below.
 
 ## Main statements
 

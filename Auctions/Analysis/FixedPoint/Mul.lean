@@ -17,6 +17,9 @@ shifted by `P` binary places with the rounding direction of its endpoint.
 
 * `Auctions.FixedPoint.Ivl.mul_sound`: the product interval contains the product.
 * `Auctions.FixedPoint.Ivl.sqr_sound`: the square interval contains the square.
+* `Auctions.FixedPoint.Ivl.neg_max_le_mul_of_mem`, `Auctions.FixedPoint.Ivl.mul_le_max_of_mem`:
+  the bounds of a product of two real numbers of either sign, used when both intervals contain
+  zero.
 -/
 
 namespace Auctions.FixedPoint.Ivl
@@ -86,12 +89,75 @@ theorem contains_of_mul_bounds {lo hi : ℤ}
     (h2 : r * 2 ^ P * (s * 2 ^ P) ≤ (hi : ℝ) * 2 ^ P) : Contains P ⟨lo, hi⟩ (r * s) := by
   sorry
 
+/-- The lower bound of a product of two numbers of either sign: for `x ∈ [-A, B]` and
+`y ∈ [-C, D]` with `A, B, C, D ≥ 0`, `-max (A * D) (B * C) ≤ x * y`. -/
+theorem neg_max_le_mul_of_mem {A B C D x y : ℝ} (hA : 0 ≤ A) (hB : 0 ≤ B) (hC : 0 ≤ C)
+    (hD : 0 ≤ D) (hx1 : -A ≤ x) (hx2 : x ≤ B) (hy1 : -C ≤ y) (hy2 : y ≤ D) :
+    -max (A * D) (B * C) ≤ x * y := by
+  have h1 := le_max_left (A * D) (B * C)
+  have h2 := le_max_right (A * D) (B * C)
+  rcases le_total 0 x with hx | hx <;> rcases le_total 0 y with hy | hy
+  · nlinarith [mul_nonneg hx hy, mul_nonneg hA hD]
+  · have hBC := mul_nonneg hB hC
+    nlinarith [mul_nonneg (sub_nonneg.2 hx2) (neg_nonneg.2 hy),
+      mul_nonneg hB (by linarith : 0 ≤ y + C)]
+  · nlinarith [mul_nonneg (neg_nonneg.2 hx) (sub_nonneg.2 hy2),
+      mul_nonneg hD (by linarith : 0 ≤ x + A)]
+  · nlinarith [mul_nonneg (neg_nonneg.2 hx) (neg_nonneg.2 hy), mul_nonneg hA hD]
+
+/-- The upper bound of a product of two numbers of either sign: for `x ∈ [-A, B]` and
+`y ∈ [-C, D]` with `A, B, C, D ≥ 0`, `x * y ≤ max (A * C) (B * D)`. -/
+theorem mul_le_max_of_mem {A B C D x y : ℝ} (hA : 0 ≤ A) (hB : 0 ≤ B) (hC : 0 ≤ C)
+    (hD : 0 ≤ D) (hx1 : -A ≤ x) (hx2 : x ≤ B) (hy1 : -C ≤ y) (hy2 : y ≤ D) :
+    x * y ≤ max (A * C) (B * D) := by
+  have h := neg_max_le_mul_of_mem hA hB hD hC hx1 hx2 (neg_le_neg hy2) (by linarith : -y ≤ C)
+  nlinarith [h]
+
+/-- A lower end `⌊m * n / 2 ^ P⌋` from a lower bound `m * n ≤ z`. Proof: `mulFl_le m n P`,
+`Int.ofNat_eq_natCast`, `Int.cast_natCast`, `le_trans`. -/
+theorem ofNat_mulFl_le {m n : ℕ} {z : ℝ} (h : (m : ℝ) * n ≤ z) :
+    ((Int.ofNat (mulFl m n P) : ℤ) : ℝ) * 2 ^ P ≤ z := by
+  sorry
+
+/-- A lower end `-⌈m * n / 2 ^ P⌉` from a lower bound `-(m * n) ≤ z`. Proof: `le_mulCl m n P`,
+`negOf_eq`, `Int.cast_neg`, `Int.cast_natCast`, `neg_mul`, `linarith`. -/
+theorem negOf_mulCl_le {m n : ℕ} {z : ℝ} (h : -((m : ℝ) * n) ≤ z) :
+    ((negOf (mulCl m n P) : ℤ) : ℝ) * 2 ^ P ≤ z := by
+  sorry
+
+/-- An upper end `⌈m * n / 2 ^ P⌉` from an upper bound `z ≤ m * n`. Proof: `le_mulCl m n P`,
+casts as in `ofNat_mulFl_le`. -/
+theorem le_ofNat_mulCl {m n : ℕ} {z : ℝ} (h : z ≤ (m : ℝ) * n) :
+    z ≤ ((Int.ofNat (mulCl m n P) : ℤ) : ℝ) * 2 ^ P := by
+  sorry
+
+/-- An upper end `-⌊m * n / 2 ^ P⌋` from an upper bound `z ≤ -(m * n)`. Proof: `mulFl_le m n P`,
+casts as in `negOf_mulCl_le`. -/
+theorem le_negOf_mulFl {m n : ℕ} {z : ℝ} (h : z ≤ -((m : ℝ) * n)) :
+    z ≤ ((negOf (mulFl m n P) : ℤ) : ℝ) * 2 ^ P := by
+  sorry
+
+/-- A lower end `-⌈max (m * n) (m' * n') / 2 ^ P⌉`. Proof: `natMax_eq`, `Nat.cast_max`,
+`Nat.cast_mul` identify the cast of the maximum; `le_shrUp_mul` (cast to `ℝ`) and `negOf_eq` as
+in `negOf_mulCl_le`. -/
+theorem negOf_shrUp_natMax_le {m n m' n' : ℕ} {z : ℝ}
+    (h : -max ((m : ℝ) * n) ((m' : ℝ) * n') ≤ z) :
+    ((negOf (shrUp (natMax (Nat.mul m n) (Nat.mul m' n')) P) : ℤ) : ℝ) * 2 ^ P ≤ z := by
+  sorry
+
+/-- An upper end `⌈max (m * n) (m' * n') / 2 ^ P⌉`. Proof: as `negOf_shrUp_natMax_le`. -/
+theorem le_ofNat_shrUp_natMax {m n m' n' : ℕ} {z : ℝ}
+    (h : z ≤ max ((m : ℝ) * n) ((m' : ℝ) * n')) :
+    z ≤ ((Int.ofNat (shrUp (natMax (Nat.mul m n) (Nat.mul m' n')) P) : ℤ) : ℝ) * 2 ^ P := by
+  sorry
+
 /-- Proof: write `x = r * 2 ^ P ∈ [al, ah]`, `y = s * 2 ^ P ∈ [b.lo, b.hi]`, `0 ≤ al`. Cases on
-`b.lo`, `b.hi` (`Int.ofNat`, `Int.negSucc`); the case `0 ≤ b.lo`, `b.hi < 0` contradicts
-`hb.lo_le_hi`. In the three other cases apply `contains_of_mul_bounds` with `mulFl_le`,
-`le_mulCl`, `negOf_eq` (`Int.cast_neg`, `Int.cast_natCast`) and the corner bounds
+`b.lo`, `b.hi` (`Int.ofNat`, `Int.negSucc`; `Int.cast_natCast`, `Int.cast_negSucc` in `hb`); the
+case `0 ≤ b.lo`, `b.hi < 0` contradicts `hb.lo_le_hi`. Each of the three other cases is
+`contains_of_mul_bounds` applied to two of the endpoint lemmas `ofNat_mulFl_le`,
+`negOf_mulCl_le`, `le_ofNat_mulCl`, `le_negOf_mulFl` at a corner bound:
 `al * bl ≤ x * y ≤ ah * bh`; `-(ah * (bl + 1)) ≤ x * y ≤ ah * bh`;
-`-(ah * (bl + 1)) ≤ x * y ≤ -(al * (bh + 1))`, each by `nlinarith` from products of the
+`-(ah * (bl + 1)) ≤ x * y ≤ -(al * (bh + 1))`, each by `nlinarith` from one product of
 nonnegative differences. -/
 theorem mulPos_sound {al ah : ℕ} (hl : (al : ℝ) ≤ r * 2 ^ P) (hh : r * 2 ^ P ≤ (ah : ℝ))
     (hb : b.Contains P s) : (mulPos al ah P b).Contains P (r * s) := by
@@ -99,10 +165,10 @@ theorem mulPos_sound {al ah : ℕ} (hl : (al : ℝ) ≤ r * 2 ^ P) (hh : r * 2 ^
 
 /-- Proof: as `mulPos_sound`, with `x ∈ [-(al + 1), ah]`. For `0 ≤ b.lo`:
 `-((al + 1) * bh) ≤ x * y ≤ ah * bh`. For `b.hi < 0`:
-`-(ah * (bl + 1)) ≤ x * y ≤ (al + 1) * (bl + 1)`. For `b.lo < 0 ≤ b.hi`: split on the signs of
-`x` and `y`; `x * y ≥ -max ((al + 1) * bh) (ah * (bl + 1))` and
-`x * y ≤ max ((al + 1) * (bl + 1)) (ah * bh)` (`natMax_eq`, `le_max_left`, `le_max_right`,
-`le_shrUp_mul`). -/
+`-(ah * (bl + 1)) ≤ x * y ≤ (al + 1) * (bl + 1)`. For `b.lo < 0 ≤ b.hi`:
+`contains_of_mul_bounds` applied to `negOf_shrUp_natMax_le` at `neg_max_le_mul_of_mem` and to
+`le_ofNat_shrUp_natMax` at `mul_le_max_of_mem`, with `A = al + 1`, `B = ah`, `C = bl + 1`,
+`D = bh` (`Nat.cast_succ`). -/
 theorem mulMix_sound {al ah : ℕ} (hl : -((al : ℝ) + 1) ≤ r * 2 ^ P) (hh : r * 2 ^ P ≤ (ah : ℝ))
     (hb : b.Contains P s) : (mulMix al ah P b).Contains P (r * s) := by
   sorry
@@ -123,9 +189,11 @@ theorem mul_sound (ha : a.Contains P r) (hb : b.Contains P s) : (a.mul P b).Cont
   sorry
 
 /-- The square interval contains the square. Proof: cases on `a.lo`, `a.hi`; with
-`x = r * 2 ^ P`, `r ^ 2 = r * r` and `contains_of_mul_bounds`: `al * al ≤ x * x ≤ ah * ah` for
-`0 ≤ a.lo`; `(ah + 1) ^ 2 ≤ x * x ≤ (al + 1) ^ 2` for `a.hi < 0`; `0 ≤ x * x ≤ max ..` otherwise
-(`natMax_eq`, `abs_le`, `sq_le_sq'`). -/
+`x = r * 2 ^ P`, `r ^ 2 = r * r` and `contains_of_mul_bounds` at the endpoint lemmas:
+`al * al ≤ x * x ≤ ah * ah` for `0 ≤ a.lo` (`ofNat_mulFl_le`, `le_ofNat_mulCl`);
+`(ah + 1) * (ah + 1) ≤ x * x ≤ (al + 1) * (al + 1)` for `a.hi < 0`; otherwise the lower end is
+`0 ≤ x * x` (`mul_self_nonneg`) and the upper end is `le_ofNat_shrUp_natMax` at
+`mul_le_max_of_mem` with `A = C = al + 1`, `B = D = ah`. -/
 theorem sqr_sound (ha : a.Contains P r) : (a.sqr P).Contains P (r ^ 2) := by
   sorry
 
