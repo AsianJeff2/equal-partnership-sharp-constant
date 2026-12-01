@@ -109,7 +109,10 @@ alloc_gapPrice, payment_gapPrice, env_q_zero, env_c, coe_gapRule, gapPayment]`, 
 theorem utility_gapPrice_zero (hr : r ∈ Icc (0 : ℝ) 1) (pL pH t : ℝ) (θ : Fin 2 → ℝ) :
     (gapPrice L₀ L₁ hr pL pH).utility 0 t θ =
       if θ 0 ≤ pL ∧ pH ≤ θ 1 then r * (pL - t) else 0 := by
-  sorry
+  rw [Mechanism.utility, Environment.value_def, alloc_gapPrice, payment_gapPrice, env_q_zero,
+    env_c, coe_gapRule, gapPayment]
+  split_ifs <;> simp
+  ring
 
 /-- Partner `1` of value `t` gets `r * (t - pH)` when the sale takes place and `0` otherwise.
 
@@ -118,7 +121,10 @@ Proof sketch.  As `utility_postedPrice_one`, with `env_q_one` and `Matrix.cons_v
 theorem utility_gapPrice_one (hr : r ∈ Icc (0 : ℝ) 1) (pL pH t : ℝ) (θ : Fin 2 → ℝ) :
     (gapPrice L₀ L₁ hr pL pH).utility 1 t θ =
       if θ 0 ≤ pL ∧ pH ≤ θ 1 then r * (t - pH) else 0 := by
-  sorry
+  rw [Mechanism.utility, Environment.value_def, alloc_gapPrice, payment_gapPrice, env_q_one,
+    env_c, coe_gapRule, gapPayment]
+  split_ifs <;> simp
+  ring
 
 /-- Truthful reporting is a dominant strategy in the mechanism of two prices, for every pair of
 prices.
@@ -132,7 +138,16 @@ Proof sketch.  As `postedPrice_isDSIC`.  `intro i θ _ s _`, `fin_cases i`.  Par
 `pH ≤ s`. -/
 theorem gapPrice_isDSIC (hr : r ∈ Icc (0 : ℝ) 1) (pL pH : ℝ) :
     (gapPrice L₀ L₁ hr pL pH).IsDSIC := by
-  sorry
+  intro i θ _ s _
+  fin_cases i
+  · simp only [Fin.zero_eta, utility_gapPrice_zero, BilateralTrade.update_zero,
+      Matrix.cons_val_zero, Matrix.cons_val_one]
+    by_cases h0 : θ 0 ≤ pL <;> by_cases h1 : pH ≤ θ 1 <;> by_cases hs : s ≤ pL <;>
+      simp [h0, h1, hs] <;> nlinarith [hr.1]
+  · simp only [Fin.mk_one, utility_gapPrice_one, BilateralTrade.update_one,
+      Matrix.cons_val_zero, Matrix.cons_val_one]
+    by_cases h0 : θ 0 ≤ pL <;> by_cases h1 : pH ≤ θ 1 <;> by_cases hs : pH ≤ s <;>
+      simp [h0, h1, hs] <;> nlinarith [hr.1]
 
 /-- No type loses in the mechanism of two prices.
 
@@ -143,7 +158,22 @@ Proof sketch.  As `postedPrice_isIR`.  `intro i t _`; unfold `Mechanism.truthful
 `1` is symmetric with `r * (t - pH)` when `θ 0 ≤ pL ∧ pH ≤ t`. -/
 theorem gapPrice_isIR (hr : r ∈ Icc (0 : ℝ) 1) (pL pH : ℝ) :
     (gapPrice L₀ L₁ hr pL pH).IsIR := by
-  sorry
+  intro i t _
+  rw [Mechanism.truthfulUtility, Mechanism.interimUtility, interim_def]
+  refine integral_nonneg fun θ => ?_
+  fin_cases i
+  · simp only [Fin.zero_eta, utility_gapPrice_zero, BilateralTrade.update_zero]
+    show (0 : ℝ) ≤ _
+    split_ifs with h
+    · simp only [Matrix.cons_val_zero, Matrix.cons_val_one] at h
+      exact mul_nonneg hr.1 (by linarith [h.1])
+    · exact le_rfl
+  · simp only [Fin.mk_one, utility_gapPrice_one, BilateralTrade.update_one]
+    show (0 : ℝ) ≤ _
+    split_ifs with h
+    · simp only [Matrix.cons_val_zero, Matrix.cons_val_one] at h
+      exact mul_nonneg hr.1 (by linarith [h.2])
+    · exact le_rfl
 
 /-- The expected payments of the mechanism of two prices sum to `r * (pH - pL)` times the
 probability of the sale.
@@ -157,7 +187,17 @@ so `integral_indicator_const` gives `(prior L₀ L₁).real _ • c` with `c = -
 theorem sum_expectedPayment_gapPrice (hr : r ∈ Icc (0 : ℝ) 1) (pL pH : ℝ) :
     ∑ i, (gapPrice L₀ L₁ hr pL pH).expectedPayment i =
       r * (pH - pL) * (prior L₀ L₁).real {θ | θ 0 ≤ pL ∧ pH ≤ θ 1} := by
-  sorry
+  have key : ∀ i : Fin 2, gapPayment r pL pH i =
+      {θ : Fin 2 → ℝ | θ 0 ≤ pL ∧ pH ≤ θ 1}.indicator
+        (fun _ => (![-(r * pL), r * pH] : Fin 2 → ℝ) i) := by
+    intro i
+    funext θ
+    simp only [gapPayment, Set.indicator, Set.mem_ofPred_eq]
+  rw [Fin.sum_univ_two, Mechanism.expectedPayment, Mechanism.expectedPayment, payment_gapPrice,
+    key 0, key 1, integral_indicator_const _ (measurableSet_gap pL pH),
+    integral_indicator_const _ (measurableSet_gap pL pH), prior_eq]
+  simp only [smul_eq_mul, Matrix.cons_val_zero, Matrix.cons_val_one]
+  ring
 
 /-! ### Prices at which the sale has positive probability -/
 
@@ -169,7 +209,14 @@ almost every `θ` has `θ 1 ≤ θ 0` (`measure_eq_zero_iff_ae_notMem`, `not_lt`
 `firstBest_one` vanishes (`integral_eq_zero_of_ae`), against the hypothesis. -/
 theorem prior_lt_pos_of_firstBest_one_pos (h : 0 < firstBest 1 L₀ L₁) :
     0 < prior L₀ L₁ {θ | θ 0 < θ 1} := by
-  sorry
+  rw [pos_iff_ne_zero]
+  intro h0
+  rw [measure_eq_zero_iff_ae_notMem] at h0
+  refine h.ne' (integral_eq_zero_of_ae ?_)
+  filter_upwards [h0] with θ hθ
+  simp only [not_lt] at hθ
+  rw [max_eq_left hθ, Pi.zero_apply]
+  ring
 
 /-- The profiles at which partner `1`'s value exceeds partner `0`'s are covered by the sets of
 profiles at which partner `0`'s value is at most `p` and partner `1`'s value is at least `q`,
