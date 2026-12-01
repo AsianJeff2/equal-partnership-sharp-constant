@@ -63,26 +63,40 @@ Proof sketch. Unfold `gains`, `fb`; `Finset.sum_le_sum` twice.  For each pair,
 `mul_div_assoc` (or `nlinarith` after `rcases abs_cases (I.a i - I.b j)`). -/
 theorem gains_le_fb {y : Fin n → Fin m → ℝ} (hy : ∀ i j, 0 ≤ y i j ∧ y i j ≤ 1) :
     I.gains y ≤ I.fb := by
-  sorry
+  unfold gains fb
+  refine Finset.sum_le_sum fun i _ => Finset.sum_le_sum fun j _ => ?_
+  have hpq : 0 ≤ I.p i * I.q j := mul_nonneg (I.p_pos i).le (I.q_pos j).le
+  obtain ⟨h0, h1⟩ := hy i j
+  have key : (y i j - 1 / 2) * (I.a i - I.b j) ≤ |I.a i - I.b j| / 2 := by
+    rcases abs_cases (I.a i - I.b j) with ⟨h, h'⟩ | ⟨h, h'⟩ <;> rw [h] <;> nlinarith
+  calc I.p i * I.q j * (y i j - 1 / 2) * (I.a i - I.b j)
+      = I.p i * I.q j * ((y i j - 1 / 2) * (I.a i - I.b j)) := by ring
+    _ ≤ I.p i * I.q j * (|I.a i - I.b j| / 2) := mul_le_mul_of_nonneg_left key hpq
+    _ = I.p i * I.q j * |I.a i - I.b j| / 2 := by ring
 
 /-- The net shares of partner `0` vanish for the rule that leaves the shares unchanged.
 
 Proof sketch. Unfold `slope₀`; `← Finset.sum_mul`, `I.sum_q`, `norm_num`. -/
 theorem slope₀_half (i : Fin n) : I.slope₀ (fun _ _ => (1 / 2 : ℝ)) i = 0 := by
-  sorry
+  unfold slope₀
+  rw [← Finset.sum_mul, I.sum_q]
+  norm_num
 
 /-- The net shares of partner `1` vanish for the rule that leaves the shares unchanged.
 
 Proof sketch. Unfold `slope₁`; `← Finset.sum_mul`, `I.sum_p`, `norm_num`. -/
 theorem slope₁_half (j : Fin m) : I.slope₁ (fun _ _ => (1 / 2 : ℝ)) j = 0 := by
-  sorry
+  unfold slope₁
+  rw [← Finset.sum_mul, I.sum_p]
+  norm_num
 
 /-- The gains of the rule that leaves the shares unchanged vanish.
 
 Proof sketch. Unfold `gains`; every term has the factor `1 / 2 - 1 / 2`
 (`sub_self`, `mul_zero`, `zero_mul`, `Finset.sum_const_zero`; `simp` does it). -/
 theorem gains_half : I.gains (fun _ _ => (1 / 2 : ℝ)) = 0 := by
-  sorry
+  unfold gains
+  simp
 
 /-- The rule that leaves the shares unchanged is feasible with zero utilities.
 
@@ -91,7 +105,16 @@ Proof sketch. `refine ⟨fun _ _ => ⟨by norm_num, by norm_num⟩, fun _ => le_
 `slope₁_half` (`simp`); the budget reads `0 + 0 ≤ 0` after `gains_half` (`simp`). -/
 theorem isFeasible_half :
     I.IsFeasible (fun _ _ => (1 / 2 : ℝ)) (fun _ => 0) (fun _ => 0) := by
-  sorry
+  refine ⟨fun _ _ => ⟨by norm_num, by norm_num⟩, fun _ => le_rfl, fun _ => le_rfl,
+    ?_, ?_, ?_⟩
+  · intro i i'
+    rw [I.slope₀_half]
+    simp
+  · intro j j'
+    rw [I.slope₁_half]
+    simp
+  · rw [I.gains_half]
+    simp
 
 /-- Zero is a feasible value of the gains. -/
 theorem zero_mem_feasibleGains : (0 : ℝ) ∈ I.feasibleGains :=
