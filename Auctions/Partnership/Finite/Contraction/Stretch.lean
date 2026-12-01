@@ -105,7 +105,8 @@ theorem sum_flow (p Δ : ℕ → ℝ) (t : ℝ) (g : ℕ → ℝ) (hab : a ≤ b
 Proof sketch.  `stretchWeight_pos` and `mul_nonneg`; the first factor in three cases.  `h = a`:
 it is `t * (Δ a + p a) ≥ 0`.  `h = a + 1`: it is `Δ h + p h - t * Δ a ≥ Δ h + p h - Δ a ≥ 0`
 by `hstep a` and `t ≤ 1`, `0 < Δ a`.  `a + 1 < h`: it is `Δ h + p h - Δ (h - 1) ≥ 0` by
-`hstep (h - 1)`.  (`firstScale`, `inflow` unfold with `if_pos`/`if_neg` and `omega`.) -/
+`hstep (h - 1)`.  (Unfold `firstScale` and `inflow`; `omega` decides the conditions and
+`simp only` with `ite_true`, `ite_false` removes them.) -/
 theorem atomMass_nonneg (hk : k ∈ Ioo (0 : ℝ) 1) (hah : a ≤ h) (hhb : h < b)
     (hp : ∀ l, a ≤ l → l < b → 0 < p l) (hΔ : ∀ l, a ≤ l → l < b → 0 < Δ l)
     (hstep : ∀ l, a ≤ l → l + 1 < b → Δ l ≤ Δ (l + 1) + p (l + 1)) (ht : t ∈ Icc (0 : ℝ) 1) :
