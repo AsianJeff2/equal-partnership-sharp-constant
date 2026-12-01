@@ -2580,15 +2580,42 @@ every feasible mechanism, not only for the mechanisms one can write down.
   0.968580 is at numerically optimized parameters; the limit of the bound at the endpoints, the
   attainment of the bound and the conjecture that the family is extremal are not formalized.
 
+### Step 10. Ironing of a finite weighted sequence (`Partnership/Finite/Ironing.lean`, `Ironing/`)
+
+For finite instances of the problem at equal shares (`Partnership/Finite/Model.lean`), the
+library proves the properties of ironing that a finite analysis uses. For positive weights `w`
+and a sequence `f` on `N` points, `FinPartnership.iron w f` is the weighted least-squares
+projection of `f` on the nondecreasing sequences (`Ironing/Projection.lean`): it exists and is
+unique, and it is characterized by a variational inequality against nondecreasing sequences.
+From that inequality and summation by parts on `Fin N` (`Ironing/Abel.lean`) the library proves:
+
+- `iron w f` is nondecreasing, and equals `f` when `f` is nondecreasing
+  (`FinPartnership.iron_monotone`, `FinPartnership.iron_of_monotone`);
+- a sequence `g` that is constant on the level sets of `iron w f` has the same weighted sum
+  against `iron w f` as against `f` (`FinPartnership.sum_mul_iron`); on each maximal run of
+  equal values, `iron w f` is the weighted mean of `f`;
+- the cumulative sums of `w · iron w f` lie below those of `w · f`, with equality at the last
+  index and at every index followed by a strictly larger ironed value
+  (`FinPartnership.cum_iron_le`, `FinPartnership.cum_iron_eq`);
+- `iron w f` is the only nondecreasing sequence with these two properties of the cumulative
+  sums (`FinPartnership.iron_eq_iff`, `Ironing/Characterization.lean`);
+- adding a constant or multiplying by a nonnegative factor commutes with ironing, and every
+  lower or upper bound of `f` is also one of `iron w f` (`FinPartnership.iron_add_const`,
+  `iron_smul`, `le_iron`, `iron_le`).
+
+In the classical description the cumulative sums of the ironed sequence form the greatest convex
+minorant of the cumulative sums of `f`; that description is a remark only, and no Lean statement
+mentions a convex minorant. Nothing in these files depends on the partnership model.
+
 ## 11. What "machine-checked" means here
 
 - Every definition and every step above, except the steps marked as informal or as not
   proved, is written in Lean 4 and checked by Lean's kernel. `lake build` re-checks all of
   it.
 - The library contains no `sorry` (Lean's placeholder for a missing proof) and declares
-  no axioms. `AxiomAudit.lean` prints the axioms each of the 153 headline theorems depends
+  no axioms. `AxiomAudit.lean` prints the axioms each of the 159 headline theorems depends
   on; they are the three standard ones (`propext`, `Classical.choice`, `Quot.sound`).
-  `AxiomAuditAll.lean` checks the same for every declaration of the library, 4243 in all.
+  `AxiomAuditAll.lean` checks the same for every declaration of the library, 4321 in all.
   `scripts/check.sh` runs the build, the scan and both audits.
 - The examples show the hypotheses can be met, so the theorems are not empty: the
   uniform two-partner example is dissolvable with equal shares and not with a single

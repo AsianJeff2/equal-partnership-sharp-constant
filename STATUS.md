@@ -7,7 +7,7 @@ each result lives, and what it does not prove. `RESULTS.md` summarizes the main 
 ## Audit
 
 `scripts/check.sh` builds the library and finds no `sorry`, `admit`, `native_decide` or `axiom`
-declaration; the 153 headline theorems in `AxiomAudit.lean`, all 4243 declarations of the library
+declaration; the 159 headline theorems in `AxiomAudit.lean`, all 4321 declarations of the library
 (checked by `AxiomAuditAll.lean`) and the statements of `Results.lean` depend only on the three
 standard axioms `propext`, `Classical.choice` and `Quot.sound`.
 
@@ -237,6 +237,16 @@ standard axioms `propext`, `Classical.choice` and `Quot.sound`.
   `x = (11/13)^13`, `k = 1/13` the truncated binomial series of `Series.lean` and rational
   bounds give `rho (1/2) ≤ 0.968582` (`Extremal.rho_half_le`, `Numeric.lean`), with no
   floating-point evaluation. Explained in section 10, Step 9, of `docs/how-the-proofs-work.md`.
+- Ironing of a finite weighted sequence: `Auctions/Partnership/Finite/Ironing.lean` and
+  `Ironing/` (namespace `FinPartnership`), with finite instances of the problem at equal shares
+  in `Finite/Model.lean`. For positive weights, `iron w f` (the weighted least-squares projection
+  on the nondecreasing sequences) is nondecreasing, leaves nondecreasing sequences unchanged,
+  has the same weighted sum as `f` against any sequence constant on its level sets, and has
+  cumulative sums below those of `f` with equality at the last index and at the ends of its
+  runs of equal values; it is the only nondecreasing sequence with these properties of the
+  cumulative sums (`FinPartnership.iron_monotone`, `iron_of_monotone`, `sum_mul_iron`,
+  `cum_iron_le`, `cum_iron_eq`, `iron_eq_iff`). Explained in section 10, Step 10, of
+  `docs/how-the-proofs-work.md`.
 
 ## Not formalized
 

@@ -174,8 +174,8 @@ and Section 11):
 
    It builds the library and fails on any `sorry` (in the build output or in the sources),
    `admit`, `native_decide` or `axiom` declaration. It then runs `AxiomAudit.lean`, which prints
-   the axioms behind each of the 153 headline theorems; `AxiomAuditAll.lean`, which checks all
-   4243 declarations of the library; and `Results.lean`. Only the three standard axioms of Lean
+   the axioms behind each of the 159 headline theorems; `AxiomAuditAll.lean`, which checks all
+   4321 declarations of the library; and `Results.lean`. Only the three standard axioms of Lean
    and mathlib, `propext`, `Classical.choice` and `Quot.sound`, appear: no `sorry` and no added
    axiom. The last line of a successful run is `check.sh: all checks passed`. Continuous
    integration on GitHub runs the same check on every push.
@@ -194,7 +194,8 @@ and Section 11):
     (`EfficientShare.lean`, `EfficientRule.lean`, `NetGain.lean`), the uniform bound
     (`UniformBound.lean`), one half and `1/(2R)` (`HalfEfficiency.lean`); arbitrary laws, the
     worst-case ratio and the bound `7/8` at equal shares (`Law/`); the extremal family and the
-    upper bounds on the worst-case ratio (`Extremal/`); and the
+    upper bounds on the worst-case ratio (`Extremal/`); finite instances at equal shares and
+    the ironing of a finite weighted sequence (`Finite/`); and the
     Cramton–Gibbons–Klemperer theorems, also for arbitrary laws of the valuations
   - `Auctions/HalfEfficiency/` — first-best and second-best gains from trade: the benchmarks,
     the tightness of one half, the reduction of the lower bound to a discrete certificate, the
