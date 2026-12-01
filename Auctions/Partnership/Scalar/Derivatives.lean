@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Michael Park
 -/
 import Auctions.Partnership.Scalar.HintCalculus
+import Auctions.Partnership.Scalar.Diagonal
 
 /-!
 # First and second derivatives of the denominator `DAB` on the overlap region
@@ -36,8 +37,8 @@ overlap formula) and `hasDerivAt_dDAB_comp`; the curve
 form is what the argument along antidiagonals in `Auctions.Partnership.Scalar.Antidiagonal`
 uses.  The overlap formula is differentiated in three pieces: `hasDerivAt_DABov_half_comp`
 (twice, with the two curves exchanged) and `hasDerivAt_mul_mul_Hint_rpow_comp`; the quotient
-`x / A` in `dDAB` is `hasDerivAt_rpow_one_div_div_comp`.  `Dxy_comm` and `DAB_comm` record the
-symmetry of the denominator.
+`x / A` in `dDAB` is `hasDerivAt_rpow_one_div_div_comp`.  `DAB_comm` records the symmetry of
+the denominator, from `Dxy_comm` (`Auctions.Partnership.Scalar.Diagonal`).
 -/
 
 open MeasureTheory Set Filter
@@ -47,15 +48,6 @@ open scoped Topology
 namespace Auctions
 
 namespace Extremal
-
-/-- `Dxy` is symmetric in its first two arguments, for all real arguments.
-
-Proof sketch.  Unfold `Dxy`; rewrite the condition `y + x < 1` as `x + y < 1` (`add_comm`) and
-`Hint y x k` as `Hint x y k` (`Hint_comm`); `split_ifs` and `ring` in both cases. -/
-theorem Dxy_comm (x y k : ℝ) : Dxy x y k = Dxy y x k := by
-  unfold Dxy
-  rw [add_comm y x, Hint_comm y x]
-  split_ifs <;> ring
 
 /-- `DAB` is symmetric in the two atom masses. -/
 theorem DAB_comm (A B k : ℝ) : DAB A B k = DAB B A k :=

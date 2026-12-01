@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Michael Park
 -/
 import Auctions.Partnership.Scalar.Defs
+import Auctions.Partnership.Scalar.HintCalculus
 
 /-!
 # The scalar problem: the overlap formula, its seam and its edges
@@ -129,18 +130,6 @@ theorem Hint_nonneg (hx : 0 ≤ x) (hy : 0 ≤ y) (hxy : x + y ≤ 1) (k : ℝ) 
   refine intervalIntegral.integral_nonneg (by linarith) fun t ht => ?_
   exact mul_nonneg (Real.rpow_nonneg (by linarith [ht.1]) _)
     (Real.rpow_nonneg (by linarith [ht.2]) _)
-
-/-- The integrand of `Hint` is continuous on the open interval `(0, 1)`, for every real `k`.
-
-Proof sketch.  `(continuousOn_id.rpow_const _).mul ((continuousOn_const.sub continuousOn_id)
-.rpow_const _)`; the side conditions are `t ≠ 0` and `1 - t ≠ 0` on `Ioo 0 1` (`Or.inl`), as in
-`continuousOn_betaIntegrand`. -/
-theorem continuousOn_hintIntegrand (k : ℝ) :
-    ContinuousOn (fun t : ℝ => t ^ (-k) * (1 - t) ^ (-k)) (Ioo 0 1) := by
-  refine (continuousOn_id.rpow_const
-      fun t (ht : t ∈ Ioo (0 : ℝ) 1) => Or.inl (ne_of_gt ht.1)).mul
-    ((continuousOn_const.sub continuousOn_id).rpow_const
-      fun t (ht : t ∈ Ioo (0 : ℝ) 1) => Or.inl (sub_pos.2 ht.2).ne')
 
 /-- The integrand of `Hint x y k` is interval integrable from `x` to `1 - y` when `0 < x`,
 `0 < y` and `x + y ≤ 1`.

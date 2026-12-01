@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Michael Park
 -/
 import Auctions.Partnership.Scalar.Defs
+import Auctions.Partnership.Scalar.HintCalculus
 import Auctions.Partnership.Extremal.Main
 
 /-!
@@ -16,7 +17,8 @@ diagonal is the bound `UB (1 / 2) x k / FB (1 / 2) x k` of `Extremal.rho_le_UB_d
 
 ## Main statements
 
-* `Extremal.Hint_comm`, `Extremal.Dxy_comm`, `Extremal.psi_comm`: symmetry.
+* `Extremal.Dxy_comm`, `Extremal.psi_comm`: symmetry (the symmetry `Extremal.Hint_comm` of `Hint`
+  is in `Auctions.Partnership.Scalar.HintCalculus`).
 * `Extremal.Dxy_diag`, `Extremal.psi_diag`: the two diagonal identities.
 * `Extremal.UB_div_FB_half_eq`, `Extremal.UB_div_FB_half_eq_of_mem_params`: the ratio.
 * `Extremal.B_half_eq_sInf`: `B (1 / 2)` is the infimum of `psi / Dxy` over the diagonal.
@@ -32,22 +34,6 @@ namespace Extremal
 theorem psi_comm (A B : ℝ) : psi A B = psi B A := by
   unfold psi
   ring
-
-/-- `Hint` is symmetric: the substitution `t ↦ 1 - t` maps `[y, 1 - x]` onto `[x, 1 - y]` and
-leaves the integrand `t ^ (-k) * (1 - t) ^ (-k)` unchanged.  No hypothesis is needed.
-
-Proof sketch.  Unfold `Hint`.  `intervalIntegral.integral_comp_sub_left (a := y) (b := 1 - x)
-(fun t => t ^ (-k) * (1 - t) ^ (-k)) 1` gives
-`∫ t in y..(1 - x), (1 - t) ^ (-k) * (1 - (1 - t)) ^ (-k) = ∫ t in (1 - (1 - x))..(1 - y), _`.
-Rewrite `1 - (1 - x) = x` and `1 - (1 - t) = t` (`sub_sub_cancel`) and commute the product
-(`mul_comm`, under `intervalIntegral.integral_congr` or `simp only`). -/
-theorem Hint_comm (x y k : ℝ) : Hint x y k = Hint y x k := by
-  unfold Hint
-  have h := intervalIntegral.integral_comp_sub_left (a := y) (b := 1 - x)
-    (fun t : ℝ => t ^ (-k) * (1 - t) ^ (-k)) 1
-  simp only [sub_sub_cancel] at h
-  rw [← h]
-  exact intervalIntegral.integral_congr fun t _ => mul_comm _ _
 
 /-- `Dxy` is symmetric.  No hypothesis is needed.
 

@@ -12,7 +12,7 @@ import Auctions.Partnership.Scalar.Defs
 closed form of `Extremal.Dxy`.  This file contains the facts about it that the derivatives of
 `Extremal.DAB` use:
 
-* `continuousOn_hintIntegrand`, `intervalIntegrable_hintIntegrand`: the integrand is continuous
+* `continuousOn_hintIntegrand`, `intervalIntegrable_hintIntegrand_of_mem`: the integrand is continuous
   on `(0, 1)` and interval integrable between any two points of `(0, 1)`;
 * `Hint_comm`: `Hint x y k = Hint y x k` (substitute `t ↦ 1 - t`);
 * `hasDerivAt_Hint_comp`: for differentiable curves `u`, `v` with values in `(0, 1)` at `s`,
@@ -52,7 +52,7 @@ theorem continuousOn_hintIntegrand (k : ℝ) :
 Proof sketch.  `ContinuousOn.intervalIntegrable` applied to the restriction of
 `continuousOn_hintIntegrand` to `uIcc a b = Icc (min a b) (max a b)`, which is contained in
 `Ioo 0 1` because both endpoints are (`lt_min`, `max_lt`). -/
-theorem intervalIntegrable_hintIntegrand {a b : ℝ} (ha : a ∈ Ioo (0:ℝ) 1) (hb : b ∈ Ioo (0:ℝ) 1)
+theorem intervalIntegrable_hintIntegrand_of_mem {a b : ℝ} (ha : a ∈ Ioo (0:ℝ) 1) (hb : b ∈ Ioo (0:ℝ) 1)
     (k : ℝ) : IntervalIntegrable (fun t : ℝ => t ^ (-k) * (1 - t) ^ (-k)) volume a b := by
   refine ((continuousOn_hintIntegrand k).mono fun t ht => ?_).intervalIntegrable
   rw [uIcc, mem_Icc] at ht
@@ -80,7 +80,7 @@ integrand at the lower limit times `u'`, plus the integrand at the upper limit `
 `-v'`.
 
 Proof sketch.  Let `f t = t ^ (-k) * (1 - t) ^ (-k)`.  By `intervalIntegral.integral_hasFDerivAt`
-(interval integrability from `intervalIntegrable_hintIntegrand`; continuity at the two limits
+(interval integrability from `intervalIntegrable_hintIntegrand_of_mem`; continuity at the two limits
 from `continuousOn_hintIntegrand` and `IsOpen.continuousOn_iff` or `ContinuousOn.continuousAt`
 with `Ioo_mem_nhds`; `StronglyMeasurableAtFilter` from
 `ContinuousOn.stronglyMeasurableAtFilter isOpen_Ioo`) the map
@@ -95,7 +95,7 @@ theorem hasDerivAt_Hint_comp {k : ℝ} {u v : ℝ → ℝ} {u' v' s : ℝ}
     HasDerivAt (fun r => Hint (u r) (v r) k)
       (-(u s ^ (-k) * (1 - u s) ^ (-k)) * u' - (1 - v s) ^ (-k) * v s ^ (-k) * v') s := by
   have hw : (1 - v s) ∈ Ioo (0:ℝ) 1 := ⟨sub_pos.2 hvs.2, by linarith [hvs.1]⟩
-  have hint := intervalIntegrable_hintIntegrand hus hw k
+  have hint := intervalIntegrable_hintIntegrand_of_mem hus hw k
   have hcu := (continuousOn_hintIntegrand k).continuousAt (Ioo_mem_nhds hus.1 hus.2)
   have hcw := (continuousOn_hintIntegrand k).continuousAt (Ioo_mem_nhds hw.1 hw.2)
   have hmu := (continuousOn_hintIntegrand k).stronglyMeasurableAtFilter (μ := volume)

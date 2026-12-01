@@ -29,7 +29,7 @@ integrand without the cut-off if `t` is strictly between them, `eventually_hintW
 (`ae_continuousWithinAt_hintWeighted`).  Dominated convergence gives
 `continuousOn_rpow_mul_Hint`.  Where `x + y = 1` the integral vanishes and the two formulas of
 `Dxy` agree (`Dxy_overlap_formula_eq_of_add_eq_one`).  The two formulas are the functions
-`DxyOverlap` and `DxyOrdered` of `p = (x, y, k)` (`Dxy_eq_ite`), continuous on the closed overlap
+`DxyOverlapTriple` and `DxyOrdered` of `p = (x, y, k)` (`Dxy_eq_ite`), continuous on the closed overlap
 region with `k < 1` and where `0 < k` respectively.
 -/
 
@@ -287,7 +287,7 @@ theorem Dxy_overlap_formula_eq_of_add_eq_one {x y k : ℝ} (hk : 0 < k) (hx : 0 
   linear_combination (-2) * key x hx + (-2) * key y hy + (2 * k - 2) * hxy
 
 /-- The formula of `Dxy` for the overlap region, as a function of `p = (x, y, k)`. -/
-noncomputable def DxyOverlap (p : ℝ × ℝ × ℝ) : ℝ :=
+noncomputable def DxyOverlapTriple (p : ℝ × ℝ × ℝ) : ℝ :=
   1 - p.2.2 + p.2.2 * (p.1 + p.2.1) + p.1 ^ p.2.2 + p.2.1 ^ p.2.2
     - 2 * p.1 ^ p.2.2 * (1 - p.2.1) ^ (1 - p.2.2)
     - 2 * p.2.1 ^ p.2.2 * (1 - p.1) ^ (1 - p.2.2)
@@ -297,14 +297,14 @@ noncomputable def DxyOverlap (p : ℝ × ℝ × ℝ) : ℝ :=
 noncomputable def DxyOrdered (p : ℝ × ℝ × ℝ) : ℝ :=
   p.1 ^ p.2.2 + p.2.1 ^ p.2.2 - p.2.2 * (p.1 + p.2.1) - 1 + p.2.2
 
-/-- `Dxy` is `DxyOverlap` where `x + y < 1` and `DxyOrdered` elsewhere. -/
+/-- `Dxy` is `DxyOverlapTriple` where `x + y < 1` and `DxyOrdered` elsewhere. -/
 theorem Dxy_eq_ite (p : ℝ × ℝ × ℝ) :
-    Dxy p.1 p.2.1 p.2.2 = if p.1 + p.2.1 < 1 then DxyOverlap p else DxyOrdered p :=
+    Dxy p.1 p.2.1 p.2.2 = if p.1 + p.2.1 < 1 then DxyOverlapTriple p else DxyOrdered p :=
   rfl
 
 /-- The overlap formula is continuous on the closed overlap region with `k < 1`.
 
-Proof sketch.  Unfold `DxyOverlap` (`unfold DxyOverlap` or `show ContinuousOn (fun p => …) _`).
+Proof sketch.  Unfold `DxyOverlapTriple` (`unfold DxyOverlapTriple` or `show ContinuousOn (fun p => …) _`).
 At a point with `0 < k < 1` the powers `p.1 ^ p.2.2`, `p.2.1 ^ p.2.2`,
 `(1 - p.2.1) ^ (1 - p.2.2)` and `(1 - p.1) ^ (1 - p.2.2)` are continuous by
 `ContinuousOn.rpow` (or `Real.continuousAt_rpow` composed with the continuous projections) with
@@ -314,7 +314,7 @@ The last term is `2 * (1 - k)` times the function of `continuousOn_rpow_mul_Hint
 `ContinuousOn.add`, `ContinuousOn.sub`, `ContinuousOn.mul`, `continuousOn_const`,
 `continuousOn_fst`, `continuousOn_snd` (or `fun_prop` for the polynomial part). -/
 theorem continuousOn_DxyOverlap :
-    ContinuousOn DxyOverlap (overlapRegion ∩ {p | p.2.2 < 1}) := by
+    ContinuousOn DxyOverlapTriple (overlapRegion ∩ {p | p.2.2 < 1}) := by
   rintro p ⟨hreg, hk1⟩
   have hk0 : 0 < p.2.2 := hreg.2.2.2
   have hk1' : 0 < 1 - p.2.2 := sub_pos.2 hk1
@@ -342,7 +342,7 @@ theorem continuousOn_DxyOverlap :
   have h7 : ContinuousAt (fun p : ℝ × ℝ × ℝ => 2 * (1 - p.2.2)) p :=
     continuousAt_const.mul (continuousAt_const.sub hk')
   have h8 := h6.continuousWithinAt.add (h7.continuousWithinAt.mul h5)
-  refine h8.congr (fun q _ => ?_) ?_ <;> simp only [DxyOverlap, Pi.add_apply, Pi.mul_apply] <;>
+  refine h8.congr (fun q _ => ?_) ?_ <;> simp only [DxyOverlapTriple, Pi.add_apply, Pi.mul_apply] <;>
     ring
 
 /-- The ordered formula is continuous where `0 < k`.
@@ -367,7 +367,7 @@ theorem continuousOn_DxyOrdered : ContinuousOn DxyOrdered {p | 0 < p.2.2} := by
 /-- `Dxy` is jointly continuous in `(x, y, k)` on `[0, 1] × [0, 1] × (0, 1)`, including across
 the line `x + y = 1`.
 
-Proof sketch.  By `Dxy_eq_ite` the function is `if p.1 + p.2.1 < 1 then DxyOverlap p else
+Proof sketch.  By `Dxy_eq_ite` the function is `if p.1 + p.2.1 < 1 then DxyOverlapTriple p else
 DxyOrdered p`; apply `ContinuousOn.if`.  The frontier of `{p | p.1 + p.2.1 < 1}` is contained
 in `{p | p.1 + p.2.1 = 1}` (`frontier_lt_subset_eq`), where the two formulas agree by
 `Dxy_overlap_formula_eq_of_add_eq_one`.  The closure of `{p | p.1 + p.2.1 < 1}` is contained in

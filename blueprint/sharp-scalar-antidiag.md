@@ -33,7 +33,7 @@ one-dimensional convexity statement in closed form, without derivatives in `k`.
 
 ## H. The integral `H`
 
-**Lemma H1** (`continuousOn_hintIntegrand`, `intervalIntegrable_hintIntegrand`). The integrand
+**Lemma H1** (`continuousOn_hintIntegrand`, `intervalIntegrable_hintIntegrand_of_mem`). The integrand
 `f(t) = t^(-k) (1-t)^(-k)` is continuous on `(0, 1)`, hence integrable between any two points of
 `(0, 1)`.
 
@@ -214,7 +214,7 @@ overlap formula and the ordered formula take the same value.
 *Proof.* `1 - y = x`, `1 - x = y`, `H(x, 1-x) = 0`, and `x^k x^(1-k) = x` (also for `x = 0`), so
 the difference of the two formulas is `2 - 2(x + y) = 0`.
 
-**Lemma C7** (`DxyOverlap`, `DxyOrdered`, `Dxy_eq_ite`, `continuousOn_DxyOverlap`,
+**Lemma C7** (`DxyOverlapTriple`, `DxyOrdered`, `Dxy_eq_ite`, `continuousOn_DxyOverlap`,
 `continuousOn_DxyOrdered`). Write the two formulas as functions of `p = (x, y, k)`. The overlap
 formula is continuous on `T ∩ {k < 1}`, and the ordered formula is continuous on `{k > 0}`.
 
