@@ -23,7 +23,8 @@ The overlap bounds use the decomposition
 `DxyOverlap = (1 - k) * revPair + A * (1 - (1 - y) ^ (1 - k)) + B * (1 - (1 - x) ^ (1 - k))
 + (1 - k) * A * B * Hint`, which follows from `revPair_eq`; the last three terms are
 `(1 - k) * ∫ t in 0..1, powerTail x k t * powerTail y k (1 - t)`.  The bound
-`upperGain_le` on these terms is Chebyshev's integral inequality for the two tail functions.
+`upperGain_le` on these terms is Chebyshev's integral inequality for the two tail functions
+(`integral_powerTail_mul_le`), multiplied by `(1 - k) ^ 2`.
 The assembled statements for `Dxy` are in `Auctions.Partnership.Scalar.Boundary`.
 -/
 
@@ -64,18 +65,58 @@ theorem DxyOverlap_nonneg (hx : 0 < x) (hy : 0 < y) (hxy : x + y ≤ 1) (hk : 0 
     (hk1 : k < 1) : 0 ≤ DxyOverlap x y k := by
   sorry
 
+/-- For `0 ≤ x`, `0 ≤ y`, `x + y ≤ 1` and `0 < k < 1`:
+`x ^ k * (1 - (1 - y) ^ (1 - k)) ≤ (1 - k) * y`.
+
+Proof sketch.  `x ^ k ≤ (1 - y) ^ k` (`Real.rpow_le_rpow hx (by linarith) hk.1.le`), and
+`0 ≤ 1 - (1 - y) ^ (1 - k)` (`Real.rpow_le_one`, base `1 - y ∈ [0, 1]`, exponent `1 - k ≥ 0`), so
+the left side is at most `(1 - y) ^ k * (1 - (1 - y) ^ (1 - k))`
+(`mul_le_mul_of_nonneg_right`).  By `rpow_mul_rpow_one_sub_self` this is
+`(1 - y) ^ k - (1 - y)`, and `(1 - y) ^ k ≤ k * (1 - y) + (1 - k)` by
+`rpow_le_mul_add_one_sub`; `linarith` (or `nlinarith`). -/
+theorem rpow_mul_one_sub_rpow_le (hx : 0 ≤ x) (hy : 0 ≤ y) (hxy : x + y ≤ 1)
+    (hk : k ∈ Ioo (0 : ℝ) 1) : x ^ k * (1 - (1 - y) ^ (1 - k)) ≤ (1 - k) * y := by
+  sorry
+
 /-- The overlap formula is at most `1 - k` for `0 < x`, `0 < y`, `x + y ≤ 1`, `0 < k < 1`.
 
 Proof sketch.  By `revPair_eq`, `DxyOverlap x y k = (1 - k) * (revPair x y k
 + x ^ k * y ^ k * Hint x y k) + x ^ k * (1 - (1 - y) ^ (1 - k))
-+ y ^ k * (1 - (1 - x) ^ (1 - k))`.  The first term is at most `(1 - k) * (1 - x - y)` by
-`revPair_add_le`.  For the second: `x ^ k ≤ (1 - y) ^ k` (`Real.rpow_le_rpow`, `x ≤ 1 - y`),
-`0 ≤ 1 - (1 - y) ^ (1 - k)`, and
-`(1 - y) ^ k * (1 - y) ^ (1 - k) = 1 - y` (`rpow_mul_rpow_one_sub_self`), so it is at most
-`(1 - y) ^ k - (1 - y) ≤ (1 - k) * y` by `rpow_le_mul_add_one_sub` applied to `1 - y`.  The
-third term is at most `(1 - k) * x` in the same way.  Add up (`nlinarith` or `linarith`). -/
++ y ^ k * (1 - (1 - x) ^ (1 - k))` (unfold `DxyOverlap`; `linear_combination`).  The first term
+is at most `(1 - k) * (1 - x - y)` by `revPair_add_le` (`mul_le_mul_of_nonneg_left`).  The second
+is at most `(1 - k) * y` by `rpow_mul_one_sub_rpow_le hx.le hy.le hxy ⟨hk, hk1⟩`, and the third
+is at most `(1 - k) * x` by the same lemma with `x` and `y` exchanged (`x + y ≤ 1` rewritten as
+`y + x ≤ 1`).  Add up with `linarith`. -/
 theorem DxyOverlap_le_one_sub (hx : 0 < x) (hy : 0 < y) (hxy : x + y ≤ 1) (hk : 0 < k)
     (hk1 : k < 1) : DxyOverlap x y k ≤ 1 - k := by
+  have h0 := revPair_eq hx hy hxy hk1
+  have h1 := revPair_add_le hx hy hxy hk.le
+  have h2 := rpow_mul_one_sub_rpow_le hx.le hy.le hxy ⟨hk, hk1⟩
+  have h3 := rpow_mul_one_sub_rpow_le hy.le hx.le (by linarith : y + x ≤ 1) ⟨hk, hk1⟩
+  have h4 := mul_le_mul_of_nonneg_left h1 (by linarith : (0 : ℝ) ≤ 1 - k)
+  unfold DxyOverlap
+  nlinarith [h0, h2, h3, h4]
+
+/-- Chebyshev's integral inequality for the two tail functions: for `0 < x ≤ 1`, `0 < y ≤ 1` and
+`0 ≤ k < 1`,
+
+`∫ t in 0..1, powerTail x k t * powerTail y k (1 - t)
+  ≤ (x ^ k - k * x) / (1 - k) * ((y ^ k - k * y) / (1 - k))`.
+
+In probabilistic terms this is `E (V_x + V_y - 1)⁺ ≤ E V_x * E V_y`.
+
+Proof sketch.  Apply `intervalIntegral_mul_le_of_antitoneOn_of_monotoneOn zero_le_one` to
+`f = powerTail x k` (`(antitone_powerTail hx hk).antitoneOn _`) and
+`g = fun t => powerTail y k (1 - t)` (`(monotone_powerTail_one_sub hy hk).monotoneOn _`).  Both
+functions and their product are continuous (`continuous_powerTail`, composed with
+`continuous_const.sub continuous_id`, and `Continuous.mul`), hence interval integrable
+(`Continuous.intervalIntegrable`).  The result is `(1 - 0) * ∫ f g ≤ (∫ f) * ∫ g`; rewrite
+`sub_zero`, `one_mul`, `integral_powerTail hx hx1 hk1` and
+`integral_powerTail_one_sub hy hy1 hk1`. -/
+theorem integral_powerTail_mul_le (hx : 0 < x) (hx1 : x ≤ 1) (hy : 0 < y) (hy1 : y ≤ 1)
+    (hk : 0 ≤ k) (hk1 : k < 1) :
+    ∫ t in (0 : ℝ)..1, powerTail x k t * powerTail y k (1 - t) ≤
+      (x ^ k - k * x) / (1 - k) * ((y ^ k - k * y) / (1 - k)) := by
   sorry
 
 /-- The bound on the upper gain: for `0 < x`, `0 < y`, `x + y ≤ 1`, `0 < k < 1`,
@@ -86,19 +127,30 @@ theorem DxyOverlap_le_one_sub (hx : 0 < x) (hy : 0 < y) (hxy : x + y ≤ 1) (hk 
 In probabilistic terms this is `E (V_x + V_y - 1)⁺ ≤ E V_x * E V_y`, multiplied by
 `(1 - k) ^ 2`.
 
-Proof sketch.  Apply `intervalIntegral_mul_le_of_antitoneOn_of_monotoneOn` on `[0, 1]` to
-`f = powerTail x k` (nonincreasing by `antitone_powerTail`) and
-`g = fun t => powerTail y k (1 - t)` (nondecreasing: `antitone_powerTail` composed with
-`t ↦ 1 - t`); integrability from `continuous_powerTail`.  The left side is
-`integral_powerTail_mul`; `∫ f = (x ^ k - k * x) / (1 - k)` by `integral_powerTail`, and
-`∫ g = ∫ t in 0..1, powerTail y k t` by `intervalIntegral.integral_comp_sub_left` (`sub_self`,
-`sub_zero`), again `integral_powerTail`.  Multiply by `(1 - k) ^ 2 > 0` and clear denominators
-(`field_simp`, `div_le_div_iff_of_pos_right`, or `mul_le_mul_of_nonneg_left` then `ring_nf`). -/
+Proof sketch.  `integral_powerTail_mul_le` (with `x ≤ 1`, `y ≤ 1` from `x + y ≤ 1`), with its
+left side rewritten by `integral_powerTail_mul`, is
+`(y ^ k * (1 - (1 - x) ^ (1 - k)) + x ^ k * (1 - (1 - y) ^ (1 - k))) / (1 - k)
++ x ^ k * y ^ k * Hint x y k ≤ (x ^ k - k * x) / (1 - k) * ((y ^ k - k * y) / (1 - k))`.
+Multiply by `(1 - k) ^ 2 > 0` (`mul_le_mul_of_nonneg_left`) and clear the denominators
+(`field_simp`, `ring`). -/
 theorem upperGain_le (hx : 0 < x) (hy : 0 < y) (hxy : x + y ≤ 1) (hk : 0 < k) (hk1 : k < 1) :
     (1 - k) * (y ^ k * (1 - (1 - x) ^ (1 - k)) + x ^ k * (1 - (1 - y) ^ (1 - k)))
         + (1 - k) ^ 2 * (x ^ k * y ^ k * Hint x y k) ≤
       (x ^ k - k * x) * (y ^ k - k * y) := by
-  sorry
+  have hk' : (1 - k) ≠ 0 := by linarith
+  have h := integral_powerTail_mul_le hx (by linarith) hy (by linarith) hk.le hk1
+  rw [integral_powerTail_mul hx hy hxy hk1] at h
+  have h2 := mul_le_mul_of_nonneg_left h (sq_nonneg (1 - k))
+  have e1 : (1 - k) ^ 2 * ((y ^ k * (1 - (1 - x) ^ (1 - k)) + x ^ k * (1 - (1 - y) ^ (1 - k)))
+      / (1 - k) + x ^ k * y ^ k * Hint x y k) =
+      (1 - k) * (y ^ k * (1 - (1 - x) ^ (1 - k)) + x ^ k * (1 - (1 - y) ^ (1 - k)))
+        + (1 - k) ^ 2 * (x ^ k * y ^ k * Hint x y k) := by
+    field_simp
+  have e2 : (1 - k) ^ 2 * ((x ^ k - k * x) / (1 - k) * ((y ^ k - k * y) / (1 - k))) =
+      (x ^ k - k * x) * (y ^ k - k * y) := by
+    field_simp
+  rw [e1, e2] at h2
+  exact h2
 
 /-- The bound with the factor `1 - k` for the overlap formula: for `0 < x`, `0 < y`,
 `x + y ≤ 1`, `0 < k < 1`,

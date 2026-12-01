@@ -24,7 +24,9 @@ the derivative of `F` with respect to the mass `B = y ^ k`, and proves for `0 < 
   (`hasDerivAt_overlapSlope`);
 
 together with the continuity of `F` on `[0, 1 - x]` and its values at the two ends,
-`F 0 = k * (1 - x)` and `F (1 - x) = 2 * (1 - A) * (1 - (1 - x) ^ k)`.
+`F 0 = k * (1 - x)` and `F (1 - x) = 2 * (1 - A) * (1 - (1 - x) ^ k)`.  The continuity of
+`y ↦ Hint x y k` up to `y = 0` rests on the integrability of the integrand up to the endpoint
+`1` (`intervalIntegrable_hintIntegrand_one`).
 -/
 
 open MeasureTheory Set
@@ -88,12 +90,23 @@ theorem hasDerivAt_overlapSlope (hx : 0 < x) (hx1 : x < 1) (hy : 0 < y) (hy1 : y
     HasDerivAt (overlapSlope x k) ((1 - k) * y ^ (-k) * (2 * x ^ k * (1 - y) ^ (-k) - 1)) y := by
   sorry
 
+/-- The derivative of `s ↦ (1 - s) ^ (1 - k)` at `y < 1`, for every real `k`:
+`-((1 - k) * (1 - y) ^ (-k))`.
+
+Proof sketch.  `((hasDerivAt_id y).const_sub 1).rpow_const (Or.inl (by linarith : 1 - y ≠ 0))`
+(`HasDerivAt.rpow_const`) has derivative `-1 * (1 - k) * (1 - y) ^ (1 - k - 1)`; rewrite
+`1 - k - 1 = -k` and close with `HasDerivAt.congr_deriv` (or `convert ... using 1`) and
+`ring`. -/
+theorem hasDerivAt_one_sub_rpow (hy1 : y < 1) (k : ℝ) :
+    HasDerivAt (fun s : ℝ => (1 - s) ^ (1 - k)) (-((1 - k) * (1 - y) ^ (-k))) y := by
+  sorry
+
 /-- The derivative of `s ↦ psi (x ^ k) (s ^ k) - DxyOverlap x s k` at `y`, for `0 < x < 1` and
 `0 < y < 1`: `k * y ^ (k - 1) * overlapSlope x k y`.
 
 Proof sketch.  Rewrite the function with `psi_sub_DxyOverlap_eq`.  Derivatives of the pieces:
 `s ↦ k * s` is `k`; `s ↦ (1 - s) ^ (1 - k)` is `-((1 - k) * (1 - y) ^ (-k))`
-(`HasDerivAt.rpow_const` on `(hasDerivAt_id y).const_sub 1`, base `1 - y ≠ 0`); `s ↦ s ^ k` is
+(`hasDerivAt_one_sub_rpow hy1 k`); `s ↦ s ^ k` is
 `k * y ^ (k - 1)` (`Real.hasDerivAt_rpow_const (Or.inl hy.ne')`); the bracket is
 `hasDerivAt_overlapSlope_add`.  Product rule (`HasDerivAt.mul`).  The total is
 `-k - 2 * x ^ k * (1 - k) * (1 - y) ^ (-k) + k * y ^ (k - 1) * (overlapSlope x k y + y ^ (1 - k))
@@ -106,17 +119,27 @@ theorem hasDerivAt_psi_sub_DxyOverlap (hx : 0 < x) (hx1 : x < 1) (hy : 0 < y) (h
       (k * y ^ (k - 1) * overlapSlope x k y) y := by
   sorry
 
+/-- The integrand of `Hint` is interval integrable from `x` up to the endpoint `1`, for `0 < x`
+and `k < 1`.
+
+Proof sketch.  `t ↦ (1 - t) ^ (-k)` is interval integrable on `x..1`:
+`intervalIntegral.intervalIntegrable_rpow'` (exponent `-k > -1`) on `(1 - x)..(1 - 1)` followed
+by `IntervalIntegrable.comp_sub_left` with the constant `1` (`simpa`).  `t ↦ t ^ (-k)` is
+continuous on `uIcc x 1`, which lies in `Ioi 0` since `0 < x` and `0 < 1`
+(`ContinuousOn.rpow_const` with `Or.inl` of `t ≠ 0`; `lt_min hx one_pos` and `Set.mem_uIcc` or
+`uIcc_subset_Ioi`-style reasoning).  Combine with `IntervalIntegrable.continuousOn_mul` (or
+`IntervalIntegrable.mul_continuousOn`, after `mul_comm`). -/
+theorem intervalIntegrable_hintIntegrand_one (hx : 0 < x) (hk1 : k < 1) :
+    IntervalIntegrable (fun t : ℝ => t ^ (-k) * (1 - t) ^ (-k)) volume x 1 := by
+  sorry
+
 /-- `s ↦ Hint x s k` is continuous on `[0, 1 - x]` for `0 < x < 1` and `k < 1` (the integrand is
 integrable up to the endpoint `1`).
 
-Proof sketch.  The integrand `t ^ (-k) * (1 - t) ^ (-k)` is integrable on `uIcc x 1`:
-`t ↦ (1 - t) ^ (-k)` is interval integrable on `x..1` by
-`intervalIntegral.intervalIntegrable_rpow'` (exponent `-k > -1`, on `0..(1 - x)`) followed by
-`IntervalIntegrable.comp_sub_left` with the constant `1` (and `IntervalIntegrable.symm`), and
-`t ↦ t ^ (-k)` is continuous on `uIcc x 1` since `0 < x`; combine with
-`IntervalIntegrable.continuousOn_mul` and pass to `IntegrableOn` with
-`intervalIntegrable_iff_integrableOn_Icc_of_le` (or `IntervalIntegrable.def'`).  Then
-`intervalIntegral.continuousOn_primitive_interval` gives continuity of
+Proof sketch.  The integrand `t ^ (-k) * (1 - t) ^ (-k)` is interval integrable on `x..1` by
+`intervalIntegrable_hintIntegrand_one hx hk1`; pass to `IntegrableOn` on `uIcc x 1` with
+`IntervalIntegrable.def'` (or `intervalIntegrable_iff_integrableOn_Icc_of_le`, `uIcc_of_le`).
+Then `intervalIntegral.continuousOn_primitive_interval` gives continuity of
 `u ↦ ∫ t in x..u, _` on `uIcc x 1`; compose with `s ↦ 1 - s`, which maps `Icc 0 (1 - x)` into
 `uIcc x 1 = Icc x 1` (`ContinuousOn.comp`, `MapsTo`). -/
 theorem continuousOn_Hint (hx : 0 < x) (hx1 : x < 1) (hk1 : k < 1) :

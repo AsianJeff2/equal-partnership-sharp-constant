@@ -16,8 +16,10 @@ nondecreasing on `[a, b]`, both interval integrable together with their product,
 
 ## Main statements
 
-* `Auctions.intervalIntegral_sub_mul_sub_nonpos`: for `t ∈ [a, b]` the integral over `s` of
-  `(f s - f t) * (g s - g t)`, written out by linearity, is nonpositive.
+* `Auctions.intervalIntegral_sub_mul_sub`: the integral over `s` of
+  `(f s - f t) * (g s - g t)`, written out by linearity.
+* `Auctions.intervalIntegral_sub_mul_sub_nonpos`: for `t ∈ [a, b]` that expression is
+  nonpositive.
 * `Auctions.intervalIntegral_mul_le_of_antitoneOn_of_monotoneOn`: the inequality above.
 -/
 
@@ -25,24 +27,51 @@ open MeasureTheory Set
 
 namespace Auctions
 
+/-- Linearity: for `f`, `g` and `f * g` interval integrable on `a..b` and every real `t`,
+`∫ s in a..b, (f s - f t) * (g s - g t)
+  = ∫ f g - f t * ∫ g - g t * ∫ f + (b - a) * (f t * g t)` (integrals over `a..b`).
+
+Proof sketch.  Rewrite the integrand as `f s * g s - f t * g s - g t * f s + f t * g t`
+(`intervalIntegral.integral_congr` or `simp only` with `ring`).  Then
+`intervalIntegral.integral_add`, `intervalIntegral.integral_sub` (twice),
+`intervalIntegral.integral_const_mul` (twice), `intervalIntegral.integral_const` and
+`smul_eq_mul`; the integrability side goals are `hfg`, `hgi.const_mul _`, `hfi.const_mul _`,
+`intervalIntegrable_const` and their sums and differences (`IntervalIntegrable.sub`). -/
+theorem intervalIntegral_sub_mul_sub {f g : ℝ → ℝ} {a b : ℝ} (t : ℝ)
+    (hfi : IntervalIntegrable f volume a b) (hgi : IntervalIntegrable g volume a b)
+    (hfg : IntervalIntegrable (fun s => f s * g s) volume a b) :
+    ∫ s in a..b, (f s - f t) * (g s - g t) =
+      (∫ s in a..b, f s * g s) - f t * (∫ s in a..b, g s) - g t * (∫ s in a..b, f s)
+        + (b - a) * (f t * g t) := by
+  sorry
+
 /-- For `f` nonincreasing and `g` nondecreasing on `[a, b]` and `t ∈ [a, b]`,
 `∫ f g - f t * ∫ g - g t * ∫ f + (b - a) * (f t * g t) ≤ 0` (integrals over `a..b`).
 
-Proof sketch.  The left side is `∫ s in a..b, (f s - f t) * (g s - g t)`: expand the product and
-use `intervalIntegral.integral_add`, `intervalIntegral.integral_sub`,
-`intervalIntegral.integral_const_mul`, `intervalIntegral.integral_const` (integrability:
-`hfg`, `hgi.const_mul`, `hfi.const_mul`, `intervalIntegrable_const`).  For `s ∈ [a, b]` the
+Proof sketch.  By `intervalIntegral_sub_mul_sub` the left side is
+`∫ s in a..b, (f s - f t) * (g s - g t)` (rewrite from right to left).  For `s ∈ [a, b]` the
 integrand is nonpositive: if `s ≤ t` then `f t ≤ f s` and `g s ≤ g t`, and symmetrically
-(`le_total`, `mul_nonpos_of_nonneg_of_nonpos`, `mul_nonpos_of_nonpos_of_nonneg`).  Conclude with
-`intervalIntegral.integral_mono_on hab` against the zero function (or
-`intervalIntegral.integral_nonneg hab` applied to the negative). -/
+(`le_total`, then `nlinarith` or `mul_nonpos_of_nonneg_of_nonpos`).  Conclude with
+`intervalIntegral.integral_nonneg hab` applied to the negative of the integrand and
+`intervalIntegral.integral_neg`. -/
 theorem intervalIntegral_sub_mul_sub_nonpos {f g : ℝ → ℝ} {a b t : ℝ} (hab : a ≤ b)
     (ht : t ∈ Icc a b) (hf : AntitoneOn f (Icc a b)) (hg : MonotoneOn g (Icc a b))
     (hfi : IntervalIntegrable f volume a b) (hgi : IntervalIntegrable g volume a b)
     (hfg : IntervalIntegrable (fun s => f s * g s) volume a b) :
     (∫ s in a..b, f s * g s) - f t * (∫ s in a..b, g s) - g t * (∫ s in a..b, f s)
       + (b - a) * (f t * g t) ≤ 0 := by
-  sorry
+  rw [← intervalIntegral_sub_mul_sub t hfi hgi hfg]
+  have h : 0 ≤ ∫ s in a..b, -((f s - f t) * (g s - g t)) := by
+    refine intervalIntegral.integral_nonneg hab fun s hs => ?_
+    rcases le_total s t with hst | hts
+    · have h1 := hf hs ht hst
+      have h2 := hg hs ht hst
+      nlinarith
+    · have h1 := hf ht hs hts
+      have h2 := hg ht hs hts
+      nlinarith
+  rw [intervalIntegral.integral_neg] at h
+  linarith
 
 /-- Chebyshev's integral inequality: for `f` nonincreasing and `g` nondecreasing on `[a, b]`,
 `(b - a) * ∫ f g ≤ (∫ f) * (∫ g)` (integrals over `a..b`).
