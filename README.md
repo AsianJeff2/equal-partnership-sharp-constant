@@ -336,6 +336,14 @@ the inequality inside the box is not formalized.
 `((A + B)/2, (A + B)/2)` is at most the value at `(A, B)`
 (`Auctions.Extremal.psi_sub_mul_DAB_antidiag`, files under `Auctions/Partnership/Scalar/`).
 
+**The derivative in k.** The library proves that the integral `JK z k` of
+`-log (t (1 - t)) t^(-k) (1 - t)^(-k)` over `[0, z]` is the derivative in `k` of `J z k`
+(`Auctions.Extremal.hasDerivAt_J_k`), gives the derivative in `k` of the denominator `DAB A B k`
+on the overlap region in closed form (`Auctions.Extremal.hasDerivAt_DAB_k`), and bounds `JK z k`
+on `0 <= z <= 1/2` from both sides by truncated sums with an explicit remainder of order `z^N`
+(`Auctions.Extremal.JK_lower`, `Auctions.Extremal.JK_upper`, files under
+`Auctions/Partnership/Scalar/`).
+
 **Interval arithmetic for the kernel.** `Auctions/Analysis/FixedPoint/` is an interval
 arithmetic with integer endpoints at a binary scale, evaluated by the Lean kernel with
 `decide +kernel` (no `native_decide`): sum, product, quotient, exponential, logarithm and real

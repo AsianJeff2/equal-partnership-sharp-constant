@@ -364,6 +364,22 @@ standard axioms `propext`, `Classical.choice` and `Quot.sound`.
   `psi - c * DAB` at `((A + B)/2, (A + B)/2)` is at most its value at `(A, B)`
   (`psi_sub_mul_DAB_antidiag`, `Antidiagonal.lean`), together with the first and second
   derivative of `psi - c * DAB` along the diagonal.
+- The derivative in `k` of the scalar denominator (`Auctions/Partnership/Scalar/`, namespace
+  `Extremal`), a step toward the sharp constant at equal shares. With
+  `JK z k = ∫_0^z -log (t (1 - t)) t^(-k) (1 - t)^(-k) dt` and `HintK x y k` the same integral over
+  `[x, 1 - y]` (`JKBasic.lean`): `JK z k` is the derivative of `κ ↦ J z κ` at `k` for
+  `z ∈ (0, 1)`, `k < 1` (`Extremal.hasDerivAt_J_k`, `JDerivK.lean`); for `0 < k < 1`,
+  `A, B ∈ (0, 1)` and `A^(1/k) + B^(1/k) < 1`, `κ ↦ DAB A B κ` has derivative `DABk A B k` at
+  `k`, an explicit expression in `x = A^(1/k)`, `y = B^(1/k)`, `HintK x y k` and `Hint x y k`
+  (`Extremal.hasDerivAt_DAB_k`, `DerivK.lean`); `HintK x y k` is `2 JK (1/2) k - JK x k - JK y k`
+  for `x, y ∈ [0, 1/2]` and `JK (1 - x) k - JK y k` for `x ≥ 1/2`, `x + y ≤ 1`
+  (`Extremal.HintK_eq_of_le_half`, `Extremal.HintK_eq_of_half_le`); and for `z ∈ [0, 1/2]`,
+  `0 < k < 1` and every `N`, with `c n = binomCoeff k n`, `h n = harm k n = ∑_{i<n} 1/(k + i)`
+  and `S = ∑_{n<N} c n z^n / (n + 1 - k) (h n + 1/(n + 1 - k) - log z)`,
+  `z^(1-k) S ≤ JK z k ≤ z^(1-k) (S + 2 z^N / (N + 1 - k) (1/k + N + 1 + 1/(N + 1 - k) - log z))`
+  (`Extremal.JK_lower`, `Extremal.JK_upper`, `JSeriesK.lean`, with the bounds for the binomial
+  series of `-log (1 - u) (1 - u)^(-k)` in `HarmBounds.lean`). Explained in section 10, Step 9,
+  of `docs/how-the-proofs-work.md`. The sharp constant itself is not yet formalized.
 
 ## Not formalized
 

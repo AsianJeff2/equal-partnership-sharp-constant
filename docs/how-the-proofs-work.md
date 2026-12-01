@@ -2634,6 +2634,28 @@ every feasible mechanism, not only for the mechanisms one can write down.
   at most its value at `(A, B)` (`Extremal.psi_sub_mul_DAB_antidiag`, `Antidiagonal.lean`). The
   conditions that the segment stays in the overlap region and that `4 ≤ c(1 − k) antiS` on it are
   hypotheses of the theorem.
+- The derivative in `k` (`Partnership/Scalar/JKBasic.lean`, `JDerivK.lean`, `DerivK.lean`,
+  `HarmBounds.lean`, `JSeriesK.lean`). Differentiating `t^(−k) (1 − t)^(−k)` in `k` gives
+  `−log (t (1 − t)) t^(−k) (1 − t)^(−k)`; its integral over `[0, z]` is `JK z k`, and over
+  `[x, 1 − y]` it is `HintK x y k`. The derivative has an integrable singularity at `t = 0`,
+  dominated near `k` by its value at the larger exponent `(k + 1)/2`, so differentiation under the
+  integral sign gives that `JK z k` is the derivative of `J z k` in `k` for `z ∈ (0, 1)` and
+  `k < 1` (`Extremal.hasDerivAt_J_k`). As for `J`, the reflection `t ↦ 1 − t` writes `HintK` as a
+  combination of values of `JK` at arguments in `[0, 1/2]` (`Extremal.HintK_eq_of_le_half`,
+  `Extremal.HintK_eq_of_half_le`). On the overlap region the endpoints `x = A^(1/k)` and
+  `y = B^(1/k)` move with `k`; combining the derivative of the explicit terms, of the moving
+  endpoints and of `Hint` gives the derivative `DABk A B k` of `κ ↦ DAB A B κ` for
+  `0 < k < 1`, `A, B ∈ (0, 1)` and `A^(1/k) + B^(1/k) < 1` (`Extremal.hasDerivAt_DAB_k`). For the
+  series bounds, `−log (t (1 − t)) = −log t − log (1 − t)`; the factor `(1 − t)^(−k)` next to
+  `−log t` is the binomial series `∑ c n t^n` with `c n = binomCoeff k n`, the factor
+  `−log (1 − t) (1 − t)^(−k)` is `∑ c n h n t^n` with `h n = harm k n = ∑_{i<n} 1/(k + i)`, and
+  `t^(n−k)` and `−log t · t^(n−k)` are integrated in closed form. Cutting after `N` terms gives the lower bound
+  `z^(1−k) ∑_{n<N} c n z^n / (n + 1 − k) (h n + 1/(n + 1 − k) − log z) ≤ JK z k` for
+  `z ∈ [0, 1/2]`, `0 < k < 1` (`Extremal.JK_lower`); the two remainders are at most `2 t^N` and
+  `2 (1/k + N + 1) t^N` for `t ≤ 1/2` (shown by differentiating comparison functions,
+  `HarmBounds.lean`), which gives the upper bound with the extra term
+  `2 z^N / (N + 1 − k) (1/k + N + 1 + 1/(N + 1 − k) − log z)` inside the bracket
+  (`Extremal.JK_upper`).
 
 ### Step 10. Finite instances and the duality step at equal shares (`Partnership/Finite/`, `Analysis/PlanarSeparation.lean`)
 
