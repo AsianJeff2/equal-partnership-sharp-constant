@@ -71,12 +71,15 @@ example (A B k : ℝ) (h₁ : HintK (B ^ (1 / k)) (A ^ (1 / k)) k = HintK (A ^ (
 `-(x * log A / k ^ 2)`.
 
 Proof sketch.  `κ ↦ 1 / κ` has derivative `-1 / k ^ 2` at `k ≠ 0` (`hasDerivAt_inv hk` with
-`one_div`, or `(hasDerivAt_id k).inv hk`).  `HasDerivAt.const_rpow hA` gives the derivative
+`one_div`, or `(hasDerivAt_id' k).inv hk`).  `HasDerivAt.const_rpow hA` gives the derivative
 `A ^ (1 / k) * log A * (-1 / k ^ 2)` (up to the form of the inner derivative);
 `convert … using 1`, `field_simp`/`ring`. -/
 theorem hasDerivAt_rpow_one_div_k {A k : ℝ} (hA : 0 < A) (hk : k ≠ 0) :
     HasDerivAt (fun κ : ℝ => A ^ (1 / κ)) (-(A ^ (1 / k) * Real.log A / k ^ 2)) k := by
-  sorry
+  have h1 : HasDerivAt (fun κ : ℝ => 1 / κ) (-(1 / k ^ 2)) k := by
+    simpa [one_div] using hasDerivAt_inv hk
+  convert h1.const_rpow hA using 1
+  ring
 
 /-- The derivative in `k` of `(1 - y) ^ (1 - k)` with `y = B ^ (1 / k)` at a fixed atom mass
 `B ∈ (0, 1)`: `(1 - k) * (1 - y) ^ (-k) * (y * log B / k ^ 2) - (1 - y) ^ (1 - k) * log (1 - y)`.
@@ -90,7 +93,16 @@ theorem hasDerivAt_one_sub_rpow_k {B k : ℝ} (hk : 0 < k) (hB : B ∈ Ioo (0:�
     HasDerivAt (fun κ : ℝ => (1 - B ^ (1 / κ)) ^ (1 - κ))
       ((1 - k) * (1 - B ^ (1 / k)) ^ (-k) * (B ^ (1 / k) * Real.log B / k ^ 2)
         - (1 - B ^ (1 / k)) ^ (1 - k) * Real.log (1 - B ^ (1 / k))) k := by
-  sorry
+  have hy := rpow_one_div_mem_Ioo hk hB
+  have hf : HasDerivAt (fun κ : ℝ => 1 - B ^ (1 / κ)) (B ^ (1 / k) * Real.log B / k ^ 2) k := by
+    convert (hasDerivAt_rpow_one_div_k hB.1 hk.ne').const_sub 1 using 1
+    ring
+  have hg : HasDerivAt (fun κ : ℝ => 1 - κ) (-1) k := by
+    convert (hasDerivAt_id' k).const_sub 1 using 1
+  have h := hf.rpow hg (by linarith [hy.2])
+  convert h using 1
+  rw [show 1 - k - 1 = -k by ring]
+  ring
 
 /-- The derivative in `k` of `Hint x y k` with `x = A ^ (1 / k)`, `y = B ^ (1 / k)` at fixed
 atom masses: `HintK x y k + (1 - x) ^ (-k) * (x * log A / k ^ 2) / A
@@ -106,7 +118,16 @@ theorem hasDerivAt_Hint_rpow_k {A B k : ℝ} (hk : k ∈ Ioo (0:ℝ) 1) (hA : A 
       (HintK (A ^ (1 / k)) (B ^ (1 / k)) k
         + (1 - A ^ (1 / k)) ^ (-k) * (A ^ (1 / k) * Real.log A / k ^ 2) / A
         + (1 - B ^ (1 / k)) ^ (-k) * (B ^ (1 / k) * Real.log B / k ^ 2) / B) k := by
-  sorry
+  have hx := rpow_one_div_mem_Ioo hk.1 hA
+  have hy := rpow_one_div_mem_Ioo hk.1 hB
+  have h := hasDerivAt_Hint_comp_k hk.2 (hasDerivAt_rpow_one_div_k hA.1 hk.1.ne')
+    (hasDerivAt_rpow_one_div_k hB.1 hk.1.ne') hx hy
+  convert h using 1
+  rw [rpow_one_div_rpow_neg hk.1.ne' hA.1.le, rpow_one_div_rpow_neg hk.1.ne' hB.1.le]
+  have hA0 : A ≠ 0 := hA.1.ne'
+  have hB0 : B ≠ 0 := hB.1.ne'
+  field_simp
+  ring
 
 /-- The derivative in `k` of the part of the overlap formula `DABov` that contains
 `x = A ^ (1 / k)` outside the integral: `κ ↦ κ * x κ - 2 * B * (1 - x κ) ^ (1 - κ)` has
@@ -114,7 +135,7 @@ derivative `x - x * log A / k
   - 2 * B * ((1 - k) * (1 - x) ^ (-k) * (x * log A / k ^ 2) - (1 - x) ^ (1 - k) * log (1 - x))`.
 Nothing is assumed about `B`.
 
-Proof sketch.  `(hasDerivAt_id k).mul (hasDerivAt_rpow_one_div_k hA.1 hk.ne')` for the first
+Proof sketch.  `(hasDerivAt_id' k).mul (hasDerivAt_rpow_one_div_k hA.1 hk.ne')` for the first
 term (derivative `1 * x + k * -(x * log A / k ^ 2)`), and
 `(hasDerivAt_one_sub_rpow_k hk hA).const_mul (2 * B)` for the second; `HasDerivAt.sub`,
 `convert … using 1`, `field_simp`, `ring`. -/
@@ -123,7 +144,11 @@ theorem hasDerivAt_DABov_half_k {A B k : ℝ} (hk : 0 < k) (hA : A ∈ Ioo (0:�
       (A ^ (1 / k) - A ^ (1 / k) * Real.log A / k
         - 2 * B * ((1 - k) * (1 - A ^ (1 / k)) ^ (-k) * (A ^ (1 / k) * Real.log A / k ^ 2)
           - (1 - A ^ (1 / k)) ^ (1 - k) * Real.log (1 - A ^ (1 / k)))) k := by
-  sorry
+  have h1 := (hasDerivAt_id' k).mul (hasDerivAt_rpow_one_div_k hA.1 hk.ne')
+  have h2 := (hasDerivAt_one_sub_rpow_k hk hA).const_mul (2 * B)
+  convert h1.sub h2 using 1
+  field_simp
+  ring
 
 /-- The derivative in `k` of the integral term `2 * (1 - k) * A * B * Hint x y k` of the overlap
 formula, at fixed atom masses:
@@ -132,7 +157,7 @@ formula, at fixed atom masses:
   + 2 * (1 - k) * A * (1 - y) ^ (-k) * (y * log B / k ^ 2)`.
 
 Proof sketch.  `κ ↦ 2 * (1 - κ) * A * B` has derivative `-(2 * A * B)`
-(`((hasDerivAt_id k).const_sub 1).const_mul 2`, `HasDerivAt.mul_const`); multiply with
+(`((hasDerivAt_id' k).const_sub 1).const_mul 2`, `HasDerivAt.mul_const`); multiply with
 `hasDerivAt_Hint_rpow_k` by `HasDerivAt.mul`.  `convert … using 1`, `field_simp` (`A ≠ 0`,
 `B ≠ 0`), `ring`. -/
 theorem hasDerivAt_mul_Hint_rpow_k {A B k : ℝ} (hk : k ∈ Ioo (0:ℝ) 1) (hA : A ∈ Ioo (0:ℝ) 1)
@@ -142,7 +167,16 @@ theorem hasDerivAt_mul_Hint_rpow_k {A B k : ℝ} (hk : k ∈ Ioo (0:ℝ) 1) (hA 
           - Hint (A ^ (1 / k)) (B ^ (1 / k)) k)
         + 2 * (1 - k) * B * (1 - A ^ (1 / k)) ^ (-k) * (A ^ (1 / k) * Real.log A / k ^ 2)
         + 2 * (1 - k) * A * (1 - B ^ (1 / k)) ^ (-k) * (B ^ (1 / k) * Real.log B / k ^ 2)) k := by
-  sorry
+  have hc : HasDerivAt (fun κ : ℝ => 2 * (1 - κ) * A * B) (-(2 * A * B)) k := by
+    have := ((((hasDerivAt_id' k).const_sub 1).const_mul 2).mul_const A).mul_const B
+    convert this using 1
+    ring
+  have h := hc.mul (hasDerivAt_Hint_rpow_k hk hA hB)
+  convert h using 1
+  have hA0 : A ≠ 0 := hA.1.ne'
+  have hB0 : B ≠ 0 := hB.1.ne'
+  field_simp
+  ring
 
 /-- The derivative in `k` of the overlap formula `DABov A B k` at fixed atom masses
 `A, B ∈ (0, 1)` is `DABk A B k`.  No overlap condition is needed for the formula.
@@ -157,7 +191,20 @@ terms with `(1 - x) ^ (-k)` and `(1 - y) ^ (-k)` cancel; `convert … using 1`, 
 theorem hasDerivAt_DABov_k {A B k : ℝ} (hk : k ∈ Ioo (0:ℝ) 1) (hA : A ∈ Ioo (0:ℝ) 1)
     (hB : B ∈ Ioo (0:ℝ) 1) :
     HasDerivAt (fun κ : ℝ => DABov A B κ) (DABk A B k) k := by
-  sorry
+  have e : (fun κ : ℝ => DABov A B κ) = fun κ => ((1 - κ + A + B)
+      + (κ * A ^ (1 / κ) - 2 * B * (1 - A ^ (1 / κ)) ^ (1 - κ))
+      + (κ * B ^ (1 / κ) - 2 * A * (1 - B ^ (1 / κ)) ^ (1 - κ)))
+      + 2 * (1 - κ) * A * B * Hint (A ^ (1 / κ)) (B ^ (1 / κ)) κ := by
+    funext κ
+    unfold DABov
+    ring
+  rw [e]
+  have h0 : HasDerivAt (fun κ : ℝ => 1 - κ + A + B) (-1) k := by
+    convert (((hasDerivAt_id' k).const_sub 1).add_const A).add_const B using 1
+  convert ((h0.add (hasDerivAt_DABov_half_k (B := B) hk.1 hA)).add
+    (hasDerivAt_DABov_half_k (B := A) hk.1 hB)).add (hasDerivAt_mul_Hint_rpow_k hk hA hB) using 1
+  rw [DABk_eq]
+  ring
 
 /-- Near a parameter `k > 0` at which the overlap condition holds, `DAB` is given by the
 overlap formula.
@@ -171,7 +218,11 @@ continuity statement `h`, as in `eventually_overlap`), and `κ ≠ 0` near `k`
 theorem eventually_DAB_eq_DABov {A B k : ℝ} (hk : 0 < k) (hA : 0 < A) (hB : 0 < B)
     (hov : A ^ (1 / k) + B ^ (1 / k) < 1) :
     (fun κ : ℝ => DAB A B κ) =ᶠ[𝓝 k] fun κ => DABov A B κ := by
-  sorry
+  have hc : ContinuousAt (fun κ : ℝ => A ^ (1 / κ) + B ^ (1 / κ)) k :=
+    (hasDerivAt_rpow_one_div_k hA hk.ne').continuousAt.add
+      (hasDerivAt_rpow_one_div_k hB hk.ne').continuousAt
+  filter_upwards [hc.eventually (gt_mem_nhds hov), eventually_ne_nhds hk.ne'] with κ h1 h2
+  exact DAB_eq_of_overlap h2 hA.le hB.le h1
 
 /-- **Headline.** The derivative in `k` of the denominator of the scalar problem at fixed atom
 masses, on the overlap region: for `0 < k < 1`, `A, B ∈ (0, 1)` and
