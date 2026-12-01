@@ -49,7 +49,12 @@ Proof sketch.  `HasDerivAt.const_rpow ht.1 ((hasDerivAt_id k).neg)` gives the de
 theorem hasDerivAt_betaIntegrand_k {t : ℝ} (ht : t ∈ Ioo (0:ℝ) 1) (k : ℝ) :
     HasDerivAt (fun κ : ℝ => t ^ (-κ) * (1 - t) ^ (-κ))
       (-Real.log (t * (1 - t)) * (t ^ (-k) * (1 - t) ^ (-k))) k := by
-  sorry
+  have h0 : 0 < 1 - t := sub_pos.2 ht.2
+  have h1 := (hasDerivAt_neg k).const_rpow ht.1
+  have h2 := (hasDerivAt_neg k).const_rpow h0
+  convert h1.mul h2 using 1
+  rw [Real.log_mul ht.1.ne' h0.ne']
+  ring
 
 /-- For `0 < t < 1` the integrand of `JK` is nondecreasing in `k`.
 
@@ -61,7 +66,12 @@ Proof sketch.  `Real.rpow_le_rpow_of_exponent_ge ht.1 ht.2.le (neg_le_neg hk)` g
 theorem logBetaIntegrand_mono_k {t k₁ k₂ : ℝ} (ht : t ∈ Ioo (0:ℝ) 1) (hk : k₁ ≤ k₂) :
     -Real.log (t * (1 - t)) * (t ^ (-k₁) * (1 - t) ^ (-k₁)) ≤
       -Real.log (t * (1 - t)) * (t ^ (-k₂) * (1 - t) ^ (-k₂)) := by
-  sorry
+  have h0 : 0 < 1 - t := sub_pos.2 ht.2
+  apply mul_le_mul_of_nonneg_left
+  · exact mul_le_mul (Real.rpow_le_rpow_of_exponent_ge ht.1 ht.2.le (neg_le_neg hk))
+      (Real.rpow_le_rpow_of_exponent_ge h0 (by linarith [ht.1]) (neg_le_neg hk))
+      (Real.rpow_nonneg h0.le _) (Real.rpow_nonneg ht.1.le _)
+  · exact neg_nonneg.2 (Real.log_nonpos (mul_nonneg ht.1.le h0.le) (by nlinarith [ht.1, ht.2]))
 
 /-- A function that is continuous on `(0, 1)` is almost everywhere strongly measurable for the
 restriction of Lebesgue measure to `Ι 0 z = (0, z]`, for `z ∈ (0, 1)`. -/
@@ -92,7 +102,30 @@ and `bound t = F' k₁ t`; take `.2` of the conclusion and unfold `J`, `JK`.  He
 The three pointwise conditions hold for every `t`, so `Filter.Eventually.of_forall` serves. -/
 theorem hasDerivAt_J_k {z k : ℝ} (hz : z ∈ Ioo (0:ℝ) 1) (hk : k < 1) :
     HasDerivAt (fun κ => J z κ) (JK z k) k := by
-  sorry
+  have hkk₁ : k < (k + 1) / 2 := by linarith
+  have hk₁1 : (k + 1) / 2 < 1 := by linarith
+  have hsub : ∀ t ∈ Ι (0:ℝ) z, t ∈ Ioo (0:ℝ) 1 := by
+    intro t ht
+    rw [uIoc_of_le hz.1.le] at ht
+    exact ⟨ht.1, ht.2.trans_lt hz.2⟩
+  have hz' : z ∈ Icc (0:ℝ) 1 := Ioo_subset_Icc_self hz
+  have h0 : (0:ℝ) ∈ Icc (0:ℝ) 1 := left_mem_Icc.2 zero_le_one
+  have h := intervalIntegral.hasDerivAt_integral_of_dominated_loc_of_deriv_le
+    (F := fun κ t => t ^ (-κ) * (1 - t) ^ (-κ))
+    (F' := fun κ t => -Real.log (t * (1 - t)) * (t ^ (-κ) * (1 - t) ^ (-κ)))
+    (bound := fun t => -Real.log (t * (1 - t)) * (t ^ (-((k + 1) / 2)) * (1 - t) ^ (-((k + 1) / 2))))
+    (Iio_mem_nhds hkk₁)
+    (Eventually.of_forall fun κ =>
+      aestronglyMeasurable_restrict_uIoc_of_continuousOn (continuousOn_hintIntegrand κ) hz)
+    (intervalIntegrable_betaIntegrand_of_mem hk h0 hz')
+    (aestronglyMeasurable_restrict_uIoc_of_continuousOn (continuousOn_logBetaIntegrand k) hz)
+    (Eventually.of_forall fun t ht κ hκ => by
+      have ht' := hsub t ht
+      rw [Real.norm_of_nonneg (logBetaIntegrand_nonneg (Ioo_subset_Icc_self ht') κ)]
+      exact logBetaIntegrand_mono_k ht' (le_of_lt hκ))
+    (intervalIntegrable_logBetaIntegrand_of_mem hk₁1 h0 hz')
+    (Eventually.of_forall fun t ht κ _ => hasDerivAt_betaIntegrand_k (hsub t ht) κ)
+  exact h.2
 
 /-- The derivative in `k` of `Hint` at fixed endpoints: for `x, y ∈ (0, 1)` and `k < 1`,
 `κ ↦ Hint x y κ` has derivative `HintK x y k` at `k`.
@@ -104,7 +137,12 @@ at `1 - y ∈ (0, 1)` and at `x`, and `HasDerivAt.sub`, the right side has deriv
 `HasDerivAt.congr_of_eventuallyEq`. -/
 theorem hasDerivAt_Hint_k {x y k : ℝ} (hx : x ∈ Ioo (0:ℝ) 1) (hy : y ∈ Ioo (0:ℝ) 1)
     (hk : k < 1) : HasDerivAt (fun κ => Hint x y κ) (HintK x y k) k := by
-  sorry
+  have hy' : 1 - y ∈ Ioo (0:ℝ) 1 := ⟨by linarith [hy.2], by linarith [hy.1]⟩
+  have h := (hasDerivAt_J_k hy' hk).sub (hasDerivAt_J_k hx hk)
+  rw [HintK_eq_JK_sub_JK (Ioo_subset_Icc_self hx) (Ioo_subset_Icc_self hy) hk]
+  refine h.congr_of_eventuallyEq ?_
+  filter_upwards [Iio_mem_nhds hk] with κ hκ
+  exact Hint_eq_J_sub_J (Ioo_subset_Icc_self hx) (Ioo_subset_Icc_self hy) hκ
 
 /-- An integral over an interval that shrinks to a point, of an integrand that is small with
 the parameter, has derivative `0`: if `u` is continuous at `k` with `u k = a` and
@@ -123,7 +161,42 @@ theorem hasDerivAt_integral_of_abs_le_mul {g : ℝ → ℝ → ℝ} {u : ℝ →
     (hδ : 0 < δ) (hu : ContinuousAt u k) (hua : u k = a)
     (hg : ∀ κ, |κ - k| < δ → ∀ t, |t - a| < δ → |g κ t| ≤ C * |κ - k|) :
     HasDerivAt (fun κ => ∫ t in a..u κ, g κ t) 0 k := by
-  sorry
+  rw [hasDerivAt_iff_isLittleO, Asymptotics.isLittleO_iff]
+  intro c hc
+  have hC1 : 0 < |C| + 1 := by positivity
+  have hε : 0 < min δ (c / (|C| + 1)) := lt_min hδ (div_pos hc hC1)
+  have hu' : ∀ᶠ κ in 𝓝 k, |u κ - a| < min δ (c / (|C| + 1)) := by
+    have := Metric.tendsto_nhds.1 hu _ hε
+    simpa [Real.dist_eq, hua] using this
+  have hκ' : ∀ᶠ κ in 𝓝 k, |κ - k| < δ := by
+    filter_upwards [Metric.ball_mem_nhds k hδ] with κ hκ
+    simpa [Real.dist_eq] using hκ
+  filter_upwards [hu', hκ'] with κ h1 h2
+  have hbound : ∀ t ∈ Ι a (u κ), ‖g κ t‖ ≤ C * |κ - k| := by
+    intro t ht
+    rw [Real.norm_eq_abs]
+    apply hg κ h2 t
+    have : |t - a| ≤ |u κ - a| := by
+      rcases le_total a (u κ) with h | h
+      · rw [uIoc_of_le h] at ht
+        rw [abs_of_nonneg (by linarith [ht.1]), abs_of_nonneg (by linarith)]
+        linarith [ht.2]
+      · rw [uIoc_of_ge h] at ht
+        rw [abs_of_nonpos (by linarith [ht.2]), abs_of_nonpos (by linarith)]
+        linarith [ht.1]
+    exact this.trans_lt (h1.trans_le (min_le_left _ _))
+  have hI := intervalIntegral.norm_integral_le_of_norm_le_const hbound
+  rw [Real.norm_eq_abs] at hI
+  have e1 : C * |κ - k| * |u κ - a| ≤ |C| * |κ - k| * |u κ - a| :=
+    mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right (le_abs_self C) (abs_nonneg _))
+      (abs_nonneg _)
+  have e2 : |u κ - a| * (|C| + 1) ≤ c :=
+    ((lt_div_iff₀ hC1).1 (h1.trans_le (min_le_right _ _))).le
+  have e3 : |C| * |κ - k| * |u κ - a| ≤ c * |κ - k| := by
+    have := mul_le_mul_of_nonneg_left e2 (abs_nonneg (κ - k))
+    nlinarith [abs_nonneg (κ - k), abs_nonneg (u κ - a), abs_nonneg C]
+  simp only [hua, intervalIntegral.integral_same, sub_zero, smul_zero, Real.norm_eq_abs]
+  linarith
 
 /-- On a compact subinterval `[a, b]` of `(0, 1)` the integrand of `JK` is bounded above,
 uniformly in the parameter `κ ≤ k₁`.
@@ -136,7 +209,10 @@ Proof sketch.  The integrand at the parameter `k₁` is continuous on `Icc a b �
 theorem exists_logBetaIntegrand_le_of_mem_Icc {a b : ℝ} (ha : 0 < a) (hb : b < 1) (k₁ : ℝ) :
     ∃ C : ℝ, ∀ κ ≤ k₁, ∀ t ∈ Icc a b,
       -Real.log (t * (1 - t)) * (t ^ (-κ) * (1 - t) ^ (-κ)) ≤ C := by
-  sorry
+  have hsub : Icc a b ⊆ Ioo (0:ℝ) 1 := fun t ht => ⟨ha.trans_le ht.1, ht.2.trans_lt hb⟩
+  obtain ⟨C, hC⟩ := isCompact_Icc.bddAbove_image ((continuousOn_logBetaIntegrand k₁).mono hsub)
+  exact ⟨C, fun κ hκ t ht =>
+    (logBetaIntegrand_mono_k (hsub ht) hκ).trans (hC (mem_image_of_mem _ ht))⟩
 
 /-- The mean value inequality in the parameter at a fixed `t ∈ (0, 1)`: if the integrand of
 `JK` at `t` is at most `C` for every parameter `κ' ≤ k₁`, then for `κ, k ≤ k₁`,
@@ -151,7 +227,15 @@ theorem abs_betaIntegrand_sub_le {t k₁ C : ℝ} (ht : t ∈ Ioo (0:ℝ) 1)
     (hC : ∀ κ ≤ k₁, -Real.log (t * (1 - t)) * (t ^ (-κ) * (1 - t) ^ (-κ)) ≤ C) {κ k : ℝ}
     (hκ : κ ≤ k₁) (hk : k ≤ k₁) :
     |t ^ (-κ) * (1 - t) ^ (-κ) - t ^ (-k) * (1 - t) ^ (-k)| ≤ C * |κ - k| := by
-  sorry
+  have h := Convex.norm_image_sub_le_of_norm_hasDerivWithin_le
+    (f := fun κ' : ℝ => t ^ (-κ') * (1 - t) ^ (-κ'))
+    (f' := fun κ' => -Real.log (t * (1 - t)) * (t ^ (-κ') * (1 - t) ^ (-κ')))
+    (s := Iic k₁) (fun κ' _ => (hasDerivAt_betaIntegrand_k ht κ').hasDerivWithinAt)
+    (fun κ' hκ' => by
+      rw [Real.norm_of_nonneg (logBetaIntegrand_nonneg (Ioo_subset_Icc_self ht) κ')]
+      exact hC κ' hκ') (convex_Iic k₁) hk hκ
+  simp only [Real.norm_eq_abs] at h
+  exact h
 
 /-- Near a point `a ∈ (0, 1)` the integrand `t ^ (-κ) * (1 - t) ^ (-κ)` is Lipschitz in the
 parameter at `k`, uniformly in `t`.
@@ -204,7 +288,19 @@ theorem Hint_eq_add_of_mem {p q a b : ℝ} (hp : p ∈ Ioo (0:ℝ) 1) (hq : q �
     Hint p q κ = Hint p q k + (Hint a b κ - Hint a b k)
       + (∫ t in (1 - b)..(1 - q), (t ^ (-κ) * (1 - t) ^ (-κ) - t ^ (-k) * (1 - t) ^ (-k)))
       - ∫ t in a..p, (t ^ (-κ) * (1 - t) ^ (-κ) - t ^ (-k) * (1 - t) ^ (-k)) := by
-  sorry
+  have hq' : 1 - q ∈ Ioo (0:ℝ) 1 := ⟨by linarith [hq.2], by linarith [hq.1]⟩
+  have hb' : 1 - b ∈ Ioo (0:ℝ) 1 := ⟨by linarith [hb.2], by linarith [hb.1]⟩
+  have I : ∀ (c x y : ℝ), x ∈ Ioo (0:ℝ) 1 → y ∈ Ioo (0:ℝ) 1 →
+      IntervalIntegrable (fun t : ℝ => t ^ (-c) * (1 - t) ^ (-c)) volume x y :=
+    fun c x y hx hy => intervalIntegrable_hintIntegrand_of_mem hx hy c
+  simp only [Hint]
+  rw [intervalIntegral.integral_sub (I κ _ _ hb' hq') (I k _ _ hb' hq'),
+    intervalIntegral.integral_sub (I κ _ _ ha hp) (I k _ _ ha hp)]
+  have e1 := fun c => intervalIntegral.integral_add_adjacent_intervals (I c a p ha hp)
+    (I c p (1 - q) hp hq')
+  have e2 := fun c => intervalIntegral.integral_add_adjacent_intervals (I c a (1 - b) ha hb')
+    (I c (1 - b) (1 - q) hb' hq')
+  linarith [e1 κ, e1 k, e2 κ, e2 k]
 
 /-- For `u`, `v` continuous at `k` with `u k, v k ∈ (0, 1)`, the decomposition
 `Hint_eq_add_of_mem` with `p = u κ`, `q = v κ`, `a = u k`, `b = v k` holds for `κ` near `k`
