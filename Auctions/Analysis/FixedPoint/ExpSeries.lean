@@ -1,0 +1,120 @@
+/-
+Copyright (c) 2026 Michael Park. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Michael Park
+-/
+import Auctions.Analysis.FixedPoint.Round
+import Mathlib.Analysis.SpecialFunctions.Exponential
+
+/-!
+# The exponential series in Horner form, with directed rounding
+
+The real function `expH t n y`, obtained from `y` by the steps `y ↦ 1 + t * y / j` for
+`j = n, …, 1`, equals `∑ m < n, t ^ m / m! + y * t ^ n / n!`. With `y = 1` it is a partial sum of
+the exponential series, a lower bound of `exp t` for `0 ≤ t`; with `y = 2` it is an upper bound
+for `0 ≤ t ≤ 1` (`Real.exp_bound'`). The same steps on natural numbers at the scale `2 ^ W`,
+rounded down (`expHornerLo`) or up (`expHornerHi`), bound `expH` from below and above; so do the
+repeated squarings `sqDown`, `sqUp` for the power `x ^ 2 ^ n`. The loops are written with
+`Nat.rec`, which the kernel reduces with fewer steps than the compiled form of a recursive
+definition; their unfolding equations are the `rfl` lemmas below.
+
+## Main statements
+
+* `Auctions.FixedPoint.expH_eq`, `Auctions.FixedPoint.expH_le_exp`,
+  `Auctions.FixedPoint.exp_le_expH`.
+* `Auctions.FixedPoint.expHornerLo_le`, `Auctions.FixedPoint.le_expHornerHi`.
+* `Auctions.FixedPoint.sqDown_le`, `Auctions.FixedPoint.le_sqUp`.
+-/
+
+namespace Auctions.FixedPoint
+
+/-- The Horner form of the exponential series: the steps `y ↦ 1 + t * y / j`, `j = n, …, 1`. -/
+noncomputable def expH (t : ℝ) (n : ℕ) (y : ℝ) : ℝ :=
+  Nat.rec (motive := fun _ => ℝ → ℝ) (fun y => y)
+    (fun j ih y => ih (1 + t * y / ((j : ℝ) + 1))) n y
+
+/-- The Horner steps at the scale `2 ^ W`, rounded down: `h ↦ 2 ^ W + ⌊⌊T * h / 2 ^ W⌋ / j⌋`. -/
+def expHornerLo (W T n h : ℕ) : ℕ :=
+  Nat.rec (motive := fun _ => ℕ → ℕ) (fun h => h)
+    (fun j ih h => ih (Nat.add (Nat.shiftLeft 1 W)
+      (Nat.div (Nat.shiftRight (Nat.mul T h) W) (Nat.succ j)))) n h
+
+/-- The Horner steps at the scale `2 ^ W`, rounded up. -/
+def expHornerHi (W T n h : ℕ) : ℕ :=
+  Nat.rec (motive := fun _ => ℕ → ℕ) (fun h => h)
+    (fun j ih h => ih (Nat.add (Nat.shiftLeft 1 W)
+      (divUp (shrUp (Nat.mul T h) W) (Nat.succ j)))) n h
+
+/-- `n` squarings at the scale `2 ^ W`, rounded down. -/
+def sqDown (W n y : ℕ) : ℕ :=
+  Nat.rec (motive := fun _ => ℕ → ℕ) (fun y => y)
+    (fun _ ih y => ih (Nat.shiftRight (Nat.mul y y) W)) n y
+
+/-- `n` squarings at the scale `2 ^ W`, rounded up. -/
+def sqUp (W n y : ℕ) : ℕ :=
+  Nat.rec (motive := fun _ => ℕ → ℕ) (fun y => y) (fun _ ih y => ih (shrUp (Nat.mul y y) W)) n y
+
+variable {W T n h y : ℕ} {t x z : ℝ}
+
+@[simp] theorem expH_zero (t z : ℝ) : expH t 0 z = z := rfl
+theorem expH_succ (t : ℝ) (n : ℕ) (z : ℝ) :
+    expH t (n + 1) z = expH t n (1 + t * z / ((n : ℝ) + 1)) := rfl
+@[simp] theorem expHornerLo_zero (W T h : ℕ) : expHornerLo W T 0 h = h := rfl
+theorem expHornerLo_succ (W T n h : ℕ) : expHornerLo W T (n + 1) h =
+    expHornerLo W T n (1 <<< W + (T * h) >>> W / (n + 1)) := rfl
+@[simp] theorem expHornerHi_zero (W T h : ℕ) : expHornerHi W T 0 h = h := rfl
+theorem expHornerHi_succ (W T n h : ℕ) : expHornerHi W T (n + 1) h =
+    expHornerHi W T n (1 <<< W + divUp (shrUp (T * h) W) (n + 1)) := rfl
+@[simp] theorem sqDown_zero (W y : ℕ) : sqDown W 0 y = y := rfl
+theorem sqDown_succ (W n y : ℕ) : sqDown W (n + 1) y = sqDown W n (Nat.shiftRight (y * y) W) := rfl
+@[simp] theorem sqUp_zero (W y : ℕ) : sqUp W 0 y = y := rfl
+theorem sqUp_succ (W n y : ℕ) : sqUp W (n + 1) y = sqUp W n (shrUp (y * y) W) := rfl
+
+/-- The closed form of the Horner steps. Proof: induction on `n` for all `z`; in the step use
+`expH_succ`, the induction hypothesis at `1 + t * z / (n + 1)`, `Finset.sum_range_succ`,
+`Nat.factorial_succ`, `pow_succ`, then `field_simp` and `ring`. -/
+theorem expH_eq (t : ℝ) (n : ℕ) (z : ℝ) :
+    expH t n z = ∑ m ∈ Finset.range n, t ^ m / (m.factorial : ℝ) + z * t ^ n / (n.factorial : ℝ) := by
+  sorry
+
+/-- Proof: by `expH_eq`, `expH t n 1 = ∑ m < n + 1, t ^ m / m!` (`Finset.sum_range_succ`,
+`one_mul`), and `Real.sum_le_exp_of_nonneg ht (n + 1)`. -/
+theorem expH_le_exp (ht : 0 ≤ t) (n : ℕ) : expH t n 1 ≤ Real.exp t := by
+  sorry
+
+/-- Proof: `Real.exp_bound' ht0 ht1 (Nat.succ_pos n)` bounds `exp t` by
+`∑ m < n + 1, t ^ m / m! + t ^ (n + 1) * (n + 2) / ((n + 1)! * (n + 1))`; `expH_eq` and
+`(n + 2) / (n + 1) ≤ 2` (`div_le_iff₀`, `pow_nonneg`) finish. -/
+theorem exp_le_expH (ht0 : 0 ≤ t) (ht1 : t ≤ 1) (n : ℕ) : Real.exp t ≤ expH t (n + 1) 2 := by
+  sorry
+
+/-- Proof: induction on `n` for all `h`, `z`. Step: `expHornerLo_succ` (`Nat.shiftLeft_eq`, `Nat.shiftRight_eq_div_pow`), `expH_succ`; the new
+value satisfies `2 ^ W + ⌊⌊T * h / 2 ^ W⌋ / (n + 1)⌋ ≤ (1 + t * z / (n + 1)) * 2 ^ W` by
+`Nat.cast_div_le` twice, `hT`, `hh` and `mul_le_mul`; the new `z` is nonnegative. -/
+theorem expHornerLo_le (ht : 0 ≤ t) (hz : 0 ≤ z) (hT : (T : ℝ) ≤ t * 2 ^ W)
+    (hh : (h : ℝ) ≤ z * 2 ^ W) : (expHornerLo W T n h : ℝ) ≤ expH t n z * 2 ^ W := by
+  sorry
+
+/-- Proof: induction on `n` for all `h`, `z`, as `expHornerLo_le`, with `le_shrUp_mul` and
+`le_divUp_mul` (cast to `ℝ`) for the two roundings up. -/
+theorem le_expHornerHi (ht : 0 ≤ t) (hz : 0 ≤ z) (hT : t * 2 ^ W ≤ (T : ℝ))
+    (hh : z * 2 ^ W ≤ (h : ℝ)) : expH t n z * 2 ^ W ≤ (expHornerHi W T n h : ℝ) := by
+  sorry
+
+/-- Proof: induction on `n` for all `y`, `x`. Step: `sqDown_succ`; by `shr_mul_le`,
+`⌊y * y / 2 ^ W⌋ * 2 ^ W ≤ y * y ≤ (x * 2 ^ W) ^ 2`, so the new value is at most
+`x ^ 2 * 2 ^ W`; the induction hypothesis at `x ^ 2` and `pow_succ`, `pow_mul` give
+`(x ^ 2) ^ 2 ^ n = x ^ 2 ^ (n + 1)`. -/
+theorem sqDown_le (hx : 0 ≤ x) (hy : (y : ℝ) ≤ x * 2 ^ W) :
+    (sqDown W n y : ℝ) ≤ x ^ 2 ^ n * 2 ^ W := by
+  sorry
+
+/-- Proof: as `sqDown_le`, with `le_shrUp_mul`. -/
+theorem le_sqUp (hx : 0 ≤ x) (hy : x * 2 ^ W ≤ (y : ℝ)) :
+    x ^ 2 ^ n * 2 ^ W ≤ (sqUp W n y : ℝ) := by
+  sorry
+
+example : expHornerLo 4 8 2 16 = 26 ∧ expHornerHi 4 8 2 32 = 28 ∧ sqDown 4 2 24 = 81 ∧
+    sqUp 4 2 24 = 81 ∧ sqDown 4 1 25 = 39 ∧ sqUp 4 1 25 = 40 := by decide
+
+end Auctions.FixedPoint
