@@ -2,7 +2,8 @@
 
 Setting. Two models of the dissolution problem at equal shares.
 
-- *Finite instances* (`Auctions/Partnership/Finite/Model.lean`, `blueprint/sharp-finite-duality.md`).
+- *Finite instances* (`Auctions/Partnership/Finite/Model.lean`,
+  `blueprint/sharp-finite-duality.md`).
   An instance `I` has `n` types `a_1 < … < a_n` with probabilities `p_i > 0` on one side and `m`
   types `b_1 < … < b_m` with probabilities `q_j > 0` on the other, independent. A rule `y_ij ∈
   [0, 1]` is the final share of partner `0`. Incentive compatibility and individual rationality
@@ -94,8 +95,8 @@ instance `I` with `I.fb > 0` and `I.secondBest / I.fb < c`. Proof: otherwise
   side, with the same value) it reads `0 ≤ I.secondBest` and holds for every `c`. No quotient with
   denominator `0` occurs in D1-D3; in D4 and D5 the quotient is taken for `I.fb > 0` only.
 - **The range of `c`.** D3 is stated for `c ∈ [0, 1]` as in the plan. Neither bound is needed
-  for the conclusion: D2 and D4 hold for every real `c`. For `c < 0` the conclusion is
-  `rho(1/2) ≥ 0`; and `h(c)` implies `c ≤ rho(1/2) ≤ 1`, so the upper bound follows from the
+  for the conclusion: D2 and D4 hold for every real `c`. For `c < 0` the conclusion
+  follows from `rho(1/2) ≥ 0`; and `h(c)` implies `c ≤ rho(1/2) ≤ 1`, so the upper bound follows from the
   hypothesis on the instances.
 - **Intervals.** The hypothesis of the package coarsening quantifies over the laws with finite
   support on an arbitrary interval containing the support. D1 supplies it in this generality,
