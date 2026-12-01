@@ -19,8 +19,14 @@ The only term that is not a composition of continuous elementary functions is
 (`0 ≤ x`, `0 ≤ y`, `x + y ≤ 1`, `0 < k`) it is the integral over the real line of
 `hintWeighted (x, y, k) t`, the function `x ^ k * y ^ k * (t ^ (-k) * (1 - t) ^ (-k))` cut off
 outside `(x, 1 - y]` (`rpow_mul_rpow_mul_Hint_eq_integral`).  This integrand is bounded by the
-indicator of `(0, 1]` (`abs_hintWeighted_le`), and for every `t` other than the two limits it is
-continuous in the parameters (`continuousWithinAt_hintWeighted`); dominated convergence gives
+indicator of `(0, 1]` (`abs_hintWeighted_le`), which is integrable
+(`integrable_indicator_Ioc_zero_one`); it is measurable (`aestronglyMeasurable_hintWeighted`);
+and for every `t` other than the two limits it is continuous in the parameters
+(`continuousWithinAt_hintWeighted`: near the parameter point it is zero if `t` is outside the
+closed interval between the limits, `eventually_hintWeighted_eq_zero`, and it is the weighted
+integrand without the cut-off if `t` is strictly between them, `eventually_hintWeighted_eq` and
+`continuousAt_rpow_mul_rpow_mul_hintIntegrand`), hence for almost every `t`
+(`ae_continuousWithinAt_hintWeighted`).  Dominated convergence gives
 `continuousOn_rpow_mul_Hint`.  Where `x + y = 1` the integral vanishes and the two formulas of
 `Dxy` agree (`Dxy_overlap_formula_eq_of_add_eq_one`).  The two formulas are the functions
 `DxyOverlap` and `DxyOrdered` of `p = (x, y, k)` (`Dxy_eq_ite`), continuous on the closed overlap
@@ -90,24 +96,139 @@ product of `p.1 ^ k * t ^ (-k)` and `p.2.1 ^ k * (1 - t) ^ (-k)` (`ring`), both 
 `abs_of_nonneg`, `mul_nonneg`, and `mul_le_mul` against `1 * 1` (`one_mul`). -/
 theorem abs_hintWeighted_le {p : ℝ × ℝ × ℝ} (hp : p ∈ overlapRegion) (t : ℝ) :
     |hintWeighted p t| ≤ (Ioc (0:ℝ) 1).indicator (fun _ => (1:ℝ)) t := by
-  sorry
+  obtain ⟨hx, hy, hxy, hk⟩ := hp
+  by_cases ht : t ∈ Ioc p.1 (1 - p.2.1)
+  · have ht01 : t ∈ Ioc (0:ℝ) 1 := ⟨hx.trans_lt ht.1, ht.2.trans (by linarith)⟩
+    rw [hintWeighted, Set.indicator_of_mem ht, Set.indicator_of_mem ht01]
+    have h1 := rpow_mul_rpow_neg_mem_Icc hk hx ht.1.le
+    have h2 := rpow_mul_rpow_neg_mem_Icc hk hy (by linarith [ht.2] : p.2.1 ≤ 1 - t)
+    have e : p.1 ^ p.2.2 * p.2.1 ^ p.2.2 * (t ^ (-p.2.2) * (1 - t) ^ (-p.2.2))
+        = p.1 ^ p.2.2 * t ^ (-p.2.2) * (p.2.1 ^ p.2.2 * (1 - t) ^ (-p.2.2)) := by ring
+    rw [e, abs_of_nonneg (mul_nonneg h1.1 h2.1)]
+    calc p.1 ^ p.2.2 * t ^ (-p.2.2) * (p.2.1 ^ p.2.2 * (1 - t) ^ (-p.2.2))
+        ≤ 1 * 1 := mul_le_mul h1.2 h2.2 h2.1 zero_le_one
+      _ = 1 := one_mul 1
+  · rw [hintWeighted, Set.indicator_of_notMem ht, abs_zero]
+    exact Set.indicator_nonneg (fun _ _ => zero_le_one) t
+
+/-- For `t` strictly below the lower limit `x₀` or strictly above the upper limit `1 - y₀` of
+`p₀ = (x₀, y₀, k₀)`, the integrand `hintWeighted p t` vanishes for all `p` near `p₀`.
+
+Proof sketch.  If `t < p₀.1` then `t < p.1` for `p` near `p₀`
+(`(continuous_fst.tendsto p₀).eventually (lt_mem_nhds ‹_›)`), so `t ∉ Ioc p.1 (1 - p.2.1)` and
+the indicator is `0` (`Set.indicator_of_notMem`).  If `1 - p₀.2.1 < t`, the same with the
+continuous function `p ↦ 1 - p.2.1` and `gt_mem_nhds`. -/
+theorem eventually_hintWeighted_eq_zero {p₀ : ℝ × ℝ × ℝ} {t : ℝ}
+    (ht : t < p₀.1 ∨ 1 - p₀.2.1 < t) : ∀ᶠ p in 𝓝 p₀, hintWeighted p t = 0 := by
+  rcases ht with ht | ht
+  · filter_upwards [(continuous_fst.tendsto p₀).eventually (lt_mem_nhds ht)] with p hp
+    rw [hintWeighted]
+    exact Set.indicator_of_notMem (show t ∉ Ioc p.1 (1 - p.2.1) from fun h => lt_asymm hp h.1) _
+  · have hc : Continuous fun p : ℝ × ℝ × ℝ => 1 - p.2.1 :=
+      continuous_const.sub (continuous_fst.comp continuous_snd)
+    filter_upwards [(hc.tendsto p₀).eventually (gt_mem_nhds ht)] with p hp
+    rw [hintWeighted]
+    exact Set.indicator_of_notMem (show t ∉ Ioc p.1 (1 - p.2.1) from fun h => not_lt.2 h.2 hp) _
+
+/-- For `t` strictly between the limits `x₀` and `1 - y₀` of `p₀ = (x₀, y₀, k₀)`, the cut-off in
+`hintWeighted p t` is inactive for all `p` near `p₀`.
+
+Proof sketch.  `p.1 < t` and `t < 1 - p.2.1` hold for `p` near `p₀` by continuity of the two
+limits (`gt_mem_nhds`, `lt_mem_nhds`), so `t ∈ Ioc p.1 (1 - p.2.1)`:
+`Set.indicator_of_mem`. -/
+theorem eventually_hintWeighted_eq {p₀ : ℝ × ℝ × ℝ} {t : ℝ} (ht₁ : p₀.1 < t)
+    (ht₂ : t < 1 - p₀.2.1) :
+    ∀ᶠ p in 𝓝 p₀, hintWeighted p t
+      = p.1 ^ p.2.2 * p.2.1 ^ p.2.2 * (t ^ (-p.2.2) * (1 - t) ^ (-p.2.2)) := by
+  have hc : Continuous fun p : ℝ × ℝ × ℝ => 1 - p.2.1 :=
+    continuous_const.sub (continuous_fst.comp continuous_snd)
+  filter_upwards [(continuous_fst.tendsto p₀).eventually (gt_mem_nhds ht₁),
+    (hc.tendsto p₀).eventually (lt_mem_nhds ht₂)] with p h1 h2
+  rw [hintWeighted]
+  exact Set.indicator_of_mem (show t ∈ Ioc p.1 (1 - p.2.1) from ⟨h1, h2.le⟩) _
+
+/-- For fixed `t ∈ (0, 1)` the weighted integrand
+`(x, y, k) ↦ x ^ k * y ^ k * (t ^ (-k) * (1 - t) ^ (-k))` is continuous at every point
+`p₀ = (x₀, y₀, k₀)` with `0 < k₀`, whatever `x₀` and `y₀` are.
+
+Proof sketch.  `p.1 ^ p.2.2` and `p.2.1 ^ p.2.2` by `ContinuousAt.rpow` with `Or.inr hk` (the
+exponent is positive at `p₀`); `t ^ (-p.2.2)` and `(1 - t) ^ (-p.2.2)` by `ContinuousAt.rpow`
+with `Or.inl` (the constant bases `t` and `1 - t` are nonzero); `ContinuousAt.mul`. -/
+theorem continuousAt_rpow_mul_rpow_mul_hintIntegrand {p₀ : ℝ × ℝ × ℝ} (hk : 0 < p₀.2.2) {t : ℝ}
+    (ht : t ∈ Ioo (0:ℝ) 1) :
+    ContinuousAt (fun p : ℝ × ℝ × ℝ =>
+      p.1 ^ p.2.2 * p.2.1 ^ p.2.2 * (t ^ (-p.2.2) * (1 - t) ^ (-p.2.2))) p₀ := by
+  have hk' : ContinuousAt (fun p : ℝ × ℝ × ℝ => p.2.2) p₀ :=
+    (continuous_snd.comp continuous_snd).continuousAt
+  have h1 : ContinuousAt (fun p : ℝ × ℝ × ℝ => p.1 ^ p.2.2) p₀ :=
+    continuousAt_fst.rpow hk' (Or.inr hk)
+  have h2 : ContinuousAt (fun p : ℝ × ℝ × ℝ => p.2.1 ^ p.2.2) p₀ :=
+    (continuous_fst.comp continuous_snd).continuousAt.rpow hk' (Or.inr hk)
+  have h3 : ContinuousAt (fun p : ℝ × ℝ × ℝ => t ^ (-p.2.2)) p₀ :=
+    continuousAt_const.rpow hk'.neg (Or.inl ht.1.ne')
+  have h4 : ContinuousAt (fun p : ℝ × ℝ × ℝ => (1 - t) ^ (-p.2.2)) p₀ :=
+    continuousAt_const.rpow hk'.neg (Or.inl (sub_pos.2 ht.2).ne')
+  exact (h1.mul h2).mul (h3.mul h4)
 
 /-- For `t` different from the two limits `x₀` and `1 - y₀`, the integrand
 `p ↦ hintWeighted p t` is continuous at `p₀ = (x₀, y₀, k₀)` within the closed overlap region.
 
-Proof sketch.  Three cases.  (i) `t < p₀.1`: then `t < p.1` for `p` near `p₀`
-(`(continuous_fst.tendsto p₀).eventually (lt_mem_nhds ‹_›)`), so `hintWeighted p t = 0` near
-`p₀`: `ContinuousWithinAt.congr_of_eventuallyEq` with `continuousWithinAt_const`.
-(ii) `1 - p₀.2.1 < t`: the same with the upper limit.  (iii) `p₀.1 < t < 1 - p₀.2.1`: then
-`0 < t < 1` (by `hp₀`), and for `p` near `p₀` the indicator is `1`, so near `p₀` the function is
-`p ↦ p.1 ^ p.2.2 * p.2.1 ^ p.2.2 * (t ^ (-p.2.2) * (1 - t) ^ (-p.2.2))`, which is continuous at
-`p₀`: the first two factors by `Real.continuousAt_rpow _ (Or.inr hp₀.2.2.2)` composed with
-`p ↦ (p.1, p.2.2)` and `p ↦ (p.2.1, p.2.2)`; the last two by `Real.continuousAt_const_rpow`
-(bases `t ≠ 0`, `1 - t ≠ 0`) composed with `p ↦ -p.2.2`. -/
+Proof sketch.  Three cases.  (i) `t < p₀.1` and (ii) `1 - p₀.2.1 < t`: the function is `0`
+near `p₀` (`eventually_hintWeighted_eq_zero`), so it is continuous at `p₀`
+(`ContinuousAt.congr` from `continuousAt_const`).  (iii) `p₀.1 < t < 1 - p₀.2.1`: then
+`0 < t < 1` (by `hp₀`), near `p₀` the function is the weighted integrand without the cut-off
+(`eventually_hintWeighted_eq`), and that is continuous at `p₀`
+(`continuousAt_rpow_mul_rpow_mul_hintIntegrand`, with `0 < p₀.2.2` from `hp₀`).  In all cases
+conclude with `ContinuousAt.continuousWithinAt`. -/
 theorem continuousWithinAt_hintWeighted {p₀ : ℝ × ℝ × ℝ} (hp₀ : p₀ ∈ overlapRegion) {t : ℝ}
     (ht₁ : t ≠ p₀.1) (ht₂ : t ≠ 1 - p₀.2.1) :
     ContinuousWithinAt (fun p => hintWeighted p t) overlapRegion p₀ := by
-  sorry
+  obtain ⟨hx, hy, -, hk⟩ := hp₀
+  have hzero : (t < p₀.1 ∨ 1 - p₀.2.1 < t) →
+      ContinuousAt (fun p => hintWeighted p t) p₀ := fun h =>
+    (continuousAt_const (y := (0:ℝ))).congr
+      ((eventually_hintWeighted_eq_zero h).mono fun p hp => hp.symm)
+  rcases lt_or_gt_of_ne ht₁ with h1 | h1
+  · exact (hzero (Or.inl h1)).continuousWithinAt
+  rcases lt_or_gt_of_ne ht₂ with h2 | h2
+  · have ht : t ∈ Ioo (0:ℝ) 1 := ⟨hx.trans_lt h1, by linarith⟩
+    exact ((continuousAt_rpow_mul_rpow_mul_hintIntegrand hk ht).congr
+      ((eventually_hintWeighted_eq h1 h2).mono fun p hp => hp.symm)).continuousWithinAt
+  · exact (hzero (Or.inr h2)).continuousWithinAt
+
+/-- For every parameter `p` the integrand `hintWeighted p` is measurable in `t`.
+
+Proof sketch.  The function under the indicator is a constant times a product of two real
+powers with constant exponent of the measurable functions `t` and `1 - t` (`fun_prop`);
+`Measurable.indicator` with `measurableSet_Ioc`, then `Measurable.aestronglyMeasurable`. -/
+theorem aestronglyMeasurable_hintWeighted (p : ℝ × ℝ × ℝ) :
+    AEStronglyMeasurable (hintWeighted p) volume := by
+  have h : Measurable fun t : ℝ =>
+      p.1 ^ p.2.2 * p.2.1 ^ p.2.2 * (t ^ (-p.2.2) * (1 - t) ^ (-p.2.2)) := by
+    fun_prop
+  exact (h.indicator measurableSet_Ioc).aestronglyMeasurable
+
+/-- The bound in `abs_hintWeighted_le`, the indicator of `(0, 1]`, is integrable.
+
+Proof sketch.  `integrable_indicator_iff measurableSet_Ioc` and `integrableOn_const`: the
+measure of `Ioc 0 1` is finite (`Real.volume_Ioc`). -/
+theorem integrable_indicator_Ioc_zero_one :
+    Integrable ((Ioc (0:ℝ) 1).indicator fun _ => (1:ℝ)) volume := by
+  rw [integrable_indicator_iff measurableSet_Ioc]
+  exact integrableOn_const (by simp)
+
+/-- For almost every `t`, the integrand `p ↦ hintWeighted p t` is continuous at `p₀` within the
+closed overlap region.
+
+Proof sketch.  The set `{p₀.1, 1 - p₀.2.1}` of the two limits is finite, hence null
+(`Set.Finite.measure_zero`), so its complement is in the almost-everywhere filter
+(`compl_mem_ae_iff`); on the complement apply `continuousWithinAt_hintWeighted`. -/
+theorem ae_continuousWithinAt_hintWeighted {p₀ : ℝ × ℝ × ℝ} (hp₀ : p₀ ∈ overlapRegion) :
+    ∀ᵐ t : ℝ, ContinuousWithinAt (fun p => hintWeighted p t) overlapRegion p₀ := by
+  have hnull : volume ({p₀.1, 1 - p₀.2.1} : Set ℝ) = 0 := (Set.toFinite _).measure_zero _
+  filter_upwards [compl_mem_ae_iff.2 hnull] with t ht
+  simp only [mem_compl_iff, mem_insert_iff, mem_singleton_iff, not_or] at ht
+  exact continuousWithinAt_hintWeighted hp₀ ht.1 ht.2
 
 /-- `(x, y, k) ↦ x ^ k * y ^ k * Hint x y k` is continuous on the closed overlap region
 `0 ≤ x`, `0 ≤ y`, `x + y ≤ 1`, `0 < k`; in particular it tends to `0` at the line `x + y = 1`
@@ -116,18 +237,27 @@ and at the points with `x = 0` or `y = 0`.
 Proof sketch.  Fix `p₀ ∈ overlapRegion`.  On `overlapRegion` the function equals
 `p ↦ ∫ t, hintWeighted p t` (`rpow_mul_rpow_mul_Hint_eq_integral`), so by
 `ContinuousWithinAt.congr` it suffices to apply `MeasureTheory.continuousWithinAt_of_dominated`
-with `bound = (Ioc 0 1).indicator fun _ => 1`: measurability of `hintWeighted p` from
-`Measurable.indicator` (the function is a product of measurable powers: `measurability` or
-`Measurable.pow_const`) and `measurableSet_Ioc`; the bound from `abs_hintWeighted_le` on
+with `bound = (Ioc 0 1).indicator fun _ => 1`: measurability from
+`aestronglyMeasurable_hintWeighted`; the bound from `abs_hintWeighted_le` on
 `self_mem_nhdsWithin` (`Real.norm_eq_abs`); integrability of the bound from
-`(integrable_indicator_iff measurableSet_Ioc).2 integrableOn_const` (the measure of `Ioc 0 1`
-is finite); the continuity from `continuousWithinAt_hintWeighted` for all `t` outside the
-finite set `{p₀.1, 1 - p₀.2.1}`, which is null (`Set.Finite.measure_zero`,
-`MeasureTheory.measure_mono_null` or `compl_mem_ae_iff`). -/
+`integrable_indicator_Ioc_zero_one`; the continuity for almost every `t` from
+`ae_continuousWithinAt_hintWeighted`. -/
 theorem continuousOn_rpow_mul_Hint :
     ContinuousOn (fun p : ℝ × ℝ × ℝ => p.1 ^ p.2.2 * p.2.1 ^ p.2.2 * Hint p.1 p.2.1 p.2.2)
       overlapRegion := by
-  sorry
+  intro p₀ hp₀
+  have h : ContinuousWithinAt (fun p => ∫ t, hintWeighted p t) overlapRegion p₀ :=
+    MeasureTheory.continuousWithinAt_of_dominated
+      (bound := (Ioc (0:ℝ) 1).indicator fun _ => (1:ℝ))
+      (Eventually.of_forall fun p => aestronglyMeasurable_hintWeighted p)
+      (by
+        filter_upwards [self_mem_nhdsWithin] with p hp
+        exact Eventually.of_forall fun t => by
+          rw [Real.norm_eq_abs]
+          exact abs_hintWeighted_le hp t)
+      integrable_indicator_Ioc_zero_one (ae_continuousWithinAt_hintWeighted hp₀)
+  exact h.congr (fun p hp => rpow_mul_rpow_mul_Hint_eq_integral hp.2.2.1)
+    (rpow_mul_rpow_mul_Hint_eq_integral hp₀.2.2.1)
 
 /-- Where `x + y = 1`, the formula of `Dxy` for the overlap region takes the same value as the
 formula for the ordered region.

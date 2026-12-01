@@ -88,22 +88,36 @@ because the integral is oriented.
 
 **Definition** (`dDAB`). `D₁(A, B) = 1 + x/A - 2(1-y)^(1-k) + 2(1-k) B H(x, y)`.
 
-**Lemma D1.4** (`hasDerivAt_one_sub_rpow_comp`, `hasDerivAt_DABov_comp`, `hasDerivAt_DAB_comp`).
+**Lemma D1.4** (`hasDerivAt_one_sub_rpow_comp`, `hasDerivAt_DABov_half_comp`,
+`hasDerivAt_mul_mul_Hint_rpow_comp`, `hasDerivAt_DABov_comp`, `hasDerivAt_DAB_comp`).
 Let `a, b` be differentiable at `s` with `a(s), b(s) ∈ (0, 1)`. Then
-`d/dr (1 - b(r)^(1/k))^(1-k) = -(1-k)(1-y)^(-k) y b'/(k b)`, and the overlap formula along the
-curve, `r ↦ DABov(a(r), b(r))`, has derivative `D₁(a, b) a' + D₁(b, a) b'` at `s`. If moreover
-`a(s)^(1/k) + b(s)^(1/k) < 1`, the same holds for `r ↦ D(a(r), b(r))`.
 
-*Proof.* Differentiate the overlap formula term by term with `x' = x a'/(k a)`,
-`y' = y b'/(k b)` (H4) and H5. The coefficient of `a'` is
+(i) `d/dr (1 - b(r)^(1/k))^(1-k) = -(1-k)(1-y)^(-k) y b'/(k b)`;
 
-    x/a + 1 - 2(1-y)^(1-k) + 2(1-k) b H + [2b(1-k)(1-x)^(-k) x/(k a)] - [2(1-k) a b (1-x)^(-k) x/(k a²)],
+(ii) `r ↦ k x(r) + a(r) - 2 b(r) (1 - x(r))^(1-k)` has derivative
+`(x/a + 1 + 2(1-k) b (1-x)^(-k) x/(k a)) a' - 2(1-x)^(1-k) b'` at `s` (here `b(s)` may be any
+real number);
 
-where the first bracket comes from `-2b(1-x)^(1-k)` and the second from the lower limit of `H`.
-The brackets cancel, which leaves `D₁(a, b)`. The coefficient of `b'` is the same with the roles
-exchanged, `D₁(b, a)`, by H2. For the last statement, near `s` the function `D(a(r), b(r))`
-equals the overlap formula (D1.2, D1.3), and the derivative at `s` depends only on the function
-near `s`.
+(iii) `r ↦ a(r) b(r) H(x(r), y(r))` has derivative
+`(a' b + a b') H - b (1-x)^(-k) x/(k a) a' - a (1-y)^(-k) y/(k b) b'` at `s`;
+
+(iv) the overlap formula along the curve, `r ↦ DABov(a(r), b(r))`, has derivative
+`D₁(a, b) a' + D₁(b, a) b'` at `s`. If moreover `a(s)^(1/k) + b(s)^(1/k) < 1`, the same holds
+for `r ↦ D(a(r), b(r))`.
+
+*Proof.* (i), (ii): `x' = x a'/(k a)`, `y' = y b'/(k b)` (H4), the chain rule and the product
+rule. (iii): the product rule and H5; the factor `a` cancels one factor of `a²` in H5, likewise
+for `b`. (iv): the overlap formula is `1 - k`, plus the expression of (ii), plus the same
+expression with `a` and `b` exchanged, plus `2(1-k)` times the product of (iii). The coefficient
+of `a'` is therefore
+
+    x/a + 1 - 2(1-y)^(1-k) + 2(1-k) b H + [2b(1-k)(1-x)^(-k) x/(k a)] - [2(1-k) b (1-x)^(-k) x/(k a)],
+
+where the first bracket comes from (ii), that is from `-2b(1-x)^(1-k)`, and the second from
+(iii), that is from the lower limit of `H`. The brackets cancel, which leaves `D₁(a, b)`. The
+coefficient of `b'` is the same with the roles exchanged, `D₁(b, a)`, by H2. For the last
+statement, near `s` the function `D(a(r), b(r))` equals the overlap formula (D1.2, D1.3), and
+the derivative at `s` depends only on the function near `s`.
 
 **Lemma D1.5** (`hasDerivAt_DAB_left`, `hasDerivAt_DAB_right`). On the overlap region, for
 `A, B ∈ (0, 1)`:
@@ -114,22 +128,29 @@ near `s`.
 
 ## D2. Second derivatives
 
-**Lemma D2.1** (`hasDerivAt_dDAB_comp`). Let `a, b` be differentiable at `s` with
-`a(s), b(s) ∈ (0, 1)`. Then `r ↦ D₁(a(r), b(r))` has derivative `D₁₁(a, b) a' + D₁₂(a, b) b'` at
-`s`, where
+**Lemma D2.1** (`hasDerivAt_rpow_one_div_div_comp`, `hasDerivAt_dDAB_comp`). Let `a, b` be
+differentiable at `s` with `a(s), b(s) ∈ (0, 1)`. Then `r ↦ x(r)/a(r)` has derivative
+`(1-k) x/(k a²) a'` at `s` (for this, `a(s) > 0` and `k ≠ 0` suffice), and `r ↦ D₁(a(r), b(r))`
+has derivative `D₁₁(a, b) a' + D₁₂(a, b) b'` at `s`, where
 
     D₁₁(A, B) = -(1-k) x/(k A²) (2B (1-x)^(-k) - 1),        D₁₂(A, B) = 2(1-k) H(x, y).
 
-*Proof.* `x/a = a^(1/k - 1)` has derivative `(1-k) x/(k a²) a'`. `-2(1-y)^(1-k)` has derivative
+*Proof.* By the quotient rule and H4, `x/a` has derivative
+`(x a'/(k a) · a - x a')/a² = (1-k) x/(k a²) a'`. `-2(1-y)^(1-k)` has derivative
 `2(1-k)(1-y)^(-k) y b'/(k b)`. `2(1-k) b H` has derivative
 `2(1-k) b' H - 2(1-k) b (1-x)^(-k) x/(k a²) a' - 2(1-k)(1-y)^(-k) y b'/(k b)` by H5. The two
 terms with `(1-y)^(-k)` cancel. `D₁` is an explicit expression, so the overlap condition is not
 needed here.
 
-**Lemma D2.2** (`hasDerivAt_dDAB_left`, `hasDerivAt_dDAB_right`). `∂D₁/∂A = D₁₁` and
-`∂D₁/∂B = D₁₂`; on the overlap region these are `∂²D/∂A²` and `∂²D/∂A∂B`.
+**Lemma D2.2** (`hasDerivAt_dDAB_left`, `hasDerivAt_dDAB_right`, `deriv_deriv_DAB_left`,
+`deriv_deriv_DAB_mixed`). For all `A, B ∈ (0, 1)`, with no overlap condition, the closed form
+`D₁` satisfies `∂D₁/∂A = D₁₁` and `∂D₁/∂B = D₁₂`. On the overlap region, and only there, `D₁` is
+`∂D/∂A` (D1.5), and then `∂²D/∂A² = D₁₁(A, B)` and `∂/∂B (∂D/∂A) = D₁₂(A, B)`.
 
-*Proof.* D2.1 with the curves `(r, B)` and `(A, r)`.
+*Proof.* D2.1 with the curves `(r, B)` and `(A, r)`. For the last statement: the overlap region
+is open (D1.3), so near `A` (respectively near `B`) the function `a ↦ ∂D/∂A (a, B)`
+(respectively `b ↦ ∂D/∂A (A, b)`) equals `D₁` by D1.5, and the derivative at a point depends
+only on the function near the point.
 
 In terms of `F_c = psi - c D`: `(F_c)_AA = c(1-k) x/(k A²) (2B(1-x)^(-k) - 1)` and
 `(F_c)_AB = 2 - 2c(1-k) H`.
@@ -157,18 +178,35 @@ elsewhere.
 *Proof.* If `x < t ≤ 1 - y` then `t ∈ (0, 1]` and `w_p(t) = (x^k t^(-k)) (y^k (1-t)^(-k))`, a
 product of two numbers of `[0, 1]` by C1 (`x ≤ t`, `y ≤ 1 - t`).
 
-**Lemma C4** (`continuousWithinAt_hintWeighted`). For `p₀ = (x₀, y₀, k₀) ∈ T` and
-`t ∉ {x₀, 1 - y₀}`, `p ↦ w_p(t)` is continuous at `p₀` within `T`.
+**Lemma C4** (`eventually_hintWeighted_eq_zero`, `eventually_hintWeighted_eq`,
+`continuousAt_rpow_mul_rpow_mul_hintIntegrand`, `continuousWithinAt_hintWeighted`). Let
+`p₀ = (x₀, y₀, k₀)`.
 
-*Proof.* If `t < x₀` or `t > 1 - y₀` then `w_p(t) = 0` for `p` near `p₀`. If `x₀ < t < 1 - y₀`
-then `0 < t < 1`, the cut-off is inactive near `p₀`, and `x^k`, `y^k` are continuous at
+(i) If `t < x₀` or `t > 1 - y₀`, then `w_p(t) = 0` for all `p` near `p₀`.
+
+(ii) If `x₀ < t < 1 - y₀`, then `w_p(t) = x^k y^k t^(-k) (1-t)^(-k)` for all `p = (x, y, k)` near
+`p₀`.
+
+(iii) For `0 < t < 1` and `k₀ > 0`, `(x, y, k) ↦ x^k y^k t^(-k) (1-t)^(-k)` is continuous at
+`p₀`.
+
+(iv) For `p₀ ∈ T` and `t ∉ {x₀, 1 - y₀}`, `p ↦ w_p(t)` is continuous at `p₀` within `T`.
+
+*Proof.* (i), (ii): the limits `x` and `1 - y` depend continuously on `p`, so a strict
+inequality between `t` and a limit persists near `p₀`. (iii): `x^k`, `y^k` are continuous at
 `(x₀, k₀)`, `(y₀, k₀)` because `k₀ > 0` (also where the base is `0`), while `t^(-k)`, `(1-t)^(-k)`
-are continuous in `k` because the bases are positive.
+are continuous in `k` because the bases are positive. (iv): if `t < x₀` or `t > 1 - y₀` use (i);
+otherwise `x₀ < t < 1 - y₀`, hence `0 < t < 1` because `x₀, y₀ ≥ 0`, and (ii), (iii) apply.
 
-**Lemma C5** (`continuousOn_rpow_mul_Hint`). `(x, y, k) ↦ x^k y^k H(x, y)` is continuous on `T`.
+**Lemma C5** (`aestronglyMeasurable_hintWeighted`, `integrable_indicator_Ioc_zero_one`,
+`ae_continuousWithinAt_hintWeighted`, `continuousOn_rpow_mul_Hint`). For every `p` the function
+`w_p` is measurable; the indicator of `(0, 1]` is integrable; for `p₀ ∈ T` and almost every `t`,
+`p ↦ w_p(t)` is continuous at `p₀` within `T`; and `(x, y, k) ↦ x^k y^k H(x, y)` is continuous
+on `T`.
 
-*Proof.* Dominated convergence for the integral of C2: the bound of C3 is integrable, and by C4
-the integrand is continuous in the parameter for all `t` outside a set of two points.
+*Proof.* `w_p` is the indicator of an interval times a product of powers of `t` and `1 - t`. The
+interval `(0, 1]` has finite measure. The set `{x₀, 1 - y₀}` excluded in C4 (iv) is finite, hence
+null. The last statement is dominated convergence for the integral of C2, with the bound of C3.
 
 **Lemma C6** (`Dxy_overlap_formula_eq_of_add_eq_one`). For `x, y ≥ 0`, `x + y = 1`, `k > 0` the
 overlap formula and the ordered formula take the same value.

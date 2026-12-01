@@ -128,10 +128,10 @@ noncomputable def dDAB (A B k : ℝ) : ℝ :=
     + 2 * (1 - k) * B * Hint (A ^ (1 / k)) (B ^ (1 / k)) k
 
 /-- The derivative along a pair of curves of the part of the overlap formula `DABov` that
-contains `x = a ^ (1 / k)` outside the integral: `r ↦ k * x r + a r - 2 * b r * (1 - x r) ^ (1 - k)`
-has derivative
-`(x / a s + 1 + 2 * (1 - k) * b s * (1 - x) ^ (-k) * x / (k * a s)) * a' - 2 * (1 - x) ^ (1 - k) * b'`
-at `s`.  Nothing is assumed about the value of `b`.
+contains `x = a ^ (1 / k)` outside the integral:
+`r ↦ k * x r + a r - 2 * b r * (1 - x r) ^ (1 - k)` has derivative
+`(x / a s + 1 + 2 * (1 - k) * b s * (1 - x) ^ (-k) * x / (k * a s)) * a'
+  - 2 * (1 - x) ^ (1 - k) * b'` at `s`.  Nothing is assumed about the value of `b`.
 
 Proof sketch.  `k * a r ^ (1 / k)` has derivative `k * (x / (k * a s) * a')`
 (`hasDerivAt_rpow_one_div_comp`, `HasDerivAt.const_mul`); `(1 - a r ^ (1 / k)) ^ (1 - k)` has

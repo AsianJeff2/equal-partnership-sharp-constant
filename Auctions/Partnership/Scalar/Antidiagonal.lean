@@ -20,10 +20,11 @@ where, with `x = a ^ (1 / k)`, `y = b ^ (1 / k)`,
 `antiS a b k = 4 * Hint x y k + x / (k * a ^ 2) * (2 * b * (1 - x) ^ (-k) - 1)
   + y / (k * b ^ 2) * (2 * a * (1 - y) ^ (-k) - 1)`.
 
-So if `4 ≤ c * (1 - k) * antiS` on the segment, then `antiSeg c k A B` is convex on `[0, 1]`
+So if the segment lies in the overlap region `a ^ (1 / k) + b ^ (1 / k) < 1` and
+`4 ≤ c * (1 - k) * antiS` on the segment, then `antiSeg c k A B` is convex on `[0, 1]`
 and takes equal values at `0` and `1`; hence its value at `1 / 2`, the value of `F c` at the
 diagonal point `((A + B) / 2, (A + B) / 2)`, is at most its value at `1`, which is `F c A B`.
-This is `psi_sub_mul_DAB_antidiag`.
+This is `psi_sub_mul_DAB_antidiag`; both conditions on the segment are hypotheses of it.
 
 The file also records the first and second derivative of the diagonal function
 `z ↦ psi z z - c * DAB z z k` (`hasDerivAt_psi_sub_mul_DAB_diag`,
