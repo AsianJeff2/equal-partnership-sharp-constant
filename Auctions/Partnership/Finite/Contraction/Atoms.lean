@@ -107,16 +107,26 @@ Proof sketch.  `div_le_div_iff₀` with the positive denominators; the claim bec
 `k * Δ * (p + Δ) ≤ Δ * (p + k * Δ)`, i.e. `k * Δ * p ≤ Δ * p` (`nlinarith`). -/
 theorem ratio_le_massRatio {q D : ℝ} (hk : k ∈ Ioo (0 : ℝ) 1) (hq : 0 < q) (hD : 0 < D) :
     k * D / (q + k * D) ≤ D / (q + D) := by
-  sorry
+  obtain ⟨hk0, hk1⟩ := hk
+  rw [div_le_div_iff₀ (add_pos hq (mul_pos hk0 hD)) (add_pos hq hD)]
+  nlinarith [mul_pos (mul_pos hD hq) (sub_pos.2 hk1)]
 
 /-- The value is at most the mass: `v_h ≤ ϑ_h`.
 
-Proof sketch.  `Finset.prod_le_prod` with nonnegative factors (`div_nonneg`) and
+Proof sketch.  `Finset.prod_le_prod₀` with nonnegative factors (`div_nonneg`) and
 `ratio_le_massRatio` on each factor. -/
 theorem stretchValue_le_stretchMass (hk : k ∈ Ioo (0 : ℝ) 1)
     (hp : ∀ l, h ≤ l → l < b → 0 < p l) (hΔ : ∀ l, h ≤ l → l < b → 0 < Δ l) :
     stretchValue k p Δ b h ≤ stretchMass p Δ b h := by
-  sorry
+  unfold stretchValue stretchMass
+  apply Finset.prod_le_prod₀
+  · intro l hl
+    have h1 := Finset.mem_Ico.1 hl
+    have hΔl := hΔ l h1.1 h1.2
+    exact (div_pos (mul_pos hk.1 hΔl) (add_pos (hp l h1.1 h1.2) (mul_pos hk.1 hΔl))).le
+  · intro l hl
+    have h1 := Finset.mem_Ico.1 hl
+    exact ratio_le_massRatio hk (hp l h1.1 h1.2) (hΔ l h1.1 h1.2)
 
 /-- The atoms lie in `(0, 1]`: `x_h ≤ 1`.
 
@@ -125,7 +135,11 @@ Proof sketch.  `stretchValue / stretchMass ≤ 1` by `stretchValue_le_stretchMas
 `1 / (1 - k) ≥ 0`. -/
 theorem stretchAtom_le_one (hk : k ∈ Ioo (0 : ℝ) 1) (hp : ∀ l, h ≤ l → l < b → 0 < p l)
     (hΔ : ∀ l, h ≤ l → l < b → 0 < Δ l) : stretchAtom k p Δ b h ≤ 1 := by
-  sorry
+  have hM := stretchMass_pos hp hΔ
+  unfold stretchAtom
+  apply Real.rpow_le_one (div_nonneg (stretchValue_pos hk.1 hp hΔ).le hM.le)
+  · exact (div_le_one hM).2 (stretchValue_le_stretchMass hk hp hΔ)
+  · exact div_nonneg zero_le_one (sub_pos.2 hk.2).le
 
 /-- The atoms increase along the stretch: `x_h ≤ x_{h+1}` for `h < b`.
 
@@ -136,7 +150,19 @@ of `x_{h+1}` times `(k Δ_h / (p_h + k Δ_h)) / (Δ_h / (p_h + Δ_h)) ≤ 1` (`r
 theorem stretchAtom_le_succ (hk : k ∈ Ioo (0 : ℝ) 1) (hh : h < b)
     (hp : ∀ l, h ≤ l → l < b → 0 < p l) (hΔ : ∀ l, h ≤ l → l < b → 0 < Δ l) :
     stretchAtom k p Δ b h ≤ stretchAtom k p Δ b (h + 1) := by
-  sorry
+  have hp' : ∀ l, h + 1 ≤ l → l < b → 0 < p l := fun l h1 h2 => hp l (by omega) h2
+  have hΔ' : ∀ l, h + 1 ≤ l → l < b → 0 < Δ l := fun l h1 h2 => hΔ l (by omega) h2
+  have hV := stretchValue_pos hk.1 hp' hΔ'
+  have hM := stretchMass_pos hp' hΔ'
+  have hph := hp h le_rfl hh
+  have hΔh := hΔ h le_rfl hh
+  have hkΔ := mul_pos hk.1 hΔh
+  unfold stretchAtom
+  apply Real.rpow_le_rpow (div_nonneg (stretchValue_pos hk.1 hp hΔ).le (stretchMass_pos hp hΔ).le)
+    _ (div_nonneg zero_le_one (sub_pos.2 hk.2).le)
+  rw [stretchValue_eq_mul k p Δ hh, stretchMass_eq_mul p Δ hh, mul_div_mul_comm]
+  apply mul_le_of_le_one_left (div_nonneg hV.le hM.le)
+  exact (div_le_one (div_pos hΔh (add_pos hph hΔh))).2 (ratio_le_massRatio hk hph hΔh)
 
 /-- The `k`-th moment of the two-point law: `π_h * x_h ^ k = ϑ_h`.
 
@@ -147,7 +173,25 @@ Proof sketch.  Put `q = stretchValue / stretchMass > 0`, so `x = q ^ (1 / (1 - k
 theorem stretchWeight_mul_atom_rpow (hk : k ∈ Ioo (0 : ℝ) 1)
     (hp : ∀ l, h ≤ l → l < b → 0 < p l) (hΔ : ∀ l, h ≤ l → l < b → 0 < Δ l) :
     stretchWeight k p Δ b h * stretchAtom k p Δ b h ^ k = stretchMass p Δ b h := by
-  sorry
+  obtain ⟨hk0, hk1⟩ := hk
+  have hV := stretchValue_pos hk0 hp hΔ
+  have hM := stretchMass_pos hp hΔ
+  have hx := stretchAtom_pos hk0 hp hΔ
+  have hq : 0 < stretchValue k p Δ b h / stretchMass p Δ b h := div_pos hV hM
+  have hne : 1 - k ≠ 0 := (sub_pos.2 hk1).ne'
+  have h1 : stretchAtom k p Δ b h ^ k =
+      stretchAtom k p Δ b h ^ (1 : ℝ) * stretchAtom k p Δ b h ^ (k - 1) := by
+    rw [← Real.rpow_add hx]; ring_nf
+  have h2 : stretchAtom k p Δ b h ^ (k - 1) =
+      (stretchValue k p Δ b h / stretchMass p Δ b h)⁻¹ := by
+    unfold stretchAtom
+    rw [← Real.rpow_mul hq.le]
+    have : 1 / (1 - k) * (k - 1) = -1 := by
+      rw [div_mul_eq_mul_div, one_mul, div_eq_iff hne]; ring
+    rw [this, Real.rpow_neg_one]
+  rw [h1, h2, Real.rpow_one, inv_div]
+  unfold stretchWeight
+  field_simp
 
 /-- One factor of the mass is at most the `k`-th power of the factor of the value:
 `Δ / (p + Δ) ≤ (k Δ / (p + k Δ)) ^ k`.
@@ -159,17 +203,47 @@ Proof sketch.  Put `u = k Δ / (p + k Δ) ∈ (0, 1)`; then `Δ / (p + Δ) = u /
 (`Real.rpow_add`), so `u ≤ u ^ k * (k + (1 - k) * u)`; divide (`div_le_iff₀`). -/
 theorem massRatio_le_ratio_rpow {q D : ℝ} (hk : k ∈ Ioo (0 : ℝ) 1) (hq : 0 < q) (hD : 0 < D) :
     D / (q + D) ≤ (k * D / (q + k * D)) ^ k := by
-  sorry
+  obtain ⟨hk0, hk1⟩ := hk
+  have hkD : 0 < k * D := mul_pos hk0 hD
+  have hu : 0 < k * D / (q + k * D) := div_pos hkD (add_pos hq hkD)
+  set u := k * D / (q + k * D) with hu_def
+  have hden : 0 < k + (1 - k) * u := by
+    have := mul_pos (sub_pos.2 hk1) hu
+    linarith
+  have heq : D / (q + D) = u / (k + (1 - k) * u) := by
+    rw [hu_def, div_eq_div_iff (add_pos hq hD).ne' (by rw [← hu_def]; exact hden.ne')]
+    field_simp
+    ring
+  have amgm := Real.geom_mean_le_arith_mean2_weighted hk0.le (sub_pos.2 hk1).le zero_le_one
+    hu.le (by ring)
+  rw [Real.one_rpow, one_mul, mul_one] at amgm
+  have hsplit : u = u ^ k * u ^ (1 - k) := by
+    rw [← Real.rpow_add hu, add_sub_cancel, Real.rpow_one]
+  rw [heq, div_le_iff₀ hden]
+  calc u = u ^ k * u ^ (1 - k) := hsplit
+    _ ≤ u ^ k * (k + (1 - k) * u) := mul_le_mul_of_nonneg_left amgm (Real.rpow_nonneg hu.le _)
 
 /-- The mass is at most the `k`-th power of the value: `ϑ_h ≤ v_h ^ k`.
 
 Proof sketch.  `stretchValue ^ k` is the product of the `k`-th powers of its factors
 (`Real.finsetProd_rpow`, nonnegative factors); compare the products factor by factor with
-`Finset.prod_le_prod` and `massRatio_le_ratio_rpow`. -/
+`Finset.prod_le_prod₀` and `massRatio_le_ratio_rpow`. -/
 theorem stretchMass_le_stretchValue_rpow (hk : k ∈ Ioo (0 : ℝ) 1)
     (hp : ∀ l, h ≤ l → l < b → 0 < p l) (hΔ : ∀ l, h ≤ l → l < b → 0 < Δ l) :
     stretchMass p Δ b h ≤ stretchValue k p Δ b h ^ k := by
-  sorry
+  unfold stretchValue stretchMass
+  rw [← Real.finsetProd_rpow]
+  · apply Finset.prod_le_prod₀
+    · intro l hl
+      have h1 := Finset.mem_Ico.1 hl
+      exact (div_pos (hΔ l h1.1 h1.2) (add_pos (hp l h1.1 h1.2) (hΔ l h1.1 h1.2))).le
+    · intro l hl
+      have h1 := Finset.mem_Ico.1 hl
+      exact massRatio_le_ratio_rpow hk (hp l h1.1 h1.2) (hΔ l h1.1 h1.2)
+  · intro l hl
+    have h1 := Finset.mem_Ico.1 hl
+    have hΔl := hΔ l h1.1 h1.2
+    exact (div_pos (mul_pos hk.1 hΔl) (add_pos (hp l h1.1 h1.2) (mul_pos hk.1 hΔl))).le
 
 /-- The weight of an atom is a probability: `π_h ≤ 1`.
 
@@ -179,7 +253,18 @@ so `π ≤ π ^ k` after cancelling `x ^ k > 0`.  If `1 < π` then `π ^ k < π 
 (`Real.rpow_lt_rpow_of_exponent_lt`), a contradiction. -/
 theorem stretchWeight_le_one (hk : k ∈ Ioo (0 : ℝ) 1) (hp : ∀ l, h ≤ l → l < b → 0 < p l)
     (hΔ : ∀ l, h ≤ l → l < b → 0 < Δ l) : stretchWeight k p Δ b h ≤ 1 := by
-  sorry
+  have hπ := stretchWeight_pos hk.1 hp hΔ
+  have hx := stretchAtom_pos hk.1 hp hΔ
+  have h1 := stretchWeight_mul_atom_rpow hk hp hΔ
+  have h2 := stretchMass_le_stretchValue_rpow hk hp hΔ
+  rw [← stretchWeight_mul_atom hk.1 hp hΔ, Real.mul_rpow hπ.le hx.le, ← h1] at h2
+  have h3 : stretchWeight k p Δ b h ≤ stretchWeight k p Δ b h ^ k :=
+    le_of_mul_le_mul_right h2 (Real.rpow_pos_of_pos hx k)
+  by_contra hcon
+  push Not at hcon
+  have h4 := Real.rpow_lt_rpow_of_exponent_lt hcon hk.2
+  rw [Real.rpow_one] at h4
+  linarith
 
 /-! ### Sanity checks -/
 
