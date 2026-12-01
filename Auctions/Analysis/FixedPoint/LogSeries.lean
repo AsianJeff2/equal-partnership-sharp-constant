@@ -82,7 +82,11 @@ theorem atanhHornerHi_succ (W w n h : ℕ) : atanhHornerHi W w (n + 1) h =
 `1 / (2 * n + 1) + ω * z`, `Finset.sum_range_succ`, `pow_succ`, `ring`. -/
 theorem atanhH_eq (ω : ℝ) (n : ℕ) (z : ℝ) :
     atanhH ω n z = ∑ j ∈ Finset.range n, ω ^ j / (2 * (j : ℝ) + 1) + z * ω ^ n := by
-  sorry
+  induction n generalizing z with
+  | zero => simp
+  | succ n ih =>
+    rw [atanhH_succ, ih, Finset.sum_range_succ, pow_succ]
+    ring
 
 /-- The series of `log ((1 + u) / (1 - u))`, with the terms written as in `atanhH_eq`. Proof:
 `Real.hasSum_log_sub_log_of_abs_lt_one` (hypothesis by `abs_of_nonneg h0`), with
@@ -92,14 +96,20 @@ theorem atanhH_eq (ω : ℝ) (n : ℕ) (z : ℝ) :
 theorem hasSum_atanh_series (h0 : 0 ≤ u) (h1 : u < 1) :
     HasSum (fun j : ℕ => 2 * u * ((u ^ 2) ^ j / (2 * (j : ℝ) + 1)))
       (Real.log ((1 + u) / (1 - u))) := by
-  sorry
+  have h := Real.hasSum_log_sub_log_of_abs_lt_one (x := u) (by rw [abs_of_nonneg h0]; exact h1)
+  rw [Real.log_div (by linarith) (by linarith)]
+  convert h using 1
+  funext j
+  rw [pow_succ u (2 * j), pow_mul]
+  ring
 
 /-- Proof: by `atanhH_eq` with `z = 0` and `Finset.mul_sum`, the left side is the partial sum
 `∑ j < n, 2 * u * ((u ^ 2) ^ j / (2 * j + 1))` of `hasSum_atanh_series`, whose terms are
 nonnegative; `sum_le_hasSum`. -/
 theorem two_mul_atanhH_le_log (h0 : 0 ≤ u) (h1 : u < 1) (n : ℕ) :
     2 * u * atanhH (u ^ 2) n 0 ≤ Real.log ((1 + u) / (1 - u)) := by
-  sorry
+  rw [atanhH_eq, zero_mul, add_zero, Finset.mul_sum]
+  exact sum_le_hasSum (Finset.range n) (fun i _ => by positivity) (hasSum_atanh_series h0 h1)
 
 /-- The tail of a series whose terms from the index `n` are dominated by `c * ρ ^ j` with
 `ρ ≤ 1 / 2`. Proof: `(hasSum_nat_add_iff' n).mpr hf` is the sum `L - ∑ i < n, f i` of the tail
@@ -109,7 +119,15 @@ theorem two_mul_atanhH_le_log (h0 : 0 ≤ u) (h1 : u < 1) (n : ℕ) :
 theorem sub_sum_le_two_mul_of_geometric {f : ℕ → ℝ} {L c ρ : ℝ} (hf : HasSum f L) (hc : 0 ≤ c)
     (hρ0 : 0 ≤ ρ) (hρ : ρ ≤ 1 / 2) (n : ℕ) (hle : ∀ j, f (j + n) ≤ c * ρ ^ j) :
     L - ∑ i ∈ Finset.range n, f i ≤ 2 * c := by
-  sorry
+  have h1 : HasSum (fun j => f (j + n)) (L - ∑ i ∈ Finset.range n, f i) :=
+    (hasSum_nat_add_iff' n).mpr hf
+  have h2 : HasSum (fun j => c * ρ ^ j) (c * (1 - ρ)⁻¹) :=
+    (hasSum_geometric_of_lt_one hρ0 (by linarith)).mul_left c
+  have h3 := hasSum_le hle h1 h2
+  have h4 : (1 - ρ)⁻¹ ≤ 2 := by
+    rw [inv_le_comm₀ (by linarith) (by norm_num)]
+    linarith
+  nlinarith [mul_le_mul_of_nonneg_left h4 hc]
 
 /-- The tail of the series of `log ((1 + u) / (1 - u))` from the index `n`. Proof: `u < 1`
 since `u ^ 2 ≤ 1 / 2` (`abs_lt_one` or `nlinarith`); `sub_sum_le_two_mul_of_geometric` with
@@ -120,26 +138,85 @@ theorem log_sub_sum_le (h0 : 0 ≤ u) (h1 : u ^ 2 ≤ 1 / 2) (n : ℕ) :
     Real.log ((1 + u) / (1 - u)) -
         ∑ j ∈ Finset.range n, 2 * u * ((u ^ 2) ^ j / (2 * (j : ℝ) + 1)) ≤
       2 * (2 * u * ((u ^ 2) ^ n / (2 * (n : ℝ) + 1))) := by
-  sorry
+  have hu1 : u < 1 := by nlinarith
+  refine sub_sum_le_two_mul_of_geometric (ρ := u ^ 2)
+    (c := 2 * u * ((u ^ 2) ^ n / (2 * (n : ℝ) + 1))) (hasSum_atanh_series h0 hu1) (by positivity)
+    (by positivity) h1 n fun j => ?_
+  show 2 * u * ((u ^ 2) ^ (j + n) / (2 * ((j + n : ℕ) : ℝ) + 1)) ≤ _
+  push_cast
+  rw [pow_add]
+  have hd : (2 * (n : ℝ) + 1) ≤ 2 * ((j : ℝ) + n) + 1 := by
+    have : (0 : ℝ) ≤ j := j.cast_nonneg
+    linarith
+  calc 2 * u * ((u ^ 2) ^ j * (u ^ 2) ^ n / (2 * ((j : ℝ) + n) + 1))
+      ≤ 2 * u * ((u ^ 2) ^ j * (u ^ 2) ^ n / (2 * (n : ℝ) + 1)) := by gcongr
+    _ = 2 * u * ((u ^ 2) ^ n / (2 * (n : ℝ) + 1)) * (u ^ 2) ^ j := by ring
 
 /-- Proof: `atanhH_eq` and `Finset.mul_sum` turn the right side into
 `∑ j < n, 2 * u * ((u ^ 2) ^ j / (2 * j + 1)) + 2 * u * (2 / (2 * n + 1) * (u ^ 2) ^ n)`;
 `log_sub_sum_le` and `ring_nf` (or `linarith` after rewriting the last term). -/
 theorem log_le_two_mul_atanhH (h0 : 0 ≤ u) (h1 : u ^ 2 ≤ 1 / 2) (n : ℕ) :
     Real.log ((1 + u) / (1 - u)) ≤ 2 * u * atanhH (u ^ 2) n (2 / (2 * (n : ℝ) + 1)) := by
-  sorry
+  have := log_sub_sum_le h0 h1 n
+  rw [atanhH_eq, mul_add, Finset.mul_sum]
+  have e : 2 * u * (2 / (2 * (n : ℝ) + 1) * (u ^ 2) ^ n) =
+      2 * (2 * u * ((u ^ 2) ^ n / (2 * (n : ℝ) + 1))) := by ring
+  linarith
 
 /-- Proof: induction on `n` for all `h`, `z`. Step: `atanhHornerLo_succ`
 (`Nat.shiftLeft_eq`, `Nat.shiftRight_eq_div_pow`), `atanhH_succ`; the new value is at most
 `(1 / (2 * n + 1) + ω * z) * 2 ^ W` by `Nat.cast_div_le` (twice), `hw`, `hh`, `mul_le_mul`. -/
 theorem atanhHornerLo_le (hω : 0 ≤ ω) (hz : 0 ≤ z) (hw : (w : ℝ) ≤ ω * 2 ^ W)
     (hh : (h : ℝ) ≤ z * 2 ^ W) : (atanhHornerLo W w n h : ℝ) ≤ atanhH ω n z * 2 ^ W := by
-  sorry
+  induction n generalizing h z with
+  | zero => simpa using hh
+  | succ n ih =>
+    rw [atanhHornerLo_succ, atanhH_succ]
+    apply ih (by positivity)
+    rw [Nat.shiftLeft_eq, Nat.shiftRight_eq_div_pow, one_mul, Nat.cast_add]
+    have hpos : (0 : ℝ) < 2 ^ W := by positivity
+    have e1 : ((2 ^ W / (2 * n + 1) : ℕ) : ℝ) ≤ (2 : ℝ) ^ W / (2 * n + 1) := by
+      have := Nat.cast_div_le (α := ℝ) (m := 2 ^ W) (n := 2 * n + 1)
+      push_cast at this
+      exact this
+    have e2 : ((w * h / 2 ^ W : ℕ) : ℝ) ≤ (w : ℝ) * h / 2 ^ W := by
+      have := Nat.cast_div_le (α := ℝ) (m := w * h) (n := 2 ^ W)
+      push_cast at this
+      exact this
+    have e3 : (w : ℝ) * h ≤ (ω * 2 ^ W) * (z * 2 ^ W) :=
+      mul_le_mul hw hh (Nat.cast_nonneg _) (by positivity)
+    have e4 : (w : ℝ) * h / 2 ^ W ≤ ω * z * 2 ^ W := by
+      rw [div_le_iff₀ hpos]
+      linarith
+    have e5 : (1 / (2 * (n : ℝ) + 1) + ω * z) * 2 ^ W = 2 ^ W / (2 * n + 1) + ω * z * 2 ^ W := by
+      ring
+    linarith
 
 /-- Proof: as `atanhHornerLo_le`, with `le_divUp_mul` and `le_shrUp_mul` cast to `ℝ`. -/
 theorem le_atanhHornerHi (hω : 0 ≤ ω) (hz : 0 ≤ z) (hw : ω * 2 ^ W ≤ (w : ℝ))
     (hh : z * 2 ^ W ≤ (h : ℝ)) : atanhH ω n z * 2 ^ W ≤ (atanhHornerHi W w n h : ℝ) := by
-  sorry
+  induction n generalizing h z with
+  | zero => simpa using hh
+  | succ n ih =>
+    rw [atanhHornerHi_succ, atanhH_succ]
+    apply ih (by positivity)
+    rw [Nat.shiftLeft_eq, one_mul, Nat.cast_add]
+    have hpos : (0 : ℝ) < 2 ^ W := by positivity
+    have hd : (0 : ℝ) < 2 * n + 1 := by positivity
+    have e1 : (2 : ℝ) ^ W / (2 * n + 1) ≤ (divUp (2 ^ W) (2 * n + 1) : ℝ) := by
+      have := le_divUp_mul (2 ^ W) (Nat.succ_pos (2 * n))
+      rw [div_le_iff₀ hd]
+      exact_mod_cast this
+    have e2 : (w : ℝ) * h ≤ (shrUp (w * h) W : ℝ) * 2 ^ W := by
+      exact_mod_cast le_shrUp_mul (w * h) W
+    have e3 : (ω * 2 ^ W) * (z * 2 ^ W) ≤ (w : ℝ) * h :=
+      mul_le_mul hw hh (by positivity) (Nat.cast_nonneg _)
+    have e4 : ω * z * 2 ^ W ≤ (shrUp (w * h) W : ℝ) := by
+      have : ω * z * 2 ^ W * 2 ^ W ≤ (shrUp (w * h) W : ℝ) * 2 ^ W := by linarith
+      exact le_of_mul_le_mul_right this hpos
+    have e5 : (1 / (2 * (n : ℝ) + 1) + ω * z) * 2 ^ W = 2 ^ W / (2 * n + 1) + ω * z * 2 ^ W := by
+      ring
+    linarith
 
 /-- Proof: unfold `logULo` (`Nat.shiftRight_eq_div_pow`). `w = ⌊U * U / 2 ^ W⌋` satisfies
 `w ≤ u ^ 2 * 2 ^ W` (`Nat.cast_div_le`, `hU` squared, `div_le_iff₀`); `atanhHornerLo_le` with
