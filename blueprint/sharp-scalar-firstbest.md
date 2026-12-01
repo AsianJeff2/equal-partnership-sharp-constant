@@ -113,13 +113,13 @@ the integral is `0`. If `x + y ≤ 1`, on `[x, 1 - y]` the factors are `1 - (x/u
 `1 - (y/(1-u))^k` (`buyerLaw_cdf`, `sellerLaw_cdf`).
 
 **C4 `integral_revPair`.** For `x + y ≤ 1`,
-`∫_x^{1-y} (1 - (x/τ)^k)(1 - (y/(1-τ))^k) dτ = revPair x y k
+`∫_x^{1-y} (1 - (x/τ)^k)(1 - (y/(1-τ))^k) dτ = revPairClosed x y k
  := 1 - x - y - x^k ((1-y)^(1-k) - x^(1-k))/(1-k) - y^k ((1-x)^(1-k) - y^(1-k))/(1-k) + x^k y^k Hint x y k`.
-Expand the product (`revPairIntegrand_eq`) and integrate the four terms
+Expand the product (`revPairIntegrand_eq_div`) and integrate the four terms
 (`integral_rpow_neg_pair`, `integral_one_sub_rpow_neg_pair`, definition of `Hint`).
 
-**C5 `Dxy_of_lt`, `Dxy_of_one_le`.** Algebra:
-`Dxy x y k = (1 - k)(m_x + m_y - 1 + 2 revPair x y k)` if `x + y < 1` (uses `x^k x^(1-k) = x`,
+**C5 `Dxy_eq_means_of_lt`, `Dxy_of_one_le`.** Algebra:
+`Dxy x y k = (1 - k)(m_x + m_y - 1 + 2 revPairClosed x y k)` if `x + y < 1` (uses `x^k x^(1-k) = x`,
 `y^k y^(1-k) = y`), and `Dxy x y k = (1 - k)(m_x + m_y - 1)` if `x + y ≥ 1`.
 
 **C6 `integral_integral_abs_buyerMeasure`.** `∫∫ |v + s - 1| dμ_y(s) dμ_x(v) = E|v₀ - v₁|` under
@@ -155,7 +155,7 @@ laws (`integrable_posPart_sub_prod`), so the order of integration can be exchang
 and `y` exchanged. The written proof uses the bound in both orders.
 
 **D5 `Dxy_self_eq_FB`, `Dxy_self_eq_firstBest`.** C5 on the diagonal with
-`revPair x x k = revGains x k`, and `FB (1/2) x k = meanGap x k / 2 + revGains x k`,
+`revPairClosed x x k = revGains x k`, and `FB (1/2) x k = meanGap x k / 2 + revGains x k`,
 `meanGap x k = 2 m_x - 1`. This is an identity between closed forms; with the library theorem
 `firstBest_family` (`firstBest q (buyerLaw x) (sellerLaw x) = FB q x k`) it reads
 `Dxy x x k = 2 (1 - k) firstBest (1/2) (buyerLaw x) (sellerLaw x)`.

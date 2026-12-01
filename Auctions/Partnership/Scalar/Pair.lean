@@ -261,7 +261,7 @@ theorem integral_posPart_same_le_swap (hx : x ∈ Icc (0 : ℝ) 1) (hy : y ∈ I
 `Dxy_self_eq_firstBest` states it for the first best itself. -/
 theorem Dxy_self_eq_FB (hx : 0 < x) (hx2 : x < 1 / 2) (hk : k ∈ Ioo (0 : ℝ) 1) :
     Dxy x x k = 2 * (1 - k) * FB (1 / 2) x k := by
-  rw [Dxy_of_lt hx hx hk.2 (by linarith), revPair_self, FB, meanGap]
+  rw [Dxy_eq_means_of_lt hx hx hk.2 (by linarith), revPair_self, FB, meanGap]
   ring
 
 /-- For `0 < x < 1 / 2` the diagonal value `Dxy x x k` is `2 * (1 - k)` times the first-best

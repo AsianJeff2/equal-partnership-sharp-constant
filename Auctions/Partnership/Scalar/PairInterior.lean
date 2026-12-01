@@ -17,7 +17,7 @@ The proof follows `Auctions.Partnership.Extremal.FirstBest`, which treats `x = y
 the law `sellerMeasure y k`, so `E|V_x + V_y - 1| = E|v₀ - v₁|` for the pair of value laws
 `(buyerLaw x, sellerLaw y)`, and for every pair of value laws
 `E|v₀ - v₁| = E[v₀] - E[v₁] + 2 * E[(v₁ - v₀)⁺]` (`LawTwoPartner.integral_abs_sub_prior`).  The
-last expectation is the integral of `P(v₀ ≤ u) * P(v₁ > u)`; it is `revPair x y k` when
+last expectation is the integral of `P(v₀ ≤ u) * P(v₁ > u)`; it is `revPairClosed x y k` when
 `x + y ≤ 1` and `0` when `1 ≤ x + y`.
 -/
 
@@ -80,13 +80,13 @@ variable {x y k : ℝ}
 
 /-- The closed form of `E[(1 - V_x - V_y)⁺]` in the overlap case `x + y ≤ 1`: the integral of
 `(1 - (x / τ) ^ k) * (1 - (y / (1 - τ)) ^ k)` over `[x, 1 - y]`, expanded.
-`revPair x x k = revGains x k`. -/
-noncomputable def revPair (x y k : ℝ) : ℝ :=
+`revPairClosed x x k = revGains x k`. -/
+noncomputable def revPairClosed (x y k : ℝ) : ℝ :=
   1 - x - y - x ^ k * ((1 - y) ^ (1 - k) - x ^ (1 - k)) / (1 - k) -
     y ^ k * ((1 - x) ^ (1 - k) - y ^ (1 - k)) / (1 - k) + x ^ k * y ^ k * Hint x y k
 
-theorem revPair_self (x k : ℝ) : revPair x x k = revGains x k := by
-  unfold revPair revGains
+theorem revPair_self (x k : ℝ) : revPairClosed x x k = revGains x k := by
+  unfold revPairClosed revGains
   rw [Hint_self]
   ring
 
@@ -108,7 +108,7 @@ theorem integral_one_sub_rpow_neg_pair (x y : ℝ) (hk1 : k < 1) :
 /-- On `[x, 1 - y]` with `0 < x`, `0 < y`, the integrand
 `(1 - (x / τ) ^ k) * (1 - (y / (1 - τ)) ^ k)` is
 `1 - x ^ k * τ ^ (-k) - y ^ k * (1 - τ) ^ (-k) + x ^ k * y ^ k * (τ ^ (-k) * (1 - τ) ^ (-k))`. -/
-theorem revPairIntegrand_eq {τ : ℝ} (hx : 0 < x) (hy : 0 < y) (hτ : τ ∈ Icc x (1 - y)) :
+theorem revPairIntegrand_eq_div {τ : ℝ} (hx : 0 < x) (hy : 0 < y) (hτ : τ ∈ Icc x (1 - y)) :
     (1 - (x / τ) ^ k) * (1 - (y / (1 - τ)) ^ k) =
       1 - x ^ k * τ ^ (-k) - y ^ k * (1 - τ) ^ (-k) +
         x ^ k * y ^ k * (τ ^ (-k) * (1 - τ) ^ (-k)) := by
@@ -119,23 +119,23 @@ theorem revPairIntegrand_eq {τ : ℝ} (hx : 0 < x) (hy : 0 < y) (hτ : τ ∈ I
   ring
 
 /-- The integral of `(1 - (x / τ) ^ k) * (1 - (y / (1 - τ)) ^ k)` over `[x, 1 - y]` is
-`revPair x y k`, for `0 < x`, `0 < y`, `x + y ≤ 1` and `k < 1`.
+`revPairClosed x y k`, for `0 < x`, `0 < y`, `x + y ≤ 1` and `k < 1`.
 
 Proof sketch.  As `integral_revGains`.  `intervalIntegral.integral_congr` with
-`revPairIntegrand_eq` (on `uIcc x (1 - y) = Icc x (1 - y)`, `uIcc_of_le`).  The three functions
+`revPairIntegrand_eq_div` (on `uIcc x (1 - y) = Icc x (1 - y)`, `uIcc_of_le`).  The three functions
 `τ ^ (-k)`, `(1 - τ) ^ (-k)` and their product are continuous on `Icc x (1 - y)`
 (`ContinuousOn.rpow_const` with `τ ≠ 0`, `1 - τ ≠ 0`), hence interval integrable
 (`ContinuousOn.intervalIntegrable`).  Integrate term by term (`intervalIntegral.integral_add`,
 `integral_sub`, `integral_const_mul`, `integral_const`) with `integral_rpow_neg_pair`,
 `integral_one_sub_rpow_neg_pair`; the last term is `Hint x y k` by definition.  Unfold
-`revPair`; `ring`. -/
+`revPairClosed`; `ring`. -/
 theorem integral_revPair (hx : 0 < x) (hy : 0 < y) (hxy : x + y ≤ 1) (hk1 : k < 1) :
-    ∫ τ in x..(1 - y), (1 - (x / τ) ^ k) * (1 - (y / (1 - τ)) ^ k) = revPair x y k := by
+    ∫ τ in x..(1 - y), (1 - (x / τ) ^ k) * (1 - (y / (1 - τ)) ^ k) = revPairClosed x y k := by
   have hle : x ≤ 1 - y := by linarith
   rw [intervalIntegral.integral_congr (g := fun τ => 1 - x ^ k * τ ^ (-k) - y ^ k * (1 - τ) ^ (-k) +
       x ^ k * y ^ k * (τ ^ (-k) * (1 - τ) ^ (-k))) fun τ hτ => by
     rw [uIcc_of_le hle] at hτ
-    exact revPairIntegrand_eq hx hy hτ]
+    exact revPairIntegrand_eq_div hx hy hτ]
   have c1 : ContinuousOn (fun τ : ℝ => τ ^ (-k)) (Icc x (1 - y)) :=
     continuousOn_id.rpow_const fun _ hτ => Or.inl (hx.trans_le hτ.1).ne'
   have c2 : ContinuousOn (fun τ : ℝ => (1 - τ) ^ (-k)) (Icc x (1 - y)) :=
@@ -158,20 +158,20 @@ theorem integral_revPair (hx : 0 < x) (hy : 0 < y) (hxy : x + y ≤ 1) (hk1 : k 
     intervalIntegral.integral_const_mul, intervalIntegral.integral_const_mul,
     intervalIntegral.integral_const_mul, integral_rpow_neg_pair x y hk1,
     integral_one_sub_rpow_neg_pair x y hk1, intervalIntegral.integral_const, smul_eq_mul]
-  unfold revPair Hint
+  unfold revPairClosed Hint
   ring
 
-/-- The overlap case of `Dxy` in terms of the two means and `revPair`:
+/-- The overlap case of `Dxy` in terms of the two means and `revPairClosed`:
 `D = (1 - k) * (m_x + m_y - 1 + 2 * R)`, using `x ^ k * x ^ (1 - k) = x` and
 `y ^ k * y ^ (1 - k) = y`. -/
-theorem Dxy_of_lt (hx : 0 < x) (hy : 0 < y) (hk1 : k < 1) (hxy : x + y < 1) :
-    Dxy x y k = (1 - k) * (buyerMean x k + buyerMean y k - 1 + 2 * revPair x y k) := by
+theorem Dxy_eq_means_of_lt (hx : 0 < x) (hy : 0 < y) (hk1 : k < 1) (hxy : x + y < 1) :
+    Dxy x y k = (1 - k) * (buyerMean x k + buyerMean y k - 1 + 2 * revPairClosed x y k) := by
   have h : 1 - k ≠ 0 := by linarith
   have ex : x ^ k * x ^ (1 - k) = x := by
     rw [← Real.rpow_add hx, show k + (1 - k) = 1 by ring, Real.rpow_one]
   have ey : y ^ k * y ^ (1 - k) = y := by
     rw [← Real.rpow_add hy, show k + (1 - k) = 1 by ring, Real.rpow_one]
-  simp only [Dxy, hxy, ↓reduceIte, buyerMean, revPair]
+  simp only [Dxy, hxy, ↓reduceIte, buyerMean, revPairClosed]
   field_simp
   linear_combination (-2) * ex - 2 * ey
 
@@ -284,7 +284,7 @@ end
 By `integral_integral_abs_buyerMeasure`, `integral_abs_sub_prior`, `mean_buyerLaw` (for `x`) and
 `mean_sellerLaw` (for `y`) the iterated integral is
 `buyerMean x k - (1 - buyerMean y k) + 2 * firstBest 1 _ _`.  If `x + y < 1`:
-`firstBest_one_pair`, `integral_revPair` and `Dxy_of_lt`.  Otherwise `firstBest_one_pair_of_le`
+`firstBest_one_pair`, `integral_revPair` and `Dxy_eq_means_of_lt`.  Otherwise `firstBest_one_pair_of_le`
 and `Dxy_of_one_le`. -/
 theorem integral_abs_buyerMeasure (hx : x ∈ Ioo (0 : ℝ) 1) (hy : y ∈ Ioo (0 : ℝ) 1)
     (hk : k ∈ Ioo (0 : ℝ) 1) :
@@ -296,7 +296,7 @@ theorem integral_abs_buyerMeasure (hx : x ∈ Ioo (0 : ℝ) 1) (hy : y ∈ Ioo (
     mean_buyerLaw hx0 hx1 hk0 hk1, mean_sellerLaw hy0 hy1 hk0 hk1]
   rcases lt_or_ge (x + y) 1 with h | h
   · rw [firstBest_one_pair hx0 hx1 hy0 hy1 hk0 h.le, integral_revPair hx0 hy0 h.le hk1,
-      Dxy_of_lt hx0 hy0 hk1 h]
+      Dxy_eq_means_of_lt hx0 hy0 hk1 h]
     ring
   · rw [firstBest_one_pair_of_le hx0 hx1 hy0 hy1 hk0 h, Dxy_of_one_le hk1 h]
     ring
@@ -305,7 +305,7 @@ theorem integral_abs_buyerMeasure (hx : x ∈ Ioo (0 : ℝ) 1) (hy : y ∈ Ioo (
 `(1 - k) * (meanGap x k + 2 * revGains x k)`. -/
 example (hx : 0 < x) (hk1 : k < 1) (hx2 : x + x < 1) :
     Dxy x x k = (1 - k) * (meanGap x k + 2 * revGains x k) := by
-  rw [Dxy_of_lt hx hx hk1 hx2, revPair_self, meanGap]
+  rw [Dxy_eq_means_of_lt hx hx hk1 hx2, revPair_self, meanGap]
   ring
 
 end Extremal
