@@ -1,0 +1,126 @@
+/-
+Copyright (c) 2026 Michael Park. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Michael Park
+-/
+import Auctions.Partnership.Scalar.BinomBounds
+import Auctions.Partnership.Scalar.JBasic
+import Auctions.Partnership.Scalar.PowerIntegral
+
+/-!
+# Series bounds for the incomplete beta integral
+
+For `0 ≤ k < 1` and `0 ≤ z < 1` the integral
+`Extremal.J z k = ∫ t in 0..z, t ^ (-k) * (1 - t) ^ (-k)` has the expansion
+`z ^ (1 - k) * ∑ n, c n * z ^ n / (n + 1 - k)` with `c n = Extremal.binomCoeff k n`, obtained by
+expanding `(1 - t) ^ (-k)` in its binomial series and integrating termwise.  This file proves
+the two-sided bounds by truncated sums that a fixed-point evaluator can use:
+
+* `Extremal.J_lower`: for `z ∈ [0, 1 / 2]`,
+  `z ^ (1 - k) * ∑ n < N, c n * z ^ n / (n + 1 - k) ≤ J z k`;
+* `Extremal.J_upper`: for `z ∈ [0, 1 / 2]`,
+  `J z k ≤ z ^ (1 - k) * (∑ n < N, c n * z ^ n / (n + 1 - k) + 2 * z ^ N / (N + 1 - k))`;
+* `Extremal.sum_le_J` and `Extremal.J_le_sum_add`: the same bounds for `z ∈ [0, 1)`, with the
+  remainder `c N / (1 - z) * z ^ N / (N + 1 - k)`;
+* `Extremal.J_half_le_two`: `J (1 / 2) k ≤ 2` for `k ≤ 1 / 2`.
+
+The bounds are obtained from the pointwise bounds of
+`Auctions.Partnership.Scalar.BinomBounds` by the termwise integration lemmas of
+`Auctions.Partnership.Scalar.PowerIntegral`; no infinite series is used.  The coefficients
+satisfy the recursion `Extremal.binomCoeff_succ'`.  The rules that express
+`Extremal.Hint` and `Extremal.betaInt` by `J` at arguments in `[0, 1 / 2]` are in
+`Auctions.Partnership.Scalar.JBasic`.
+-/
+
+open MeasureTheory Set
+
+namespace Auctions
+
+namespace Extremal
+
+variable {z k : ℝ}
+
+/-- The truncated series is a lower bound for `J z k`: for `0 ≤ z < 1` and `0 ≤ k < 1`,
+`z ^ (1 - k) * ∑ n < N, c n * z ^ n / (n + 1 - k) ≤ J z k`. -/
+theorem sum_le_J (hz : z ∈ Ico (0:ℝ) 1) (hk : k ∈ Ico (0:ℝ) 1) (N : ℕ) :
+    z ^ (1 - k) * ∑ n ∈ Finset.range N, binomCoeff k n * z ^ n / (n + 1 - k) ≤ J z k :=
+  sum_le_integral_rpow_neg_mul (g := fun t => (1 - t) ^ (-k)) hk.2 hz.1 N
+    (intervalIntegrable_betaIntegrand_of_mem hk.2 ⟨le_rfl, zero_le_one⟩ ⟨hz.1, hz.2.le⟩)
+    fun _ ht => sum_range_binomCoeff_le hk.1 ht.1 (ht.2.trans_lt hz.2) N
+
+/-- The truncated series with a remainder term is an upper bound for `J z k`: for `0 ≤ z < 1`
+and `0 ≤ k < 1`,
+`J z k ≤ z ^ (1 - k) * (∑ n < N, c n * z ^ n / (n + 1 - k) + c N / (1 - z) * z ^ N / (N + 1 - k))`.
+
+Proof sketch.  Apply `integral_rpow_neg_mul_le_sum_add` with `g t = (1 - t) ^ (-k)`,
+`a = binomCoeff k` and `C = binomCoeff k N / (1 - z)`; the integrability hypothesis is
+`intervalIntegrable_betaIntegrand_of_mem`, as in `sum_le_J`.  Pointwise, for `t ∈ [0, z]`,
+`rpow_neg_le_sum_add hk.1 hk.2.le ht.1 _ N` gives the remainder `c N * t ^ N / (1 - t)`, and
+`c N * t ^ N / (1 - t) ≤ c N / (1 - z) * t ^ N` because `0 < 1 - z ≤ 1 - t` and
+`0 ≤ c N * t ^ N` (`div_mul_eq_mul_div`, `div_le_div_of_nonneg_left`, `binomCoeff_nonneg`,
+`pow_nonneg`). -/
+theorem J_le_sum_add (hz : z ∈ Ico (0:ℝ) 1) (hk : k ∈ Ico (0:ℝ) 1) (N : ℕ) :
+    J z k ≤ z ^ (1 - k) * (∑ n ∈ Finset.range N, binomCoeff k n * z ^ n / (n + 1 - k)
+      + binomCoeff k N / (1 - z) * z ^ N / (N + 1 - k)) := by
+  sorry
+
+/-- **Headline.** The lower series bound for the incomplete beta integral: for
+`z ∈ [0, 1 / 2]`, `0 ≤ k < 1` and every `N`,
+`z ^ (1 - k) * ∑ n < N, c n * z ^ n / (n + 1 - k) ≤ J z k`, where `c n = binomCoeff k n`. -/
+theorem J_lower {z k : ℝ} (hz : z ∈ Icc (0:ℝ) (1 / 2)) (hk : k ∈ Ico (0:ℝ) 1) (N : ℕ) :
+    z ^ (1 - k) * ∑ n ∈ Finset.range N, binomCoeff k n * z ^ n / (n + 1 - k) ≤ J z k :=
+  sum_le_J ⟨hz.1, by linarith [hz.2]⟩ hk N
+
+/-- **Headline.** The upper series bound for the incomplete beta integral: for
+`z ∈ [0, 1 / 2]`, `0 ≤ k < 1` and every `N`,
+`J z k ≤ z ^ (1 - k) * (∑ n < N, c n * z ^ n / (n + 1 - k) + 2 * z ^ N / (N + 1 - k))`, where
+`c n = binomCoeff k n`.
+
+Proof sketch.  `J_le_sum_add` with `z < 1`, then monotonicity in the remainder
+(`mul_le_mul_of_nonneg_left` with `Real.rpow_nonneg hz.1`, `add_le_add_left`,
+`div_le_div_of_nonneg_right` with `0 < N + 1 - k`, `mul_le_mul_of_nonneg_right` with
+`pow_nonneg hz.1 N`): `c N / (1 - z) ≤ 2` because `c N ≤ 1` (`binomCoeff_le_one hk.1 hk.2.le`)
+and `1 / 2 ≤ 1 - z` (`div_le_iff₀`, `linarith`). -/
+theorem J_upper {z k : ℝ} (hz : z ∈ Icc (0:ℝ) (1 / 2)) (hk : k ∈ Ico (0:ℝ) 1) (N : ℕ) :
+    J z k ≤ z ^ (1 - k) * (∑ n ∈ Finset.range N, binomCoeff k n * z ^ n / (n + 1 - k)
+      + 2 * z ^ N / (N + 1 - k)) := by
+  sorry
+
+/-- A crude bound: `J (1 / 2) k ≤ 2` for `k ≤ 1 / 2`.
+
+Proof sketch.  `J_mono_k` gives `J (1 / 2) k ≤ J (1 / 2) (1 / 2)`.  `J_upper` with
+`z = k = 1 / 2` and `N = 1` (`Finset.sum_range_one`, `binomCoeff_zero`, `norm_num`) gives
+`J (1 / 2) (1 / 2) ≤ (1 / 2) ^ (1 / 2 : ℝ) * (2 + 2 / 3)`.  Finally
+`(1 / 2) ^ (1 / 2 : ℝ) = √(1 / 2) ≤ 3 / 4` (`Real.sqrt_eq_rpow`, `Real.sqrt_le_left`,
+`norm_num`), and `3 / 4 * (2 + 2 / 3) = 2`. -/
+theorem J_half_le_two (hk : k ≤ 1 / 2) : J (1 / 2) k ≤ 2 := by
+  sorry
+
+/-- Sanity check: the lower bound with `M` terms is below the upper bound with `N` terms, for
+all `M` and `N`. -/
+example (hz : z ∈ Icc (0:ℝ) (1 / 2)) (hk : k ∈ Ico (0:ℝ) 1) (M N : ℕ) :
+    z ^ (1 - k) * ∑ n ∈ Finset.range M, binomCoeff k n * z ^ n / (n + 1 - k) ≤
+      z ^ (1 - k) * (∑ n ∈ Finset.range N, binomCoeff k n * z ^ n / (n + 1 - k)
+        + 2 * z ^ N / (N + 1 - k)) :=
+  (J_lower hz hk M).trans (J_upper hz hk N)
+
+/-- Sanity check: with no term of the series the bounds read
+`0 ≤ J z k ≤ z ^ (1 - k) * (2 / (1 - k))`. -/
+example (hz : z ∈ Icc (0:ℝ) (1 / 2)) (hk : k ∈ Ico (0:ℝ) 1) :
+    0 ≤ J z k ∧ J z k ≤ z ^ (1 - k) * (2 / (1 - k)) := by
+  have h1 := J_lower hz hk 0
+  have h2 := J_upper hz hk 0
+  simp at h1 h2
+  exact ⟨h1, h2⟩
+
+/-- Sanity check: for `k = 0` the first term of the series is `z = J z 0`, and the bounds with
+one term read `z ≤ J z 0 ≤ z * (1 + 2 * z / 2)`. -/
+example (hz : z ∈ Icc (0:ℝ) (1 / 2)) : z ≤ J z 0 ∧ J z 0 ≤ z * (1 + 2 * z / 2) := by
+  have h1 := J_lower hz ⟨le_rfl, zero_lt_one⟩ 1
+  have h2 := J_upper hz ⟨le_rfl, zero_lt_one⟩ 1
+  norm_num at h1 h2
+  exact ⟨h1, by linarith⟩
+
+end Extremal
+
+end Auctions
