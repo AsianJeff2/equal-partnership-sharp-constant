@@ -50,7 +50,7 @@ theorem integral_atomicMeasure (s : Finset ι) (c x : ι → ℝ) (hc : ∀ i �
 
 /-- The total mass of a finitely supported measure with nonnegative masses.
 
-Proof sketch.  `Measure.coe_finset_sum`, `Finset.sum_apply`, `Measure.smul_apply`,
+Proof sketch.  `FunLike.coe_sum`, `Finset.sum_apply`, `Measure.smul_apply`,
 `measure_univ` for each Dirac measure, and `ENNReal.ofReal_sum_of_nonneg hc`. -/
 theorem atomicMeasure_univ (s : Finset ι) (c x : ι → ℝ) (hc : ∀ i ∈ s, 0 ≤ c i) :
     atomicMeasure s c x univ = ENNReal.ofReal (∑ i ∈ s, c i) := by
@@ -59,7 +59,7 @@ theorem atomicMeasure_univ (s : Finset ι) (c x : ι → ℝ) (hc : ∀ i ∈ s,
 /-- A finitely supported measure gives no mass to the complement of a measurable set that
 contains its atoms.
 
-Proof sketch.  `Measure.coe_finset_sum`, `Finset.sum_apply`; each term is
+Proof sketch.  `FunLike.coe_sum`, `Finset.sum_apply`; each term is
 `ENNReal.ofReal (c i) * Measure.dirac (x i) Sᶜ`, and `Measure.dirac_apply' _ hS.compl` with
 `Set.indicator_of_notMem` (as `x i ∈ S`) makes it zero; `Finset.sum_eq_zero`. -/
 theorem atomicMeasure_compl_eq_zero (s : Finset ι) (c x : ι → ℝ) {S : Set ℝ}

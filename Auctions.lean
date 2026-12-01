@@ -176,6 +176,14 @@ import Auctions.Partnership.Finite.ThresholdNeg
 import Auctions.Partnership.Finite.ThresholdPos
 import Auctions.Partnership.Finite.Virtual
 import Auctions.Partnership.Finite.VirtualMap
+import Auctions.Partnership.Finite.Contraction
+import Auctions.Partnership.Finite.Contraction.Atomic
+import Auctions.Partnership.Finite.Contraction.Atoms
+import Auctions.Partnership.Finite.Contraction.Block
+import Auctions.Partnership.Finite.Contraction.Flow
+import Auctions.Partnership.Finite.Contraction.Negative
+import Auctions.Partnership.Finite.Contraction.Positive
+import Auctions.Partnership.Finite.Contraction.Stretch
 import Auctions.Partnership.Finite.Ironing
 import Auctions.Partnership.Finite.Ironing.Abel
 import Auctions.Partnership.Finite.Ironing.Characterization

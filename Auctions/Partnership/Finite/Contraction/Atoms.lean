@@ -164,7 +164,7 @@ theorem massRatio_le_ratio_rpow {q D : ℝ} (hk : k ∈ Ioo (0 : ℝ) 1) (hq : 0
 /-- The mass is at most the `k`-th power of the value: `ϑ_h ≤ v_h ^ k`.
 
 Proof sketch.  `stretchValue ^ k` is the product of the `k`-th powers of its factors
-(`Real.finset_prod_rpow`, nonnegative factors); compare the products factor by factor with
+(`Real.finsetProd_rpow`, nonnegative factors); compare the products factor by factor with
 `Finset.prod_le_prod` and `massRatio_le_ratio_rpow`. -/
 theorem stretchMass_le_stretchValue_rpow (hk : k ∈ Ioo (0 : ℝ) 1)
     (hp : ∀ l, h ≤ l → l < b → 0 < p l) (hΔ : ∀ l, h ≤ l → l < b → 0 < Δ l) :
