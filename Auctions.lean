@@ -152,6 +152,7 @@ import Auctions.Partnership.Law.Basic
 import Auctions.Partnership.Law.Density
 import Auctions.Partnership.Law.EfficientRule
 import Auctions.Partnership.Law.EfficientShare
+import Auctions.Partnership.Law.GapPrice
 import Auctions.Partnership.Law.LayerCake
 import Auctions.Partnership.Law.Median
 import Auctions.Partnership.Law.MedianSplit
@@ -167,6 +168,10 @@ import Auctions.Partnership.Law.Ratio
 import Auctions.Partnership.Law.Rent
 import Auctions.Partnership.Law.Relabel
 import Auctions.Partnership.Law.SevenEighths
+import Auctions.Partnership.Law.Surplus
+import Auctions.Partnership.Law.SurplusDefs
+import Auctions.Partnership.Law.SurplusMix
+import Auctions.Partnership.Law.SurplusSlater
 import Auctions.Partnership.Law.UniformBound
 import Auctions.Partnership.Main
 import Auctions.Partnership.Mixing
@@ -205,6 +210,7 @@ import Auctions.Probability.CdfLine
 import Auctions.Probability.CdfTail
 import Auctions.Probability.CellIntegral
 import Auctions.Probability.DensityBound
+import Auctions.Probability.FiniteSupport
 import Auctions.Probability.LawIntegral
 import Auctions.Probability.MaxDistribution
 import Auctions.Probability.MaxExpectation
@@ -712,6 +718,21 @@ Two-person partnerships with arbitrary value laws (atoms allowed; shares `r` and
   nondecreasing and a nonincreasing function on `(a, b)`.
 * `Auctions.Partnership.Law.SevenEighths` — with equal shares the second best is at least `7/8`
   of the first best for all pairs of laws.
+
+The budget surplus of a reallocation rule with the cheapest transfers, for arbitrary laws (the
+constraints of the mechanisms hold at every value of the two intervals):
+
+* `Auctions.Probability.FiniteSupport` — value laws with finite support as finite sums of point
+  masses.
+* `Auctions.Partnership.Law.SurplusDefs` — the envelope, the least rent and the surplus of a
+  rule; worst-off types.
+* `Auctions.Partnership.Law.SurplusMix` — the surplus is concave under pointwise mixtures of
+  rules.
+* `Auctions.Partnership.Law.Surplus` — a measurable rule with monotone interim slopes and a
+  nonnegative surplus has feasible gains, and every feasible gain arises in this way.
+* `Auctions.Partnership.Law.GapPrice` — two posted prices with a gap.
+* `Auctions.Partnership.Law.SurplusSlater` — a rule with positive surplus, and the bound on the
+  gains of rules whose surplus is at least `-δ`.
 
 An upper bound on the worst-case ratio from an explicit family of pairs of laws (partner `0`:
 `P(v > t) = (x / t) ^ k` on `[x, 1)` and an atom at `1`; partner `1`: the law of `1 - v`):
