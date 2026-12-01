@@ -66,7 +66,20 @@ with `fun j _ => (j : ℕ)`, `ext_val` for the summands, and `Fin.le_def`, `Fins
 `Nat.lt_succ_iff` for the membership conditions; surjectivity uses `⟨j, by omega⟩`. -/
 theorem ext_cum (w : Fin N → ℝ) {h : ℕ} (hh : h < N) :
     ext (cum w) h = ∑ j ∈ range (h + 1), ext w j := by
-  sorry
+  rw [ext_of_lt _ hh]
+  unfold cum
+  rw [Finset.sum_filter]
+  have h1 := Fin.sum_univ_eq_sum_range (fun j => if j ≤ h then ext w j else 0) N
+  simp only [ext_val] at h1
+  have h2 : (∑ i : Fin N, if i ≤ (⟨h, hh⟩ : Fin N) then w i else 0) =
+      ∑ i : Fin N, if (i : ℕ) ≤ h then w i else 0 := by
+    refine Finset.sum_congr rfl fun i _ => ?_
+    simp [Fin.le_def]
+  rw [h2, h1, ← Finset.sum_filter]
+  congr 1
+  ext j
+  simp only [Finset.mem_filter, Finset.mem_range]
+  omega
 
 /-- The total weight of the types up to the index `h < N` is the cumulative sum at `h`. -/
 theorem sum_filter_le_eq_ext_cum (w : Fin N → ℝ) {h : ℕ} (hh : h < N) :
@@ -89,7 +102,10 @@ Proof sketch. Cases on `N`.  For `N = 0` both sides are `0` (`ext_of_le`, `Finse
 For `N = k + 1` rewrite the left side with `ext_cum w (Nat.lt_succ_self k)` and the right side
 with `sum_univ_eq_sum_range_ext w`. -/
 theorem ext_cum_pred (w : Fin N → ℝ) : ext (cum w) (N - 1) = ∑ i, w i := by
-  sorry
+  cases N with
+  | zero => simp [ext_of_le]
+  | succ k =>
+    rw [Nat.add_sub_cancel, ext_cum w (Nat.lt_succ_self k), sum_univ_eq_sum_range_ext w]
 
 /-- **Summation by parts.**  For two sequences with the same total,
 `∑ i, (w i - M i) * u i = ∑ h < N - 1, gap w M h * (u (h + 1) - u h)`.
@@ -108,7 +124,30 @@ by `sum_univ_eq_sum_range_ext`.  The case `N = 0` is trivial. -/
 theorem sum_sub_mul_eq_sum_gap {w M : Fin N → ℝ} (h : ∑ i, w i = ∑ i, M i) (u : Fin N → ℝ) :
     ∑ i, (w i - M i) * u i =
       ∑ h ∈ range (N - 1), ext (gap w M) h * (ext u (h + 1) - ext u h) := by
-  sorry
+  have hc : ∀ j, ext (fun i => w i - M i) j = ext w j - ext M j := by
+    intro j
+    unfold ext
+    split_ifs <;> simp
+  have hL : ∑ i, (w i - M i) * u i =
+      ∑ i ∈ range N, ext (fun i => w i - M i) i • ext u i := by
+    rw [sum_univ_eq_sum_range_ext]
+    refine Finset.sum_congr rfl fun i hi => ?_
+    have hi' : i < N := Finset.mem_range.1 hi
+    simp [ext_of_lt _ hi', smul_eq_mul]
+  rw [hL, Finset.sum_range_by_parts']
+  have h0 : ∑ i ∈ range N, ext (fun i => w i - M i) i = 0 := by
+    rw [← sum_univ_eq_sum_range_ext, Finset.sum_sub_distrib, h, sub_self]
+  rw [h0, zero_smul, zero_sub, ← Finset.sum_neg_distrib]
+  refine Finset.sum_congr rfl fun i hi => ?_
+  have hi' : i < N := by
+    have := Finset.mem_range.1 hi
+    omega
+  have hs : ∑ j ∈ range (i + 1), ext (fun i => w i - M i) j =
+      ext (cum w) i - ext (cum M) i := by
+    simp only [hc, Finset.sum_sub_distrib, ext_cum _ hi']
+  rw [hs, smul_eq_mul, ext_of_lt (cum w) hi', ext_of_lt (cum M) hi', ext_of_lt (gap w M) hi',
+    gap]
+  ring
 
 /-- Cumulative sums of nonnegative weights are nondecreasing.
 
@@ -116,7 +155,12 @@ Proof sketch. For `i ≤ j`, `univ.filter (· ≤ i) ⊆ univ.filter (· ≤ j)`
 (`Finset.monotone_filter_right` or `Finset.filter_subset_filter` with `le_trans`), then
 `Finset.sum_le_sum_of_subset_of_nonneg`. -/
 theorem cum_mono {w : Fin N → ℝ} (hw : ∀ i, 0 ≤ w i) : Monotone (cum w) := by
-  sorry
+  intro i j hij
+  unfold cum
+  refine Finset.sum_le_sum_of_subset_of_nonneg ?_ fun k _ _ => hw k
+  intro k hk
+  simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hk ⊢
+  exact le_trans hk hij
 
 /-- Cumulative sums of anchor weights lie in `[0, 1]`.
 
@@ -125,7 +169,10 @@ Proof sketch. Lower bound: `Finset.sum_nonneg`.  Upper bound:
 which is `1` by `hM.2`. -/
 theorem cum_mem_Icc {M : Fin N → ℝ} (hM : M ∈ anchors N) (i : Fin N) :
     cum M i ∈ Set.Icc (0 : ℝ) 1 := by
-  sorry
+  refine ⟨Finset.sum_nonneg fun j _ => hM.1 j, ?_⟩
+  rw [← hM.2]
+  exact Finset.sum_le_sum_of_subset_of_nonneg (Finset.filter_subset _ _)
+    fun j _ _ => hM.1 j
 
 /-- A sequence is the sequence of cumulative sums of its increments.
 
@@ -135,7 +182,19 @@ Induction on `h` with `Finset.sum_range_succ`: the base case is `C 0 - 0`, and t
 `ext C (h + 1) - ext C h` (`ext_of_lt`, `Nat.succ_ne_zero`, `Nat.add_sub_cancel`). -/
 theorem cum_diff (C : Fin N → ℝ) :
     cum (fun i => C i - if (i : ℕ) = 0 then 0 else ext C (i - 1)) = C := by
-  sorry
+  funext i
+  have key : ∀ h, h < N →
+      ∑ j ∈ range (h + 1),
+        ext (fun i : Fin N => C i - if (i : ℕ) = 0 then 0 else ext C (i - 1)) j = ext C h := by
+    intro h hh
+    induction h with
+    | zero => simp [ext_of_lt _ hh]
+    | succ k ih =>
+      rw [Finset.sum_range_succ, ih (Nat.lt_of_succ_lt hh), ext_of_lt _ hh, ext_of_lt _ hh]
+      simp
+  have := ext_cum (fun i : Fin N => C i - if (i : ℕ) = 0 then 0 else ext C (i - 1)) i.2
+  rw [ext_val, key _ i.2, ext_val] at this
+  exact this
 
 /-- The gap is affine in the anchor weights.
 
@@ -144,7 +203,10 @@ Proof sketch. Unfold `gap`, `cum`; `Finset.sum_add_distrib`, `Finset.mul_sum`,
 `s * A + t * A' - F = s * (A - F) + t * (A' - F)` follows from `hst` (`linear_combination`). -/
 theorem gap_combo (w M M' : Fin N → ℝ) {s t : ℝ} (hst : s + t = 1) (i : Fin N) :
     gap w (s • M + t • M') i = s * gap w M i + t * gap w M' i := by
-  sorry
+  unfold gap cum
+  simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, Finset.sum_add_distrib,
+    ← Finset.mul_sum]
+  linear_combination (∑ j ∈ univ.filter (· ≤ i), w j) * hst
 
 /-- The cumulative sums of `(1, 2, 3)` at the middle index. -/
 example : cum ![1, 2, 3] (1 : Fin 3) = 3 := by
