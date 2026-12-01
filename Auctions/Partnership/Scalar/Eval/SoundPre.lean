@@ -59,6 +59,10 @@ theorem mem_Icc_of_contains {a : Ivl} (h : a.Contains P r) :
     r ∈ Icc ((a.lo : ℝ) / 2 ^ P) ((a.hi : ℝ) / 2 ^ P) :=
   ⟨(div_le_iff₀ (by positivity)).2 h.1, (le_div_iff₀ (by positivity)).2 h.2⟩
 
+/-- An interval that contains a real number contains every number equal to it. -/
+theorem contains_of_eq {a : Ivl} {s : ℝ} (h : a.Contains P r) (e : r = s) : a.Contains P s :=
+  e ▸ h
+
 /-- Proof: both ends are natural numbers; `natOf_eq`, `Int.toNat_of_nonneg` or
 `Int.le_toNat`-style: `r * 2 ^ P ≤ a.hi ≤ max a.hi 0`. -/
 theorem posPart_sound {a : Ivl} (h0 : 0 ≤ r) (h : r * 2 ^ P ≤ (a.hi : ℝ)) :
@@ -305,7 +309,17 @@ theorem dabI_sound {p : Pre} (hs : p.Spec P a b k) (ha : 0 < a) (hb : 0 < b) (hk
     (hA : A.Contains P a) (hB : B.Contains P b) (hK : K.Contains P k)
     (hH : H.Contains P (Hint (a ^ (1 / k)) (b ^ (1 / k)) k)) :
     (dabI P A B K p H).Contains P (DAB a b k) := by
-  sorry
+  have h := add_sound (sub_sound (sub_sound (add_sound (add_sound hs.omk
+    (mul_sound hK (add_sound hs.x hs.y))) (add_sound hA hB)) (dbl_sound (mul_sound hA hs.pv)))
+    (dbl_sound (mul_sound hB hs.pu))) (dbl_sound (mul_sound (mul_sound hs.omk (mul_sound hA hB)) hH))
+  have e : DAB a b k = 1 - k + k * (a ^ (1 / k) + b ^ (1 / k)) + (a + b)
+      - 2 * (a * (1 - b ^ (1 / k)) ^ (1 - k)) - 2 * (b * (1 - a ^ (1 / k)) ^ (1 - k))
+      + 2 * ((1 - k) * (a * b) * Hint (a ^ (1 / k)) (b ^ (1 / k)) k) := by
+    rw [DAB_eq_of_overlap hk.ne' ha.le hb.le hs.ov]
+    unfold DABov
+    ring
+  rw [e]
+  exact h
 
 /-- The enclosure of the formula of the derivative in an atom mass, from enclosures of its
 parts.  Proof: `add_sound`, `sub_sound`, `mul_sound`, `dbl_sound`, `one_sound`,
@@ -314,7 +328,12 @@ theorem dAI_sound {x pv omk : Ivl} {xr pr hr : ℝ} (hA : A.Contains P a) (hB : 
     (hx : x.Contains P xr) (hpv : pv.Contains P pr) (homk : omk.Contains P (1 - k))
     (hH : H.Contains P hr) (h0 : 0 < A.lo) :
     (dAI P A B x pv omk H).Contains P (1 + xr / a - 2 * pr + 2 * (1 - k) * b * hr) := by
-  sorry
+  have h := add_sound (sub_sound (add_sound (one_sound (P := P)) (divPos_sound hx hA h0))
+    (dbl_sound hpv)) (dbl_sound (mul_sound (mul_sound homk hB) hH))
+  have e : 1 + xr / a - 2 * pr + 2 * (1 - k) * b * hr =
+      1 + xr / a - 2 * pr + 2 * ((1 - k) * b * hr) := by ring
+  rw [e]
+  exact h
 
 /-- The enclosure of the derivative in `k`.  Proof: `DABk_eq`; `add_sound`, `sub_sound`,
 `mul_sound`, `dbl_sound`, `one_sound`, `divPos_sound` (with `h0`) and the fields of `hs`;
@@ -324,7 +343,13 @@ theorem dKI_sound {p : Pre} {HH : JPair} (hs : p.Spec P a b k) (hA : A.Contains 
     (hH : HH.j.Contains P (Hint (a ^ (1 / k)) (b ^ (1 / k)) k) ∧
       HH.jk.Contains P (HintK (a ^ (1 / k)) (b ^ (1 / k)) k)) :
     (dKI P A B K p HH).Contains P (DABk a b k) := by
-  sorry
+  have h := add_sound (add_sound (add_sound (sub_sound (sub_sound (add_sound hs.x hs.y)
+    (one_sound (P := P))) (divPos_sound (add_sound (mul_sound hs.x hs.lA) (mul_sound hs.y hs.lB))
+    hK h0)) (dbl_sound (mul_sound (mul_sound hA hs.pv) hs.lv)))
+    (dbl_sound (mul_sound (mul_sound hB hs.pu) hs.lu)))
+    (dbl_sound (mul_sound (mul_sound hA hB) (sub_sound (mul_sound hs.omk hH.2) hH.1)))
+  rw [DABk_eq]
+  exact contains_of_eq h (by ring)
 
 /-- The enclosure of the antidiagonal curvature.  Proof: unfold `antiS`, `antiI`, `antiTerm`;
 `(1 - x) ^ (-k)` is enclosed by `expMul P K.neg p.lu` (`expMul_sound`, `neg_sound`, with
@@ -335,7 +360,15 @@ theorem antiI_sound {p : Pre} (hs : p.Spec P a b k) (hA : A.Contains P a) (hB : 
     (h2 : posB (K.mul P (B.sqr P)) = true)
     (hH : H.Contains P (Hint (a ^ (1 / k)) (b ^ (1 / k)) k)) :
     (antiI P A B K p H).Contains P (antiS a b k) := by
-  sorry
+  have hu := expMul_sound (pos_of_contains hs.u hs.upos) (neg_sound hK) hs.lu
+  have hv := expMul_sound (pos_of_contains hs.v hs.vpos) (neg_sound hK) hs.lv
+  have t1 := mul_sound (divPos_sound hs.x (mul_sound hK (sqr_sound hA)) (posB_iff.1 h1))
+    (sub_sound (dbl_sound (mul_sound hB hu)) (one_sound (P := P)))
+  have t2 := mul_sound (divPos_sound hs.y (mul_sound hK (sqr_sound hB)) (posB_iff.1 h2))
+    (sub_sound (dbl_sound (mul_sound hA hv)) (one_sound (P := P)))
+  have h := add_sound (add_sound (dbl_sound (dbl_sound hH)) t1) t2
+  unfold antiS
+  exact contains_of_eq h (by ring)
 
 /-- The enclosure of the ordered formula, from enclosures `X`, `Y` of `x`, `y`. -/
 theorem ordI_sound {X Y : Ivl} {x y : ℝ} (hA : A.Contains P a) (hB : B.Contains P b)
@@ -352,7 +385,10 @@ theorem ordI_sound {X Y : Ivl} {x y : ℝ} (hA : A.Contains P a) (hB : B.Contain
 theorem facI_sound {W : Ivl} {w f : ℝ} (hA : A.Contains P a) (hK : K.Contains P k)
     (hW : W.Contains P w) (hW0 : 0 < W.lo) (hf0 : 0 ≤ f) (hf : f ≤ 1 - a * w ^ (-k)) :
     (facI P A K W).Contains P f := by
-  sorry
+  have hp : (0:ℝ) < 2 ^ P := by positivity
+  have he := expMul_sound (pos_of_contains hW hW0) (neg_sound hK) (Ivl.log_sound hW hW0)
+  have hs := sub_sound (one_sound (P := P)) (mul_sound hA he)
+  exact posPart_sound hf0 ((mul_le_mul_of_nonneg_right hf hp.le).trans hs.2)
 
 /-- The enclosure of order zero contains the denominator at every point of the box, on both
 regions.  Proof: `boxOk_real`, `root_sound` (enclosures `X`, `Y` of `x = a ^ (1 / k)`,
@@ -367,6 +403,33 @@ regions.  Proof: `boxOk_real`, `root_sound` (enclosures `X`, `Y` of `x = a ^ (1 
 theorem zeroI_sound (h : boxOk P A B K = true) (hx : posB (rootI P (A.logI P) K) = true)
     (hy : posB (rootI P (B.logI P) K) = true) (hA : A.Contains P a) (hB : B.Contains P b)
     (hK : K.Contains P k) : (zeroI P A B K).Contains P (DAB a b k) := by
-  sorry
+  have hp : (0:ℝ) < 2 ^ P := by positivity
+  obtain ⟨ha, hb, hk, -, -, -, -⟩ := boxOk_real h hA hB hK
+  obtain ⟨hX, hY⟩ := root_sound h hA hB hK
+  have hord := ordI_sound hA hB hK hX hY
+  have homk := sub_sound (one_sound (P := P)) hK
+  rcases DAB_eq_ordered_add ha.1 hb.1 hk with ⟨-, he⟩ |
+    ⟨hlt, g, f₁, f₂, hg0, hg, hf10, hf1, hf20, hf2, he⟩
+  · have h0 : (zeroI P A B K).Contains P (a + b - k * (a ^ (1 / k) + b ^ (1 / k)) - 1 + k +
+        2 * ((1 - k) * (0 * 0 * 0))) :=
+      add_sound hord (dbl_sound (mul_sound homk (mul_sound (mul_sound
+        (posPart_zero (P := P)) (posPart_zero (P := P))) (posPart_zero (P := P)))))
+    rw [he]
+    exact contains_of_eq h0 (by ring)
+  · have hG := posPart_sound hg0 ((mul_le_mul_of_nonneg_right hg hp.le).trans
+      (sub_sound (sub_sound (one_sound (P := P)) hX) hY).2)
+    have hW1 : Ivl.Contains P ⟨(rootI P (A.logI P) K).lo, ((one P).sub (rootI P (B.logI P) K)).hi⟩
+        (1 - b ^ (1 / k)) :=
+      ⟨hX.1.trans (mul_le_mul_of_nonneg_right (by linarith) hp.le),
+        (sub_sound (one_sound (P := P)) hY).2⟩
+    have hW2 : Ivl.Contains P ⟨(rootI P (B.logI P) K).lo, ((one P).sub (rootI P (A.logI P) K)).hi⟩
+        (1 - a ^ (1 / k)) :=
+      ⟨hY.1.trans (mul_le_mul_of_nonneg_right (by linarith) hp.le),
+        (sub_sound (one_sound (P := P)) hX).2⟩
+    have hF1 := facI_sound hA hK hW1 (posB_iff.1 hx) hf10 hf1
+    have hF2 := facI_sound hB hK hW2 (posB_iff.1 hy) hf20 hf2
+    have h0 := add_sound hord (dbl_sound (mul_sound homk (mul_sound (mul_sound hG hF1) hF2)))
+    rw [he]
+    exact contains_of_eq h0 (by ring)
 
 end Auctions.Scalar
