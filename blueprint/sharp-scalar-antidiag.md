@@ -176,14 +176,23 @@ overlap formula and the ordered formula take the same value.
 *Proof.* `1 - y = x`, `1 - x = y`, `H(x, 1-x) = 0`, and `x^k x^(1-k) = x` (also for `x = 0`), so
 the difference of the two formulas is `2 - 2(x + y) = 0`.
 
-**Proposition C7** (`continuousOn_Dxy`, `continuousOn_DAB`). `Dxy` is continuous in `(x, y, k)`
+**Lemma C7** (`DxyOverlap`, `DxyOrdered`, `Dxy_eq_ite`, `continuousOn_DxyOverlap`,
+`continuousOn_DxyOrdered`). Write the two formulas as functions of `p = (x, y, k)`. The overlap
+formula is continuous on `T ∩ {k < 1}`, and the ordered formula is continuous on `{k > 0}`.
+
+*Proof.* A real power `u^v` is jointly continuous at every point with `v > 0`, whatever the
+base. The exponents that occur are `k` and `1 - k`, both positive. The last term of the overlap
+formula is `2(1-k)` times the function of C5; all other terms are polynomial in the coordinates
+and these powers.
+
+**Proposition C8** (`continuousOn_Dxy`, `continuousOn_DAB`). `Dxy` is continuous in `(x, y, k)`
 and `DAB` is continuous in `(A, B, k)` on `[0, 1]² × (0, 1)`.
 
-*Proof.* On the part with `x + y ≤ 1` the overlap formula is continuous: the powers have
-positive exponents `k`, `1 - k`, and the last term is C5. On the part with `x + y ≥ 1` the
-ordered formula is continuous. The two agree on the common boundary (C6), so the function
-defined by cases is continuous. For `DAB`, compose with `(A, B, k) ↦ (A^(1/k), B^(1/k), k)`,
-which is continuous for `k > 0` and maps the set into itself.
+*Proof.* The closure of `{x + y < 1}` lies in `{x + y ≤ 1}`, where the overlap formula is
+continuous (C7); the ordered formula is continuous on the whole set (C7). The two agree on the
+frontier `{x + y = 1}` (C6), so the function defined by cases is continuous. For `DAB`, compose
+with `(A, B, k) ↦ (A^(1/k), B^(1/k), k)`, which is continuous for `k > 0` and maps the set into
+itself.
 
 ## A. The antidiagonal
 

@@ -22,7 +22,9 @@ outside `(x, 1 - y]` (`rpow_mul_rpow_mul_Hint_eq_integral`).  This integrand is 
 indicator of `(0, 1]` (`abs_hintWeighted_le`), and for every `t` other than the two limits it is
 continuous in the parameters (`continuousWithinAt_hintWeighted`); dominated convergence gives
 `continuousOn_rpow_mul_Hint`.  Where `x + y = 1` the integral vanishes and the two formulas of
-`Dxy` agree (`Dxy_overlap_formula_eq_of_add_eq_one`).
+`Dxy` agree (`Dxy_overlap_formula_eq_of_add_eq_one`).  The two formulas are the functions
+`DxyOverlap` and `DxyOrdered` of `p = (x, y, k)` (`Dxy_eq_ite`), continuous on the closed overlap
+region with `k < 1` and where `0 < k` respectively.
 -/
 
 open MeasureTheory Set Filter
@@ -54,7 +56,14 @@ then `x = 0` and the product is `0` (`Real.zero_rpow hk.ne'`).  If `0 < t`, rewr
 `div_le_one_of_le₀` and `hk.le`. -/
 theorem rpow_mul_rpow_neg_mem_Icc {x t k : ℝ} (hk : 0 < k) (hx : 0 ≤ x) (hxt : x ≤ t) :
     x ^ k * t ^ (-k) ∈ Icc (0:ℝ) 1 := by
-  sorry
+  have ht : 0 ≤ t := hx.trans hxt
+  refine ⟨mul_nonneg (Real.rpow_nonneg hx _) (Real.rpow_nonneg ht _), ?_⟩
+  rcases ht.eq_or_lt with h0 | h0
+  · have hx0 : x = 0 := le_antisymm (by linarith) hx
+    rw [hx0, Real.zero_rpow hk.ne', zero_mul]
+    exact zero_le_one
+  · rw [Real.rpow_neg ht, ← div_eq_mul_inv, ← Real.div_rpow hx ht]
+    exact Real.rpow_le_one (div_nonneg hx ht) (div_le_one_of_le₀ hxt ht) hk.le
 
 /-- For `x + y ≤ 1`, `x ^ k * y ^ k * Hint x y k` is the integral of `hintWeighted (x, y, k)`
 over the real line.
@@ -65,7 +74,10 @@ interval integral by `intervalIntegral.integral_of_le` (`x ≤ 1 - y` by `linari
 constant out with `intervalIntegral.integral_const_mul`.  No integrability is needed. -/
 theorem rpow_mul_rpow_mul_Hint_eq_integral {x y k : ℝ} (hxy : x + y ≤ 1) :
     x ^ k * y ^ k * Hint x y k = ∫ t, hintWeighted (x, y, k) t := by
-  sorry
+  unfold hintWeighted Hint
+  simp only
+  rw [MeasureTheory.integral_indicator measurableSet_Ioc,
+    ← intervalIntegral.integral_of_le (by linarith), intervalIntegral.integral_const_mul]
 
 /-- On the closed overlap region the integrand `hintWeighted p` is bounded in absolute value by
 the indicator of `(0, 1]`.
@@ -130,26 +142,87 @@ theorem Dxy_overlap_formula_eq_of_add_eq_one {x y k : ℝ} (hk : 0 < k) (hx : 0 
     1 - k + k * (x + y) + x ^ k + y ^ k - 2 * x ^ k * (1 - y) ^ (1 - k)
         - 2 * y ^ k * (1 - x) ^ (1 - k) + 2 * (1 - k) * (x ^ k * y ^ k) * Hint x y k
       = x ^ k + y ^ k - k * (x + y) - 1 + k := by
+  have key : ∀ z : ℝ, 0 ≤ z → z ^ k * z ^ (1 - k) = z := by
+    intro z hz
+    rcases hz.eq_or_lt with h0 | h0
+    · rw [← h0, Real.zero_rpow hk.ne', zero_mul]
+    · rw [← Real.rpow_add h0, add_sub_cancel, Real.rpow_one]
+  have h1 : 1 - y = x := by linarith
+  have h2 : 1 - x = y := by linarith
+  have hH : Hint x y k = 0 := by
+    unfold Hint
+    rw [h1]
+    exact intervalIntegral.integral_same
+  rw [h1, h2, hH]
+  linear_combination (-2) * key x hx + (-2) * key y hy + (2 * k - 2) * hxy
+
+/-- The formula of `Dxy` for the overlap region, as a function of `p = (x, y, k)`. -/
+noncomputable def DxyOverlap (p : ℝ × ℝ × ℝ) : ℝ :=
+  1 - p.2.2 + p.2.2 * (p.1 + p.2.1) + p.1 ^ p.2.2 + p.2.1 ^ p.2.2
+    - 2 * p.1 ^ p.2.2 * (1 - p.2.1) ^ (1 - p.2.2)
+    - 2 * p.2.1 ^ p.2.2 * (1 - p.1) ^ (1 - p.2.2)
+    + 2 * (1 - p.2.2) * (p.1 ^ p.2.2 * p.2.1 ^ p.2.2) * Hint p.1 p.2.1 p.2.2
+
+/-- The formula of `Dxy` for the ordered region, as a function of `p = (x, y, k)`. -/
+noncomputable def DxyOrdered (p : ℝ × ℝ × ℝ) : ℝ :=
+  p.1 ^ p.2.2 + p.2.1 ^ p.2.2 - p.2.2 * (p.1 + p.2.1) - 1 + p.2.2
+
+/-- `Dxy` is `DxyOverlap` where `x + y < 1` and `DxyOrdered` elsewhere. -/
+theorem Dxy_eq_ite (p : ℝ × ℝ × ℝ) :
+    Dxy p.1 p.2.1 p.2.2 = if p.1 + p.2.1 < 1 then DxyOverlap p else DxyOrdered p :=
+  rfl
+
+/-- The overlap formula is continuous on the closed overlap region with `k < 1`.
+
+Proof sketch.  Unfold `DxyOverlap` (`unfold DxyOverlap` or `show ContinuousOn (fun p => …) _`).
+At a point with `0 < k < 1` the powers `p.1 ^ p.2.2`, `p.2.1 ^ p.2.2`,
+`(1 - p.2.1) ^ (1 - p.2.2)` and `(1 - p.1) ^ (1 - p.2.2)` are continuous by
+`ContinuousOn.rpow` (or `Real.continuousAt_rpow` composed with the continuous projections) with
+`Or.inr`: the exponents `k` and `1 - k` are positive, and no condition on the base is needed.
+The last term is `2 * (1 - k)` times the function of `continuousOn_rpow_mul_Hint`
+(`ContinuousOn.mono` with `inter_subset_left`, after `mul_assoc`).  Combine with
+`ContinuousOn.add`, `ContinuousOn.sub`, `ContinuousOn.mul`, `continuousOn_const`,
+`continuousOn_fst`, `continuousOn_snd` (or `fun_prop` for the polynomial part). -/
+theorem continuousOn_DxyOverlap :
+    ContinuousOn DxyOverlap (overlapRegion ∩ {p | p.2.2 < 1}) := by
+  sorry
+
+/-- The ordered formula is continuous where `0 < k`.
+
+Proof sketch.  Unfold `DxyOrdered`.  `p.1 ^ p.2.2` and `p.2.1 ^ p.2.2` are continuous at every
+point with `0 < p.2.2` (`ContinuousOn.rpow` with `Or.inr`, or `Real.continuousAt_rpow`); the
+remaining terms are polynomial in the coordinates. -/
+theorem continuousOn_DxyOrdered : ContinuousOn DxyOrdered {p | 0 < p.2.2} := by
   sorry
 
 /-- `Dxy` is jointly continuous in `(x, y, k)` on `[0, 1] × [0, 1] × (0, 1)`, including across
 the line `x + y = 1`.
 
-Proof sketch.  `Dxy p.1 p.2.1 p.2.2` is `if p.1 + p.2.1 < 1 then f p else g p` with the two
-formulas `f`, `g`; apply `ContinuousOn.if`.  The frontier of `{p | p.1 + p.2.1 < 1}` is
-contained in `{p | p.1 + p.2.1 = 1}` (`frontier_lt_subset_eq` with `continuous_fst.add
-(continuous_fst.comp continuous_snd)` and `continuous_const`), where `f = g` by
+Proof sketch.  By `Dxy_eq_ite` the function is `if p.1 + p.2.1 < 1 then DxyOverlap p else
+DxyOrdered p`; apply `ContinuousOn.if`.  The frontier of `{p | p.1 + p.2.1 < 1}` is contained
+in `{p | p.1 + p.2.1 = 1}` (`frontier_lt_subset_eq`), where the two formulas agree by
 `Dxy_overlap_formula_eq_of_add_eq_one`.  The closure of `{p | p.1 + p.2.1 < 1}` is contained in
-`{p | p.1 + p.2.1 ≤ 1}` (`closure_lt_subset_le`), so the set for `f` is contained in
-`overlapRegion`: there `p.1 ^ p.2.2`, `p.2.1 ^ p.2.2`, `(1 - p.2.1) ^ (1 - p.2.2)` and
-`(1 - p.1) ^ (1 - p.2.2)` are continuous by `ContinuousOn.rpow` with `Or.inr` (the exponents
-`k` and `1 - k` are positive), and the last term by `continuousOn_rpow_mul_Hint`
-(`ContinuousOn.mono`, after `mul_assoc`).  `g` is continuous on the whole set by the same
-`ContinuousOn.rpow` facts. -/
+`{p | p.1 + p.2.1 ≤ 1}` (`closure_lt_subset_le`), so the set for the first formula is contained
+in `overlapRegion ∩ {p | p.2.2 < 1}` (`continuousOn_DxyOverlap`); the second formula is
+continuous on the whole set (`continuousOn_DxyOrdered`). -/
 theorem continuousOn_Dxy :
     ContinuousOn (fun p : ℝ × ℝ × ℝ => Dxy p.1 p.2.1 p.2.2)
       (Icc (0:ℝ) 1 ×ˢ Icc (0:ℝ) 1 ×ˢ Ioo (0:ℝ) 1) := by
-  sorry
+  have hcont : Continuous fun p : ℝ × ℝ × ℝ => p.1 + p.2.1 :=
+    continuous_fst.add (continuous_fst.comp continuous_snd)
+  simp only [Dxy_eq_ite]
+  refine ContinuousOn.if ?_ ?_ ?_
+  · rintro p ⟨hp, hfr⟩
+    obtain ⟨hx, hy, hk⟩ := hp
+    have hxy : p.1 + p.2.1 = 1 := frontier_lt_subset_eq hcont continuous_const hfr
+    exact Dxy_overlap_formula_eq_of_add_eq_one hk.1 hx.1 hy.1 hxy
+  · refine continuousOn_DxyOverlap.mono ?_
+    rintro p ⟨⟨hx, hy, hk⟩, hcl⟩
+    have hxy : p.1 + p.2.1 ≤ 1 := closure_lt_subset_le hcont continuous_const hcl
+    exact ⟨⟨hx.1, hy.1, hxy, hk.1⟩, hk.2⟩
+  · refine continuousOn_DxyOrdered.mono ?_
+    rintro p ⟨⟨_, _, hk⟩, _⟩
+    exact hk.1
 
 /-- `DAB` is jointly continuous in `(A, B, k)` on `[0, 1] × [0, 1] × (0, 1)`, including across
 the surface `A ^ (1 / k) + B ^ (1 / k) = 1` and at `A = 0` or `B = 0`.
