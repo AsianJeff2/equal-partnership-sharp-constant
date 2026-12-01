@@ -274,3 +274,6 @@ While a headline theorem still depends on an unproved lemma, its line reports
 #print axioms Auctions.Extremal.JK_upper
 #print axioms Auctions.Extremal.HintK_eq_of_le_half
 #print axioms Auctions.Extremal.HintK_eq_of_half_le
+#print axioms Auctions.Scalar.checkLeaf_sound
+#print axioms Auctions.Scalar.checkUpper_sound
+#print axioms Auctions.Scalar.checkAnti_sound

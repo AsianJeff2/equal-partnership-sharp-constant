@@ -239,6 +239,12 @@ import Auctions.Partnership.Scalar.HarmBounds
 import Auctions.Partnership.Scalar.JDerivK
 import Auctions.Partnership.Scalar.JKBasic
 import Auctions.Partnership.Scalar.JSeriesK
+import Auctions.Partnership.Scalar.Eval.Formula
+import Auctions.Partnership.Scalar.Eval.JSum
+import Auctions.Partnership.Scalar.Eval.Leaf
+import Auctions.Partnership.Scalar.Eval.Real
+import Auctions.Partnership.Scalar.Eval.Sound
+import Auctions.Partnership.Scalar.Eval.SoundPre
 import Auctions.Partnership.SpecialCases
 import Auctions.Partnership.TradingMechanism
 import Auctions.Partnership.TwoLot
@@ -908,6 +914,12 @@ The derivative of the scalar denominator in the exponent `k`, and series bounds 
 * `Auctions.Partnership.Scalar.HarmBounds` — two-sided bounds for
   `-log (1 - u) * (1 - u) ^ (-k)` by partial sums with an explicit remainder.
 * `Auctions.Partnership.Scalar.JSeriesK` — two-sided bounds for `JK` by truncated sums.
+* `Auctions.Partnership.Scalar.Eval.Formula`, `Auctions.Partnership.Scalar.Eval.JSum`,
+  `Auctions.Partnership.Scalar.Eval.Leaf` — an evaluator of the scalar inequality
+  `c * DAB A B k ≤ psi A B` on boxes, in fixed-point interval arithmetic that the kernel
+  evaluates.
+* `Auctions.Partnership.Scalar.Eval.Real`, `Auctions.Partnership.Scalar.Eval.SoundPre`,
+  `Auctions.Partnership.Scalar.Eval.Sound` — soundness of the evaluator.
 
 Symmetric auctions with affiliated signals (Milgrom and Weber):
 
