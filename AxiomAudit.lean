@@ -241,3 +241,7 @@ While a headline theorem still depends on an unproved lemma, its line reports
 #print axioms Auctions.FinPartnership.cum_iron_le
 #print axioms Auctions.FinPartnership.cum_iron_eq
 #print axioms Auctions.FinPartnership.iron_eq_iff
+-- Fixed-point interval arithmetic for kernel evaluation: exponential, logarithm, real power:
+#print axioms Auctions.FixedPoint.Ivl.exp_sound
+#print axioms Auctions.FixedPoint.Ivl.log_sound
+#print axioms Auctions.FixedPoint.Ivl.pow_sound

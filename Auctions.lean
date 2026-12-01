@@ -10,6 +10,18 @@ import Auctions.Affiliation.LogSupermodular
 import Auctions.Affiliation.StochasticOrder
 import Auctions.Analysis.DeviationPayoff
 import Auctions.Analysis.FactorAverage
+import Auctions.Analysis.FixedPoint.Basic
+import Auctions.Analysis.FixedPoint.Bench
+import Auctions.Analysis.FixedPoint.Exp
+import Auctions.Analysis.FixedPoint.ExpSeries
+import Auctions.Analysis.FixedPoint.IntOps
+import Auctions.Analysis.FixedPoint.IntRound
+import Auctions.Analysis.FixedPoint.Log
+import Auctions.Analysis.FixedPoint.LogSeries
+import Auctions.Analysis.FixedPoint.Mul
+import Auctions.Analysis.FixedPoint.Pow
+import Auctions.Analysis.FixedPoint.Round
+import Auctions.Analysis.FixedPoint.Series
 import Auctions.Analysis.IntegratingFactor
 import Auctions.Analysis.IntervalRestrict
 import Auctions.Analysis.MonotonePair
@@ -812,6 +824,13 @@ Symmetric auctions with affiliated signals (Milgrom and Weber):
 * `Auctions.SymmetricAuction.StrictRanking` — the strict ranking under strict affiliation.
 * `Auctions.SymmetricAuction.Unnormalized` — the first-price strategy, the deviation bound, the
   weak ranking and the equilibrium for values without the normalization `v 0 0 = 0`.
+* `Auctions.Analysis.FixedPoint.Basic`, `Auctions.Analysis.FixedPoint.Mul`,
+  `Auctions.Analysis.FixedPoint.Exp`, `Auctions.Analysis.FixedPoint.Log`,
+  `Auctions.Analysis.FixedPoint.Pow`, `Auctions.Analysis.FixedPoint.Series` (with `Round`,
+  `IntOps`, `IntRound`, `ExpSeries`, `LogSeries`, `Bench`) — intervals with integer endpoints at
+  a binary scale, with outward rounding: sum, product, quotient, exponential, logarithm, real
+  power and truncated power series, each with its soundness theorem, written for evaluation by
+  the kernel.
 
 The informal proofs, as a dependency graph of lemmas, are in `blueprint/`.  All definitions
 live in the namespace `Auctions`.

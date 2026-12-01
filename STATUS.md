@@ -285,6 +285,18 @@ standard axioms `propext`, `Classical.choice` and `Quot.sound`.
   cumulative sums (`FinPartnership.iron_monotone`, `iron_of_monotone`, `sum_mul_iron`,
   `cum_iron_le`, `cum_iron_eq`, `iron_eq_iff`). Explained in section 10, Step 10, of
   `docs/how-the-proofs-work.md`.
+- Interval arithmetic for kernel evaluation proved in full: `Auctions/Analysis/FixedPoint/`.
+  An interval is a pair of integers read at scale `2^P` (`Ivl.Contains`). Rational input with
+  outward rounding, sum, difference, negation, product for all sign combinations, square and
+  quotient by an interval with positive lower end (`Basic.lean`, `Mul.lean`), the exponential
+  (`Ivl.exp_sound`, `Exp.lean`, `ExpSeries.lean`), the logarithm of an interval with positive
+  lower end (`Ivl.log_sound`, `Log.lean`, `LogSeries.lean`), the real power `r ^ s` with a
+  computable range test (`Ivl.pow_sound`, `Pow.lean`) and truncated power series with a
+  recursively computed coefficient (`Series.lean`) each contain the exact real value. All
+  operations use integer and natural-number arithmetic and recursion on a natural-number
+  counter, so `decide +kernel` evaluates them; `Bench.lean` encloses
+  `exp 1`, `log 2` and `(11/13)^(1/13)` to 12, 17 and 30 digits at `P = 48`, `64` and `110`.
+  Explained in section 10, Step 10, of `docs/how-the-proofs-work.md`.
 
 ## Not formalized
 

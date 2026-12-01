@@ -213,7 +213,10 @@ exact statements and the paper's numbering.
     prices, the mirror symmetry that exchanges the two traders
   - `Auctions/Mechanism/`, `Auctions/Probability/`, `Auctions/MeasureTheory/`,
     `Auctions/Analysis/` — environments and mechanisms, the Krishna–Perry theorems, value
-    distributions, and general lemmas
+    distributions, and general lemmas; `Auctions/Analysis/FixedPoint/` is an interval arithmetic
+    with integer endpoints at a binary scale that the kernel evaluates with `decide +kernel`
+    (sum, product, quotient, exponential, logarithm, real power, truncated power series, each
+    with its soundness theorem; measurements in `Bench.lean`)
   - `Auctions/PublicGood/`, `Auctions/Affiliation/`, `Auctions/SymmetricAuction/`,
     `Auctions/Examples/` — public goods (Mailath and Postlewaite; Rob), auctions with affiliated
     signals (Milgrom and Weber), and worked examples

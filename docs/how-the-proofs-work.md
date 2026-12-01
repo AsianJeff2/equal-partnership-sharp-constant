@@ -2698,6 +2698,28 @@ In the classical description the cumulative sums of the ironed sequence form the
 minorant of the cumulative sums of `f`; that description is a remark only, and no Lean statement
 mentions a convex minorant. Nothing in these files depends on the partnership model.
 
+### Step 10. Interval arithmetic the kernel can run (`Analysis/FixedPoint/`)
+
+Numerical bounds with exponentials, logarithms and real powers need more than comparisons of
+rational numbers. `Analysis/FixedPoint/` is a small interval arithmetic for this. An interval
+`a` is a pair of integers `a.lo`, `a.hi` read at the scale `2^P`: it contains the real number
+`r` when `a.lo ≤ r · 2^P ≤ a.hi` (`Ivl.Contains`). Every operation rounds outward, so the
+result contains the exact value: rational input, sum, difference, negation, product with all
+sign combinations, square and quotient by an interval with positive lower end (`Basic.lean`,
+`Mul.lean`). The exponential (`Ivl.exp_sound`) divides the argument by a power of two, sums
+the Taylor series in Horner form with a bound on the rest, and squares the result back
+(`Exp.lean`, `ExpSeries.lean`). The logarithm of an interval with positive lower end
+(`Ivl.log_sound`) writes the argument as a power of two times a number in `[1, 2]`, uses the
+series `log((1 + u)/(1 − u)) = 2 Σ u^(2j+1)/(2j+1)` with a geometric bound on its tail, and
+gets `log 2` from the same series at `u = 1/3` (`Log.lean`, `LogSeries.lean`). The real power
+`r^s = exp(s log r)` (`Ivl.pow_sound`, `Pow.lean`) comes with a test, run by evaluation, that
+the exponent stays in the range of the exponential. `Series.lean` encloses truncated power
+series whose coefficients are computed one from the next. Every operation is ordinary
+integer and natural-number arithmetic with recursion on a natural-number counter, so the
+kernel itself evaluates it (`decide +kernel`, without `native_decide`). `Bench.lean` uses
+this to enclose `exp 1`, `log 2` and `(11/13)^(1/13)` to 12, 17 and 30 digits at
+`P = 48`, `64` and `110`.
+
 ## 11. What "machine-checked" means here
 
 - Every definition and every step above, except the steps marked as informal or as not
