@@ -121,7 +121,24 @@ theorem abs_gains_integrand_coarseRule_sub_le (hr : r ∈ Icc (0 : ℝ) 1) (θ :
         (((coarseRule L₀ L₁ N y θ : ℝ) - r) * coarseMap L₀ L₁ N θ 0 +
           ((1 - (coarseRule L₀ L₁ N y θ : ℝ)) - (1 - r)) * coarseMap L₀ L₁ N θ 1)| ≤
       1 / ((N : ℝ) + 1) := by
-  sorry
+  have hz0 : (0 : ℝ) ≤ (coarseRule L₀ L₁ N y θ : ℝ) := (coarseRule L₀ L₁ N y θ).2.1
+  have hz1 : (coarseRule L₀ L₁ N y θ : ℝ) ≤ 1 := (coarseRule L₀ L₁ N y θ).2.2
+  have a0 := coarseMap_apply_le L₀ L₁ N θ 0
+  have a1 := coarseMap_apply_le L₀ L₁ N θ 1
+  have b0 := sub_lt_coarseMap_apply L₀ L₁ N θ 0
+  have b1 := sub_lt_coarseMap_apply L₀ L₁ N θ 1
+  generalize (coarseRule L₀ L₁ N y θ : ℝ) = z at *
+  generalize coarseMap L₀ L₁ N θ 0 = m₀ at *
+  generalize coarseMap L₀ L₁ N θ 1 = m₁ at *
+  have e : ((z - r) * θ 0 + ((1 - z) - (1 - r)) * θ 1) - ((z - r) * m₀ + ((1 - z) - (1 - r)) * m₁) =
+      (z - r) * ((θ 0 - m₀) - (θ 1 - m₁)) := by ring
+  rw [e, abs_mul]
+  have h1 : |z - r| ≤ 1 := abs_le.2 ⟨by linarith [hr.1, hr.2], by linarith [hr.1, hr.2]⟩
+  have h2 : |(θ 0 - m₀) - (θ 1 - m₁)| ≤ 1 / ((N : ℝ) + 1) :=
+    abs_le.2 ⟨by linarith, by linarith⟩
+  calc |z - r| * |(θ 0 - m₀) - (θ 1 - m₁)| ≤ 1 * (1 / ((N : ℝ) + 1)) :=
+        mul_le_mul h1 h2 (abs_nonneg _) zero_le_one
+    _ = 1 / ((N : ℝ) + 1) := one_mul _
 
 variable {r y} in
 /-- For `r ∈ [0, 1]` the gains of `y ∘ coarseMap` for the laws and the gains of `y` for the
@@ -163,7 +180,17 @@ theorem firstBest_integrand_le_coarseMap_add (hr : r ∈ Icc (0 : ℝ) 1) (θ : 
     max (θ 0) (θ 1) - (r * θ 0 + (1 - r) * θ 1) ≤
       max (coarseMap L₀ L₁ N θ 0) (coarseMap L₀ L₁ N θ 1) -
         (r * coarseMap L₀ L₁ N θ 0 + (1 - r) * coarseMap L₀ L₁ N θ 1) + 1 / ((N : ℝ) + 1) := by
-  sorry
+  have a0 := coarseMap_apply_le L₀ L₁ N θ 0
+  have a1 := coarseMap_apply_le L₀ L₁ N θ 1
+  have b0 := sub_lt_coarseMap_apply L₀ L₁ N θ 0
+  have b1 := sub_lt_coarseMap_apply L₀ L₁ N θ 1
+  generalize coarseMap L₀ L₁ N θ 0 = m₀ at *
+  generalize coarseMap L₀ L₁ N θ 1 = m₁ at *
+  have c0 : r * m₀ ≤ r * θ 0 := mul_le_mul_of_nonneg_left a0 hr.1
+  have c1 : (1 - r) * m₁ ≤ (1 - r) * θ 1 := mul_le_mul_of_nonneg_left a1 (by linarith [hr.2])
+  have hmax : max (θ 0) (θ 1) ≤ max m₀ m₁ + 1 / ((N : ℝ) + 1) :=
+    max_le (by linarith [le_max_left m₀ m₁]) (by linarith [le_max_right m₀ m₁])
+  linarith
 
 variable {r} in
 /-- For `r ∈ [0, 1]` the first best of the laws is at most the first best of the coarsened laws
