@@ -55,7 +55,23 @@ theorem minRent_le_sum_of_law_eq (hy : Measurable y) (i : Fin 2) {N : ℕ} {v w 
     (hlaw : (laws L₀ L₁ i).law = ∑ k, ENNReal.ofReal (w k) • Measure.dirac (v k))
     (hle : ∀ t k, ∫ x in t..v k, (env r L₀ L₁).interimSlope y i x ≤ u k) :
     minRent r L₀ L₁ y i ≤ ∑ k, w k * u k := by
-  sorry
+  obtain ⟨t, -, ht⟩ := exists_envelope_eq_sInf r L₀ L₁ hy i
+  have hsum := ValueLaw.sum_eq_one_of_law_eq hw hlaw
+  unfold minRent
+  rw [ValueLaw.integral_eq_sum_of_law_eq hw hlaw, ← ht]
+  have hdiff : ∀ k, envelope r L₀ L₁ y i (v k) - envelope r L₀ L₁ y i t =
+      ∫ x in t..v k, (env r L₀ L₁).interimSlope y i x := fun k =>
+    intervalIntegral.integral_interval_sub_left
+      ((env r L₀ L₁).intervalIntegrable_interimSlope hy i _ _)
+      ((env r L₀ L₁).intervalIntegrable_interimSlope hy i _ _)
+  calc ∑ k, w k * envelope r L₀ L₁ y i (v k) - envelope r L₀ L₁ y i t
+      = ∑ k, w k * (envelope r L₀ L₁ y i (v k) - envelope r L₀ L₁ y i t) := by
+        rw [Finset.sum_congr rfl fun k _ => mul_sub (w k) _ _, Finset.sum_sub_distrib,
+          ← Finset.sum_mul, hsum, one_mul]
+    _ ≤ ∑ k, w k * u k := by
+        refine Finset.sum_le_sum fun k _ => ?_
+        rw [hdiff k]
+        exact mul_le_mul_of_nonneg_left (hle t k) (hw k)
 
 end LawTwoPartner
 
@@ -79,7 +95,16 @@ theorem isInterimMonotone_bridgeRule (h : I.IsFeasible y u₀ u₁)
     (h₀ : L₀.law = ∑ i, ENNReal.ofReal (I.p i) • Measure.dirac (I.a i))
     (h₁ : L₁.law = ∑ j, ENNReal.ofReal (I.q j) • Measure.dirac (I.b j)) :
     LawTwoPartner.IsInterimMonotone (1 / 2) L₀ L₁ (I.bridgeRule y u₀ u₁) := by
-  sorry
+  intro i
+  fin_cases i
+  · have he : (LawTwoPartner.env (1 / 2) L₀ L₁).interimSlope (I.bridgeRule y u₀ u₁) 0 =
+        bridgeSlope I.a (I.slope₀ y) u₀ := funext (interimSlope_bridgeRule_zero h h₁)
+    simp only [Fin.zero_eta, he]
+    exact (monotone_bridgeSlope I.strictMono_a h.2.2.2.1).monotoneOn _
+  · have he : (LawTwoPartner.env (1 / 2) L₀ L₁).interimSlope (I.bridgeRule y u₀ u₁) 1 =
+        bridgeSlope I.b (I.slope₁ y) u₁ := funext (interimSlope_bridgeRule_one h h₀)
+    simp only [Fin.mk_one, he]
+    exact (monotone_bridgeSlope I.strictMono_b h.2.2.2.2.1).monotoneOn _
 
 /-- For a feasible triple, the least rent of partner `0` under the extended rule is at most the
 expected utility of partner `0` in the instance.
@@ -93,7 +118,10 @@ theorem minRent_bridgeRule_zero_le (h : I.IsFeasible y u₀ u₁)
     (h₀ : L₀.law = ∑ i, ENNReal.ofReal (I.p i) • Measure.dirac (I.a i))
     (h₁ : L₁.law = ∑ j, ENNReal.ofReal (I.q j) • Measure.dirac (I.b j)) :
     LawTwoPartner.minRent (1 / 2) L₀ L₁ (I.bridgeRule y u₀ u₁) 0 ≤ ∑ i, I.p i * u₀ i := by
-  sorry
+  refine LawTwoPartner.minRent_le_sum_of_law_eq (I.measurable_bridgeRule y u₀ u₁) 0
+    (fun i => (I.p_pos i).le) h₀ fun t k => ?_
+  simp_rw [interimSlope_bridgeRule_zero h h₁]
+  exact integral_bridgeSlope_le I.strictMono_a h.2.2.2.1 h.2.1 t k
 
 /-- For a feasible triple, the least rent of partner `1` under the extended rule is at most the
 expected utility of partner `1` in the instance.
@@ -105,7 +133,10 @@ theorem minRent_bridgeRule_one_le (h : I.IsFeasible y u₀ u₁)
     (h₀ : L₀.law = ∑ i, ENNReal.ofReal (I.p i) • Measure.dirac (I.a i))
     (h₁ : L₁.law = ∑ j, ENNReal.ofReal (I.q j) • Measure.dirac (I.b j)) :
     LawTwoPartner.minRent (1 / 2) L₀ L₁ (I.bridgeRule y u₀ u₁) 1 ≤ ∑ j, I.q j * u₁ j := by
-  sorry
+  refine LawTwoPartner.minRent_le_sum_of_law_eq (I.measurable_bridgeRule y u₀ u₁) 1
+    (fun j => (I.q_pos j).le) h₁ fun t k => ?_
+  simp_rw [interimSlope_bridgeRule_one h h₀]
+  exact integral_bridgeSlope_le I.strictMono_b h.2.2.2.2.1 h.2.2.1 t k
 
 /-- For a feasible triple, the budget surplus of the extended rule with the cheapest transfers
 is nonnegative: the gains are those of the instance, the two least rents are at most the
