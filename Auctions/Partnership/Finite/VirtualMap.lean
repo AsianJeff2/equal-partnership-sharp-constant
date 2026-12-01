@@ -23,30 +23,30 @@ namespace FinPartnership
 
 variable {N : ℕ}
 
-/-- The virtual map is additive.
-
-Proof sketch.  `funext i`; unfold `virtualValue`; rewrite `ext (v + v')` with `ext_add` and
-`(v + v') i` with `Pi.add_apply`; `split_ifs <;> ring`. -/
+/-- The virtual map is additive. -/
 theorem virtualValue_add (k : ℝ) (v v' w M : Fin N → ℝ) :
     virtualValue k (v + v') w M = virtualValue k v w M + virtualValue k v' w M := by
-  sorry
+  funext i
+  simp only [Pi.add_apply, virtualValue, ext_add]
+  split_ifs <;> ring
 
-/-- The virtual map commutes with multiplication by a constant.
-
-Proof sketch.  `funext i`; unfold `virtualValue`; rewrite with `ext_smul`, `Pi.smul_apply`,
-`smul_eq_mul`; `split_ifs <;> ring`. -/
+/-- The virtual map commutes with multiplication by a constant. -/
 theorem virtualValue_smul (k c : ℝ) (v w M : Fin N → ℝ) :
     virtualValue k (c • v) w M = c • virtualValue k v w M := by
-  sorry
+  funext i
+  simp only [Pi.smul_apply, smul_eq_mul, virtualValue, ext_smul]
+  split_ifs <;> ring
 
-/-- The virtual value of a constant vector is that constant.
-
-Proof sketch.  `funext i`; unfold `virtualValue`.  In the first bracket `i + 1 < N`, so
-`ext (fun _ => c) (i + 1) = c` (`ext_of_lt`) and the difference is zero; in the second
-`i - 1 < N`, likewise.  Both brackets vanish (`split_ifs`, `sub_self`, `mul_zero`). -/
+/-- The virtual value of a constant vector is that constant. -/
 theorem virtualValue_const (k c : ℝ) (w M : Fin N → ℝ) :
     virtualValue k (fun _ => c) w M = fun _ => c := by
-  sorry
+  funext i
+  have h2 : ext (fun _ : Fin N => c) ((i : ℕ) - 1) = c :=
+    ext_restrict (fun _ => c) (by have := i.2; omega)
+  by_cases ha : (i : ℕ) + 1 < N
+  · have h1 : ext (fun _ : Fin N => c) ((i : ℕ) + 1) = c := ext_restrict (fun _ => c) ha
+    simp [virtualValue, h1, h2]
+  · simp [virtualValue, ha, h2]
 
 /-- The virtual map `v ↦ virtualValue k v w M` as a linear map. -/
 noncomputable def virtualMap (k : ℝ) (w M : Fin N → ℝ) : (Fin N → ℝ) →ₗ[ℝ] (Fin N → ℝ) where
@@ -76,34 +76,45 @@ theorem virtualValue_one_sub (k : ℝ) (v w M : Fin N → ℝ) :
   rw [virtualValue_const] at h
   exact h
 
-/-- Minimum principle: at a type where `v` is smallest, the virtual value is at most the value.
-
-Proof sketch.  Unfold `virtualValue`; it suffices that `0 ≤ k / w i * (R - L)` (`sub_le_self`,
-`mul_nonneg`, `div_nonneg`).  `R` is zero or `max (gap w M i) 0 * (ext v (i + 1) - v i)` with
-`ext v (i + 1) = v ⟨i + 1, _⟩ ≥ v i` (`ext_of_lt`, `hi`), so `0 ≤ R` (`le_max_right`);
-`L` is zero or `max _ 0 * (v i - ext v (i - 1))` with `ext v (i - 1) = v ⟨i - 1, _⟩ ≥ v i`, so
-`L ≤ 0` (`mul_nonpos_of_nonneg_of_nonpos`). -/
+/-- Minimum principle: at a type where `v` is smallest, the virtual value is at most the value:
+in formula (17) the upper neighbour enters with a nonnegative difference and the lower one with
+a nonpositive difference. -/
 theorem virtualValue_le_of_forall_le {k : ℝ} {v w M : Fin N → ℝ} (hk : 0 ≤ k)
     (hw : ∀ i, 0 < w i) {i : Fin N} (hi : ∀ l, v i ≤ v l) : virtualValue k v w M i ≤ v i := by
-  sorry
+  have h3 := mul_self_sub_virtualValue (k := k) (v := v) (M := M) (hw i).ne'
+  have hc : 0 ≤ upWeight k w M i * (ext v ((i : ℕ) + 1) - v i) := by
+    rcases Nat.lt_or_ge ((i : ℕ) + 1) N with hN | hN
+    · rw [ext_of_lt _ hN]
+      exact mul_nonneg (upWeight_nonneg hk w M i) (sub_nonneg.mpr (hi _))
+    · rw [upWeight_of_last k w M (by have := i.2; omega), zero_mul]
+  have hd : downWeight k w M i * (v i - ext v ((i : ℕ) - 1)) ≤ 0 := by
+    have hl : (i : ℕ) - 1 < N := by have := i.2; omega
+    rw [ext_of_lt _ hl]
+    exact mul_nonpos_of_nonneg_of_nonpos (downWeight_nonneg hk w M i) (sub_nonpos.mpr (hi _))
+  have h5 : w i * virtualValue k v w M i ≤ w i * v i := by
+    rw [mul_sub] at h3
+    linarith
+  exact le_of_mul_le_mul_left h5 (hw i)
 
-/-- A vector whose virtual values are nonnegative is nonnegative.
-
-Proof sketch.  The type `Fin N` is nonempty (it contains `i`); `Finite.exists_min v` gives
-`l` with `v l ≤ v i'` for all `i'`.  Then
-`0 ≤ virtualValue k v w M l ≤ v l ≤ v i` by `virtualValue_le_of_forall_le`. -/
+/-- A vector whose virtual values are nonnegative is nonnegative. -/
 theorem nonneg_of_virtualValue_nonneg {k : ℝ} {v w M : Fin N → ℝ} (hk : 0 ≤ k)
     (hw : ∀ i, 0 < w i) (h : ∀ i, 0 ≤ virtualValue k v w M i) (i : Fin N) : 0 ≤ v i := by
-  sorry
+  have : Nonempty (Fin N) := ⟨i⟩
+  obtain ⟨l, hl⟩ := Finite.exists_min v
+  exact (h l).trans ((virtualValue_le_of_forall_le hk hw hl).trans (hl i))
 
-/-- The virtual map is injective.
-
-Proof sketch.  If `v`, `v'` have the same virtual values then by `virtualValue_sub` the virtual
-values of `v - v'` and of `v' - v` are zero; `nonneg_of_virtualValue_nonneg` applied to both gives
-`v' i ≤ v i` and `v i ≤ v' i` for every `i` (`funext`, `le_antisymm`, `sub_nonneg`). -/
+/-- The virtual map is injective. -/
 theorem virtualValue_injective {k : ℝ} {w M : Fin N → ℝ} (hk : 0 ≤ k) (hw : ∀ i, 0 < w i) :
     Function.Injective fun v : Fin N → ℝ => virtualValue k v w M := by
-  sorry
+  intro v v' hvv
+  have hvv' : virtualValue k v w M = virtualValue k v' w M := hvv
+  funext i
+  have h1 := nonneg_of_virtualValue_nonneg (v := v - v') (M := M) hk hw
+    (fun l => by rw [virtualValue_sub, hvv', sub_self]; exact le_rfl) i
+  have h2 := nonneg_of_virtualValue_nonneg (v := v' - v) (M := M) hk hw
+    (fun l => by rw [virtualValue_sub, hvv', sub_self]; exact le_rfl) i
+  simp only [Pi.sub_apply] at h1 h2
+  linarith
 
 /-- With multiplier `0` the virtual value is the value. -/
 example (v w M : Fin N → ℝ) : virtualValue 0 v w M = v := by
