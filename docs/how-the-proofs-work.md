@@ -2580,15 +2580,56 @@ every feasible mechanism, not only for the mechanisms one can write down.
   0.968580 is at numerically optimized parameters; the limit of the bound at the endpoints, the
   attainment of the bound and the conjecture that the family is extremal are not formalized.
 
+### Step 10. Virtual values of the finite-type dual (`Partnership/Finite/`)
+
+This step is part of the work toward the sharp constant at equal shares, which is not yet
+formalized. Each partner has finitely many types; for one partner write `v` for the values, `w`
+for their probabilities (all positive) and `M` for anchor weights (nonnegative, sum one). The
+gap `D i` is the cumulative sum of `M` up to `i` minus that of `w`, and the shared model
+(`Model.lean`) defines the expected rent `sideRent` of an interim net share `X` and the virtual
+value `α` (formula (17); the numbering of formulas follows
+`blueprint/sharp-finite-virtual.md`).
+
+- Formula (17) and the rent (`Virtual.lean`). The virtual value satisfies
+  `w i α i = (w i + c i + d i) v i − c i v (i + 1) − d i v (i − 1)`, where the weight of the
+  upper neighbour is `c i = k (D i)⁺` and that of the lower neighbour is `d i = k (D (i − 1))⁻`,
+  missing neighbours having weight zero (`mul_virtualValue_eq`). Summation by parts over the
+  gaps gives `∑ w i α i X i = ∑ w i v i X i − k · sideRent v w M X` for every `X`
+  (`sum_mul_virtualValue`), and, when `M` and `w` have the same total,
+  `∑ w i α i = ∑ ((1 − k) w i + k M i) v i` (`sum_mul_virtualValue_eq_sum`, identity (19)).
+- The Lagrangian (`Instance.lagrangian_eq`). The Lagrangian with multiplier `κ ≥ 0` is the gains
+  from the rule plus `κ` times the gains minus both rents. Writing the gains as the expectation
+  of `(y − 1/2)` times the difference of the two values and applying the identity above to each
+  partner with `k = κ / (1 + κ)` gives, for every rule and all anchor weights, `(1 + κ)` times
+  the expectation of `(y − 1/2)` times the difference of the two virtual values.
+- The inverse kernel (`VirtualMap.lean`, `Kernel.lean`). By formula (17) each value is a weighted
+  mean of its virtual value and its two neighbours. So the smallest value is at least the
+  smallest virtual value (a minimum principle), the map is injective and, being linear on a
+  finite-dimensional space, bijective. Its inverse sends nonnegative vectors to nonnegative
+  vectors, so its matrix `K` has nonnegative entries; constants are their own virtual values,
+  so the rows of `K` sum to one. Each edge between neighbours enters (17) on one side only,
+  according to the sign of its gap; comparing neighbours edge by edge shows that `K` maps
+  nondecreasing vectors to nondecreasing vectors (`exists_kernel`).
+- Thresholds (`ThresholdPos.lean`, `ThresholdNeg.lean`, `Threshold.lean`). Let `v` have as
+  virtual values the indicator of the types above `j`. If `D j = 0`, `v` is that indicator.
+  If the gaps are positive on the stretch `[i₀, j]` and the gap below `i₀` is not, `v` is `0`
+  below `i₀`, `1` above `j`, and on the stretch the product of the factors
+  `k D h / (w h + k D h)`, with the extra weight `k (D (i₀ − 1))⁻` added in the denominator at
+  `h = i₀` (`threshold_of_gap_pos`, formula (24)); the mirror statement for a stretch of
+  negative gaps starting at `j` is `threshold_of_gap_neg`. Each formula is proved by checking
+  that the stated vector has the right virtual values and using injectivity. The gaps of anchor
+  weights satisfy `D j ≤ 1 − cum w j`, `D i ≤ D (i + 1) + w (i + 1)` and `−D i ≤ cum w i`
+  (`gap_le_one_sub_cum`, `gap_le_gap_add`, `neg_gap_le_cum`, the bounds (25)).
+
 ## 11. What "machine-checked" means here
 
 - Every definition and every step above, except the steps marked as informal or as not
   proved, is written in Lean 4 and checked by Lean's kernel. `lake build` re-checks all of
   it.
 - The library contains no `sorry` (Lean's placeholder for a missing proof) and declares
-  no axioms. `AxiomAudit.lean` prints the axioms each of the 153 headline theorems depends
+  no axioms. `AxiomAudit.lean` prints the axioms each of the 157 headline theorems depends
   on; they are the three standard ones (`propext`, `Classical.choice`, `Quot.sound`).
-  `AxiomAuditAll.lean` checks the same for every declaration of the library, 4243 in all.
+  `AxiomAuditAll.lean` checks the same for every declaration of the library, 4528 in all.
   `scripts/check.sh` runs the build, the scan and both audits.
 - The examples show the hypotheses can be met, so the theorems are not empty: the
   uniform two-partner example is dissolvable with equal shares and not with a single

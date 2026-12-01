@@ -7,7 +7,7 @@ each result lives, and what it does not prove. `RESULTS.md` summarizes the main 
 ## Audit
 
 `scripts/check.sh` builds the library and finds no `sorry`, `admit`, `native_decide` or `axiom`
-declaration; the 153 headline theorems in `AxiomAudit.lean`, all 4243 declarations of the library
+declaration; the 157 headline theorems in `AxiomAudit.lean`, all 4528 declarations of the library
 (checked by `AxiomAuditAll.lean`) and the statements of `Results.lean` depend only on the three
 standard axioms `propext`, `Classical.choice` and `Quot.sound`.
 
@@ -237,6 +237,28 @@ standard axioms `propext`, `Classical.choice` and `Quot.sound`.
   `x = (11/13)^13`, `k = 1/13` the truncated binomial series of `Series.lean` and rational
   bounds give `rho (1/2) ≤ 0.968582` (`Extremal.rho_half_le`, `Numeric.lean`), with no
   floating-point evaluation. Explained in section 10, Step 9, of `docs/how-the-proofs-work.md`.
+- Virtual values of the finite-type dual (`Auctions/Partnership/Finite/`, namespace
+  `FinPartnership`), a step toward the sharp constant at equal shares. For one side with values
+  `v`, probabilities `w > 0`, anchor weights `M` (nonnegative, sum one) and `D = gap w M`, the
+  virtual value of the shared model (`Model.lean`) satisfies
+  `w i * α i = (w i + c i + d i) * v i - c i * v (i + 1) - d i * v (i - 1)` with
+  `c i = k * (D i)⁺` and `d i = k * (D (i - 1))⁻` (`mul_virtualValue_eq`), and
+  `∑ i, w i * α i * X i = ∑ i, w i * v i * X i - k * sideRent v w M X` for every vector `X`
+  (`sum_mul_virtualValue`, `Virtual.lean`). Hence, for every rule `y`, every `κ ≥ 0` and all
+  anchor weights, the Lagrangian of an instance is `(1 + κ)` times the expectation of
+  `(y - 1/2)` times the difference of the two virtual values at `κ / (1 + κ)`
+  (`FinPartnership.Instance.lagrangian_eq`). The virtual map is linear, fixes constants and,
+  for `k ≥ 0` and `w > 0`, satisfies a minimum principle and is injective (`VirtualMap.lean`);
+  for `k ∈ (0, 1)` its inverse is a matrix with nonnegative entries and row sums one that is a
+  two-sided inverse and preserves nondecreasing vectors (`FinPartnership.exists_kernel`,
+  `Kernel.lean`). The inverse image of the indicator of
+  the types above `j` is the indicator itself when `D j = 0`, and an explicit product over the
+  maximal stretch of positive (negative) gaps ending (starting) at `j` otherwise
+  (`threshold_of_gap_eq_zero`, `FinPartnership.threshold_of_gap_pos`,
+  `FinPartnership.threshold_of_gap_neg`, `Threshold.lean`, with `ThresholdPos.lean`,
+  `ThresholdNeg.lean`); the gaps satisfy `D j ≤ 1 - cum w j`, `D i ≤ D (i + 1) + w (i + 1)` and
+  `-D i ≤ cum w i`. Explained in section 10, Step 10, of `docs/how-the-proofs-work.md`. The sharp
+  constant itself is not yet formalized.
 
 ## Not formalized
 
