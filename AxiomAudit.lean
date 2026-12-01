@@ -249,3 +249,8 @@ While a headline theorem still depends on an unproved lemma, its line reports
 #print axioms Auctions.FixedPoint.Ivl.exp_sound
 #print axioms Auctions.FixedPoint.Ivl.log_sound
 #print axioms Auctions.FixedPoint.Ivl.pow_sound
+-- The scalar problem at equal shares: series bounds for the incomplete beta integral:
+#print axioms Auctions.Extremal.J_lower
+#print axioms Auctions.Extremal.J_upper
+#print axioms Auctions.Extremal.Hint_eq_of_le_half
+#print axioms Auctions.Extremal.Hint_eq_of_half_le

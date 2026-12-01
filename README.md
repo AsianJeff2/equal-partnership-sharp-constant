@@ -290,6 +290,12 @@ entries and row sums one that maps nondecreasing vectors to nondecreasing vector
 explicit product over the stretch of gaps of one sign (`threshold_of_gap_pos`,
 `threshold_of_gap_neg`). The sharp constant itself is not yet formalized.
 
+Toward the sharp constant at equal shares, the library also proves two-sided bounds by
+truncated binomial sums, with an explicit remainder of order `z^N`, for the incomplete beta
+integral `J z k = ∫_0^z t^(-k) (1 - t)^(-k) dt` on `0 <= z <= 1/2`, `0 <= k < 1`
+(`Auctions.Extremal.J_lower`, `Auctions.Extremal.J_upper`, files under
+`Auctions/Partnership/Scalar/`).
+
 ## Relation to earlier work
 
 The value at the endpoints is due to Liu, Qin, Ren and Wang (arXiv:2606.03849): `rho(1) =

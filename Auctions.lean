@@ -213,6 +213,10 @@ import Auctions.Partnership.Mixing
 import Auctions.Partnership.NetGain
 import Auctions.Partnership.Relabel
 import Auctions.Partnership.Scalar.Defs
+import Auctions.Partnership.Scalar.BinomBounds
+import Auctions.Partnership.Scalar.JBasic
+import Auctions.Partnership.Scalar.JSeries
+import Auctions.Partnership.Scalar.PowerIntegral
 import Auctions.Partnership.SpecialCases
 import Auctions.Partnership.TradingMechanism
 import Auctions.Partnership.TwoLot
@@ -820,6 +824,17 @@ instance):
   `Fin N`), `Auctions.Partnership.Finite.Ironing.Variational` and
   `Auctions.Partnership.Finite.Ironing.Characterization` (consequences of the variational
   inequality).
+
+The scalar problem behind the sharp constant at equal shares:
+
+* `Auctions.Partnership.Scalar.Defs` — the numerator `psi` and the denominator `Dxy`, `DAB` of
+  the scalar problem, with the incomplete beta integral `Hint`.
+* `Auctions.Partnership.Scalar.BinomBounds`, `Auctions.Partnership.Scalar.PowerIntegral` —
+  two-sided bounds for the binomial series of `(1 - u) ^ (-k)` and termwise integration against
+  `t ^ (-k)`.
+* `Auctions.Partnership.Scalar.JBasic`, `Auctions.Partnership.Scalar.JSeries` — the integral
+  `J z k = ∫ t in 0..z, t ^ (-k) * (1 - t) ^ (-k)`: monotonicity, the reflection rules for
+  `Hint`, and two-sided bounds by truncated sums.
 
 Symmetric auctions with affiliated signals (Milgrom and Weber):
 

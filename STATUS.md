@@ -311,6 +311,19 @@ standard axioms `propext`, `Classical.choice` and `Quot.sound`.
   counter, so `decide +kernel` evaluates them; `Bench.lean` encloses
   `exp 1`, `log 2` and `(11/13)^(1/13)` to 12, 17 and 30 digits at `P = 48`, `64` and `110`.
   Explained in section 10, Step 10, of `docs/how-the-proofs-work.md`.
+- Series bounds for the incomplete beta integral `J z k = ∫_0^z t^(-k) (1 - t)^(-k) dt`
+  (`Auctions/Partnership/Scalar/`, namespace `Extremal`), the integral in the denominator of the
+  scalar problem behind the sharp constant at equal shares. For `z ∈ [0, 1/2]`, `0 ≤ k < 1` and
+  every `N`, with `c n = binomCoeff k n`,
+  `z^(1-k) ∑_{n<N} c n z^n / (n + 1 - k) ≤ J z k ≤ z^(1-k) (∑_{n<N} c n z^n / (n + 1 - k) + 2 z^N / (N + 1 - k))`
+  (`Extremal.J_lower`, `Extremal.J_upper`, `JSeries.lean`). The integral `Hint x y k` over
+  `[x, 1 - y]` is `2 J (1/2) k - J x k - J y k` for `x, y ∈ [0, 1/2]` and `J (1 - x) k - J y k`
+  for `x ≥ 1/2`, `x + y ≤ 1` (`Extremal.Hint_eq_of_le_half`, `Extremal.Hint_eq_of_half_le`,
+  `JBasic.lean`). Also proved: the reflection rule `J (1 - z) k = J 1 k - J z k`, monotonicity
+  of `J` in `z` and in `k`, `J (1/2) k ≤ 2` for `k ≤ 1/2`, the two-sided pointwise bounds for the
+  binomial series of `(1 - u)^(-k)` and the recursion of its coefficients (`BinomBounds.lean`),
+  and termwise integration against `t^(-k)` (`PowerIntegral.lean`). Explained in section 10,
+  Step 9, of `docs/how-the-proofs-work.md`. The sharp constant itself is not yet formalized.
 
 ## Not formalized
 
