@@ -146,7 +146,8 @@ Proof sketch.  Rewrite the function with `psi_sub_DxyOverlap_eq`.  Derivatives o
 `hasDerivAt_overlapSlope_add`.  Product rule (`HasDerivAt.mul`).  The total is
 `-k - 2 * x ^ k * (1 - k) * (1 - y) ^ (-k) + k * y ^ (k - 1) * (overlapSlope x k y + y ^ (1 - k))
 + y ^ k * (2 * (1 - k) * x ^ k * ((1 - y) ^ (-k) * y ^ (-k)))`; with
-`y ^ k * y ^ (-k) = 1` and `y ^ (k - 1) * y ^ (1 - k) = 1` (`← Real.rpow_add hy`, `Real.rpow_zero`)
+`y ^ k * y ^ (-k) = 1` and `y ^ (k - 1) * y ^ (1 - k) = 1` (`← Real.rpow_add hy`,
+`Real.rpow_zero`)
 it equals `k * y ^ (k - 1) * overlapSlope x k y` (`linear_combination` with these two facts). -/
 theorem hasDerivAt_psi_sub_DxyOverlap (hx : 0 < x) (hx1 : x < 1) (hy : 0 < y) (hy1 : y < 1)
     (k : ℝ) :
@@ -229,7 +230,8 @@ theorem continuousOn_psi_sub_DxyOverlap (hx : 0 < x) (hx1 : x < 1) (hk : 0 < k) 
     ((continuous_const.sub continuous_id).rpow_const
       (fun _ => Or.inr (by linarith))).continuousOn
   have hH := continuousOn_Hint hx hx1 hk1
-  have hc : ∀ c : ℝ, ContinuousOn (fun _ : ℝ => c) (Icc 0 (1 - x)) := fun c => continuousOn_const
+  have hc : ∀ c : ℝ, ContinuousOn (fun _ : ℝ => c) (Icc 0 (1 - x)) :=
+    fun c => continuousOn_const
   have hi : ContinuousOn (fun s : ℝ => s) (Icc 0 (1 - x)) := continuousOn_id
   have e : (fun s : ℝ => psi (x ^ k) (s ^ k) - DxyOverlap x s k) = fun s =>
       (1 - x ^ k - s ^ k + 2 * x ^ k * s ^ k) - (1 - k + k * (x + s) + x ^ k + s ^ k
