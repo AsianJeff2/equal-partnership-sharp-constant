@@ -357,6 +357,15 @@ rows whose net share is the slope of the utilities between them; below the lowes
 highest type, the extreme row or the constant rule `1/2` (files under
 `Auctions/Partnership/Sharp/`).
 
+**Reduction to finite instances.** At equal shares, a constant `c` in `[0, 1]` with
+`c * I.fb <= I.secondBest` for every finite instance `I` (any number of types on each side) is at
+most `rho(1/2)`, the infimum of `SB / FB` over all pairs of value laws with positive first best
+(`Auctions.LawTwoPartner.le_rho_half_of_forall_instance`). It combines the two preceding steps
+with the characterization of `rho` as the largest lower bound of the ratios. The ratio form,
+for every real `c` and over instances with positive first best, is
+`Auctions.LawTwoPartner.le_rho_half_of_forall_instance_ratio`
+(`Auctions/Partnership/Sharp/Reduction.lean`).
+
 **Interval arithmetic for the kernel.** `Auctions/Analysis/FixedPoint/` is an interval
 arithmetic with integer endpoints at a binary scale, evaluated by the Lean kernel with
 `decide +kernel` (no `native_decide`): sum, product, quotient, exponential, logarithm and real

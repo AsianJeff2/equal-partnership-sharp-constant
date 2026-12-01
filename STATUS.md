@@ -384,6 +384,14 @@ standard axioms `propext`, `Classical.choice` and `Quot.sound`.
   the second best of the instance is at most the second best of `(L₀, L₁)` at equal shares and
   the first bests agree (`FinPartnership.Instance.secondBest_le_of_law`, `FiniteBridge.lean`).
   Explained in section 10, Step 16, of `docs/how-the-proofs-work.md`.
+- The reduction to finite instances at equal shares (`Auctions/Partnership/Sharp/Reduction.lean`).
+  For `c` in `[0, 1]`, if `c · I.fb ≤ I.secondBest` for every finite instance `I`, then
+  `c ≤ rho (1/2)` (`LawTwoPartner.le_rho_half_of_forall_instance`); the ratio form for every
+  real `c` is `LawTwoPartner.le_rho_half_of_forall_instance_ratio`, and above `rho (1/2)` there is
+  a finite instance with positive first best and a smaller ratio
+  (`LawTwoPartner.exists_instance_ratio_lt_of_rho_half_lt`). Explained in section 10, Step 18,
+  of `docs/how-the-proofs-work.md`. The bound for finite instances at the sharp constant is not
+  yet formalized.
 
 ## Not formalized
 

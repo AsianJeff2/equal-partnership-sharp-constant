@@ -209,8 +209,9 @@ inverse kernel of the finite-type dual (Step 11), the ironing of a finite weight
 a rule for arbitrary laws (Step 14), and the inequality of the scalar problem outside a bounded
 box (Step 15), with series bounds, a closed form and a reduction to the diagonal for the scalar
 problem (Step 9), the comparison of a finite instance with the pair of laws of its two sides
-(Step 16), and the reduction from all pairs of laws to pairs of laws with finite support
-(Step 17).
+(Step 16), the reduction from all pairs of laws to pairs of laws with finite support
+(Step 17), and, combining the two, that a lower bound on the ratio of every finite instance is a
+lower bound on `rho(1/2)` (Step 18).
 
 ## 2. The model in Lean
 
@@ -2893,6 +2894,24 @@ probability law on `ℝ` that gives mass one to a bounded interval, which is par
   coarsened laws is at most `SB_r + (1 + 7C) / (N + 1)` (`exists_secondBest_coarsen_le`). Applying
   the hypothesis to the coarsened laws gives `c · FB_r ≤ SB_r + K / (N + 1)` for every `N` with a
   fixed `K`, and letting `N` grow gives the inequality.
+
+### Step 18. The reduction to finite instances (`Partnership/Sharp/Reduction.lean`)
+
+At equal shares, let `c` be in `[0, 1]` with `c · I.fb ≤ I.secondBest` for every finite instance
+`I`. Then `c ≤ rho(1/2)` (`LawTwoPartner.le_rho_half_of_forall_instance`). The proof has three
+steps.
+
+- A pair of laws with finite support is the pair of laws of the two sides of a finite instance
+  with the same first best and a second best at most that of the laws (Step 16), so the bound
+  holds for every pair of laws with finite support
+  (`mul_firstBest_le_secondBest_of_forall_instance_of_hasFiniteSupport`).
+- Step 17 carries it to every pair of value laws.
+- A bound `c · FB ≤ SB` for every pair of laws is a lower bound for `rho(1/2)` (`le_rho`).
+
+For an instance with `I.fb = 0` the hypothesis reads `0 ≤ I.secondBest`, which always holds;
+pairs of laws with first best `0` do not enter `rho`. The ratio form, for every real `c`, is
+`le_rho_half_of_forall_instance_ratio`; equivalently, above `rho(1/2)` there is a finite instance
+with positive first best and a smaller ratio (`exists_instance_ratio_lt_of_rho_half_lt`).
 
 ## 11. What "machine-checked" means here
 
