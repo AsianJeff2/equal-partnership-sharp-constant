@@ -20,15 +20,24 @@ Notation: `0 < k < 1`, atom masses `A`, `B ∈ (0, 1)`, `x = A ^ (1 / k)`, `y = 
   The two terms that come from the dependence of `x` on `A`, in `(1 - x) ^ (1 - k)` and in the
   lower limit of `H`, cancel because `x ^ (-k) = A⁻¹`.  The right side is `dDAB A B k`;
 * `hasDerivAt_DAB_right`: the same statement in `B`;
-* `hasDerivAt_dDAB_left`:
-  `∂²DAB/∂A² = -((1 - k) * x / (k * A ^ 2) * (2 * B * (1 - x) ^ (-k) - 1))`;
-* `hasDerivAt_dDAB_right`: `∂²DAB/∂A∂B = 2 * (1 - k) * H`.
+* `hasDerivAt_dDAB_left`: the derivative in `A` of the closed form `dDAB A B k` is
+  `-((1 - k) * x / (k * A ^ 2) * (2 * B * (1 - x) ^ (-k) - 1))`;
+* `hasDerivAt_dDAB_right`: the derivative in `B` of `dDAB A B k` is `2 * (1 - k) * H`;
+* `deriv_deriv_DAB_left`, `deriv_deriv_DAB_mixed`: the same two expressions are `∂²DAB/∂A²` and
+  `∂²DAB/∂A∂B` (the derivative in `B` of `∂DAB/∂A`).
 
-All four are special cases of two statements along a pair of differentiable curves
+The two statements about `dDAB` concern the closed form and hold for all `A`, `B ∈ (0, 1)`,
+with no overlap condition; `dDAB` is `∂DAB/∂A` only on the overlap region, and the last two
+statements assume it.
+
+The first four are special cases of two statements along a pair of differentiable curves
 `r ↦ (a r, b r)` of atom masses, `hasDerivAt_DAB_comp` (from `hasDerivAt_DABov_comp` for the
 overlap formula) and `hasDerivAt_dDAB_comp`; the curve
 form is what the argument along antidiagonals in `Auctions.Partnership.Scalar.Antidiagonal`
-uses.  `Dxy_comm` and `DAB_comm` record the symmetry of the denominator.
+uses.  The overlap formula is differentiated in three pieces: `hasDerivAt_DABov_half_comp`
+(twice, with the two curves exchanged) and `hasDerivAt_mul_mul_Hint_rpow_comp`; the quotient
+`x / A` in `dDAB` is `hasDerivAt_rpow_one_div_div_comp`.  `Dxy_comm` and `DAB_comm` record the
+symmetry of the denominator.
 -/
 
 open MeasureTheory Set Filter
@@ -118,27 +127,91 @@ noncomputable def dDAB (A B k : ℝ) : ℝ :=
   1 + A ^ (1 / k) / A - 2 * (1 - B ^ (1 / k)) ^ (1 - k)
     + 2 * (1 - k) * B * Hint (A ^ (1 / k)) (B ^ (1 / k)) k
 
+/-- The derivative along a pair of curves of the part of the overlap formula `DABov` that
+contains `x = a ^ (1 / k)` outside the integral: `r ↦ k * x r + a r - 2 * b r * (1 - x r) ^ (1 - k)`
+has derivative
+`(x / a s + 1 + 2 * (1 - k) * b s * (1 - x) ^ (-k) * x / (k * a s)) * a' - 2 * (1 - x) ^ (1 - k) * b'`
+at `s`.  Nothing is assumed about the value of `b`.
+
+Proof sketch.  `k * a r ^ (1 / k)` has derivative `k * (x / (k * a s) * a')`
+(`hasDerivAt_rpow_one_div_comp`, `HasDerivAt.const_mul`); `(1 - a r ^ (1 / k)) ^ (1 - k)` has
+derivative `-((1 - k) * (1 - x) ^ (-k) * (x / (k * a s) * a'))`
+(`hasDerivAt_one_sub_rpow_comp`); the product with `2 * b r` by `HasDerivAt.mul`.  Combine with
+`HasDerivAt.add`, `HasDerivAt.sub`; `convert … using 1`, `field_simp`, `ring` (`a s ≠ 0`,
+`k ≠ 0`). -/
+theorem hasDerivAt_DABov_half_comp {k : ℝ} (hk : 0 < k) {a b : ℝ → ℝ} {a' b' s : ℝ}
+    (ha : HasDerivAt a a' s) (hb : HasDerivAt b b' s) (has : a s ∈ Ioo (0:ℝ) 1) :
+    HasDerivAt (fun r => k * a r ^ (1 / k) + a r - 2 * b r * (1 - a r ^ (1 / k)) ^ (1 - k))
+      ((a s ^ (1 / k) / a s + 1
+          + 2 * (1 - k) * b s * (1 - a s ^ (1 / k)) ^ (-k) * a s ^ (1 / k) / (k * a s)) * a'
+        - 2 * (1 - a s ^ (1 / k)) ^ (1 - k) * b') s := by
+  have h1 := (hasDerivAt_rpow_one_div_comp (k := k) ha has.1).const_mul k
+  have h2 := hasDerivAt_one_sub_rpow_comp hk ha has
+  have h3 : HasDerivAt
+      (fun r => k * a r ^ (1 / k) + a r - 2 * b r * (1 - a r ^ (1 / k)) ^ (1 - k)) _ s :=
+    (h1.add ha).sub ((hb.const_mul 2).mul h2)
+  convert h3 using 1
+  have h4 := has.1.ne'
+  have h5 := hk.ne'
+  field_simp
+  ring
+
+/-- The derivative along a pair of curves of atom masses in `(0, 1)` of the term of the overlap
+formula `DABov` with the integral: with `x = a s ^ (1 / k)`, `y = b s ^ (1 / k)`, the function
+`r ↦ a r * b r * Hint (a r ^ (1 / k)) (b r ^ (1 / k)) k` has derivative
+`(a' * b s + a s * b') * Hint x y k - b s * (1 - x) ^ (-k) * x / (k * a s) * a'
+  - a s * (1 - y) ^ (-k) * y / (k * b s) * b'` at `s`.
+
+Proof sketch.  `(ha.mul hb).mul (hasDerivAt_Hint_rpow_comp hk ha hb has hbs)`; then
+`convert … using 1`, `field_simp`, `ring` (`a s ≠ 0`, `b s ≠ 0`, `k ≠ 0`): the factor `a s` of
+the product cancels one factor of `a s ^ 2` in the derivative of `Hint`, likewise for `b s`. -/
+theorem hasDerivAt_mul_mul_Hint_rpow_comp {k : ℝ} (hk : 0 < k) {a b : ℝ → ℝ} {a' b' s : ℝ}
+    (ha : HasDerivAt a a' s) (hb : HasDerivAt b b' s)
+    (has : a s ∈ Ioo (0:ℝ) 1) (hbs : b s ∈ Ioo (0:ℝ) 1) :
+    HasDerivAt (fun r => a r * b r * Hint (a r ^ (1 / k)) (b r ^ (1 / k)) k)
+      ((a' * b s + a s * b') * Hint (a s ^ (1 / k)) (b s ^ (1 / k)) k
+        - b s * (1 - a s ^ (1 / k)) ^ (-k) * a s ^ (1 / k) / (k * a s) * a'
+        - a s * (1 - b s ^ (1 / k)) ^ (-k) * b s ^ (1 / k) / (k * b s) * b') s := by
+  have h : HasDerivAt (fun r => a r * b r * Hint (a r ^ (1 / k)) (b r ^ (1 / k)) k) _ s :=
+    (ha.mul hb).mul (hasDerivAt_Hint_rpow_comp hk ha hb has hbs)
+  convert h using 1
+  simp only [Pi.mul_apply]
+  have h1 := has.1.ne'
+  have h2 := hbs.1.ne'
+  have h3 := hk.ne'
+  field_simp
+  ring
+
 /-- The derivative of the overlap formula `DABov` along a pair of curves of atom masses in
 `(0, 1)`: `r ↦ DABov (a r) (b r) k` has derivative
 `dDAB (a s) (b s) k * a' + dDAB (b s) (a s) k * b'` at `s`.  The overlap condition is not needed
 for the formula.
 
-Proof sketch.  Write `x r = a r ^ (1 / k)`, `y r = b r ^ (1 / k)`, and unfold `DABov`.
-Differentiate term by term: `x`, `y` by `hasDerivAt_rpow_one_div_comp`; `(1 - y r) ^ (1 - k)`
-and `(1 - x r) ^ (1 - k)` by `hasDerivAt_one_sub_rpow_comp`; the last factor by
-`hasDerivAt_Hint_rpow_comp`; products and sums by `HasDerivAt.mul`, `HasDerivAt.add`,
-`HasDerivAt.sub`, `HasDerivAt.const_mul`, `HasDerivAt.const_add`.  In the result the coefficient
-of `a'` contains `2 * b * (1 - k) * (1 - x) ^ (-k) * x / (k * a)` from the term
-`-2 * b * (1 - x) ^ (1 - k)` and `-2 * (1 - k) * a * b * (1 - x) ^ (-k) * x / (k * a ^ 2)` from
-the last term: they cancel, and likewise for `b'`.  Finish with `convert … using 1`,
-`unfold dDAB`, `Hint_comm` for the coefficient of `b'`, `field_simp` and `ring` (`a s ≠ 0`,
-`b s ≠ 0`, `k ≠ 0`). -/
+Proof sketch.  Write `x r = a r ^ (1 / k)`, `y r = b r ^ (1 / k)`.  `DABov (a r) (b r) k` is
+`1 - k` plus `k * x r + a r - 2 * b r * (1 - x r) ^ (1 - k)`, plus the same expression with the
+two curves exchanged, plus `2 * (1 - k)` times `a r * b r * Hint (x r) (y r) k`.  Differentiate
+the three pieces with `hasDerivAt_DABov_half_comp` (twice) and
+`hasDerivAt_mul_mul_Hint_rpow_comp`.  In the result the coefficient of `a'` contains
+`2 * (1 - k) * b * (1 - x) ^ (-k) * x / (k * a)` from the first piece and its negative from the
+last piece: they cancel, and likewise for `b'`.  Finish with `convert … using 1`,
+`unfold dDAB`, `Hint_comm` for the coefficient of `b'`, and `ring`. -/
 theorem hasDerivAt_DABov_comp {k : ℝ} (hk : 0 < k) {a b : ℝ → ℝ} {a' b' s : ℝ}
     (ha : HasDerivAt a a' s) (hb : HasDerivAt b b' s)
     (has : a s ∈ Ioo (0:ℝ) 1) (hbs : b s ∈ Ioo (0:ℝ) 1) :
     HasDerivAt (fun r => DABov (a r) (b r) k)
       (dDAB (a s) (b s) k * a' + dDAB (b s) (a s) k * b') s := by
-  sorry
+  have h1 := hasDerivAt_DABov_half_comp hk ha hb has
+  have h2 := hasDerivAt_DABov_half_comp hk hb ha hbs
+  have h3 := (hasDerivAt_mul_mul_Hint_rpow_comp hk ha hb has hbs).const_mul (2 * (1 - k))
+  have h4 := ((h1.add h2).add h3).const_add (1 - k)
+  have h5 : HasDerivAt (fun r => DABov (a r) (b r) k) _ s :=
+    h4.congr_of_eventuallyEq (Eventually.of_forall fun r => by
+      simp only [DABov, Pi.add_apply]
+      ring)
+  convert h5 using 1
+  unfold dDAB
+  rw [Hint_comm (b s ^ (1 / k))]
+  ring
 
 /-- The derivative of `DAB` along a pair of curves of atom masses in the overlap region:
 `r ↦ DAB (a r) (b r) k` has derivative `dDAB (a s) (b s) k * a' + dDAB (b s) (a s) k * b'` at
@@ -189,20 +262,35 @@ theorem hasDerivAt_DAB_right {A B k : ℝ} (hk : k ∈ Ioo (0:ℝ) 1) (hA : A �
   rw [dDAB, Hint_comm] at h
   exact h
 
-/-- The derivative of the first partial derivative `dDAB` along a pair of curves of atom
+/-- The derivative of the quotient `x / a` with `x = a ^ (1 / k)` along a curve `a` of positive
+atom masses, for `k ≠ 0`: `(1 - k) * x / (k * a s ^ 2) * a'`.
+
+Proof sketch.  `HasDerivAt.div` applied to `hasDerivAt_rpow_one_div_comp ha has` and `ha`
+(`a s ≠ 0`) gives `(x / (k * a s) * a' * a s - x * a') / a s ^ 2`; `convert … using 1` and
+`field_simp`. -/
+theorem hasDerivAt_rpow_one_div_div_comp {k : ℝ} (hk : k ≠ 0) {a : ℝ → ℝ} {a' s : ℝ}
+    (ha : HasDerivAt a a' s) (has : 0 < a s) :
+    HasDerivAt (fun r => a r ^ (1 / k) / a r)
+      ((1 - k) * a s ^ (1 / k) / (k * a s ^ 2) * a') s := by
+  have h : HasDerivAt (fun r => a r ^ (1 / k) / a r) _ s :=
+    (hasDerivAt_rpow_one_div_comp (k := k) ha has).div ha has.ne'
+  convert h using 1
+  have h1 := has.ne'
+  field_simp
+
+/-- The derivative of the closed form `dDAB` along a pair of curves of atom
 masses: with `x = a s ^ (1 / k)`, `y = b s ^ (1 / k)`, the function `r ↦ dDAB (a r) (b r) k`
 has derivative
 `-((1 - k) * x / (k * a s ^ 2) * (2 * b s * (1 - x) ^ (-k) - 1)) * a'
   + 2 * (1 - k) * Hint x y k * b'` at `s`.  The overlap condition is not needed.
 
 Proof sketch.  Unfold `dDAB` and differentiate term by term.  `a r ^ (1 / k) / a r` has
-derivative `(1 - k) * x / (k * a s ^ 2) * a'` (`hasDerivAt_rpow_one_div_comp`, `HasDerivAt.div`
-with `a s ≠ 0`).  `-2 * (1 - b r ^ (1 / k)) ^ (1 - k)` has derivative
-`2 * (1 - k) * (1 - y) ^ (-k) * (y / (k * b s) * b')` (`hasDerivAt_one_sub_rpow_comp`).
-`2 * (1 - k) * b r * Hint …` by `HasDerivAt.mul` and `hasDerivAt_Hint_rpow_comp`: its `b'` part
-contains
-`-2 * (1 - k) * (1 - y) ^ (-k) * y / (k * b s) * b'`, which cancels the previous term.  Finish
-with `convert … using 1`, `field_simp`, `ring`. -/
+derivative `(1 - k) * x / (k * a s ^ 2) * a'` (`hasDerivAt_rpow_one_div_div_comp`).
+`2 * (1 - b r ^ (1 / k)) ^ (1 - k)` has derivative
+`2 * -((1 - k) * (1 - y) ^ (-k) * (y / (k * b s) * b'))` (`hasDerivAt_one_sub_rpow_comp`).
+`2 * (1 - k) * (b r * Hint …)` by `HasDerivAt.mul` and `hasDerivAt_Hint_rpow_comp`: its `b'`
+part contains `-2 * (1 - k) * (1 - y) ^ (-k) * y / (k * b s) * b'`, which cancels the previous
+term.  Finish with `convert … using 1`, `field_simp`, `ring`. -/
 theorem hasDerivAt_dDAB_comp {k : ℝ} (hk : 0 < k) {a b : ℝ → ℝ} {a' b' s : ℝ}
     (ha : HasDerivAt a a' s) (hb : HasDerivAt b b' s)
     (has : a s ∈ Ioo (0:ℝ) 1) (hbs : b s ∈ Ioo (0:ℝ) 1) :
@@ -210,10 +298,25 @@ theorem hasDerivAt_dDAB_comp {k : ℝ} (hk : 0 < k) {a b : ℝ → ℝ} {a' b' s
       (-((1 - k) * a s ^ (1 / k) / (k * a s ^ 2)
           * (2 * b s * (1 - a s ^ (1 / k)) ^ (-k) - 1)) * a'
         + 2 * (1 - k) * Hint (a s ^ (1 / k)) (b s ^ (1 / k)) k * b') s := by
-  sorry
+  have h1 := hasDerivAt_rpow_one_div_div_comp hk.ne' ha has.1
+  have h2 := (hasDerivAt_one_sub_rpow_comp hk hb hbs).const_mul 2
+  have h3 := (hb.mul (hasDerivAt_Hint_rpow_comp hk ha hb has hbs)).const_mul (2 * (1 - k))
+  have h4 := ((h1.sub h2).add h3).const_add 1
+  have h5 : HasDerivAt (fun r => dDAB (a r) (b r) k) _ s :=
+    h4.congr_of_eventuallyEq (Eventually.of_forall fun r => by
+      simp only [dDAB, Pi.add_apply, Pi.sub_apply, Pi.mul_apply]
+      ring)
+  convert h5 using 1
+  have h6 := has.1.ne'
+  have h7 := hbs.1.ne'
+  have h8 := hk.ne'
+  field_simp
+  ring
 
-/-- `∂²DAB/∂A² = -((1 - k) * x / (k * A ^ 2) * (2 * B * (1 - x) ^ (-k) - 1))` with
-`x = A ^ (1 / k)`: the derivative in `A` of the first partial derivative `dDAB A B k`.
+/-- The derivative in `A` of the closed form `dDAB A B k` is
+`-((1 - k) * x / (k * A ^ 2) * (2 * B * (1 - x) ^ (-k) - 1))` with `x = A ^ (1 / k)`.  On the
+overlap region, where `dDAB A B k` is `∂DAB/∂A` (`hasDerivAt_DAB_left`), this is `∂²DAB/∂A²`
+(`deriv_deriv_DAB_left`).  No overlap hypothesis is needed for the statement about `dDAB`.
 
 Proof sketch.  `hasDerivAt_dDAB_comp hk.1 (hasDerivAt_id' A) (hasDerivAt_const A B) hA hB`,
 then `simpa using …` (the coefficient of `b' = 0` vanishes). -/
@@ -226,8 +329,10 @@ theorem hasDerivAt_dDAB_left {A B k : ℝ} (hk : k ∈ Ioo (0:ℝ) 1) (hA : A �
   simp only [mul_one, mul_zero, add_zero] at h
   exact h
 
-/-- `∂²DAB/∂A∂B = 2 * (1 - k) * Hint x y k` with `x = A ^ (1 / k)`, `y = B ^ (1 / k)`: the
-derivative in `B` of the first partial derivative `dDAB A B k`.
+/-- The derivative in `B` of the closed form `dDAB A B k` is `2 * (1 - k) * Hint x y k` with
+`x = A ^ (1 / k)`, `y = B ^ (1 / k)`.  On the overlap region, where `dDAB A B k` is `∂DAB/∂A`
+(`hasDerivAt_DAB_left`), this is `∂²DAB/∂A∂B` (`deriv_deriv_DAB_mixed`).  No overlap hypothesis
+is needed for the statement about `dDAB`.
 
 Proof sketch.  `hasDerivAt_dDAB_comp hk.1 (hasDerivAt_const B A) (hasDerivAt_id' B) hA hB`,
 then `simpa using …` (the coefficient of `a' = 0` vanishes). -/
@@ -239,6 +344,41 @@ theorem hasDerivAt_dDAB_right {A B k : ℝ} (hk : k ∈ Ioo (0:ℝ) 1) (hA : A �
     (hasDerivAt_id' B) hA hB
   simp only [mul_one, mul_zero, zero_add] at h
   exact h
+
+/-- On the overlap region, `∂²DAB/∂A² = -((1 - k) * x / (k * A ^ 2) * (2 * B * (1 - x) ^ (-k) - 1))`
+with `x = A ^ (1 / k)`, as a statement about the iterated derivative of `DAB` itself.
+
+Proof sketch.  For `a` near `A` the point `(a, B)` is in `(0, 1) ^ 2` and in the overlap region
+(`eventually_overlap`, `Ioo_mem_nhds`), so `deriv (fun a => DAB a B k) a = dDAB a B k` there
+(`hasDerivAt_DAB_left`).  `Filter.EventuallyEq.deriv_eq` and `hasDerivAt_dDAB_left`. -/
+theorem deriv_deriv_DAB_left {A B k : ℝ} (hk : k ∈ Ioo (0:ℝ) 1) (hA : A ∈ Ioo (0:ℝ) 1)
+    (hB : B ∈ Ioo (0:ℝ) 1) (hov : A ^ (1 / k) + B ^ (1 / k) < 1) :
+    deriv (fun a => deriv (fun a => DAB a B k) a) A
+      = -((1 - k) * A ^ (1 / k) / (k * A ^ 2) * (2 * B * (1 - A ^ (1 / k)) ^ (-k) - 1)) := by
+  have hev : (fun a => deriv (fun a => DAB a B k) a) =ᶠ[𝓝 A] fun a => dDAB a B k := by
+    filter_upwards [eventually_overlap (k := k) (a := fun r => r) (b := fun _ => B)
+      continuousAt_id continuousAt_const hA.1 hB.1 hov, Ioo_mem_nhds hA.1 hA.2] with a h1 h2
+    exact (hasDerivAt_DAB_left hk h2 hB h1.2.2).deriv
+  rw [hev.deriv_eq]
+  exact (hasDerivAt_dDAB_left hk hA hB).deriv
+
+/-- On the overlap region, `∂²DAB/∂A∂B = 2 * (1 - k) * Hint x y k` with `x = A ^ (1 / k)`,
+`y = B ^ (1 / k)`, as a statement about `DAB` itself: the derivative in `B` of the partial
+derivative of `DAB` in `A`.
+
+Proof sketch.  For `b` near `B` the point `(A, b)` is in `(0, 1) ^ 2` and in the overlap region
+(`eventually_overlap`, `Ioo_mem_nhds`), so `deriv (fun a => DAB a b k) A = dDAB A b k` there
+(`hasDerivAt_DAB_left`).  `Filter.EventuallyEq.deriv_eq` and `hasDerivAt_dDAB_right`. -/
+theorem deriv_deriv_DAB_mixed {A B k : ℝ} (hk : k ∈ Ioo (0:ℝ) 1) (hA : A ∈ Ioo (0:ℝ) 1)
+    (hB : B ∈ Ioo (0:ℝ) 1) (hov : A ^ (1 / k) + B ^ (1 / k) < 1) :
+    deriv (fun b => deriv (fun a => DAB a b k) A) B
+      = 2 * (1 - k) * Hint (A ^ (1 / k)) (B ^ (1 / k)) k := by
+  have hev : (fun b => deriv (fun a => DAB a b k) A) =ᶠ[𝓝 B] fun b => dDAB A b k := by
+    filter_upwards [eventually_overlap (k := k) (a := fun _ => A) (b := fun r => r)
+      continuousAt_const continuousAt_id hA.1 hB.1 hov, Ioo_mem_nhds hB.1 hB.2] with b h1 h2
+    exact (hasDerivAt_DAB_left hk hA h2 h1.2.2).deriv
+  rw [hev.deriv_eq]
+  exact (hasDerivAt_dDAB_right hk hA hB).deriv
 
 /-- Sanity check: `DABov` unfolds to the overlap formula in the atom masses. -/
 example (A B k : ℝ) :
