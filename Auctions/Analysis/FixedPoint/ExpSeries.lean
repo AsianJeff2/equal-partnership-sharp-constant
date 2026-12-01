@@ -179,12 +179,40 @@ theorem le_expHornerHi (ht : 0 ≤ t) (hz : 0 ≤ z) (hT : t * 2 ^ W ≤ (T : �
 `(x ^ 2) ^ 2 ^ n = x ^ 2 ^ (n + 1)`. -/
 theorem sqDown_le (hx : 0 ≤ x) (hy : (y : ℝ) ≤ x * 2 ^ W) :
     (sqDown W n y : ℝ) ≤ x ^ 2 ^ n * 2 ^ W := by
-  sorry
+  induction n generalizing y x with
+  | zero => simpa using hy
+  | succ n ih =>
+    have hp : x ^ 2 ^ (n + 1) = (x ^ 2) ^ 2 ^ n := by rw [← pow_mul, ← pow_succ']
+    rw [sqDown_succ, hp]
+    have hW : (0 : ℝ) < 2 ^ W := by positivity
+    refine ih (by positivity) ?_
+    have h1 : ((y * y) >>> W : ℕ) * 2 ^ W ≤ y * y := by
+      rw [Nat.shiftRight_eq_div_pow]; exact Nat.div_mul_le_self _ _
+    have h1' : (((y * y) >>> W : ℕ) : ℝ) * 2 ^ W ≤ (y : ℝ) * y := by exact_mod_cast h1
+    have h2 : (y : ℝ) * y ≤ (x * 2 ^ W) * (x * 2 ^ W) :=
+      mul_le_mul hy hy (Nat.cast_nonneg _) (by positivity)
+    have h3 : (((y * y) >>> W : ℕ) : ℝ) * 2 ^ W ≤ (x ^ 2 * 2 ^ W) * 2 ^ W :=
+      h1'.trans (h2.trans (le_of_eq (by ring)))
+    exact le_of_mul_le_mul_right h3 hW
 
 /-- Proof: as `sqDown_le`, with `le_shrUp_mul`. -/
 theorem le_sqUp (hx : 0 ≤ x) (hy : x * 2 ^ W ≤ (y : ℝ)) :
     x ^ 2 ^ n * 2 ^ W ≤ (sqUp W n y : ℝ) := by
-  sorry
+  induction n generalizing y x with
+  | zero => simpa using hy
+  | succ n ih =>
+    have hp : x ^ 2 ^ (n + 1) = (x ^ 2) ^ 2 ^ n := by rw [← pow_mul, ← pow_succ']
+    rw [sqUp_succ, hp]
+    have hW : (0 : ℝ) < 2 ^ W := by positivity
+    refine ih (by positivity) ?_
+    have h1' : ((y * y : ℕ) : ℝ) ≤ (shrUp (y * y) W : ℝ) * 2 ^ W := by
+      exact_mod_cast le_shrUp_mul (y * y) W
+    push_cast at h1'
+    have h2 : (x * 2 ^ W) * (x * 2 ^ W) ≤ (y : ℝ) * y :=
+      mul_le_mul hy hy (by positivity) (hy.trans' (by positivity))
+    have h3 : (x ^ 2 * 2 ^ W) * 2 ^ W ≤ (shrUp (y * y) W : ℝ) * 2 ^ W :=
+      (le_of_eq (by ring)).trans (h2.trans h1')
+    exact le_of_mul_le_mul_right h3 hW
 
 example : expHornerLo 4 8 2 16 = 26 ∧ expHornerHi 4 8 2 32 = 28 ∧ sqDown 4 2 24 = 81 ∧
     sqUp 4 2 24 = 81 ∧ sqDown 4 1 25 = 39 ∧ sqUp 4 1 25 = 40 := by decide
