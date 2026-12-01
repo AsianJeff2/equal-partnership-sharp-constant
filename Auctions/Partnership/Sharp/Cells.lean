@@ -29,7 +29,8 @@ this map.
 
 * `gridFloor_le`, `sub_lt_gridFloor`, `gridFloor_mem_Icc`, `finite_gridFloor_image`.
 * `ValueLaw.hasFiniteSupport_coarsen`, `ValueLaw.integral_coarsen`.
-* `LawTwoPartner.prior_coarsen`, `LawTwoPartner.integral_prior_coarsen`.
+* `LawTwoPartner.prior_coarsen`, `LawTwoPartner.integral_prior_coarsen`,
+  `LawTwoPartner.integrable_prior_coarsen`.
 -/
 
 open MeasureTheory Function Set
@@ -238,6 +239,25 @@ theorem integral_prior_coarsen {F : (Fin 2 → ℝ) → ℝ} (hF : Measurable F)
       ∫ θ, F (coarseMap L₀ L₁ N θ) ∂prior L₀ L₁ := by
   rw [prior_coarsen]
   exact integral_map (measurable_coarseMap L₀ L₁ N).aemeasurable hF.aestronglyMeasurable
+
+/-- A measurable function that is integrable for the prior of the coarsened laws is, at the
+rounded profile, integrable for the prior of the laws. -/
+theorem integrable_prior_coarsen {F : (Fin 2 → ℝ) → ℝ} (hF : Measurable F)
+    (hint : Integrable F (prior (L₀.coarsen N) (L₁.coarsen N))) :
+    Integrable (fun θ => F (coarseMap L₀ L₁ N θ)) (prior L₀ L₁) := by
+  rw [prior_coarsen] at hint
+  exact (integrable_map_measure hF.aestronglyMeasurable
+    (measurable_coarseMap L₀ L₁ N).aemeasurable).1 hint
+
+/-- Each coordinate of the rounded profile is at most the coordinate of the profile. -/
+theorem coarseMap_apply_le (θ : Fin 2 → ℝ) (i : Fin 2) : coarseMap L₀ L₁ N θ i ≤ θ i :=
+  gridFloor_le _ N _
+
+/-- Each coordinate of the rounded profile is above the coordinate of the profile minus the
+width of a cell. -/
+theorem sub_lt_coarseMap_apply (θ : Fin 2 → ℝ) (i : Fin 2) :
+    θ i - 1 / ((N : ℝ) + 1) < coarseMap L₀ L₁ N θ i :=
+  sub_lt_gridFloor _ N _
 
 /-- Sanity check: the rounded profile, coordinate by coordinate. -/
 example (θ : Fin 2 → ℝ) :
