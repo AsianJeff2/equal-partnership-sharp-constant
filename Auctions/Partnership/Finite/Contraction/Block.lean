@@ -67,7 +67,26 @@ Proof sketch.  With `(x / y) ^ k = x ^ k / y ^ k` (`Real.div_rpow`) and
 theorem mul_powerBlockMass_le_powerBlockMoment (hk : k ∈ Ioo (0 : ℝ) 1) (hx : 0 < x)
     (hxy : x ≤ y) :
     x * powerBlockMass x y k ≤ powerBlockMoment x y k := by
-  sorry
+  have hy0 : 0 < y := hx.trans_le hxy
+  have hk1 : 0 < 1 - k := by linarith [hk.2]
+  have ha : 0 < x ^ k := Real.rpow_pos_of_pos hx k
+  have hb : 0 < y ^ k := Real.rpow_pos_of_pos hy0 k
+  have hyd : y ^ k * y ^ (1 - k) = y := by rw [← Real.rpow_add hy0]; simp
+  have hxc : x ^ k * x ^ (1 - k) = x := by rw [← Real.rpow_add hx]; simp
+  have hgm := block_rpow_mul_rpow_le hk hy0.le hx.le
+  unfold powerBlockMass powerBlockMoment
+  rw [Real.div_rpow hx.le hy0.le]
+  generalize x ^ k = a at *
+  generalize y ^ k = b at *
+  generalize x ^ (1 - k) = c at *
+  generalize y ^ (1 - k) = d at *
+  subst hxc hyd
+  rw [← sub_nonneg]
+  have h : 0 ≤ a / ((1 - k) * b) * (k * (b * d) + (1 - k) * (a * c) - b * c) :=
+    mul_nonneg (div_nonneg ha.le (mul_pos hk1 hb).le) (by linarith)
+  convert h using 1
+  field_simp
+  ring
 
 /-- The mean of a block is at most its right end: `powerBlockMoment ≤ y * powerBlockMass`.
 
@@ -78,7 +97,24 @@ Proof sketch.  `(1 - k) * (y * powerBlockMass - powerBlockMoment)` is
 theorem powerBlockMoment_le_mul_powerBlockMass (hk : k ∈ Ioo (0 : ℝ) 1) (hx : 0 < x)
     (hxy : x ≤ y) :
     powerBlockMoment x y k ≤ y * powerBlockMass x y k := by
-  sorry
+  have hy0 : 0 < y := hx.trans_le hxy
+  have hk1 : 0 < 1 - k := by linarith [hk.2]
+  have ha : 0 < x ^ k := Real.rpow_pos_of_pos hx k
+  have hb : 0 < y ^ k := Real.rpow_pos_of_pos hy0 k
+  have hyd : y ^ k * y ^ (1 - k) = y := by rw [← Real.rpow_add hy0]; simp
+  have hgm := block_rpow_mul_rpow_le hk hx.le hy0.le
+  unfold powerBlockMass powerBlockMoment
+  rw [Real.div_rpow hx.le hy0.le]
+  generalize x ^ k = a at *
+  generalize y ^ k = b at *
+  generalize y ^ (1 - k) = d at *
+  subst hyd
+  rw [← sub_nonneg]
+  have h : 0 ≤ 1 / (1 - k) * ((1 - k) * (b * d) + k * x - a * d) :=
+    mul_nonneg (div_nonneg zero_le_one hk1.le) (by linarith)
+  convert h using 1
+  field_simp
+  ring
 
 /-- Below the block, `τ ≤ x`: the difference of the potentials is affine in `τ`.
 
@@ -90,7 +126,22 @@ theorem potential_sub_mul_potential_of_le (hk : k ∈ Ioo (0 : ℝ) 1) (hx : 0 <
     (hy : y ≤ 1) (hτ : τ ≤ x) :
     potential x k τ - (x / y) ^ k * potential y k τ =
       powerBlockMoment x y k - τ * powerBlockMass x y k := by
-  sorry
+  have hy0 : 0 < y := hx.trans_le hxy
+  have hk1 : 0 < 1 - k := by linarith [hk.2]
+  have ha : 0 < x ^ k := Real.rpow_pos_of_pos hx k
+  have hb : 0 < y ^ k := Real.rpow_pos_of_pos hy0 k
+  have hyd : y ^ k * y ^ (1 - k) = y := by rw [← Real.rpow_add hy0]; simp
+  rw [potential_of_le ⟨hx.le, hxy.trans hy⟩ hk hτ,
+    potential_of_le ⟨hy0.le, hy⟩ hk (hτ.trans hxy)]
+  unfold powerBlockMass powerBlockMoment buyerMean
+  rw [Real.div_rpow hx.le hy0.le]
+  generalize x ^ k = a at *
+  generalize y ^ k = b at *
+  generalize y ^ (1 - k) = d at *
+  subst hyd
+  have hk1' : 1 - k ≠ 0 := hk1.ne'
+  field_simp
+  ring
 
 /-- Above the block and inside the support, `y ≤ τ ≤ 1`: the difference of the potentials is
 affine in `τ`, with the opposite sign.
@@ -102,7 +153,25 @@ theorem potential_sub_mul_potential_of_mem_Icc (hk : k ∈ Ioo (0 : ℝ) 1) (hx 
     (hyτ : y ≤ τ) (hτ1 : τ ≤ 1) :
     potential x k τ - (x / y) ^ k * potential y k τ =
       τ * powerBlockMass x y k - powerBlockMoment x y k := by
-  sorry
+  have hy0 : 0 < y := hx.trans_le hxy
+  have hy : y ≤ 1 := hyτ.trans hτ1
+  have hk1 : 0 < 1 - k := by linarith [hk.2]
+  have ha : 0 < x ^ k := Real.rpow_pos_of_pos hx k
+  have hb : 0 < y ^ k := Real.rpow_pos_of_pos hy0 k
+  have hyd : y ^ k * y ^ (1 - k) = y := by rw [← Real.rpow_add hy0]; simp
+  have hτ0 : 0 < τ := hy0.trans_le hyτ
+  rw [potential_of_mem_Icc ⟨hx.le, hxy.trans hy⟩ hk (hxy.trans hyτ) hτ1,
+    potential_of_mem_Icc ⟨hy0.le, hy⟩ hk hyτ hτ1]
+  unfold powerBlockMass powerBlockMoment buyerMean
+  rw [Real.div_rpow hx.le hy0.le]
+  generalize x ^ k = a at *
+  generalize y ^ k = b at *
+  generalize y ^ (1 - k) = d at *
+  generalize τ ^ (1 - k) = e at *
+  subst hyd
+  have hk1' : 1 - k ≠ 0 := hk1.ne'
+  field_simp
+  ring
 
 /-- Above the support, `1 ≤ τ`: the same formula as in `potential_sub_mul_potential_of_mem_Icc`.
 
@@ -112,7 +181,22 @@ theorem potential_sub_mul_potential_of_one_le (hk : k ∈ Ioo (0 : ℝ) 1) (hx :
     (hy : y ≤ 1) (hτ : 1 ≤ τ) :
     potential x k τ - (x / y) ^ k * potential y k τ =
       τ * powerBlockMass x y k - powerBlockMoment x y k := by
-  sorry
+  have hy0 : 0 < y := hx.trans_le hxy
+  have hk1 : 0 < 1 - k := by linarith [hk.2]
+  have ha : 0 < x ^ k := Real.rpow_pos_of_pos hx k
+  have hb : 0 < y ^ k := Real.rpow_pos_of_pos hy0 k
+  have hyd : y ^ k * y ^ (1 - k) = y := by rw [← Real.rpow_add hy0]; simp
+  rw [potential_of_one_le ⟨hx.le, hxy.trans hy⟩ hk hτ,
+    potential_of_one_le ⟨hy0.le, hy⟩ hk hτ]
+  unfold powerBlockMass powerBlockMoment buyerMean
+  rw [Real.div_rpow hx.le hy0.le]
+  generalize x ^ k = a at *
+  generalize y ^ k = b at *
+  generalize y ^ (1 - k) = d at *
+  subst hyd
+  have hk1' : 1 - k ≠ 0 := hk1.ne'
+  field_simp
+  ring
 
 /-- Inside the block, `x ≤ τ ≤ y`: the first half of the triangle inequality.
 
@@ -123,7 +207,28 @@ theorem powerBlockMoment_sub_le_potential_sub (hk : k ∈ Ioo (0 : ℝ) 1) (hx :
     (hτy : τ ≤ y) (hy : y ≤ 1) :
     powerBlockMoment x y k - τ * powerBlockMass x y k ≤
       potential x k τ - (x / y) ^ k * potential y k τ := by
-  sorry
+  have hy0 : 0 < y := hx.trans_le (hxτ.trans hτy)
+  have hk1 : 0 < 1 - k := by linarith [hk.2]
+  have ha : 0 < x ^ k := Real.rpow_pos_of_pos hx k
+  have hb : 0 < y ^ k := Real.rpow_pos_of_pos hy0 k
+  have hyd : y ^ k * y ^ (1 - k) = y := by rw [← Real.rpow_add hy0]; simp
+  have hτ0 : 0 < τ := hx.trans_le hxτ
+  have hgm := block_rpow_mul_rpow_le hk hx.le hτ0.le
+  rw [potential_of_mem_Icc ⟨hx.le, (hxτ.trans hτy).trans hy⟩ hk hxτ (hτy.trans hy),
+    potential_of_le ⟨hy0.le, hy⟩ hk hτy]
+  unfold powerBlockMass powerBlockMoment buyerMean
+  rw [Real.div_rpow hx.le hy0.le]
+  generalize x ^ k = a at *
+  generalize y ^ k = b at *
+  generalize y ^ (1 - k) = d at *
+  generalize τ ^ (1 - k) = e at *
+  subst hyd
+  rw [← sub_nonneg]
+  have h : 0 ≤ 2 / (1 - k) * ((1 - k) * τ + k * x - a * e) :=
+    mul_nonneg (div_nonneg zero_le_two hk1.le) (by linarith)
+  convert h using 1
+  field_simp
+  ring
 
 /-- Inside the block, `x ≤ τ ≤ y`: the second half of the triangle inequality.
 
@@ -134,7 +239,28 @@ theorem sub_powerBlockMoment_le_potential_sub (hk : k ∈ Ioo (0 : ℝ) 1) (hx :
     (hτy : τ ≤ y) (hy : y ≤ 1) :
     τ * powerBlockMass x y k - powerBlockMoment x y k ≤
       potential x k τ - (x / y) ^ k * potential y k τ := by
-  sorry
+  have hy0 : 0 < y := hx.trans_le (hxτ.trans hτy)
+  have hk1 : 0 < 1 - k := by linarith [hk.2]
+  have ha : 0 < x ^ k := Real.rpow_pos_of_pos hx k
+  have hb : 0 < y ^ k := Real.rpow_pos_of_pos hy0 k
+  have hyd : y ^ k * y ^ (1 - k) = y := by rw [← Real.rpow_add hy0]; simp
+  have hτ0 : 0 < τ := hx.trans_le hxτ
+  have hgm := block_rpow_mul_rpow_le hk hy0.le hτ0.le
+  rw [potential_of_mem_Icc ⟨hx.le, (hxτ.trans hτy).trans hy⟩ hk hxτ (hτy.trans hy),
+    potential_of_le ⟨hy0.le, hy⟩ hk hτy]
+  unfold powerBlockMass powerBlockMoment buyerMean
+  rw [Real.div_rpow hx.le hy0.le]
+  generalize x ^ k = a at *
+  generalize y ^ k = b at *
+  generalize y ^ (1 - k) = d at *
+  generalize τ ^ (1 - k) = e at *
+  subst hyd
+  rw [← sub_nonneg]
+  have h : 0 ≤ 2 * a / ((1 - k) * b) * (k * (b * d) + (1 - k) * τ - b * e) :=
+    mul_nonneg (div_nonneg (by linarith) (mul_pos hk1 hb).le) (by linarith)
+  convert h using 1
+  field_simp
+  ring
 
 /-- The block inequality: for `0 < x ≤ y ≤ 1` and every `τ`,
 `|powerBlockMoment - τ * powerBlockMass| + (x / y) ^ k * E|V_y - τ| ≤ E|V_x - τ|`.
@@ -151,7 +277,25 @@ theorem abs_powerBlockMoment_sub_add_le_potential (hk : k ∈ Ioo (0 : ℝ) 1) (
     (hxy : x ≤ y) (hy : y ≤ 1) (τ : ℝ) :
     |powerBlockMoment x y k - τ * powerBlockMass x y k| + (x / y) ^ k * potential y k τ ≤
       potential x k τ := by
-  sorry
+  have hm := powerBlockMass_nonneg hx hxy hk.1.le
+  have h1 := mul_powerBlockMass_le_powerBlockMoment hk hx hxy
+  have h2 := powerBlockMoment_le_mul_powerBlockMass hk hx hxy
+  rw [← le_sub_iff_add_le, abs_le]
+  rcases le_total τ x with hτx | hxτ
+  · rw [potential_sub_mul_potential_of_le hk hx hxy hy hτx]
+    have := mul_le_mul_of_nonneg_right hτx hm
+    constructor <;> linarith
+  rcases le_total τ y with hτy | hyτ
+  · have h3 := powerBlockMoment_sub_le_potential_sub hk hx hxτ hτy hy
+    have h4 := sub_powerBlockMoment_le_potential_sub hk hx hxτ hτy hy
+    constructor <;> linarith
+  rcases le_total τ 1 with hτ1 | h1τ
+  · rw [potential_sub_mul_potential_of_mem_Icc hk hx hxy hyτ hτ1]
+    have := mul_le_mul_of_nonneg_right hyτ hm
+    constructor <;> linarith
+  · rw [potential_sub_mul_potential_of_one_le hk hx hxy hy h1τ]
+    have := mul_le_mul_of_nonneg_right (hy.trans h1τ) hm
+    constructor <;> linarith
 
 /-! ### Sanity checks -/
 
