@@ -57,7 +57,7 @@ theorem mul_sum_le_of_dominated (hk : k ∈ Ioo (0 : ℝ) 1) {ρ : Measure ℝ}
 Proof sketch.  Let `F = integrable_potential_comp_prod hk hν hρ hσ hσ01`.  Pointwise in `V`,
 `∑ i, w i * |v i - σ V| ≤ ∫ y, potential y k (σ V) ∂ρ` by `hdom (σ V)`.  Both sides are
 integrable for `ν`: the left side is continuous in `V`
-(`integrable_of_continuousOn_Icc hν`, `continuous_finset_sum`, `Continuous.abs`), the right
+(`integrable_of_continuousOn_Icc hν`, `continuous_finsetSum`, `Continuous.abs`), the right
 side is `F.integral_prod_left`.  `integral_mono`, then `integral_integral_swap F`. -/
 theorem integral_sum_le_integral_integral (hk : k ∈ Ioo (0 : ℝ) 1) {ρ : Measure ℝ}
     [IsProbabilityMeasure ρ] (hρ : ρ (Icc (0 : ℝ) 1)ᶜ = 0) {w v : Fin N → ℝ}

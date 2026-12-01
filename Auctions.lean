@@ -185,6 +185,7 @@ import Auctions.Partnership.Finite.Contraction.Index
 import Auctions.Partnership.Finite.Contraction.Negative
 import Auctions.Partnership.Finite.Contraction.Positive
 import Auctions.Partnership.Finite.Contraction.Stretch
+import Auctions.Partnership.Finite.Regular
 import Auctions.Partnership.Finite.Regular.Dominated
 import Auctions.Partnership.Finite.Regular.LevelIntegral
 import Auctions.Partnership.Finite.Regular.Levels
