@@ -164,8 +164,9 @@ overlap formula.
 
 Proof sketch.  `κ ↦ A ^ (1 / κ) + B ^ (1 / κ)` is continuous at `k`
 (`(hasDerivAt_rpow_one_div_k hA hk.ne').continuousAt`, `ContinuousAt.add`), so the condition
-`A ^ (1 / κ) + B ^ (1 / κ) < 1` holds near `k` (`ContinuousAt.eventually (gt_mem_nhds hov)`, or
-`eventually_lt_of_tendsto_lt`), and `κ ≠ 0` near `k` (`eventually_ne_nhds hk.ne'`).
+`A ^ (1 / κ) + B ^ (1 / κ) < 1` holds near `k` (`h.eventually (gt_mem_nhds hov)` for the
+continuity statement `h`, as in `eventually_overlap`), and `κ ≠ 0` near `k`
+(`eventually_ne_nhds hk.ne'`).
 `filter_upwards` with both and apply `DAB_eq_of_overlap`. -/
 theorem eventually_DAB_eq_DABov {A B k : ℝ} (hk : 0 < k) (hA : 0 < A) (hB : 0 < B)
     (hov : A ^ (1 / k) + B ^ (1 / k) < 1) :
