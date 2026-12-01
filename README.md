@@ -116,6 +116,7 @@ valuation of the interval of each law, and `rho r` the worst-case ratio, the inf
 | Uniform lower bound: `rho r >= 2 sqrt(1 - R) / (1 + sqrt(1 - R))` for `r` in `[0, 1]`, using no result on bilateral trade | `lowerRatio_le_rho` | `Law/Ratio.lean` |
 | Shape: `rho(1 - r) = rho r`; `rho r <= 1` and quasi-concavity, `min (rho r') (rho r'') <= rho (a r' + (1 - a) r'')`, on `[0, 1]` | `rho_one_sub`, `rho_le_one`, `min_rho_le_rho_mix` | `Law/Ratio.lean` |
 | Upper bound from an explicit family of laws with atoms: `rho q <= UB q x k / FB q x k` for `q` in `[0, 1]`, `0 < x < 1/2`, `0 < k < 1`, hence `rho q <= B q`, the infimum of these bounds | `Auctions.Extremal.rho_le_UB_div_FB`, `Auctions.Extremal.rho_le_B` | `Extremal/Main.lean` |
+| Feasibility through the rule, for every share: a gain is feasible exactly when it is the gain of a measurable rule with monotone interim slopes and nonnegative budget surplus (gains minus the least expected rents); for `r` in `(0, 1)`, rules with surplus at least `-δ` have gains at most `SB_r + C * δ` | `gains_mem_feasibleGains_of_surplus_nonneg`, `exists_surplus_nonneg_of_mem_feasibleGains`, `exists_const_sub_le_secondBest` | `Law/Surplus.lean`, `Law/SurplusSlater.lean` |
 
 The lower bound `7/8` comes from a mechanism that is efficient outside two squares of the value
 plane determined by the two medians and a cut point. The upper bound comes from the family of

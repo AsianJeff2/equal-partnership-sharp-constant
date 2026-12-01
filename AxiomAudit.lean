@@ -220,6 +220,10 @@ While a headline theorem still depends on an unproved lemma, its line reports
 #print axioms Auctions.MonotonePair.seven_mul_sub_eight_mul_le
 #print axioms Auctions.LawTwoPartner.seven_eighths_mul_firstBest_le_secondBest
 #print axioms Auctions.LawTwoPartner.seven_eighths_le_rho_half
+-- Arbitrary laws: feasibility of a rule and its budget surplus with the cheapest transfers:
+#print axioms Auctions.LawTwoPartner.gains_mem_feasibleGains_of_surplus_nonneg
+#print axioms Auctions.LawTwoPartner.exists_surplus_nonneg_of_mem_feasibleGains
+#print axioms Auctions.LawTwoPartner.exists_const_sub_le_secondBest
 -- Unconditional ingredients: the buyer-wise decomposition and planar duality:
 #print axioms Auctions.BilateralTrade.Discrete.dGains_add_mul_dSurplus_sub
 #print axioms Auctions.BilateralTrade.Discrete.dGains_add_mul_dSurplus_sub_eq_sum_HFull
