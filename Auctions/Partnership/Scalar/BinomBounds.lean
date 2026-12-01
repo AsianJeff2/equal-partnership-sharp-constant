@@ -27,8 +27,6 @@ Also here:
 * the recursion `c (n + 1) = c n * (k + n) / (n + 1)` (`Extremal.binomCoeff_succ'`) and the
   recursion of the terms `c n * z ^ n` (`Extremal.binomCoeff_succ_mul_pow`);
 * `c n ≤ 1` for `0 ≤ k ≤ 1` (`Extremal.binomCoeff_le_one`);
-* a geometric bound for a block of a power series with coefficients at most `1`
-  (`Extremal.sum_Ico_mul_pow_le`);
 * the two bounds together give the sum of the series
   (`Extremal.hasSum_binomCoeff_mul_pow`).
 -/
@@ -141,16 +139,6 @@ Proof sketch.  `rpow_neg_le_sum_add` (with `u < 1`), then
 theorem rpow_neg_le_sum_add_two_mul (hk0 : 0 ≤ k) (hk1 : k ≤ 1) (hu0 : 0 ≤ u)
     (hu1 : u ≤ 1 / 2) (N : ℕ) :
     (1 - u) ^ (-k) ≤ ∑ n ∈ Finset.range N, binomCoeff k n * u ^ n + 2 * u ^ N := by
-  sorry
-
-/-- A geometric bound for a block of a power series whose coefficients are at most `1`: for
-`0 ≤ u < 1`, `∑ n ∈ [N, M), a n * u ^ n ≤ u ^ N / (1 - u)`.
-
-Proof sketch.  Termwise `a n * u ^ n ≤ u ^ n` (`mul_le_of_le_one_left (pow_nonneg hu0 n)`), so
-`Finset.sum_le_sum` reduces the claim to `geom_sum_Ico_le_of_lt_one hu0 hu1`. -/
-theorem sum_Ico_mul_pow_le {a : ℕ → ℝ} (ha : ∀ n, a n ≤ 1) (hu0 : 0 ≤ u) (hu1 : u < 1)
-    (N M : ℕ) :
-    ∑ n ∈ Finset.Ico N M, a n * u ^ n ≤ u ^ N / (1 - u) := by
   sorry
 
 /-- The binomial series: for `0 ≤ k ≤ 1` and `0 ≤ u < 1`,
