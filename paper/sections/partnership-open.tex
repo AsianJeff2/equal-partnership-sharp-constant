@@ -3,26 +3,32 @@
 
 The results of Sections~\ref{sec:pd-lower} and~\ref{sec:pd-upper} give
 $\max\{L(r),L_2(r)\}\le\rho(r)\le B(\min(r,1-r))$, where $L$ uses (H) for
-$\max(r,1-r)>\frac34$ and $L_2$ does not use it. At equal shares,
+$\max(r,1-r)>\frac34$ and $L_2$ does not use it. At equal shares the value is known: by Theorem~\ref{thm:pd-sharp},
 \[
-  \frac{463}{500}\ \le\ \rho(\tfrac12)\ \le\ \frac{968579669717}{10^{12}},\qquad\text{that is,}\qquad
-  0.926\le\rho(\tfrac12)\le0.96858
+  \rho(\tfrac12)=B(\tfrac12),\qquad
+  \frac{968579669716}{10^{12}}\ \le\ \rho(\tfrac12)\ \le\ \frac{968579669717}{10^{12}} .
 \]
-with the upper end rounded up (Theorem~\ref{thm:pd-463}, Proposition~\ref{prop:pd-rational}).
-This is the enclosure proved on paper; its lower end rests on an exact computation outside the
-formal development. The enclosure that is machine checked is
+This result is proved on paper, with a computer-assisted step, and is not machine checked. It
+supersedes, as a bound, the constant $\frac{463}{500}$ of the explicit median mechanism
+(Theorem~\ref{thm:pd-463}), which is also proved on paper with a finite computation. The
+enclosure that is machine checked is
 $\frac78\le\rho_{\mathrm{int}}(\frac12)\le\frac{968582}{1000000}$, that is,
-$[0.875,\,0.968582]$ (Section~\ref{sec:formal}). The exact value of $\rho(\frac12)$ is not
-known.
+$[0.875,\,0.968582]$ (Section~\ref{sec:formal}). At the interior shares other than $\frac12$
+the exact value of $\rho(r)$ is not known.
 
 \begin{conjecture}
 \label{conj:pd-K1}
-$\rho(r)=B(\min(r,1-r))$ for every $r\in[0,1]$. In particular
-$\rho(\frac12)=B(\frac12)=0.9685796697\ldots$ and $\rho(0.8)=B(0.2)=0.9235559822\ldots$ (decimal
-expansions truncated), and the family $I(x,k)$ is extremal at every share.
+$\rho(r)=B(\min(r,1-r))$ for every $r\in[0,1]$; that is, the family $I(x,k)$ is extremal at
+every share. At $r=\frac12$ this is proved: it is Theorem~\ref{thm:pd-sharp}, with
+$\rho(\frac12)=B(\frac12)=0.9685796697\ldots$. It is open at every share
+$r\notin\{0,\frac12,1\}$; for instance it asserts $\rho(0.8)=B(0.2)=0.9235559822\ldots$
+(decimal expansions truncated).
 \end{conjecture}
 
-The evidence is numerical. (1) The conjecture holds at the endpoints: $B(0)=\frac12=\rho(1)$
+At $r=\frac12$ the conjecture is thus a theorem (proved on paper, computer-assisted, not
+machine checked); at the other interior shares the evidence is numerical. The searches
+reported below were made before Theorem~\ref{thm:pd-sharp} was proved and include equal
+shares, where they are consistent with it. (1) The conjecture holds at the endpoints: $B(0)=\frac12=\rho(1)$
 (Corollary~\ref{cor:pd-endpoints}, using (H)). (2) It is consistent with
 Theorem~\ref{thm:pd-shape}: $B(\min(r,1-r))$ is symmetric by construction, and $B$ is
 numerically increasing on $[0,\frac12]$. (3) Global searches by differential evolution, with
@@ -52,7 +58,7 @@ program confirms that the dual bound is tight, as Theorem~\ref{thm:pd-family}(b)
 (7) \emph{A further adversarial search.} A second round of searches, made after the upper bound
 was found and aimed at instances below $B$, used four methods at the shares
 $r=0.5,\,0.6,\,0.75,\,0.9,\,0.95$ (by symmetry, $q=0.5,\,0.4,\,0.25,\,0.1,\,0.05$, with
-$B(0.25)\le0.9346968987$ from the closed form): (i) random restarts, with instances of $2$ to
+$B(0.25)\le0.9346968987$ from the explicit formula): (i) random restarts, with instances of $2$ to
 $40$ atoms per partner polished by gradient descent on the value of the linear program,
 differential evolution on small supports, and basin hopping started from a discretization of
 $I(x,k)$; (ii) local descent using the dual variables of the linear program, with insertion of
@@ -77,6 +83,36 @@ methods are local and their good starting points were shaped like the family; de
 length scales below the grid spacing are only partly probed; and continuous distributions are
 reached only through discretizations. The search works with the ex ante form of the budget
 constraint, which gives the same second best by Lemma~\ref{lem:pd-budget}.
+
+(8) \emph{A search at equal shares after the proof.} After Theorem~\ref{thm:pd-sharp} was
+proved, a search for an instance with a ratio below $B(\frac12)$ at $r=\frac12$ was made with
+a linear program written anew from the model: incentive constraints for all ordered pairs of
+types of each partner, interim participation constraints, and the ex ante form of the budget
+constraint. Support values are kept distinct, equal values being merged, because with tied
+values the constraints between neighbouring types do not imply the others. The search
+consisted of $2{,}980$ descents, each a sequence of local minimizations over all support
+points and probabilities of both partners with one linear program per evaluation, in all
+$7{,}165{,}237$ linear programs. The starting points were random instances with $2$ to $60$
+atoms per partner; members of the family with $4$ to $40$ atoms, perturbed by moving atoms
+inward, adding interior atoms, shifting or truncating the tails and changing the atom masses;
+mixtures built to have interior worst-off types; laws with heavy tails, nearly tied values
+and probabilities spread over eight orders of magnitude; and many restarts on small supports
+($2$ to $15$ atoms per partner). In addition there were $105$ descents in a family of laws
+with $14$ continuous parameters, and discretizations of the minimizing member of the family
+with up to $960$ atoms per partner. No instance with a floating-point ratio below $0.96858$
+was found. Among the ratios that were then certified in exact rational arithmetic, with equal
+primal and dual values, the smallest is $0.96862889\ldots$, on the discretization of the
+minimizing member with $960$ atoms per partner; it exceeds $B(\frac12)$ by more than
+$4.9\cdot10^{-5}$. The exact ratios of the discretizations with $n=120,\dots,960$ atoms per
+partner decrease towards $B(\frac12)$ from above, their distance from it being close to
+$0.047/n$. This is evidence and not a proof, and it is strong only near the family and its
+perturbations. From random starting points the descents do not reach the lowest known
+instances even on small supports: with six atoms per partner they stop at $0.97894$, whereas
+a descent started from a member of the family reaches $0.97628$. We do not report limits for
+continuous laws extrapolated from discretizations: when the parameters of such an
+extrapolation are tuned on the same grid it is biased downward, and two extrapolated values
+fell below $B(\frac12)$, by $3\cdot10^{-6}$ and $6\cdot10^{-6}$, and rose above it when they
+were recomputed on grids three to four times finer.
 
 \emph{Caveats.} (i) The searches are local or small. For bilateral trade ($r=1$) the same tools reach
 only $0.77$, far from the true value $\frac12$, because the extremal instances there are extremely
@@ -130,17 +166,15 @@ constant conservatively.
 \begin{conjecture}
 \label{conj:pd-shootout}
 For every instance, the better of the two shoot-outs and of the refined interpolation bound
-captures at least $0.9\,\FB_{1/2}$ at $r=\frac12$; in particular $\rho(\frac12)\ge0.9$.
-This is supported by numerical evidence only.
+captures at least $0.9\,\FB_{1/2}$ at $r=\frac12$. (The consequence $\rho(\frac12)\ge0.9$
+already follows from Theorem~\ref{thm:pd-463}, by a different mechanism, and from
+Theorem~\ref{thm:pd-sharp}; the content of the conjecture is that these explicit
+mechanisms achieve it.) This is supported by numerical evidence only.
 \end{conjecture}
-
-The consequence $\rho(\frac12)\ge0.9$ stated in the conjecture is now a theorem, by a different
-mechanism (Theorem~\ref{thm:pd-463}). The statement about the two shoot-outs and the refined
-interpolation bound themselves remains a conjecture.
 
 \emph{The rate at the endpoints.} $B(q)-\frac12$ decays slowly: it is approximately $0.2160$ at
 $q=10^{-3}$, $0.1356$ at $10^{-5}$, $0.0521$ at $10^{-12}$ and $0.0005$ at $10^{-300}$. A heuristic
-expansion of the closed form for small $x$ and $1-k$, which we have not made rigorous, suggests
+expansion of the explicit formula for small $x$ and $1-k$, which we have not made rigorous, suggests
 $B(q)-\frac12=\Theta\bigl((\ln\ln(1/q))^2/(\ln(1/q))^2\bigr)$ with constant $4\pi^2/3\approx13.2$.
 Numerically the normalized quantity $(B(q)-\frac12)(\ln(1/q))^2/(\ln\ln(1/q))^2$ rises from
 $2.76$ at $q=10^{-3}$ to $5.61$ at $q=10^{-300}$, which supports the order but does not confirm the
@@ -149,15 +183,22 @@ $q$, and for $q<0.051$ even the strict inequality $\rho(1-q)>\frac12$ uses (H)
 (Corollary~\ref{cor:pd-uniform} and Theorem~\ref{thm:pd-L2}). The true rate of $\rho(r)-\frac12$ at the endpoints is open.
 
 \emph{Further open problems.}
-(a) \emph{Equal shares.} Is $\rho(\frac12)$ equal to $0.9685796697\ldots$, the minimum of the
-explicit function $\mathcal R(\frac12,x,k)$ over admissible parameters? What is proved is
-$\frac{463}{500}\le\rho(\frac12)\le968579669717/10^{12}$; the gap, of about $0.0426$, is open, and
-Conjecture~\ref{conj:pd-K1} is neither proved nor refuted. By Theorem~\ref{thm:pd-finite} it
-would suffice to prove the lower bound for instances with finite supports, and by
-Proposition~\ref{prop:pd-staircase} for staircase rules; we do not know how to choose, for a
-general instance, the multipliers of the participation constraints of a dual argument. We did not recognize a closed form for this number: an
+(a) \emph{Equal shares.} Theorem~\ref{thm:pd-sharp} gives
+$\rho(\frac12)=B(\frac12)=0.9685796697\ldots$, the minimum of the explicit function
+$\mathcal R(\frac12,x,k)$ over admissible parameters. We did not recognize a closed form for
+$B(\frac12)$: an
 integer-relation search against $\pi$, $e$, $\log2$, $\sqrt2$, $\sqrt3$, $\sqrt5$ and products
-of small primes returned only spurious matches of high complexity.
+of small primes returned only spurious matches of high complexity. The proof of the theorem
+is by duality and one step is
+computer-assisted. Three questions remain. Is there a proof of
+Proposition~\ref{prop:pd-constant} without interval arithmetic? Is there an explicit mechanism
+that captures $B(\frac12)\,\FB_{1/2}$ on every instance (the best explicit mechanism in this
+paper, that of Theorem~\ref{thm:pd-463}, gives $\frac{463}{500}$, a gap of about $0.0426$)? And
+can the theorem be formalized? At shares $r\ne\frac12$ the dual of
+Proposition~\ref{prop:pd-dual} is available, but the comparison of
+Sections~\ref{sec:pd-regular}--\ref{sec:pd-constant} is carried out in this paper at equal
+shares only, where $\varphi_{1/2}$ is symmetric; whether it leads to $B(\min(r,1-r))$ at the
+other shares is left open here.
 (b) \emph{Uniqueness.} Is $I(x,k)$, up to the symmetries of Theorem~\ref{thm:pd-shape}(b), the
 only extremal family, as the one-directional, self-dual shape of all numerical minimizers
 suggests?

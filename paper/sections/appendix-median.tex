@@ -200,12 +200,15 @@ row means $\sum_lg_lw_{il}=Y_1(v^1_i)$ and column means $\sum_if_iw_{il}=Z_l$, a
 convex set, let $y'$ minimize the strictly convex function
 $\Phi(w)=\frac12\sum_{i,l}f_ig_l\,w_{il}^2$.
 
-\emph{$y'$ is a staircase.} Suppose $i<i'$ and $y'_{il}>y'_{i'l}$ for some $l$. Since the row
-mean of $i$ is at most that of $i'$, there is $l'$ with $y'_{il'}<y'_{i'l'}$. For small
+\emph{$y'$ is a staircase.} Suppose $i<i'$ and $y'_{il}>y'_{i'l}$ for some $l$. The row means
+are ordered, $\sum_{l''}g_{l''}(y'_{i'l''}-y'_{il''})\ge0$, and the term $l''=l$ of this sum is
+negative, so there is $l'$ with $y'_{il'}<y'_{i'l'}$. For small
 $\varepsilon>0$ change the four entries by
 $-\varepsilon/(f_ig_l)$ at $(i,l)$, $+\varepsilon/(f_{i'}g_l)$ at $(i',l)$,
 $+\varepsilon/(f_ig_{l'})$ at $(i,l')$ and $-\varepsilon/(f_{i'}g_{l'})$ at $(i',l')$. All row
-and column means are unchanged, the strict inequalities keep the entries in $[0,1]$, and the
+and column means are unchanged; the four entries stay in $[0,1]$ for small $\varepsilon$,
+because the two that are lowered are positive ($y'_{il}>y'_{i'l}\ge0$ and
+$y'_{i'l'}>y'_{il'}\ge0$) and the two that are raised are smaller than $1$; and the
 derivative of $\Phi$ in $\varepsilon$ at $0$ is $-y'_{il}+y'_{i'l}+y'_{il'}-y'_{i'l'}<0$, a
 contradiction. So $y'_{il}$ is nondecreasing in $i$; the same argument with the column means
 shows that it is nonincreasing in $l$.
@@ -232,101 +235,192 @@ interim payments, so it is attained.
 \end{proof}
 
 \begin{proof}[Proof of Theorem~\ref{thm:pd-finite}]
-Let $I=(F_1,F_2)$ be an instance, with supports in $[-\bar B,\bar B]$, and let
-$Q_i(u)=\inf\{s:F_i(s)\ge u\}$, $u\in(0,1)$, be the quantile functions; if $u_1,u_2$ are
-independent and uniform on $(0,1)$, then $(Q_1(u_1),Q_2(u_2))$ has the law of $(v_1,v_2)$. The
-range of $Q_i$ is contained in $S_i$, contains every atom, and its closure is $S_i$; the points
-of $S_i$ outside the range are countably many (endpoints of gaps of the support and its two
-extreme points).
-
-\emph{Discretization.} For $n\ge1$ let $Q_i^n=n^{-1}\lfloor nQ_i\rfloor$, so that
-$|Q_i^n-Q_i|\le\frac1n$, and let $I^n$ be the instance of the laws of $Q_1^n(u_1)$ and
-$Q_2^n(u_2)$, which have finite supports. Since $|\varphi_r(z)-\varphi_r(z')|\le|z-z'|$,
-$|\FB_r(I^n)-\FB_r(I)|\le\frac2n$. By hypothesis there is $(y^n,t^n)\in\Mr{r}(I^n)$ with
-$G_r(y^n)\ge c\,\FB_r(I^n)-\frac1n$. Let $U_i^n$ be its interim utilities and
-$x_i^n$ its net interim shares, as functions on the support of $I^n$; BIC and IIR say
+Let $F_1$ and $F_2$ be laws with finite means, let $v_1\sim F_1$ and $v_2\sim F_2$ be
+independent, and let $c$ be as in the statement. We construct a mechanism in $\Mr{r}(I)$, in
+the sense of Definition~\ref{def:pd-mech}, whose gains are at least $c\,\FB_r$. Recall that
+$r_1=r$ and $r_2=1-r$, that the net interim shares $x_i=Y_i-r_i$ of a mechanism take values in
+$[-r_i,1-r_i]\subset[-1,1]$, that its interim utilities are $U_i(v)=v\,x_i(v)+T_i(v)$, and
+that BIC and IIR say
 \begin{equation}
 \label{eq:app-bic-n}
-  U_i^n(s)\ \ge\ U_i^n(w)+(s-w)\,x_i^n(w),\qquad U_i^n(s)\ge0 ,
+  U_i(v)\ \ge\ U_i(w)+(v-w)\,x_i(w),\qquad U_i(v)\ge0\qquad(v,w\in S_i).
 \end{equation}
-for $s,w$ in the support, and by~\eqref{eq:pd-budget} and budget balance
-$\Ex[U_1^n]+\Ex[U_2^n]=G_r(y^n)\le\FB_r(I^n)\le2\bar B+1$. Extend $U_i^n$ to the convex function
-$\tilde U_i^n(s)=\max_w\,[U_i^n(w)+(s-w)\,x_i^n(w)]$ on $\R$, the maximum being over the support;
-by~\eqref{eq:app-bic-n} it agrees with $U_i^n$ on the support, and it is $1$-Lipschitz because
-$|x_i^n|\le1$. As $U_i^n\ge0$ has mean at most $2\bar B+1$ and the support has diameter at most
-$2\bar B+1$, the functions $\tilde U_i^n$ are uniformly bounded on $[-\bar B-1,\bar B]$.
+Let $Q_i(u)=\inf\{s:F_i(s)\ge u\}$, $u\in(0,1)$, be the quantile function of $F_i$. It is
+nondecreasing and left continuous; if $u$ is uniform on $(0,1)$ then $Q_i(u)$ has the law
+$F_i$; and $Q_i(u)\in S_i$ for every $u$, because $F_i(s)<u\le F_i(Q_i(u))$ for every
+$s<Q_i(u)$. So the range of $Q_i$ is a subset of $S_i$ of full measure, and it is dense in
+$S_i$. Below, $u$, $u_1$ and $u_2$ denote independent uniform variables on $(0,1)$, and
+integrals over $(0,1)$ and $(0,1)^2$ are with respect to Lebesgue measure.
 
-\emph{Limits.} Each $Q_i^n$ takes finitely many values. A value that it takes on a set of ranks
-of measure zero is taken at a single rank and does not belong to the support of $I^n$, where
-alone the mechanism $(y^n,t^n)$ is defined. Let $E_i^n$ be the finite set of these ranks and
-$E=\bigcup_{n}(E_1^n\cup E_2^n)$, a countable set. Let
-$\hat y^n(u_1,u_2)=y^n(Q_1^n(u_1),Q_2^n(u_2))$, which is defined for almost every $(u_1,u_2)$, and
-$\hat x_i^n(u)=x_i^n(Q_i^n(u))$ for $u\notin E_i^n$; by BIC the function $\hat x_i^n$ is
-nondecreasing where it is defined, and at each rank of $E_i^n$ we define it by its left limit,
-which keeps it nondecreasing on $(0,1)$. Since $x_1^n=Y_1-r$ and $x_2^n=Y_2-(1-r)$ for interim
-allocations with values in $[0,1]$, the function $\hat x_1^n$ takes values in $[-r,1-r]$ and
-$\hat x_2^n$ takes values in $[r-1,r]$. Passing to a subsequence, we may assume: $\hat y^n\to\hat y$ weakly-$\ast$
-in $L^\infty((0,1)^2)$; $\hat x_i^n\to\hat x_i$ pointwise on $(0,1)$ (Helly's selection
-theorem), with $\hat x_i$ nondecreasing and with values in the same intervals; and $\tilde U_i^n\to\tilde U_i$ uniformly on
-$[-\bar B-1,\bar B]$ (Arzel\`a--Ascoli), with $\tilde U_i$ convex and $1$-Lipschitz. Testing
-against functions of one coordinate shows that $\hat x_1(u_1)=\int_0^1\hat y(u_1,u_2)\dd u_2-r$
-and $\hat x_2(u_2)=r-\int_0^1\hat y(u_1,u_2)\dd u_1$ almost everywhere.
-Evaluating~\eqref{eq:app-bic-n} at $s=Q_i^n(u)$ and $w=Q_i^n(u')$ for $u,u'\notin E$, where
-both values belong to the support of $I^n$ for every $n$, and letting $n\to\infty$ gives the
-two inequalities below for $u,u'\notin E$. Since $Q_i$ is left continuous, $\tilde U_i$ is
-continuous and $E$ is countable, they then hold for every $u\in(0,1)$ and every $u'\notin E$:
+\emph{Step 0: discretization.} For $n\ge1$ let
+\[
+  Q_i^n(u)=2^{-n}\Bigl\lceil 2^n\max\bigl\{-n,\ \min\{n,\ Q_i(u)\}\bigr\}\Bigr\rceil .
+\]
+The function $s\mapsto\lceil s\rceil$ is nondecreasing and left continuous, so $Q_i^n$ is
+nondecreasing and left continuous, and it takes finitely many values. Each of its values is
+therefore taken on an interval of positive length, of the form $(\alpha,\beta]$ or
+$(\alpha,1)$; hence $Q_i^n$ is the quantile function of the law $F_i^n$ of $Q_i^n(u)$, this
+law has finite support, and $Q_i^n(u)$ belongs to its support $S_i^n$ for every $u\in(0,1)$.
+(The values are rounded upward for this reason: a value obtained by rounding downward can be
+taken at a single rank, and is then not a type of the discretized law.) Moreover
+$|Q_i^n|\le|Q_i|+1$ and $Q_i^n(u)\to Q_i(u)$ for every $u$. Let $I^n=(F_1^n,F_2^n)$. Since
+$\varphi_r(z)\le|z|$ and $|Q_1^n(u_1)-Q_2^n(u_2)|\le|Q_1(u_1)|+|Q_2(u_2)|+2$, which is
+integrable, dominated convergence gives
+$\FB_r(I^n)=\Ex\,\varphi_r\bigl(Q_1^n(u_1)-Q_2^n(u_2)\bigr)\to\FB_r$.
+
+\emph{Step 1: mechanisms for the discretized laws.} By hypothesis there is
+$(y^n,t^n)\in\Mr{r}(I^n)$ with $G_r(y^n)\ge c\,\FB_r(I^n)-\frac1n$, and by
+Proposition~\ref{prop:pd-staircase} we may take its rule to be a staircase: $y^n$ is
+nondecreasing in the value of partner~1 and nonincreasing in the value of partner~2. Let
+$U_i^n$ and $x_i^n$ be its interim utilities and net interim shares, which are functions on
+$S_i^n$ and satisfy~\eqref{eq:app-bic-n} there. By~\eqref{eq:pd-budget} and budget balance,
+\begin{equation}
+\label{eq:app-rents-n}
+  \Ex\bigl[U_1^n(Q_1^n(u))\bigr]+\Ex\bigl[U_2^n(Q_2^n(u))\bigr]=G_r(y^n)\ \le\ \FB_r(I^n).
+\end{equation}
+Let $W_i^n(v)=\max_{w\in S_i^n}\bigl[U_i^n(w)+(v-w)\,x_i^n(w)\bigr]$ for $v\in\R$. This
+function is convex with one-sided derivatives in $[-r_i,1-r_i]$, hence $1$-Lipschitz; it
+agrees with $U_i^n$ on $S_i^n$, by~\eqref{eq:app-bic-n}; and by its definition
+\begin{equation}
+\label{eq:app-F1}
+  W_i^n(v)\ \ge\ W_i^n(a)+(v-a)\,x_i^n(a)\qquad(v\in\R,\ a\in S_i^n).
+\end{equation}
+The functions $W_i^n$ serve only to carry the interim utilities to a common domain: outside
+the supports they need not be nonnegative, and participation constraints are required, and
+proved, on the supports only. For $v\in\R$ and $a\in S_i^n$ we have
+$W_i^n(v)\le U_i^n(a)+|v-a|$; taking the mean over $a=Q_i^n(u)$ and
+using~\eqref{eq:app-rents-n} and $U_j^n\ge0$,
+$W_i^n(v)\le\FB_r(I^n)+|v|+\Ex|Q_i(u)|+1$. Also
+$W_i^n(v)\ge U_i^n(a)-|v-a|\ge-|v-a|$ for $a=Q_i^n(\frac12)$, and
+$|Q_i^n(\frac12)|\le|Q_i(\frac12)|+1$. As $\FB_r(I^n)$ converges, the functions $W_i^n$,
+$n\ge1$, are uniformly bounded on every bounded interval.
+
+\emph{Step 2: compactness.} Let $\hat y^n(u_1,u_2)=y^n\bigl(Q_1^n(u_1),Q_2^n(u_2)\bigr)$ on
+$(0,1)^2$. It has values in $[0,1]$, is nondecreasing in $u_1$ and nonincreasing in $u_2$,
+and, because $Q_j^n(u)$ has the law $F_j^n$, for every $u\in(0,1)$
+\begin{equation}
+\label{eq:app-xi-n}
+  \xi_1^n(u):=\int_0^1\hat y^n(u,u')\dd u'-r=x_1^n\bigl(Q_1^n(u)\bigr),\qquad
+  \xi_2^n(u):=r-\int_0^1\hat y^n(u',u)\dd u'=x_2^n\bigl(Q_2^n(u)\bigr).
+\end{equation}
+We use the following fact: \emph{a sequence of functions $f^n$ on $(0,1)^2$ with values in
+$[0,1]$ that are nondecreasing in the first coordinate and nonincreasing in the second has a
+subsequence that converges in $L^1((0,1)^2)$.} To prove it, fix $m\ge1$, cut the square into
+the $m^2$ squares of side $\frac1m$, and let $f^n_{m,-}$ and $f^n_{m,+}$ be the functions
+that on each small square equal the infimum and the supremum of $f^n$ over it; so
+$f^n_{m,-}\le f^n\le f^n_{m,+}$. Group the small squares into the $2m-1$ chains along which
+the first index increases by one and the second decreases by one at each step. By
+monotonicity the supremum of $f^n$ over a small square is at most its infimum over the next
+square of the chain, so the differences between supremum and infimum add up to at most $1$
+along a chain, and $\int(f^n_{m,+}-f^n_{m,-})\le(2m-1)/m^2\le\frac2m$. By a diagonal argument
+there is a subsequence along which, for every $m$, the $m^2$ infima that define $f^n_{m,-}$
+converge. Along it, $\|f^n-f^{n'}\|_1\le\frac4m+\|f^n_{m,-}-f^{n'}_{m,-}\|_1$ for every $m$,
+so the subsequence is a Cauchy sequence in $L^1$, and it converges.
+
+Applying this to $\hat y^n$ and passing to subsequences, we may assume that $\hat y^n\to\hat y$
+in $L^1$ and almost everywhere, where $\hat y$ is a Borel function on $[0,1]^2$ with values in
+$[0,1]$. Put $\xi_1(u)=\int_0^1\hat y(u,u')\dd u'-r$ and
+$\xi_2(u)=r-\int_0^1\hat y(u',u)\dd u'$ for $u\in[0,1]$; these are Borel functions with values
+in $[-r_i,1-r_i]$, and $\int_0^1|\xi_i^n-\xi_i|\le\|\hat y^n-\hat y\|_1\to0$. So we may also
+assume that $\xi_i^n(u)\to\xi_i(u)$ for every $u$ in a Borel set $\mathcal G_i\subset(0,1)$ of
+measure one. Finally, by Step~1, the Arzel\`a--Ascoli theorem on the intervals $[-j,j]$ and a
+diagonal argument, we may assume that $W_i^n\to W_i$ uniformly on bounded sets, where $W_i$
+is convex with one-sided derivatives in $[-r_i,1-r_i]$.
+
+\emph{Step 3: limits.} (a) Let $u'\in\mathcal G_i$. By~\eqref{eq:app-F1} with
+$a=Q_i^n(u')\in S_i^n$ and~\eqref{eq:app-xi-n},
+$W_i^n(v)\ge W_i^n(Q_i^n(u'))+(v-Q_i^n(u'))\,\xi_i^n(u')$. Since $Q_i^n(u')\to Q_i(u')$ and
+the functions $W_i^n$ are $1$-Lipschitz and converge uniformly on bounded sets,
 \begin{equation}
 \label{eq:app-bic-lim}
-  \tilde U_i(Q_i(u))\ \ge\ \tilde U_i(Q_i(u'))+\bigl(Q_i(u)-Q_i(u')\bigr)\,\hat x_i(u'),\qquad
-  \tilde U_i(Q_i(u))\ge0,\qquad u\in(0,1),\ u'\in(0,1)\setminus E.
+  W_i(v)\ \ge\ W_i\bigl(Q_i(u')\bigr)+\bigl(v-Q_i(u')\bigr)\,\xi_i(u')\qquad
+  (v\in\R,\ u'\in\mathcal G_i).
 \end{equation}
-Since $\hat y^n-r$ is bounded and $Q_1^n-Q_2^n\to Q_1-Q_2$ uniformly,
+(b) For every $u\in(0,1)$,
+$W_i(Q_i(u))=\lim_nW_i^n(Q_i^n(u))=\lim_nU_i^n(Q_i^n(u))\ge0$; as the range of $Q_i$ is dense
+in $S_i$ and $W_i$ is continuous, $W_i\ge0$ on $S_i$. (c) By dominated convergence, with the
+dominating function $|Q_1(u_1)|+|Q_2(u_2)|+2$,
 \begin{equation}
 \label{eq:app-gain-lim}
-  \begin{gathered}
-  \int(\hat y-r)\,(Q_1-Q_2)=\lim_nG_r(y^n)\ \ge\ c\,\FB_r(I),\\
-  \int\tilde U_1(Q_1)+\int\tilde U_2(Q_2)=\lim_n\bigl(\Ex[U_1^n]+\Ex[U_2^n]\bigr)=\lim_nG_r(y^n).
-  \end{gathered}
+  G_r(y^n)=\iint(\hat y^n-r)\bigl(Q_1^n(u_1)-Q_2^n(u_2)\bigr)\ \longrightarrow\
+  G:=\iint(\hat y-r)\bigl(Q_1(u_1)-Q_2(u_2)\bigr),
+\end{equation}
+and $G\ge c\,\FB_r$ because $G_r(y^n)\ge c\,\FB_r(I^n)-\frac1n$. (d) By Fatou's lemma,
+applied to the nonnegative functions $U_i^n(Q_i^n(u))$, which converge to $W_i(Q_i(u))$,
+and by~\eqref{eq:app-rents-n},
+\begin{equation}
+\label{eq:app-rents-lim}
+  \int_0^1W_1\bigl(Q_1(u)\bigr)\dd u+\int_0^1W_2\bigl(Q_2(u)\bigr)\dd u\ \le\ \lim_nG_r(y^n)=G .
 \end{equation}
 
-\emph{A mechanism for $I$.} For $s$ in the range of $Q_i$ let $X_i(s)$ be the average of
-$\hat x_i$ over $\{u:Q_i(u)=s\}$ if this set, an interval, has positive length (that is, if $s$
-is an atom), and the value of $\hat x_i$ at its single point $u'$ otherwise, provided
-$u'\notin E$; the countably many points $s=Q_i(u')$ of the range that are not atoms and have
-$u'\in E$ are treated below. Where it is defined so far, $X_i$ is nondecreasing, and
-$X_i(Q_i(u))$ is the conditional expectation of $\hat x_i(u)$ given $Q_i(u)$ for almost every
-$u$. Averaging~\eqref{eq:app-bic-lim} over the ranks $u'\notin E$ of $w$, which for an atom are
-almost all of its ranks, gives
+\emph{Step 4: from ranks to values.} For $v\in S_i$ let $\kappa_i(v,\cdot)$ be the uniform
+distribution on the interval $(F_i(v-),F_i(v)]$ if $v$ is an atom of $F_i$, and the point
+mass at $F_i(v)$ otherwise. This is a Borel kernel from $S_i$ to $[0,1]$, and the pair
+$(Q_i(u),u)$ has the law $F_i(\dd v)\,\kappa_i(v,\dd u)$: for an atom $v$ the set
+$\{u:Q_i(u)=v\}$ differs from $(F_i(v-),F_i(v)]$ by at most two points, and
+$F_i(Q_i(u))=u$ whenever $Q_i(u)$ is not an atom, since $F_i(Q_i(u)-)\le u\le F_i(Q_i(u))$
+always. Let
+\[
+  y_0(v_1,v_2)=\iint\hat y(u,u')\,\kappa_1(v_1,\dd u)\,\kappa_2(v_2,\dd u'),
+\]
+a Borel function on $S_1\times S_2$ with values in $[0,1]$. Integrating out the other
+partner's value and rank gives, for every $v\in S_i$,
+\[
+  \Ex[y_0(v,v_2)]-r=\int\xi_1(u)\,\kappa_1(v,\dd u)=:X_1(v),\qquad
+  r-\Ex[y_0(v_1,v)]=\int\xi_2(u)\,\kappa_2(v,\dd u)=:X_2(v),
+\]
+and $\Ex[(y_0-r)(v_1-v_2)]=G$ by~\eqref{eq:app-gain-lim}. Call $v\in S_i$ \emph{good} if it is
+an atom of $F_i$, or if it is not an atom, $F_i(v)\in\mathcal G_i$ and $Q_i(F_i(v))=v$; the
+set $V_i$ of good types is Borel. We claim that
 \begin{equation}
 \label{eq:app-bic-val}
-  \tilde U_i(s)\ \ge\ \tilde U_i(w)+(s-w)\,X_i(w),\qquad\tilde U_i(s)\ge0 ,
+  W_i(v')\ \ge\ W_i(v)+(v'-v)\,X_i(v)\qquad(v'\in\R,\ v\in V_i).
 \end{equation}
-for every $s$ in the range of $Q_i$ and every $w$ in the range at which $X_i$ has been defined.
-For each of the countably many remaining $w\in S_i$, namely the points $w=Q_i(u')$ that are not
-atoms and have $u'\in E$ and the points of $S_i$ outside the range, let $X_i(w)$ be a limit
-point of $X_i(w_m)$ along a sequence $w_m\to w$ of points of the range at
-which~\eqref{eq:app-bic-val} is already known (for $w=Q_i(u')$ take $w_m=Q_i(u_m)$ with
-$u_m\uparrow u'$ and $u_m\notin E$, using the left continuity of $Q_i$). By continuity of
-$\tilde U_i$, and because the range of $Q_i$ is dense in $S_i$, \eqref{eq:app-bic-val} holds
-for all $s,w\in S_i$. The function $X_1$ takes values in $[-r,1-r]$ and $X_2$ in $[r-1,r]$,
-since pointwise limits, averages and limit points preserve closed intervals, and each $X_i$ is
-Borel measurable on $S_i$, being nondecreasing outside a countable set. Let $y_0$ be a
-measurable function on $S_1\times S_2$ with values in $[0,1]$ such that
-$y_0(Q_1(u_1),Q_2(u_2))$ is the conditional expectation of $\hat y(u_1,u_2)$ given
-$(Q_1(u_1),Q_2(u_2))$. Then $\Ex[y_0(s,v_2)]=X_1(s)+r$ for all $s\in S_1$ outside an $F_1$-null
-Borel set $N_1$, and $\Ex[y_0(v_1,s)]=r-X_2(s)$ for all $s\in S_2$ outside an $F_2$-null Borel
-set $N_2$. Define $y=y_0$ on $(S_1\setminus N_1)\times(S_2\setminus N_2)$,
-$y(v_1,v_2)=X_1(v_1)+r$ for $v_1\in N_1$, and $y(v_1,v_2)=r-X_2(v_2)$ for
-$v_1\notin N_1$, $v_2\in N_2$. Then $y$ is measurable with values in $[0,1]$ (because $X_1+r$ and $r-X_2$ take values in
-$[0,1]$), it equals $y_0$
-almost surely, and its net interim shares are exactly $X_1$ on $S_1$ and $X_2$ on $S_2$. With the
-payments $t_i(v)=\tilde U_i(v_i)-X_i(v_i)\,v_i$, the type $v_i$ who reports $w$ obtains
-$\tilde U_i(w)+(v_i-w)X_i(w)$, so by~\eqref{eq:app-bic-val} the mechanism is BIC and IIR on the
-supports with interim utilities $\tilde U_i$. By~\eqref{eq:app-gain-lim},
-$G_r(y)=\int(\hat y-r)(Q_1-Q_2)\ge c\,\FB_r(I)$ and
-$\Ex[t_1+t_2]=\Ex[\tilde U_1(v_1)]+\Ex[\tilde U_2(v_2)]-G_r(y)=0$. Lemma~\ref{lem:pd-budget}
-gives a mechanism in $\Mr{r}(I)$ with the rule $y$, so $\SB_r(I)\ge c\,\FB_r(I)$. The statement
-about $\rho$ follows by taking for $c$ the infimum over finite instances.
+If $v$ is good and not an atom, then $X_i(v)=\xi_i(F_i(v))$, and~\eqref{eq:app-bic-val}
+is~\eqref{eq:app-bic-lim} at $u'=F_i(v)$. If $v$ is an atom, let $J=\{u:Q_i(u)=v\}$, an
+interval of positive length. For every $n$ the function $Q_i^n$ is constant on $J$, hence so
+is $\xi_i^n=x_i^n\circ Q_i^n$; so $\xi_i$ is constant on $J\cap\mathcal G_i$, which has full
+measure in $J$, and $X_i(v)=\xi_i(u')$ for every $u'\in J\cap\mathcal G_i$;
+then~\eqref{eq:app-bic-val} is~\eqref{eq:app-bic-lim} at such a $u'$. Moreover
+$\Pr(v_i\notin V_i)=0$: with $v_i=Q_i(u)$, on the event that $Q_i(u)$ is not an atom we have
+$F_i(Q_i(u))=u$, so $Q_i(u)$ is good as soon as $u\in\mathcal G_i$.
+
+\emph{Step 5: completion on a null set.} Let $g_i$ be the right derivative of $W_i$, a
+nondecreasing function with values in $[-r_i,1-r_i]$, so that $g_i(v)$ is a subgradient of
+$W_i$ at $v$. Define a rule on $S_1\times S_2$ by
+\[
+  y(v)=\begin{cases}
+    r+g_1(v_1) & \text{if}\ v_1\notin V_1,\\
+    r-g_2(v_2) & \text{if}\ v_1\in V_1\ \text{and}\ v_2\notin V_2,\\
+    y_0(v) & \text{if}\ v_1\in V_1\ \text{and}\ v_2\in V_2 .
+  \end{cases}
+\]
+It is Borel with values in $[0,1]$, and $y=y_0$ almost surely, so $G_r(y)=G$. Its net interim
+shares are $x_i(v)=X_i(v)$ for $v\in V_i$ and $x_i(v)=g_i(v)$ for $v\in S_i\setminus V_i$,
+because the other partner's type is good almost surely. With~\eqref{eq:app-bic-val},
+\begin{equation}
+\label{eq:app-sub}
+  W_i(v')\ \ge\ W_i(v)+(v'-v)\,x_i(v)\qquad(v'\in\R,\ v\in S_i).
+\end{equation}
+
+\emph{Step 6: payments.} Let $T_i(v)=W_i(v)-v\,x_i(v)$ for $v\in S_i$. Then
+$|T_i(v_i)|\le W_i(v_i)+|v_i|$ is integrable, by~\eqref{eq:app-rents-lim}, Step~3(b) and the
+finiteness of the means. Let $e=G-\Ex[W_1(v_1)]-\Ex[W_2(v_2)]$, which is nonnegative
+by~\eqref{eq:app-rents-lim}, and
+\[
+  t_1(v)=T_1(v_1)-T_2(v_2)+\Ex[T_2(v_2)]+e,\qquad t_2(v)=-t_1(v).
+\]
+These payments are Borel, integrable with respect to $F_1\otimes F_2$, and have integrable
+sections, so $(y,t)$ is a mechanism in the sense of Definition~\ref{def:pd-mech}, and it is
+budget balanced at every profile. Since
+$G=G_r(y)=\Ex[v_1x_1(v_1)]+\Ex[v_2x_2(v_2)]$, we have
+$\Ex[T_1(v_1)]+\Ex[T_2(v_2)]=-e$, so the interim payments are $T_1(w)+e$ for partner~1 and
+$T_2(w)$ for partner~2. A type $v\in S_i$ who reports $w\in S_i$ therefore obtains
+$W_i(w)+(v-w)\,x_i(w)$, plus $e$ if $i=1$. By~\eqref{eq:app-sub} this is at most $W_i(v)$,
+plus $e$ if $i=1$, with equality for $w=v$, and $W_i(v)\ge0$ by Step~3(b). So the mechanism is
+BIC and IIR at every type of the supports, $(y,t)\in\Mr{r}(I)$, and
+$\SB_r\ge G_r(y)=G\ge c\,\FB_r$. The statements about infima follow by taking for $c$ the
+infimum of $\SB_r/\FB_r$ over the instances with finite supports and $\FB_r>0$.
 \end{proof}
 
 \subsection{Rational evaluation of the family at equal shares}
@@ -351,7 +445,8 @@ encloses the three powers. At the parameters $(x_0,k_0)$ of the proposition, int
 with rational endpoints (100 terms of the series above, 240 terms for the logarithms, 100 terms
 for the exponentials, outward rounding at $10^{-45}$), with the signs of all quantities and the
 positivity of the denominator $\FB_{1/2}$ verified, gives the stated enclosure of
-$\mathcal R(\frac12,x_0,k_0)$ and $\frac1{2A}\le\alpha\le1$. A second program, written
+$\mathcal R(\frac12,x_0,k_0)$, with the upper end of the computed interval strictly below
+$968579669717/10^{12}$, and $\frac1{2A}\le\alpha\le1$. A second program, written
 separately, with more terms and outward rounding at $10^{-60}$, gives
 $\mathcal R(\frac12,x_0,k_0)=0.96857966971698709\ldots$, in agreement.
 \end{proof}

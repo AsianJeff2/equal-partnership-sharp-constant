@@ -96,11 +96,23 @@ mechanism gives, at every interior share, a bound that is larger than the square
 Together
 with the bilateral theorem, $\rho(r)>1/2$ at every interior share, so
 bilateral trade is the unique worst ownership structure. An explicit family of distributions,
-solved in closed form, gives $\rho(1/2)\le0.968580$, more precisely
-$\rho(1/2)\le968579669717/10^{12}$ by rational interval arithmetic, and
-$\limsup_{r\to1}\rho(r)\le1/2$;
-numerical evidence suggests that this family is extremal. Whether it is remains open: at equal
-shares what is proved is $0.926\le\rho(1/2)\le0.96858$. The second part of the paper
+whose second best is found in closed form and whose first best is explicit up to one
+incomplete beta integral, gives an upper bound on $\rho(r)$ at every share, with
+$\limsup_{r\to1}\rho(r)\le1/2$. At equal shares this family is extremal, and the bound is the
+value: $968579669716/10^{12}\le\rho(1/2)\le968579669717/10^{12}$, the two ends being rational
+enclosures of the minimum of an explicit function, and the same value is the smallest ratio
+over all pairs of independent distributions with finite means, for mechanisms with integrable
+payments. The proof writes the second best on finite
+supports as a dual problem in which the participation constraints of each partner are weighted
+by an arbitrary distribution over his types, reduces every instance to pairs of two-level
+virtual distributions by a decomposition at a common threshold, the method of Liu,
+Qin and Wang for the sharp welfare ratio in bilateral trade and matching markets, and ends
+with the minimization of a
+function of three variables, which
+is done by interval arithmetic with integers. This result is proved on paper, is
+computer-assisted, and is not machine checked; it supersedes the bound $463/500$, which remains of interest as the
+guarantee of an explicit mechanism. Whether the family is extremal at the other interior
+shares is open; numerical evidence suggests that it is. The second part of the paper
 reports a formalization in the Lean proof assistant. For values with continuous positive
 densities on compact intervals the following are machine checked: the
 theorem that second-best bilateral trade captures at least half of the first-best gains,
@@ -111,9 +123,10 @@ compact intervals, atoms allowed, with the incentive and participation constrain
 the whole interval of each law rather than on its support, the worst-case ratio is defined
 formally, and its symmetry, its quasi-concavity, the square-root lower bound, the upper bound
 given by the family and the enclosure of its value at equal shares between $7/8$ and $0.968582$
-are machine checked (Section~\ref{sec:formal} names the Lean statements). The bound $463/500$,
-the bound at unequal shares, the rational upper bound and, for distributions with atoms, the
-results that use the cited bilateral theorem are proved on paper only.
+are machine checked (Section~\ref{sec:formal} names the Lean statements). The value at equal
+shares, the bound $463/500$, the bound at unequal shares, the rational upper bound and, for
+distributions with atoms, the results that use the cited bilateral theorem are proved on paper
+only; the first two of these are computer-assisted.
 \end{abstract}
 
 \input{sections/intro}
@@ -123,6 +136,7 @@ results that use the cited bilateral theorem are proved on paper only.
 \input{sections/partnership-lower}
 \input{sections/partnership-median}
 \input{sections/partnership-upper}
+\input{sections/partnership-sharp}
 \input{sections/partnership-open}
 \part{Bilateral trade: a machine-checked proof}
 \input{sections/model}
@@ -137,8 +151,15 @@ results that use the cited bilateral theorem are proved on paper only.
 \input{sections/appendix}
 \input{sections/appendix-further}
 \input{sections/appendix-median}
+\input{sections/appendix-sharp}
 
 \begin{thebibliography}{99}
+
+\bibitem[Arrow(1979)]{Arrow79}
+Arrow, K.~J. (1979).
+\newblock The property rights doctrine and demand revelation under incomplete information.
+\newblock In M.~J. Boskin (Ed.), \emph{Economics and Human Welfare}, pp.\ 23--39. New York:
+  Academic Press.
 
 \bibitem[{atlas-lean}(2026a)]{Atlas7680}
 {atlas-lean} (2026a).
@@ -160,6 +181,12 @@ results that use the cited bilateral theorem are proved on paper only.
 \newblock Pull request 10677 to the GitHub repository facebookresearch/atlas-lean, merged
   27 November 2026, accessed 30 November 2026.
   \url{https://github.com/facebookresearch/atlas-lean/pull/10677}.
+
+\bibitem[Barlow et~al.(1972)Barlow, Bartholomew, Bremner, and Brunk]{BBBB72}
+Barlow, R.~E., D.~J. Bartholomew, J.~M. Bremner, and H.~D. Brunk (1972).
+\newblock \emph{Statistical Inference under Order Restrictions: The Theory and Application of
+  Isotonic Regression}.
+\newblock London: Wiley.
 
 \bibitem[Bei et~al.(2026)Bei, Li, Wu, and Zhou]{BLWZ26}
 Bei, X., B.~Li, W.~Wu, and S.~Zhou (2026).
@@ -218,6 +245,11 @@ Cramton, P., R.~Gibbons, and P.~Klemperer (1987).
 \newblock Dissolving a partnership efficiently.
 \newblock \emph{Econometrica}~55(3), 615--632.
 
+\bibitem[d'Aspremont and G{\'e}rard-Varet(1979)]{AGV79}
+d'Aspremont, C. and L.-A. G{\'e}rard-Varet (1979).
+\newblock Incentives and incomplete information.
+\newblock \emph{Journal of Public Economics}~11(1), 25--45.
+
 \bibitem[de~Moura and Ullrich(2021)]{MU21}
 de~Moura, L. and S.~Ullrich (2021).
 \newblock The {L}ean 4 theorem prover and programming language.
@@ -261,6 +293,11 @@ Liu, Z., Y.~Qin, Z.~Ren, and Z.~Wang (2026a).
 Liu, Z., Y.~Qin, and Z.~Wang (2026b).
 \newblock From bilateral trade to matching markets: sharp gains from trade.
 \newblock arXiv:2609.30702.
+
+\bibitem[Liu et~al.(2026c)Liu, Qin, and Wang]{LQW26b}
+Liu, Z., Y.~Qin, and Z.~Wang (2026c).
+\newblock Sharp second-best welfare in bilateral and matching markets.
+\newblock arXiv:2609.37366.
 
 \bibitem[Loertscher and Wasser(2019)]{LW19}
 Loertscher, S. and C.~Wasser (2019).
@@ -307,6 +344,11 @@ Ramos, A.~F., D.~Barros~Hulak, and R.~J.~G.~B. de~Queiroz (2026).
 \newblock Hexagon preprint hexagon:2610.00001v1, 1 October 2026.
   \url{https://hexagonmath.org/2610.00001v1}. Accessed 30 November 2026.
 
+\bibitem[Robertson et~al.(1988)Robertson, Wright, and Dykstra]{RWD88}
+Robertson, T., F.~T. Wright, and R.~L. Dykstra (1988).
+\newblock \emph{Order Restricted Statistical Inference}.
+\newblock Chichester: Wiley.
+
 \bibitem[Schweizer(2006)]{Schweizer06}
 Schweizer, U. (2006).
 \newblock Universal possibility and impossibility results.
@@ -322,6 +364,11 @@ Segal, I. and M.~D. Whinston (2011).
 Segal, I. and M.~D. Whinston (2016).
 \newblock Property rights and the efficiency of bargaining.
 \newblock \emph{Journal of the European Economic Association}~14(6), 1287--1328.
+
+\bibitem[Sion(1958)]{Sion58}
+Sion, M. (1958).
+\newblock On general minimax theorems.
+\newblock \emph{Pacific Journal of Mathematics}~8(1), 171--176.
 
 \bibitem[Williams(1999)]{Williams99}
 Williams, S.~R. (1999).

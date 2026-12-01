@@ -95,7 +95,7 @@ nondecreasing and a nonincreasing function on an interval, which we prove by han
   \rho(1/2)\ \ge\ \frac78\qquad\text{(Theorem~\ref{thm:pd-seven}).}
 \]
 Mixing the split rule with the efficient rule, so that the surplus of the first pays for the
-deficit of the second, gives the best lower bound proved in this paper,
+deficit of the second, gives the best bound that we obtain from an explicit mechanism,
 \[
   \rho(1/2)\ \ge\ \frac{463}{500}=0.926\qquad\text{(Theorem~\ref{thm:pd-463}).}
 \]
@@ -113,26 +113,50 @@ above at every interior share. None of these bounds uses a result on bilateral t
 author's knowledge they are new. We also show that the first best is attainable on the interval
 of shares $[M_0,1-M_1]$, where $M_1$ and $M_0$ are the largest probabilities with which a posted
 price trades in the two directions (Theorem~\ref{thm:pd-effint}); that $\rho(r)$ is the infimum
-over distributions with finite supports (Theorem~\ref{thm:pd-finite}); and that on finite
+over distributions with finite supports, and that the same infimum is obtained over all pairs
+of distributions with finite means (Theorem~\ref{thm:pd-finite}); and that on finite
 supports an optimal rule can be taken to be a staircase given by two monotone score sequences
 (Proposition~\ref{prop:pd-staircase}).
 
-\emph{An upper bound and a conjecture.} Equal shares do not restore efficiency when
+\emph{An upper bound, the value at equal shares, and a conjecture.} Equal shares do not restore efficiency when
 distributions differ. We exhibit a two-parameter family of distributions, compute its second
-best in closed form by a duality argument, and obtain an upper bound $B$ on $\rho$
+best in closed form by a duality argument, and obtain an upper bound $B$ on $\rho$, a ratio
+that is explicit up to one incomplete beta integral
 (Theorem~\ref{thm:pd-family}); at equal shares $\rho(1/2)\le 0.968580$, and
 $\rho(1/2)\le968579669717/10^{12}$ by an evaluation in rational interval arithmetic
 (Proposition~\ref{prop:pd-rational}). The same family
 shows that $\limsup_{r\to1}\rho(r)\le 1/2$; with the bilateral theorem, $\rho(r)\to 1/2$ as
-$r\to1$ and $\rho$ is continuous at the endpoints. A
-numerical search, by linear programming over discretized distributions, found no pair of
-distributions below this bound (Section~\ref{sec:pd-open} describes the methods and their
-scope), and we conjecture that $\rho(r)=B(\min\{r,1-r\})$
-(Conjecture~\ref{conj:pd-K1}). The conjecture is open. At equal shares what is proved is
+$r\to1$ and $\rho$ is continuous at the endpoints. At equal shares the family is extremal: $\rho(1/2)=B(1/2)$, so that
 \[
-  0.926\ \le\ \rho(1/2)\ \le\ 0.96858
+  \frac{968579669716}{10^{12}}\ \le\ \rho(1/2)\ \le\ \frac{968579669717}{10^{12}}
+  \qquad\text{(Theorem~\ref{thm:pd-sharp}).}
 \]
-(the upper end rounded up), and the gap between the two is open.
+The lower bound is proved by duality. On finite supports the second best is the value of a
+dual problem whose variables are a multiplier of the budget constraint and, for each partner,
+a distribution over his types that weights his participation constraints. For every such dual
+point the objective is compared with the first best by cutting the virtual values at every
+level, which reduces the comparison to pairs of two-level distributions; the plan of bounding
+the dual value separately for each value of the multiplier follows \citet{BLWZ26}, who prove
+such a bound for bilateral trade, and the reduction to layers of power laws with atoms by a
+cut of both sides at a common level is the method by which \citet{LQW26b} determine the sharp
+welfare ratio in bilateral trade and matching markets. The resulting
+function of three parameters is minimized with the help of interval arithmetic
+(Sections~\ref{sec:pd-sharp}--\ref{sec:pd-sharp-proof}). To the author's knowledge, what is
+added here to that method is
+a dual in which the worst-off types of each partner are arbitrary and may be mixed, the
+corresponding two-sided reduction, and a reduction of instances whose virtual values are not
+monotone to the monotone case by regularization at the vertices of a polytope
+(Section~\ref{sec:pd-sharp} gives the comparison). The theorem covers all
+pairs of independent distributions with finite means, for mechanisms whose payments are
+integrable (Definition~\ref{def:pd-mech}). It is proved on paper, is
+computer-assisted, and is not machine checked; to the author's knowledge the value of
+$\rho(1/2)$ is new. It
+supersedes the bound $463/500$ above, which remains the guarantee of an explicit mechanism.
+At the other interior shares a numerical search, by linear programming over discretized
+distributions, found no pair of distributions below the bound $B$
+(Section~\ref{sec:pd-open} describes the methods and their scope), and we conjecture that
+$\rho(r)=B(\min\{r,1-r\})$ at every share (Conjecture~\ref{conj:pd-K1}). The conjecture is
+proved at $r=1/2$ and is open at the other interior shares.
 
 \paragraph{Machine-checked results.}
 The second part of the paper reports a formalization in the Lean~4 proof assistant, on top of
@@ -189,7 +213,8 @@ compact intervals, atoms allowed. In that version the incentive and participatio
 are imposed at every type of the interval of each law, not only on its support, and the
 worst-case ratio, which we write $\rho_{\mathrm{int}}$, is defined formally
 (\lean{LawTwoPartner.rho}); since the constraints are stronger,
-$\rho_{\mathrm{int}}\le\rho$ (Section~\ref{sec:pd-bench}). For this ratio the following are
+$\rho_{\mathrm{int}}\le\rho$, and by an argument on paper, not formalized, the two ratios are
+equal (Section~\ref{sec:pd-bench}). For this ratio the following are
 machine checked: the enclosure at equal shares
 \[
   \frac78\ \le\ \rho_{\mathrm{int}}(1/2)\ \le\ \frac{968582}{1000000}
@@ -204,9 +229,12 @@ $\rho_{\mathrm{int}}(r)\ge\frac{2\sqrt{1-R}}{1+\sqrt{1-R}}$
 $\rho_{\mathrm{int}}\le\rho$; the upper bounds come from the family, for which the two models
 impose the same constraints (Section~\ref{sec:pd-rational}). So $[0.875,\,0.968582]$ is machine checked as an enclosure of
 $\rho_{\mathrm{int}}(\frac12)$, and holds for $\rho(\frac12)$ by the comparison of the two
-models, which is an argument of this paper; the enclosure proved on paper is
-$[0.926,\,0.96858]$.
-Not machine checked, and proved on paper only: the bounds $\frac{463}{500}$ and $L_2$, the
+models, which is an argument of this paper; on paper the value is determined,
+$\rho(\frac12)=B(\frac12)\in[0.968579669716,\,0.968579669717]$ (Theorem~\ref{thm:pd-sharp};
+computer-assisted, not machine checked).
+Not machine checked, and proved on paper only: the value of $\rho(\frac12)$ just stated, with
+the finite-support dual behind it and its validity for all pairs of independent laws with
+finite means (Theorem~\ref{thm:pd-sharp}(a) and Proposition~\ref{prop:pd-sharp-means}), the bounds $\frac{463}{500}$ and $L_2$, the
 rational upper bound of Proposition~\ref{prop:pd-rational}, the equality of the second best of
 the family with its closed form, Theorems~\ref{thm:pd-effint} and~\ref{thm:pd-finite},
 Proposition~\ref{prop:pd-staircase}, and, for distributions outside $\Dcal$, every statement
@@ -252,7 +280,12 @@ constant $1/2$ of \citet{LQRW26} for the second best. Extensions to matching mar
 multidimensional markets are studied by \citet{BLWZ26}, \citet{LQW26a} and \citet{BCWWX26}; as
 we understand them, \citet{BLWZ26} and \citet{BCWWX26} also give proofs of the lower bound
 $1/2$ for bilateral trade, the latter for finite supports, and \citet{LQW26a} determine exact
-constants for some restricted classes of distributions.
+constants for some restricted classes of distributions. \citet{LQW26b} determine the sharp
+ratio of second-best to first-best welfare in bilateral trade and in matching markets, for
+arbitrary priors, by a
+decomposition of both sides at a common threshold into pairs of power laws with atoms; the
+proof of the value at equal shares in Sections~\ref{sec:pd-dual}--\ref{sec:pd-regular} uses
+their method, and Section~\ref{sec:pd-sharp} states what is taken from it and what is added.
 Formal verification of economic theory is still rare. The Myerson--Satterthwaite impossibility
 theorem has been formalized in Lean: for continuous types with atomless laws by \citet{Ramos26},
 described in \citet{RHQ26}; for continuous positive densities in the atlas-lean repository
@@ -263,7 +296,7 @@ formalizations and lists the searches behind this claim.
 
 \paragraph{Organization.}
 Part~I (Sections~\ref{sec:pd-model}--\ref{sec:pd-open}) contains the partnership results:
-the model, the lower bounds, the upper bound, and open problems. Part~II contains the
+the model, the lower bounds, the upper bound and the value at equal shares, and open problems. Part~II contains the
 bilateral trade theorem and its formal proof: the model and duality, tightness, the reduction
 to a discrete certificate, the certificate for regular sellers, the extension to all sellers,
 and the description of the formalization. Part~II has its own notation, set out in
@@ -271,7 +304,8 @@ Section~\ref{sec:model}. Appendix~\ref{app:further} proves further bounds for ea
 Appendix~\ref{app:median} contains the certificates and the deferred proofs of
 Section~\ref{sec:pd-lower}. Table~\ref{tab:ledger} lists the main results of Part~I, the
 distributions for which each is proved, whether it uses the cited bilateral theorem, and
-whether it is machine checked.
+whether it is machine checked. Appendix~\ref{app:sharp} contains the deferred proofs for
+Theorem~\ref{thm:pd-sharp} and the description of its interval computations.
 
 \begin{table}[htbp]
 \centering
@@ -283,8 +317,9 @@ $\Dcal$; $\rho_{\Dcal}$ itself is not defined formally. An entry for $\rho_{\mat
 means that the statement is machine checked for the worst-case ratio over arbitrary laws on
 compact intervals with the constraints imposed on the whole interval, which is defined formally
 and satisfies $\rho_{\mathrm{int}}\le\rho$ (Section~\ref{sec:pd-bench}). ``Paper only'' means
-proved in this paper and not machine checked; ``computer-assisted'' means that the last step is
-a finite computation in exact arithmetic outside the formal development.}
+proved in this paper and not machine checked; ``computer-assisted'' means that a step of
+the proof is a finite computation outside the formal development, in exact arithmetic or in
+interval arithmetic with outward rounding.}
 \label{tab:ledger}
 \footnotesize
 \renewcommand{\arraystretch}{1.1}
@@ -321,7 +356,7 @@ $\rho(r)\ge L_2(r)$ (Thm.~\ref{thm:pd-L2}) & all & no & no; paper only (the term
   $\frac{463q}{500R}$ computer-assisted)\\
 First best for $r\in[M_0,1-M_1]$ (Thm.~\ref{thm:pd-effint}) & all & no & no; paper only\\
 Finite supports suffice; staircases (Thm.~\ref{thm:pd-finite},
-  Prop.~\ref{prop:pd-staircase}) & all; finite supports & no & no; paper only\\
+  Prop.~\ref{prop:pd-staircase}) & all, and finite means; finite supports & no & no; paper only\\
 Closed-form $\SB_q$ of the family; $\rho\le B$, $\rho(\frac12)\le0.968580$
   (Thm.~\ref{thm:pd-family}, Cor.~\ref{cor:pd-equal}) & the family (atoms) & no
   & $\SB_q\le\mathrm{UB}_q$ and $\rho_{\mathrm{int}}(q)\le B(q)$; not $\SB_q=\mathrm{UB}_q$; the constant is a
@@ -333,7 +368,16 @@ $\limsup_{r\to1}\rho(r)\le\frac12$ (Cor.~\ref{cor:pd-endpoints}) & the family (a
   & no\\
 $\rho(0)=\rho(1)=\frac12$, continuity at $0$ and $1$ (Cor.~\ref{cor:pd-endpoints}) & all & yes
   & $\rho_{\Dcal}(0)=\rho_{\Dcal}(1)=\frac12$ (Part~II)\\
-$\rho(r)=B(\min(r,1-r))$ (Conj.~\ref{conj:pd-K1}) & all & -- & no; open, numerical evidence\\
+$\rho(\frac12)=B(\frac12)$, with
+  $968579669716/10^{12}\le\rho(\frac12)\le968579669717/10^{12}$
+  (Thm.~\ref{thm:pd-sharp}); the same value for all pairs of independent laws with finite
+  means (Thm.~\ref{thm:pd-sharp}(a), Prop.~\ref{prop:pd-sharp-means}) & all; finite means
+  (integrable payments)
+  & no & no; proved on paper, computer-assisted (interval arithmetic with integers, two
+  programs written separately), not machine checked\\
+$\rho(r)=B(\min(r,1-r))$ (Conj.~\ref{conj:pd-K1}); proved at $r=\frac12$ (previous row) and
+  at $r\in\{0,1\}$ (Cor.~\ref{cor:pd-endpoints}, uses (H)) & all & -- & no; open at the
+  other interior shares, numerical evidence\\
 \bottomrule
 \end{tabularx}
 \end{table}

@@ -1,0 +1,934 @@
+\subsection{The value at equal shares}
+\label{sec:pd-sharp}
+
+% Local notation for Sections pd-sharp to pd-sharp-proof and Appendix app:sharp.
+\providecommand{\PL}[1]{\Pi_{#1}}
+\providecommand{\cE}{\mathcal{E}}
+\providecommand{\rent}{\mathrm{rent}}
+\providecommand{\cB}{\mathcal{B}}
+\providecommand{\cN}{\mathcal{N}}
+\providecommand{\cLo}{\underline{c}}
+\providecommand{\cUp}{\overline{c}}
+\providecommand{\cx}{\preceq_{\mathrm{cx}}}
+
+At equal shares the family of Section~\ref{sec:pd-family} is extremal: the upper bound
+$B(\frac12)$ of Theorem~\ref{thm:pd-family} is the value of $\rho(\frac12)$. This subsection
+states the result, and Sections~\ref{sec:pd-dual}--\ref{sec:pd-sharp-proof} prove it. Every step
+is written out in this paper except the finite computations of Lemma~\ref{lem:pd-cert}: the
+minimization of an explicit function of three real variables over a box, and the enclosure of
+one value of that function (Proposition~\ref{prop:pd-rational}). Both are carried out by
+interval arithmetic on a computer. The result is therefore \emph{proved on paper,
+computer-assisted, and not machine checked}: no part of it is formalized in Lean.
+
+\paragraph{Power laws and the constant.}
+For $k\in(0,1)$ and $A\in[0,1]$ let $\PL{A,k}$ be the law of
+\[
+  V=\min\bigl\{1,\,(A/u)^{1/k}\bigr\},\qquad u\ \text{uniform on}\ (0,1),
+\]
+so that $\Pr(V>t)=\min\{1,At^{-k}\}$ for $0<t<1$, and $V\le1$. Thus $\PL{0,k}$ is the point
+mass at $0$, $\PL{1,k}$ is the point mass at $1$, and for $0<A<1$ the law $\PL{A,k}$ has an
+atom of mass $A$ at $1$ and is carried by $[A^{1/k},1]$. If $A=x^k$ with $x\in(0,\frac12)$,
+then $\PL{A,k}$ is the law of $v_1$ in the instance $I(x,k)$, and $v_2$ has the law of $1-V$.
+The computation of $\Ex[v_1]$ in Section~\ref{sec:pd-family} does not use $x<\frac12$ and gives
+\begin{equation}
+\label{eq:pd-plmean}
+  \int t\,\PL{A,k}(\dd t)=\frac{A-kA^{1/k}}{1-k}\ \le\ \frac{A}{1-k}\qquad(0\le A\le1).
+\end{equation}
+For independent $V_A\sim\PL{A,k}$ and $V_B\sim\PL{B,k}$ put
+\[
+  \cE(A,B,k)=\Ex\bigl|V_A+V_B-1\bigr|,\qquad \psi(A,B)=AB+(1-A)(1-B),
+\]
+\begin{equation}
+\label{eq:pd-c3}
+  c_3(k)=\inf\Bigl\{\frac{\psi(A,B)}{(1-k)\,\cE(A,B,k)}:\ (A,B)\in[0,1]^2,\ \cE(A,B,k)>0\Bigr\},
+  \qquad c_3=\inf_{0<k<1}c_3(k).
+\end{equation}
+The subscript recalls the three parameters $A$, $B$ and $k$. Since $\psi\ge0$, the definition
+says that
+\begin{equation}
+\label{eq:pd-c3ineq}
+  (1-k)\,c_3(k)\,\cE(A,B,k)\ \le\ \psi(A,B)\qquad\text{for all}\ (A,B)\in[0,1]^2,\ k\in(0,1).
+\end{equation}
+On the diagonal $A=B$ these quantities are those of the family. Let $x\in(0,\frac12)$,
+$k\in(0,1)$ and $A=x^k$. In $I(x,k)$ the difference $v_1-v_2$ has the law of $V_A+V_A'-1$ for
+two independent copies, so $\FB_{1/2}=\frac12\Ex|v_1-v_2|=\frac12\cE(A,A,k)$; and the formula
+for $\mu$ in Section~\ref{sec:pd-family} gives
+$\UB_{1/2}=(A^2-A+\frac12)/(1-k)=\psi(A,A)/(2(1-k))$. Hence
+\begin{equation}
+\label{eq:pd-diag}
+  \mathcal R(\tfrac12,x,k)=\frac{\psi(A,A)}{(1-k)\,\cE(A,A,k)},\qquad A=x^k,
+\end{equation}
+and in particular $c_3\le\mathcal R(\frac12,x,k)$ for all $x\in(0,\frac12)$ and $k\in(0,1)$.
+
+\begin{theorem}[The value at equal shares]
+\label{thm:pd-sharp}
+Let $\cLo=\dfrac{968579669716}{10^{12}}$ and $\cUp=\dfrac{968579669717}{10^{12}}$. Let $F_1$
+and $F_2$ be probability laws on $\R$ with finite means, let the values $v_1\sim F_1$ and
+$v_2\sim F_2$ be independent, and let each partner own half of the asset. Mechanisms are
+those of Definition~\ref{def:pd-mech}: a Borel allocation rule $y$ with values in $[0,1]$ and
+Borel payments $t_1$, $t_2$ that are integrable with respect to $F_1\otimes F_2$ and whose
+sections at every frozen report are integrable. $\SB_{1/2}$ is the supremum of the gains
+$\Ex[(y-\frac12)(v_1-v_2)]$ over the mechanisms that are Bayesian incentive compatible and
+interim individually rational at every type of the supports and satisfy $t_1+t_2=0$ at every
+profile, and $\FB_{1/2}=\frac12\Ex|v_1-v_2|$.
+\begin{enumerate}[label=(\alph*)]
+  \item $\SB_{1/2}\ge c_3\,\FB_{1/2}$ for every such pair of laws; in particular
+  $\SB_{1/2}(I)\ge c_3\,\FB_{1/2}(I)$ for every instance $I$ (bounded supports).
+  \item $c_3=B(\frac12)$. The infimum in~\eqref{eq:pd-c3} is a minimum, attained at exactly
+  one point $(A^\ast,B^\ast,k^\ast)$, and $A^\ast=B^\ast$. The pair
+  $(x^\ast,k^\ast)=((A^\ast)^{1/k^\ast},k^\ast)$ has $x^\ast<\frac12$ and is admissible for
+  $q=\frac12$; the infimum that defines $B(\frac12)$ is a minimum,
+  $B(\frac12)=\mathcal R(\frac12,x^\ast,k^\ast)=\min\{\mathcal R(\frac12,x,k):0<x<\frac12,\ 0<k<1\}$,
+  attained at $(x^\ast,k^\ast)$ only; and the instance $I(x^\ast,k^\ast)$ has
+  $\SB_{1/2}/\FB_{1/2}=B(\frac12)$.
+  \item $\cLo\le B(\frac12)<\cUp$.
+\end{enumerate}
+Consequently
+\[
+  \rho(\tfrac12)=B(\tfrac12),\qquad
+  \frac{968579669716}{10^{12}}\ \le\ \rho(\tfrac12)\ \le\ \frac{968579669717}{10^{12}},
+\]
+and $B(\frac12)$ is also the infimum of $\SB_{1/2}/\FB_{1/2}$ over all pairs of independent
+laws with finite means that are not the same point mass; these are exactly the pairs of
+independent laws with $0<\FB_{1/2}<\infty$ (Lemma~\ref{lem:pd-class}). Both infima are
+attained by the instance $I(x^\ast,k^\ast)$ of the family of Section~\ref{sec:pd-family}. The
+function $\mathcal R(\frac12,x,k)$ is explicit up to one incomplete beta integral. Parts~(b)
+and~(c) are computer-assisted: they use the interval computations of
+Lemma~\ref{lem:pd-cert}, which are carried out in integer arithmetic. The theorem is proved on
+paper and is not machine checked.
+\end{theorem}
+
+The class of laws in the theorem is the largest for which the ratio is defined, and the class
+of mechanisms is that of Definition~\ref{def:pd-mech}; the integrability of the payments is
+part of the hypothesis and cannot be dropped (Remark~\ref{rem:pd-integrable}). Partners are
+risk neutral, the designer knows $F_1$ and $F_2$, the asset is not destroyed, and incentive
+compatibility is Bayesian. The value does not depend on the form of the budget constraint
+(ex post or ex ante, exact or weak) or on the choice of the type spaces between the supports
+and the whole line; Proposition~\ref{prop:pd-sharp-means} collects these facts. The theorem
+supersedes, as a bound, the constant $\frac{463}{500}$ of Theorem~\ref{thm:pd-463};
+that theorem keeps its interest as an explicit and elementary mechanism, since the proof below
+is by duality and exhibits no mechanism. Nothing is claimed here about shares other than
+$\frac12$ (Section~\ref{sec:pd-open}).
+
+\paragraph{Outline of the proof.}
+The inequality $\rho(\frac12)\le B(\frac12)$ is Theorem~\ref{thm:pd-family}(c). The reverse
+inequality is proved in six steps.
+\begin{enumerate}[label=(\arabic*)]
+  \item \emph{Dual on finite supports} (Section~\ref{sec:pd-dual}). On finite supports the
+  second best is the value of a dual problem. Its variables are a number $k\in[0,1)$, which
+  is the multiplier $\lambda\ge0$ of the budget constraint normalized as
+  $k=\lambda/(1+\lambda)$, and for each partner a probability
+  distribution on his types, the \emph{anchor}, which weights his participation constraints.
+  The dual objective is $(1-k)^{-1}$ times the first best of an instance of ironed virtual
+  values. No assumption is made about which types are worst off; in general they are interior
+  and depend on the mechanism \citep{CGK87}.
+  \item \emph{Inversion} (Section~\ref{sec:pd-thresholds}). The map from values to virtual
+  values is inverted by a stochastic matrix. Applied to the indicator of an upper set of
+  types, the inverse gives a law that is dominated in the convex order by a mixture of the
+  power laws $\PL{A,k}$ whose parameter has mean equal to the mass of the upper set, or by the
+  reflection of such a mixture whose parameter has mean equal to the mass of the complementary
+  lower set.
+  \item \emph{Regular instances} (Section~\ref{sec:pd-regular}). If the virtual values are
+  monotone, cutting them at every level reduces the comparison of the dual value with the
+  first best to pairs of two-level virtual laws, which is the inequality~\eqref{eq:pd-c3ineq}.
+  \item \emph{Irregular instances} (Section~\ref{sec:pd-irregular}). The vector of values is a
+  convex combination of vectors whose virtual values are block averages of the ironed virtual
+  values, and convexity reduces the general case to the regular one.
+  \item \emph{The constant} (Section~\ref{sec:pd-constant}). Outside the box
+  $[\frac12,1]^2\times[\frac1{32},\frac12]$ the ratio in~\eqref{eq:pd-c3} is at least
+  $\frac{31}{32}$, by the three elementary estimates of
+  Lemma~\ref{lem:pd-scalar3}(b)--(d). On the box, interval arithmetic shows that the
+  ratio $\psi/W$, with $W=(1-k)\,\cE$, is at least $\cLo$, that its minimizers lie in a
+  small box, and that there the function $\psi-c\,W$ is strictly convex for every $c$ between
+  the two rational bounds $\cLo$ and $\cUp$; so the minimizer is unique, symmetry puts it on
+  the diagonal, and there \eqref{eq:pd-diag} identifies the minimum with $B(\frac12)$.
+  \item \emph{General laws} (Section~\ref{sec:pd-sharp-proof}).
+  Theorem~\ref{thm:pd-finite} passes from finite supports to all pairs of independent laws
+  with finite means.
+\end{enumerate}
+
+\paragraph{Relation to earlier work.}
+The plan of bounding the dual value separately for each value of the multiplier follows
+\citet{BLWZ26}, who prove such a per-multiplier bound for bilateral trade; ironing is that of
+\citet{Myerson81}; the power laws are the equal-revenue tails that, as we read
+\citet{LQRW26}, are extremal for bilateral trade; and the role of the worst-off types goes
+back to \citet{CGK87}. The method of steps (2) and (3) is that of \citet{LQW26b}, who
+determine the sharp ratio of second-best to first-best total welfare in bilateral trade and in
+matching markets, for arbitrary independent priors (their bound for buyers with monotone
+hazard rates uses a different reduction). As we read their paper, they fix the multiplier of
+the budget constraint,
+iron, reconstruct the values from the ironed scores by a positive linear operator, and
+decompose the scores of the two sides at a common threshold; this reduces their problem to
+layers, each of which is a pair of power laws with an atom at an endpoint, described by three
+parameters. Up to notation these pairs are our laws $\PL{A,k}$ and their reflections, with
+their parameters $(a,p,r)$ in the place of our $(k,B,A)$. The reconstruction of the values
+from the scores by a positive operator, the cut at a common level and the three-parameter
+family thus appear in their paper, which precedes this one, and our final step, a
+minimization over three parameters certified by interval arithmetic, has the same form as
+theirs. In their problem one side owns the good and
+the participation constraints bind at the lowest type of the buyer and at the highest type of
+the seller. In a partnership the worst-off types are in general interior and depend on the
+mechanism, so the dual has to carry an arbitrary distribution over the types of each partner.
+To the author's knowledge the following are new here: (i) the dual on finite supports with an
+arbitrary, possibly mixed, anchor for each partner (Proposition~\ref{prop:pd-dual}); (ii) the
+reduction to power-law layers for arbitrary anchors on both sides, which requires thresholds
+at which the anchor has put more, less, or exactly as much mass below as the prior, and the
+splitting of a type at which the sign changes (Corollary~\ref{cor:pd-threshold} and
+Lemma~\ref{lem:pd-pairs}); (iii) the treatment of instances whose virtual values are not
+monotone, by regularization at the vertices of a polytope (Lemma~\ref{lem:pd-vertex}); and
+(iv) the value of $\rho(\frac12)$. Their theorem concerns total welfare when one side owns the
+good, and ours concerns the gains from reallocation under equal ownership; their theorem does
+not imply ours and is not used in its proof.
+
+\subsection{The dual on finite supports}
+\label{sec:pd-dual}
+
+\paragraph{Notation.}
+A \emph{weighted support} $(a,p)$ consists of values $a_1<\dots<a_n$ and probabilities
+$p_i>0$ with sum~$1$. We write $\Phi_i=p_1+\dots+p_i$, with $\Phi_0=0$, and
+$\delta_i=a_{i+1}-a_i$ for $1\le i<n$. An \emph{anchor} is a probability vector on
+$\{1,\dots,n\}$, given by its distribution function $M_0=0\le M_1\le\dots\le M_n=1$; we put
+\[
+  \Delta_i=M_i-\Phi_i\quad(0\le i\le n),\qquad\text{so that}\quad \Delta_0=\Delta_n=0,
+\]
+and write $\Delta_i^+=\max(\Delta_i,0)$, $\Delta_i^-=\max(-\Delta_i,0)$. For $x\in\R^n$ let
+\begin{equation}
+\label{eq:pd-rentM}
+  \rent(x;M)=\sum_{i=1}^{n-1}\delta_i\bigl[\Delta_i^+\,x_i-\Delta_i^-\,x_{i+1}\bigr].
+\end{equation}
+An instance $I$ with finite supports is a pair of weighted supports: $(a,p)$ for partner~1
+and $(b,q)$, with $b_1<\dots<b_m$, for partner~2. A rule is a matrix
+$y=(y_{ij})\in[0,1]^{n\times m}$, and its \emph{net interim shares} at share $r$ are
+\[
+  x_i=\sum_jq_j\,y_{ij}-r,\qquad x'_j=r-\sum_ip_i\,y_{ij},
+\]
+that is, $x_i=Y_1(a_i)-r_1$ and $x'_j=Y_2(b_j)-r_2$. The gains are
+$G_r(y)=\sum_{i,j}p_iq_j(y_{ij}-r)(a_i-b_j)=\sum_ip_ia_ix_i+\sum_jq_jb_jx'_j$. A type $v$ of
+partner~1 who reports $w$ obtains the net utility $u_1(w\mid v)=U_1(w)+(v-w)\,x(w)$, and
+similarly for partner~2 with $x'$; so BIC and IIR for partner~1 say that the vector
+$U_i=U_1(a_i)$ satisfies
+\begin{equation}
+\label{eq:pd-bic-fin}
+  U_i\ \ge\ U_l+(a_i-a_l)\,x_l\quad(1\le i,l\le n),\qquad U_i\ge0\quad(1\le i\le n).
+\end{equation}
+Call a rule \emph{monotone} if $x$ and $x'$ are nondecreasing; the monotone rules form a
+compact convex polytope $\mathcal Y$.
+
+\begin{lemma}[Minimal rents]
+\label{lem:pd-minrent}
+Let $(a,p)$ be a weighted support and $x\in\R^n$.
+\begin{enumerate}[label=(\roman*)]
+  \item If some $U\in\R^n$ satisfies the first family of inequalities
+  in~\eqref{eq:pd-bic-fin}, then $x$ is nondecreasing.
+  \item If $x$ is nondecreasing, the minimum of $\sum_ip_iU_i$ over the vectors $U$ that
+  satisfy~\eqref{eq:pd-bic-fin} is attained and equals $\max_M\rent(x;M)$, the maximum being
+  over all anchors.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(i) Adding the inequalities for the pairs $(i,l)$ and $(l,i)$ gives $(a_i-a_l)(x_i-x_l)\ge0$.
+
+(ii) For neighbours the inequalities read
+$\delta_ix_i\le U_{i+1}-U_i\le\delta_ix_{i+1}$, that is, $U_{i+1}-U_i=\delta_i\theta_i$ with
+$\theta_i\in[x_i,x_{i+1}]$. Conversely, if $U$ has this form then, for $l<i$,
+$U_i-U_l=\sum_{h=l}^{i-1}\delta_h\theta_h$ with $x_l\le\theta_h\le x_i$, hence
+$(a_i-a_l)\,x_l\le U_i-U_l\le(a_i-a_l)\,x_i$, which are the two inequalities for the pair
+$\{i,l\}$. So the first family in~\eqref{eq:pd-bic-fin} is equivalent to
+$U_{i+1}-U_i=\delta_i\theta_i$ with $\theta\in\Theta=\prod_{i<n}[x_i,x_{i+1}]$. Fix
+$\theta\in\Theta$ and an index $j\in\{1,\dots,n\}$. Summation by parts gives
+\[
+  \sum_ip_iU_i=U_j+\sum_{h<n}\delta_h\theta_h\bigl(\ind\{h\ge j\}-\Phi_h\bigr),
+\]
+because $\sum_ip_i\sum_{h<i}\delta_h\theta_h=\sum_h\delta_h\theta_h(1-\Phi_h)$. As $U$ is
+determined by $\theta$ up to a constant, the least value of $\sum_ip_iU_i$ subject to
+$U\ge0$ is obtained when $\min_iU_i=0$, and it equals
+$\max_j\sum_h\delta_h\theta_h(\ind\{h\ge j\}-\Phi_h)$: every $j$ gives a lower bound, since
+$U_j\ge0$, and an index $j$ with $U_j=0$ gives equality. The distribution function of the
+point mass at $j$ is $\ind\{h\ge j\}$, and a function that is affine in $M$ is maximal over
+the simplex of anchors at a vertex; so this value is $\max_M\sum_h\delta_h\theta_h\Delta_h$.
+It is a
+continuous function of $\theta$ on the compact set $\Theta$, so its minimum over $\Theta$,
+which is the minimum of $\sum_ip_iU_i$ over the vectors $U$ that
+satisfy~\eqref{eq:pd-bic-fin}, is attained. The function
+$(\theta,M)\mapsto\sum_h\delta_h\theta_h\Delta_h$ is affine in each variable on the product of
+two compact convex sets, so by the minimax theorem (von~Neumann's, or the corollary of
+\citet{Sion58} quoted in the proof of Proposition~\ref{prop:pd-dual})
+\[
+  \min_{\theta\in\Theta}\max_M\sum_h\delta_h\theta_h\Delta_h
+  =\max_M\min_{\theta\in\Theta}\sum_h\delta_h\theta_h\Delta_h=\max_M\rent(x;M),
+\]
+the inner minimum being attained at $\theta_h=x_h$ where $\Delta_h>0$ and at
+$\theta_h=x_{h+1}$ where $\Delta_h<0$.
+\end{proof}
+
+\paragraph{Virtual values and ironing.}
+Fix a weighted support $(a,p)$, an anchor $M$ and $k\in[0,1)$. The \emph{virtual values}
+$\hat a=\hat a(a;M,k)$ are defined by
+\begin{equation}
+\label{eq:pd-virtual}
+  p_i\,\hat a_i=\bigl(p_i+k\Delta_i^++k\Delta_{i-1}^-\bigr)a_i-k\Delta_i^+\,a_{i+1}
+  -k\Delta_{i-1}^-\,a_{i-1}\qquad(1\le i\le n),
+\end{equation}
+where the terms with $a_0$ and $a_{n+1}$ are absent because $\Delta_0=\Delta_n=0$.
+By~\eqref{eq:pd-rentM}, collecting the coefficient of each $x_i$,
+\begin{equation}
+\label{eq:pd-virtual-rent}
+  \sum_ip_i\,\hat a_i\,x_i=\sum_ip_ia_ix_i-k\,\rent(x;M)\qquad(x\in\R^n).
+\end{equation}
+For $g\in\R^n$ let $C_i=\sum_{l\le i}p_lg_l$, $C_0=0$, and let $H$ be the greatest convex
+function on $[0,1]$ with $H(\Phi_i)\le C_i$ for $0\le i\le n$; its graph is the lower boundary
+of the convex hull of the points $(\Phi_i,C_i)$. The \emph{ironing} of $g$ is the vector
+$\bar g_i=(H(\Phi_i)-H(\Phi_{i-1}))/p_i$ \citep{Myerson81}. It is nondecreasing;
+$H(\Phi_i)\le C_i$ with equality for $i=0$ and $i=n$; and $H(\Phi_i)=C_i$ whenever
+$\bar g_i<\bar g_{i+1}$, because $H$ is linear near every point at which it does not touch the
+data. If $g$ is nondecreasing then $\bar g=g$. For every nondecreasing $x$, summation by parts
+gives
+\begin{equation}
+\label{eq:pd-iron}
+  \sum_ip_ix_i(g_i-\bar g_i)=-\sum_{i<n}(x_{i+1}-x_i)\bigl(C_i-H(\Phi_i)\bigr)\ \le\ 0,
+\end{equation}
+with equality if $x$ is constant on every maximal block of indices on which $\bar g$ is
+constant. These facts are classical: $\bar g$ is the isotonic regression of $g$ with the
+weights $p$ \citep{BBBB72,RWD88}. Lemma~\ref{lem:app-iron} in Appendix~\ref{app:sharp-iron}
+proves them, together with the fact that on each such block $\bar g$ is the mean of $g$ with
+the weights $p$.
+
+\begin{proposition}[Dual on finite supports]
+\label{prop:pd-dual}
+Let $I$ be an instance with finite supports $(a,p)$ and $(b,q)$, and let $r\in[0,1]$. For
+$k\in[0,1)$ and anchors $M_1$ of $(a,p)$ and $M_2$ of $(b,q)$, let $\bar a$ and $\bar b$ be the
+ironings of the virtual values $\hat a(a;M_1,k)$ and $\hat b(b;M_2,k)$. We write $M_{1,i}$ and
+$\Delta_{1,i}$ for the numbers $M_i$ and $\Delta_i$ of the anchor $M_1$, and likewise for
+$M_2$. Then
+\begin{equation}
+\label{eq:pd-dual}
+  \SB_r(I)=\inf_{k,\,M_1,\,M_2}\ \frac{1}{1-k}\sum_{i,j}p_iq_j\,\varphi_r\bigl(\bar a_i-\bar b_j\bigr),
+\end{equation}
+the infimum being over all $k\in[0,1)$ and all pairs of anchors. In particular, at
+$r=\frac12$ and for $c\ge0$: $\SB_{1/2}(I)\ge c\,\FB_{1/2}(I)$ if and only if
+\begin{equation}
+\label{eq:pd-R0}
+  \sum_{i,j}p_iq_j\,\bigl|\bar a_i-\bar b_j\bigr|\ \ge\ c\,(1-k)\sum_{i,j}p_iq_j\,|a_i-b_j|
+  \qquad\text{for all}\ k\in[0,1)\ \text{and all anchors}\ M_1,M_2 .
+\end{equation}
+\end{proposition}
+
+\begin{proof}
+\emph{Step 1: rents.} Let $R_1(x)=\max_M\rent(x;M)$ for $(a,p)$ and $R_2(x')$ likewise for
+$(b,q)$; these are maxima of linear functions over a compact set, hence continuous. We claim
+\begin{equation}
+\label{eq:pd-sb-rent}
+  \SB_r(I)=\max\bigl\{G_r(y):\ y\in\mathcal Y,\ G_r(y)\ge R_1(x)+R_2(x')\bigr\}.
+\end{equation}
+The set on the right is compact and contains the rule $y\equiv r$. If
+$(y,t)\in\Mr{r}(I)$, the interim utilities satisfy~\eqref{eq:pd-bic-fin} for each partner; so
+$y\in\mathcal Y$ and $\Ex[U_1]\ge R_1(x)$, $\Ex[U_2]\ge R_2(x')$ by
+Lemma~\ref{lem:pd-minrent}, and $G_r(y)=\Ex[U_1]+\Ex[U_2]$ by~\eqref{eq:pd-budget} and budget
+balance. Conversely let $y\in\mathcal Y$ with $G_r(y)\ge R_1(x)+R_2(x')$. Take vectors $U_1$,
+$U_2$ that attain the minima in Lemma~\ref{lem:pd-minrent}(ii), and let partner~$i$ receive
+$t_i(v)=U_i(v_i)-v_i\,x_i(v_i)$, where $x_1=x$ and $x_2=x'$. The type $v_i$ who reports $w$
+then obtains $U_i(w)+(v_i-w)\,x_i(w)$, so the mechanism is BIC and IIR
+by~\eqref{eq:pd-bic-fin}, and by~\eqref{eq:pd-budget}
+$\Ex[t_1+t_2]=\Ex[U_1]+\Ex[U_2]-G_r(y)=R_1(x)+R_2(x')-G_r(y)\le0$.
+Lemma~\ref{lem:pd-budget} gives a mechanism in $\Mr{r}(I)$ with the rule $y$. This
+proves~\eqref{eq:pd-sb-rent}.
+
+\emph{Step 2: a minimax.} For $y\in\mathcal Y$, $\lambda\ge0$ and anchors $M_1,M_2$ let
+\[
+  L(y;\lambda,M_1,M_2)=(1+\lambda)\,G_r(y)-\lambda\bigl[\rent(x;M_1)+\rent(x';M_2)\bigr].
+\]
+For fixed $y$ the infimum of $L$ over $(\lambda,M_1,M_2)$ is $G_r(y)$ if
+$G_r(y)\ge R_1(x)+R_2(x')$ (take $\lambda=0$) and $-\infty$ otherwise (take maximizing anchors
+and let $\lambda\to\infty$). So $\SB_r(I)=\max_{y\in\mathcal Y}\inf_{\lambda,M}L$
+by~\eqref{eq:pd-sb-rent}. In the variables $(\lambda,N_1,N_2)=(\lambda,\lambda M_1,\lambda M_2)$,
+which range over a convex cone,
+\[
+  \lambda\,\rent(x;M_1)=\sum_{i<n}\delta_i\min_{\theta\in[x_i,x_{i+1}]}\theta\,\bigl(N_{1,i}-\lambda\Phi_i\bigr)
+\]
+is a sum of minima of linear functions, hence concave and continuous; the same holds for
+partner~2. So $L$ is convex and continuous in $(\lambda,N_1,N_2)$ on the convex cone
+$\{\lambda\ge0,\ N_i\in\lambda\,\mathcal D_i\}$, where $\mathcal D_i$ is the polytope of the
+distribution functions of the anchors of partner~$i$; and $L$ is linear in $y$ on the compact
+convex polytope $\mathcal Y$. We apply the minimax theorem of \citet{Sion58} in the form of
+the corollary to his Theorem~3.4 (p.~174, where it is printed with the number 3.3): if $f$ is
+a function on the product of two convex sets, one of which is compact, and $f$ is
+quasi-concave and upper semicontinuous in the first variable and quasi-convex and lower
+semicontinuous in the second, then $\sup\inf f=\inf\sup f$. Here the first variable is $y$,
+the compact set is $\mathcal Y$, and the cone need not be compact; a linear function is
+quasi-concave and continuous, and a convex continuous function is quasi-convex and lower
+semicontinuous. Hence
+\begin{equation}
+\label{eq:pd-minimax}
+  \SB_r(I)=\max_{y\in\mathcal Y}\ \inf_{\lambda,M_1,M_2}L=\inf_{\lambda,M_1,M_2}\ \max_{y\in\mathcal Y}L ,
+\end{equation}
+the inner maximum on the right being attained because $L$ is continuous in $y$ on the compact
+set $\mathcal Y$. (The problem is a finite linear program, and~\eqref{eq:pd-minimax} can also
+be obtained from the duality theorem of linear programming.)
+Only the infimum is used below; we do not need that it is attained.
+
+\emph{Step 3: virtual values.} Put $k=\lambda/(1+\lambda)\in[0,1)$, so that
+$1+\lambda=1/(1-k)$. By~\eqref{eq:pd-virtual-rent} for both partners,
+\[
+  (1-k)\,L(y;\lambda,M_1,M_2)=\sum_ip_i\hat a_ix_i+\sum_jq_j\hat b_jx'_j
+  =\sum_{i,j}p_iq_j\,(y_{ij}-r)\bigl(\hat a_i-\hat b_j\bigr).
+\]
+For $y\in\mathcal Y$, \eqref{eq:pd-iron} applied to $(\hat a,x)$ and to $(\hat b,x')$ shows that
+the middle expression is at most
+$\sum_ip_i\bar a_ix_i+\sum_jq_j\bar b_jx'_j=\sum_{i,j}p_iq_j(y_{ij}-r)(\bar a_i-\bar b_j)$, which
+is at most $\sum_{i,j}p_iq_j\varphi_r(\bar a_i-\bar b_j)$ because $y_{ij}\in[0,1]$
+(Section~\ref{sec:pd-bench}). The rule $y_{ij}=\ind\{\bar a_i>\bar b_j\}$ attains both bounds:
+its net interim shares $x_i=\sum_jq_j\ind\{\bar b_j<\bar a_i\}-r$ and
+$x'_j=r-\sum_ip_i\ind\{\bar a_i>\bar b_j\}$ are nondecreasing and are constant on the blocks of
+$\bar a$ and of $\bar b$, which gives equality in~\eqref{eq:pd-iron}, and
+$(y_{ij}-r)z=\varphi_r(z)$ for $z=\bar a_i-\bar b_j$. Hence
+$\max_{y\in\mathcal Y}L=(1-k)^{-1}\sum_{i,j}p_iq_j\varphi_r(\bar a_i-\bar b_j)$,
+and~\eqref{eq:pd-minimax} is~\eqref{eq:pd-dual}. Finally $\varphi_{1/2}(z)=\frac12|z|$ and
+$\FB_{1/2}(I)=\frac12\sum_{i,j}p_iq_j|a_i-b_j|$, which gives the equivalence
+with~\eqref{eq:pd-R0}.
+\end{proof}
+
+At $k=0$ the virtual values are the values, and the inequality in~\eqref{eq:pd-R0} holds with
+$c=1$. The proof of Theorem~\ref{thm:pd-family}(a) has the same structure for the laws of
+$I(x,k)$, which do not have finite supports: there the factor $1+\lambda$ is
+$\theta=1/(1-k)$, so that the budget multiplier is $\lambda=k\theta$, the
+participation constraints used are those of the lowest type of partner~1 and of the highest
+type of partner~2, and the function $\beta$ is the difference of the two-level virtual values
+$\ind\{v_1=1\}$ and $\ind\{v_2>0\}$. What follows shows that, at equal shares, no instance and
+no dual point does better for the lower bound than such pairs of two-level virtual laws.
+
+\subsection{Inverting the virtual map}
+\label{sec:pd-thresholds}
+
+Throughout this subsection $(a,p)$ is a weighted support, $M$ an anchor and $k\in(0,1)$. The
+right side of~\eqref{eq:pd-virtual} makes sense for every $a\in\R^n$ and defines a linear map
+$a\mapsto\hat a$. Let $s_i=p_i+k\Delta_i^++k\Delta_{i-1}^-$. For $0\le j\le n$ let $\ind_{>j}$
+be the indicator vector of $\{i:i>j\}$. For a vector $v\in[0,1]^n$ we write
+$\mathrm{law}_p(v)=\sum_ip_i\,\delta_{v_i}$ for the law of $v_i$ when $i$ is drawn from $p$
+(here $\delta_t$ is the point mass at $t$).
+
+\begin{lemma}[Inverse of the virtual map]
+\label{lem:pd-inverse}
+The map $a\mapsto\hat a$ is invertible, and its inverse is given by a matrix $K=K_{M,k}$ with
+nonnegative entries and row sums~$1$. Let $v=K\ind_{>j}$.
+\begin{enumerate}[label=(\roman*)]
+  \item If $\Delta_j=0$, then $v=\ind_{>j}$.
+  \item If $\Delta_j>0$, let $i_0\le j$ be the least index with $\Delta_h>0$ for all
+  $i_0\le h\le j$, and let $w=\Delta_{i_0-1}^-$. Then $v_i=0$ for $i<i_0$, $v_i=1$ for $i>j$,
+  and
+  \begin{equation}
+  \label{eq:pd-threshold}
+    v_i=\prod_{h=i}^{j}\frac{k\Delta_h}{p_h+k\Delta_h+kw\,\ind\{h=i_0\}}\qquad(i_0\le i\le j).
+  \end{equation}
+  \item Let $\tilde a_i=-a_{n+1-i}$, $\tilde p_i=p_{n+1-i}$ and $\tilde M_i=1-M_{n-i}$. Then
+  $(\tilde a,\tilde p)$ is a weighted support with anchor $\tilde M$, for which
+  $\tilde\Delta_i=-\Delta_{n-i}$, and its matrix is $\tilde K_{il}=K_{n+1-i,\,n+1-l}$.
+  Consequently $1-v$, read in the reverse order, is the vector $\tilde K\ind_{>n-j}$ of the
+  reflected support.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Equation~\eqref{eq:pd-virtual} with $\hat a=g$ reads
+$s_ia_i=p_ig_i+k\Delta_i^+a_{i+1}+k\Delta_{i-1}^-a_{i-1}$, that is, $a=Eg+Xa$ with the
+diagonal matrix $E=\mathrm{diag}(p_i/s_i)$ and a nonnegative matrix $X$ whose only nonzero
+entries are $X_{i,i+1}=k\Delta_i^+/s_i$ and $X_{i,i-1}=k\Delta_{i-1}^-/s_i$. The row sums of
+$X$ are $1-p_i/s_i<1$, so $I-X$ is invertible with $(I-X)^{-1}=\sum_{t\ge0}X^t\ge0$, and
+$K=(I-X)^{-1}E$ is the inverse map; $K\ind=\ind$ because $(I-X)\ind$ and $E\ind$ are both the
+vector with entries $p_i/s_i$. In words: $K_{il}$
+is the probability that the Markov chain on $\{1,\dots,n\}$ which, at $h$, stops with
+probability $p_h/s_h$, moves to $h+1$ with probability $k\Delta_h^+/s_h$ and moves to $h-1$
+with probability $k\Delta_{h-1}^-/s_h$, stops at $l$ when it starts at $i$. Since $\Delta_h^+$
+and $\Delta_h^-$ are not both positive, the chain crosses the edge $\{h,h+1\}$ upward only if
+$\Delta_h>0$ and downward only if $\Delta_h<0$. The entry $v_i$ is the probability that the
+chain started at $i$ stops above $j$.
+
+(i) If $\Delta_j=0$ the chain never crosses $\{j,j+1\}$.
+
+(ii) If $\Delta_j>0$ the chain cannot cross $\{j,j+1\}$ downward, so $v_i=1$ for $i>j$; and
+it cannot cross $\{i_0-1,i_0\}$ upward, because $\Delta_{i_0-1}\le0$, so $v_i=0$ for
+$i<i_0$. Let $i_0\le i\le j$. At a state $h$ with $i_0<h\le j$ we have $\Delta_{h-1}>0$, so
+the chain stops or moves up, and $s_h=p_h+k\Delta_h$; at $h=i_0$ it may also move down, with
+probability $kw/s_{i_0}$, after which it never returns, and $s_{i_0}=p_{i_0}+k\Delta_{i_0}+kw$.
+To stop above $j$ the chain must therefore move up at each of the states $i,i+1,\dots,j$ in
+turn, which has the probability~\eqref{eq:pd-threshold}.
+
+(iii) $\tilde M$ is nondecreasing from $\tilde M_0=1-M_n=0$ to $\tilde M_n=1$, and
+$\tilde\Phi_i=1-\Phi_{n-i}$, so $\tilde\Delta_i=-\Delta_{n-i}$. Substituting
+in~\eqref{eq:pd-virtual}, with $i'=n+1-i$: $\tilde\Delta_{i'}^+=\Delta_{i-1}^-$,
+$\tilde\Delta_{i'-1}^-=\Delta_i^+$, $\tilde a_{i'+1}-\tilde a_{i'}=a_i-a_{i-1}$ and
+$\tilde a_{i'}-\tilde a_{i'-1}=a_{i+1}-a_i$, so the virtual values of the reflected support are
+$-\hat a_{n+1-i'}$. Hence $\tilde K_{il}=K_{n+1-i,n+1-l}$, and
+$(\tilde K\ind_{>n-j})_{i'}=\sum_{l\le j}K_{n+1-i',\,l}=1-v_{n+1-i'}$.
+\end{proof}
+
+For laws $\mu,\mu'$ on $[0,1]$ write $\mu\cx\mu'$ if $\int h\dd\mu\le\int h\dd\mu'$ for every
+convex function $h$ on $[0,1]$. The next lemma is the core of the proof; it is proved in
+Appendix~\ref{app:sharp-dom}.
+
+\begin{lemma}[Power-law mixtures dominate threshold laws]
+\label{lem:pd-dom}
+Let $k\in(0,1)$, $\sigma\ge0$, $z\ge0$, $A\ge0$ and $p_1,\dots,p_\sigma>0$ with
+$z+p_1+\dots+p_\sigma+A=1$, and let $\Delta_1,\dots,\Delta_\sigma>0$ satisfy
+\begin{equation}
+\label{eq:pd-dom-hyp}
+  \Delta_\sigma\le A,\qquad \Delta_{h-1}\le\Delta_h+p_h\quad(2\le h\le\sigma).
+\end{equation}
+Put $v_h=\prod_{l=h}^{\sigma}k\Delta_l/(p_l+k\Delta_l)$ for $1\le h\le\sigma$. Then there is a
+probability measure $\nu$ on $[0,1]$ with mean $A$ such that
+\[
+  z\,\delta_0+\sum_{h=1}^{\sigma}p_h\,\delta_{v_h}+A\,\delta_1\ \cx\ \int\PL{A',k}\;\nu(\dd A').
+\]
+\end{lemma}
+
+\begin{corollary}[Threshold laws]
+\label{cor:pd-threshold}
+Let $0\le j\le n$, $v=K\ind_{>j}$ and $A=1-\Phi_j$, the mass of the types above $j$.
+\begin{enumerate}[label=(\roman*)]
+  \item If $\Delta_j\ge0$, there is a probability measure $\nu$ on $[0,1]$ with mean $A$ such
+  that $\mathrm{law}_p(v)\cx\int\PL{A',k}\,\nu(\dd A')$.
+  \item If $\Delta_j\le0$, there is a probability measure $\nu$ on $[0,1]$ with mean $1-A$
+  such that $\mathrm{law}_p(1-v)\cx\int\PL{A',k}\,\nu(\dd A')$.
+\end{enumerate}
+\end{corollary}
+
+\begin{proof}
+(i) If $\Delta_j=0$ then $\mathrm{law}_p(v)=(1-A)\delta_0+A\delta_1$ by
+Lemma~\ref{lem:pd-inverse}(i), which is the mixture of $\PL{0,k}$ and $\PL{1,k}$ with weights
+$1-A$ and $A$. Let $\Delta_j>0$, with $i_0$ and $w$ as in Lemma~\ref{lem:pd-inverse}(ii), and
+let $v^0$ be the vector given by~\eqref{eq:pd-threshold} with $w$ replaced by $0$. Since $M$
+is a distribution function,
+\begin{equation}
+\label{eq:pd-cdf-bounds}
+  \Delta_j\le1-\Phi_j=A,\qquad \Delta_{h-1}\le\Delta_h+p_h\quad(1\le h\le n),
+\end{equation}
+so Lemma~\ref{lem:pd-dom} applies to the stretch $i_0,\dots,j$: its $\sigma$ is $j-i_0+1$,
+its numbers $p_h$ and $\Delta_h$ are $p_{i_0-1+h}$ and $\Delta_{i_0-1+h}$ for
+$1\le h\le\sigma$, its $A$ is $1-\Phi_j$ and its $z$ is $\Phi_{i_0-1}$. The hypotheses hold:
+$z+p_{i_0}+\dots+p_j+A=1$, the numbers $\Delta_{i_0},\dots,\Delta_j$ are positive, and
+\eqref{eq:pd-dom-hyp} is contained in~\eqref{eq:pd-cdf-bounds}. The vector $(v_h)$ of the
+lemma is $(v^0_{i_0-1+h})$, and $v^0_i=0$ for $i<i_0$ and $v^0_i=1$ for $i>j$, so the law on
+the left side of the lemma is $\mathrm{law}_p(v^0)$. The lemma
+gives a measure $\nu^0$ with mean $A$ that dominates $\mathrm{law}_p(v^0)$. If $w=0$ we are
+done. If $w>0$, then $v_{i_0}=\tau\,v^0_{i_0}$ with
+$\tau=(p_{i_0}+k\Delta_{i_0})/(p_{i_0}+k\Delta_{i_0}+kw)\in(0,1)$ and $v_i=v^0_i$ for
+$i\ne i_0$. Let $v^1$ be $v^0$ with the coordinate $i_0$ replaced by $0$. If $i_0<j$, $v^1$
+is the vector of Lemma~\ref{lem:pd-dom} for the stretch $i_0+1,\dots,j$, relabelled in the
+same way: $\sigma=j-i_0$, the numbers $p_{i_0+h}$ and $\Delta_{i_0+h}$ for $1\le h\le\sigma$,
+$A=1-\Phi_j$ and $z=\Phi_{i_0}$; the lemma gives $\nu^1$ with mean $A$. If $i_0=j$ the
+stretch is empty:
+$v^1$ is the indicator $\ind_{>j}$, whose law is the mixture of $\PL{1,k}$ and $\PL{0,k}$
+with weights $A$ and $1-A$, and we let $\nu^1$ be the corresponding two-point measure. For
+convex $h$, $h(v_{i_0})\le\tau\,h(v^0_{i_0})+(1-\tau)\,h(0)$, so
+$\mathrm{law}_p(v)\cx\tau\,\mathrm{law}_p(v^0)+(1-\tau)\,\mathrm{law}_p(v^1)$, and
+$\nu=\tau\nu^0+(1-\tau)\nu^1$ has mean $A$.
+
+(ii) By Lemma~\ref{lem:pd-inverse}(iii), $\mathrm{law}_p(1-v)$ is the law, under $\tilde p$,
+of the threshold vector $\tilde K\ind_{>n-j}$ of the reflected support, for which
+$\tilde\Delta_{n-j}=-\Delta_j\ge0$ and the mass above $n-j$ is $\Phi_j=1-A$. Apply~(i).
+\end{proof}
+
+\subsection{Regular instances: reduction to two levels}
+\label{sec:pd-regular}
+
+\begin{lemma}[Two facts about the constant]
+\label{lem:pd-facts}
+Let $k\in(0,1)$. (i) $c_3(k)\le1$. (ii) For independent $V_A\sim\PL{A,k}$ and
+$V_B\sim\PL{B,k}$, $(1-k)\,\Ex|V_A-V_B|\le A(1-B)+B(1-A)$.
+\end{lemma}
+
+\begin{proof}
+(i) $V_1=1$, so $\cE(A,1,k)=\Ex[V_A]=(A-kA^{1/k})/(1-k)$ by~\eqref{eq:pd-plmean}, and
+$\psi(A,1)=A$. The ratio in~\eqref{eq:pd-c3} at $(A,1)$ is $A/(A-kA^{1/k})$, which tends to
+$1$ as $A\downarrow0$. (ii) On $\{V_B=1\}$, an event of probability $B$, $(V_A-V_B)^+=0$;
+elsewhere $(V_A-V_B)^+\le V_A$. By independence and~\eqref{eq:pd-plmean},
+$\Ex(V_A-V_B)^+\le(1-B)\,\Ex[V_A]\le A(1-B)/(1-k)$. Exchange the roles for $(V_B-V_A)^+$.
+\end{proof}
+
+\begin{lemma}[Pairs of threshold vectors]
+\label{lem:pd-pairs}
+Let $(a,p)$ and $(b,q)$ be weighted supports with anchors $M_1$, $M_2$ and matrices $K_1$,
+$K_2$, for the same $k\in(0,1)$. Let $v=K_1\ind_{>j}$ and $s=K_2\ind_{>l}$, and let $A_1$,
+$A_2$ be the masses of the types above $j$ and above $l$. Then
+\[
+  (1-k)\,c_3(k)\sum_{i,j'}p_iq_{j'}\,|v_i-s_{j'}|\ \le\ A_1(1-A_2)+(1-A_1)A_2 .
+\]
+\end{lemma}
+
+\begin{proof}
+If $\mu_1\cx\mu_1'$ and $\mu_2\cx\mu_2'$, then for every function $g(t,t')$ that is convex in
+each variable separately,
+$\iint g\dd\mu_1\dd\mu_2\le\iint g\dd\mu_1'\dd\mu_2\le\iint g\dd\mu_1'\dd\mu_2'$. We use this
+with $g=|t-t'|$ and with $g=|t+t'-1|$, and with the measures $\nu_1$, $\nu_2$ supplied by
+Corollary~\ref{cor:pd-threshold}; below $A'$ and $B'$ are independent with laws $\nu_1$ and
+$\nu_2$. Write $\Sigma=\sum p_iq_{j'}|v_i-s_{j'}|$ and note that
+$A_1(1-A_2)+(1-A_1)A_2=\psi(A_1,1-A_2)=\psi(1-A_1,A_2)$, and that $\psi$ and the right side
+of Lemma~\ref{lem:pd-facts}(ii) are affine in each argument. There are four cases, according
+to the signs of $\Delta_{1,j}$ and $\Delta_{2,l}$; a zero may be counted with either sign.
+
+\emph{Both nonnegative.} Here $\Ex A'=A_1$, $\Ex B'=A_2$ and, by
+Lemma~\ref{lem:pd-facts},
+$(1-k)\,\Sigma\le(1-k)\,\Ex\bigl[\Ex|V_{A'}-V_{B'}|\bigr]\le\Ex[A'(1-B')+B'(1-A')]
+=A_1(1-A_2)+A_2(1-A_1)$; then use $c_3(k)\le1$.
+
+\emph{$\Delta_{1,j}\ge0\ge\Delta_{2,l}$.} Here $\Ex A'=A_1$ and $1-s$ is dominated with
+$\Ex B'=1-A_2$. Since $|v_i-s_{j'}|=|v_i+(1-s_{j'})-1|$, \eqref{eq:pd-c3ineq} gives
+$(1-k)c_3(k)\,\Sigma\le(1-k)c_3(k)\,\Ex[\cE(A',B',k)]\le\Ex[\psi(A',B')]=\psi(A_1,1-A_2)$.
+
+\emph{$\Delta_{1,j}\le0\le\Delta_{2,l}$.} Symmetrically, with $\Ex A'=1-A_1$ for $1-v$ and
+$\Ex B'=A_2$: $(1-k)c_3(k)\,\Sigma\le\psi(1-A_1,A_2)$.
+
+\emph{Both nonpositive.} Both $1-v$ and $1-s$ are dominated, with $\Ex A'=1-A_1$ and
+$\Ex B'=1-A_2$, and $|v_i-s_{j'}|=|(1-v_i)-(1-s_{j'})|$; as in the first case,
+$(1-k)\,\Sigma\le(1-A_1)A_2+(1-A_2)A_1$.
+\end{proof}
+
+\begin{proposition}[Regular instances]
+\label{prop:pd-regular}
+Let $I$ be an instance with finite supports, $k\in(0,1)$, and $M_1$, $M_2$ anchors such that
+the virtual values $\hat a$ and $\hat b$ are nondecreasing. Then
+\[
+  \sum_{i,j}p_iq_j\,\bigl|\hat a_i-\hat b_j\bigr|\ \ge\ c_3(k)\,(1-k)\sum_{i,j}p_iq_j\,|a_i-b_j| .
+\]
+\end{proposition}
+
+\begin{proof}
+Choose $t_0$ below and $t_1$ above all the virtual values. Then
+$\hat a_i=t_0+\int_{t_0}^{t_1}\ind\{\hat a_i>t\}\dd t$, and the same for $\hat b_j$. For
+fixed $(i,j)$ the difference $\ind\{\hat a_i>t\}-\ind\{\hat b_j>t\}$ has the same sign for all
+$t$, so
+\begin{equation}
+\label{eq:pd-levels}
+  \sum_{i,j}p_iq_j\bigl|\hat a_i-\hat b_j\bigr|
+  =\int_{t_0}^{t_1}\bigl[A_1(t)(1-A_2(t))+(1-A_1(t))A_2(t)\bigr]\dd t,
+\end{equation}
+where $A_1(t)=\sum_ip_i\ind\{\hat a_i>t\}$ and $A_2(t)=\sum_jq_j\ind\{\hat b_j>t\}$. Since
+$\hat a$ is nondecreasing, $\{i:\hat a_i>t\}$ is the set of indices above some $j(t)$, and
+likewise for $\hat b$ with some $l(t)$. The matrices $K_1$, $K_2$ are linear and fix constant
+vectors (Lemma~\ref{lem:pd-inverse}), so
+\[
+  a=K_1\hat a=t_0\ind+\int_{t_0}^{t_1}v^t\dd t,\qquad b=K_2\hat b=t_0\ind+\int_{t_0}^{t_1}s^t\dd t,
+  \qquad v^t=K_1\ind_{>j(t)},\quad s^t=K_2\ind_{>l(t)}
+\]
+(the integrands are step functions of $t$). Hence
+$|a_i-b_j|\le\int_{t_0}^{t_1}|v^t_i-s^t_j|\dd t$, and by Lemma~\ref{lem:pd-pairs}, applied
+for each $t$ with $A_1=A_1(t)$ and $A_2=A_2(t)$, and~\eqref{eq:pd-levels},
+\[
+  (1-k)\,c_3(k)\sum_{i,j}p_iq_j|a_i-b_j|
+  \le\int_{t_0}^{t_1}\bigl[A_1(t)(1-A_2(t))+(1-A_1(t))A_2(t)\bigr]\dd t
+  =\sum_{i,j}p_iq_j\bigl|\hat a_i-\hat b_j\bigr| .\qedhere
+\]
+\end{proof}
+
+\subsection{Irregular instances}
+\label{sec:pd-irregular}
+
+When the virtual values are not monotone, the dual objective involves their ironings, and the
+values cannot simply be recovered from the ironed virtual values: applying the inverse matrix
+to $\bar a$ gives a weighted support whose first best can be smaller than that of the
+original. (For the values $(1,2,11)$ with equal probabilities, $k=\frac12$ and the anchor at
+the lowest value, $\hat a=(0,-\frac52,11)$, $\bar a=(-\frac54,-\frac54,11)$ and
+$K\bar a=(\frac{19}{24},\frac{17}6,11)$; against a partner whose value is $13$ with certainty,
+$\Ex|a-b|$ falls from $\frac{25}3$ to $\frac{65}8$.) Instead we write the vector of values as
+a convex combination.
+
+\begin{proposition}[All finite instances]
+\label{prop:pd-irregular}
+Let $I$ be an instance with finite supports, $k\in(0,1)$, and $M_1$, $M_2$ arbitrary anchors.
+Then
+\begin{equation}
+\label{eq:pd-main-ineq}
+  \sum_{i,j}p_iq_j\,\bigl|\bar a_i-\bar b_j\bigr|\ \ge\ c_3(k)\,(1-k)\sum_{i,j}p_iq_j\,|a_i-b_j| .
+\end{equation}
+Consequently $\SB_{1/2}(I)\ge c_3\,\FB_{1/2}(I)$ for every instance $I$ with finite supports.
+\end{proposition}
+
+The proof rests on a lemma about one partner. Fix $(a,p)$, $M$ and $k\in(0,1)$. For a
+nondecreasing vector $a'\in\R^n$, possibly with ties, define $\hat a'$
+by~\eqref{eq:pd-virtual} and let $P_i(a')=\sum_{l\le i}p_l\hat a'_l$. A \emph{run} of $a'$ is a
+maximal set of consecutive indices on which $a'$ is constant; let $d$ be the number of runs,
+$e_1<\dots<e_d=n$ the last indices of the runs, $e_0=0$, $\zeta_1<\dots<\zeta_d$ the values on
+the runs and $\pi_l=\Phi_{e_l}-\Phi_{e_{l-1}}$ their masses. The \emph{merged support} of $a'$
+is the weighted support $(\zeta,\pi)$ with the anchor $\hat M_l=M_{e_l}$; its numbers $\Delta$
+are $\Delta_{e_l}$.
+
+\begin{lemma}[Vertices are regular]
+\label{lem:pd-vertex}
+Let $\bar a$ be the ironing of $\hat a=\hat a(a;M,k)$ and $h_i=\sum_{l\le i}p_l\bar a_l$.
+There are finitely many nondecreasing vectors $a^u\in\R^n$ and weights $\kappa_u>0$ with
+$\sum_u\kappa_u=1$ such that $a=\sum_u\kappa_ua^u$ and, for every $u$, the virtual values of
+the merged support of $a^u$, for the anchor $\hat M$ and the same $k$, are the block averages
+\begin{equation}
+\label{eq:pd-block}
+  \gamma_l=\frac{h_{e_l}-h_{e_{l-1}}}{\pi_l}=\frac1{\pi_l}\sum_{e_{l-1}<i\le e_l}p_i\,\bar a_i
+  \qquad(1\le l\le d),
+\end{equation}
+where $e_l$, $\pi_l$ and $d$ are those of $a^u$. In particular these virtual values are
+nondecreasing.
+\end{lemma}
+
+\begin{proof}
+Summing~\eqref{eq:pd-virtual}, with $\delta'_l=a'_{l+1}-a'_l$ and $\delta'_n=0$,
+\begin{equation}
+\label{eq:pd-P}
+  P_i(a')=\sum_{l\le i}p_la'_l-k\sum_{l<i}\Delta_l\,\delta'_l-k\,\Delta_i^+\,\delta'_i,\qquad
+  P_n(a')=\sum_l\bigl[(1-k)p_l+k\,(M_l-M_{l-1})\bigr]a'_l;
+\end{equation}
+the second formula follows from the first by summation by parts. Let
+\[
+  \mathcal P=\bigl\{a'\in\R^n:\ a'_1\le\dots\le a'_n,\quad P_i(a')\ge h_i\ (i<n),\quad
+  P_n(a')=h_n\bigr\}.
+\]
+
+\emph{$\mathcal P$ is a compact polytope that contains $a$.} It is defined by finitely many
+linear constraints. If $n\ge2$ then $P_1(a')\le p_1a'_1$ by~\eqref{eq:pd-P}, so
+$a'_1\ge h_1/p_1=\bar a_1$; and $P_n(a')=h_n$ with coefficients $(1-k)p_l+k(M_l-M_{l-1})>0$
+that sum to~$1$ bounds $a'_n$ from above. So $\mathcal P$ is bounded. (If $n=1$, $\mathcal P$
+is the single point $a'_1=h_1$.) It contains $a$ because
+$P_i(a)=C_i\ge H(\Phi_i)=h_i$, with equality for $i=n$, in the notation of the definition of
+ironing.
+
+\emph{Run ends suffice.} Let $a'$ be nondecreasing with runs as above and
+$\Gamma_l=P_{e_l}(a')$. Since $\delta'_i=0$ unless $i$ is the end of a run, \eqref{eq:pd-P}
+shows that for $e_{l-1}<i<e_l$ the point $(\Phi_i,P_i(a'))$ lies on the line of slope
+$\zeta_l$ whose values at $\Phi_{e_{l-1}}$ and $\Phi_{e_l}$ are
+\[
+  \Gamma_{l-1}+k\,(\zeta_l-\zeta_{l-1})\,\Delta_{e_{l-1}}^-\ \ge\ \Gamma_{l-1}\qquad\text{and}\qquad
+  \Gamma_l+k\,(\zeta_{l+1}-\zeta_l)\,\Delta_{e_l}^+\ \ge\ \Gamma_l
+\]
+(with $\Gamma_0=0$ and without the correction terms at $l=1$ and $l=d$). The polygon through
+the points $(\Phi_i,h_i)$ is convex, since its slopes $\bar a_i$ are nondecreasing. So if
+$\Gamma_l\ge h_{e_l}$ for all $l$, the line lies above the chord of this polygon over
+$[\Phi_{e_{l-1}},\Phi_{e_l}]$, and $P_i(a')\ge h_i$ for all $i$. Moreover, by~\eqref{eq:pd-P}
+at $i=e_l$,
+\begin{equation}
+\label{eq:pd-merged}
+  \Gamma_l=\sum_{l'\le l}\pi_{l'}\zeta_{l'}-k\sum_{l'<l}\Delta_{e_{l'}}(\zeta_{l'+1}-\zeta_{l'})
+  -k\,\Delta_{e_l}^+(\zeta_{l+1}-\zeta_l),
+\end{equation}
+which is the cumulative sum $\sum_{l'\le l}\pi_{l'}\gamma_{l'}$ of the virtual values $\gamma$
+of the merged support, by~\eqref{eq:pd-P} for that support.
+
+\emph{At a vertex, $\Gamma_l=h_{e_l}$ for all $l$.} Let $a'\in\mathcal P$ and suppose
+$\Gamma_l>h_{e_l}$ for some $l<d$. Let $\mathbf u_l$ be the $l$th unit vector of $\R^d$ and,
+for small real $\varepsilon$, let $\zeta^\varepsilon$ be the vector whose virtual values, for
+the merged support, are $\gamma+\varepsilon(\mathbf u_l/\pi_l-\mathbf u_{l+1}/\pi_{l+1})$; it
+exists and depends linearly on $\varepsilon$ by Lemma~\ref{lem:pd-inverse}, and
+$\zeta^\varepsilon\ne\zeta$ for $\varepsilon\ne0$. Let $a^\varepsilon$ take the value
+$\zeta^\varepsilon_{l'}$ on the $l'$th run of $a'$. For small $|\varepsilon|$ the values
+$\zeta^\varepsilon$ are strictly increasing, so $a^\varepsilon$ is nondecreasing with the same
+runs; by~\eqref{eq:pd-merged} its cumulative sums at the run ends are those of $a'$, except
+the $l$th, which is $\Gamma_l+\varepsilon\ge h_{e_l}$; and $P_n$ is unchanged. By the previous
+step $a^\varepsilon\in\mathcal P$ for both signs of $\varepsilon$, and
+$a'=\frac12(a^\varepsilon+a^{-\varepsilon})$ is not a vertex.
+
+\emph{Conclusion.} A compact polytope is the convex hull of its vertices, so
+$a=\sum_u\kappa_ua^u$ with vertices $a^u$ and weights $\kappa_u>0$ that sum to~$1$. At a
+vertex, \eqref{eq:pd-merged} and
+$\Gamma_l=h_{e_l}$ give $\pi_l\gamma_l=h_{e_l}-h_{e_{l-1}}$, which is~\eqref{eq:pd-block}.
+Block averages of the nondecreasing vector $\bar a$ over consecutive blocks are nondecreasing.
+\end{proof}
+
+\begin{proof}[Proof of Proposition~\ref{prop:pd-irregular}]
+Apply Lemma~\ref{lem:pd-vertex} to both partners: $a=\sum_u\kappa_ua^u$ and
+$b=\sum_{u'}\kappa'_{u'}b^{u'}$. By convexity of the absolute value,
+\[
+  \sum_{i,j}p_iq_j|a_i-b_j|\le\sum_{u,u'}\kappa_u\kappa'_{u'}\sum_{i,j}p_iq_j\,|a^u_i-b^{u'}_j| .
+\]
+Fix $(u,u')$. The merged supports of $a^u$ and $b^{u'}$ form an instance with finite supports
+whose virtual values $\gamma^u$, $\eta^{u'}$, for the merged anchors and the same $k$, are
+nondecreasing, and $\sum_{i,j}p_iq_j|a^u_i-b^{u'}_j|$ is its sum
+$\sum_{l,l'}\pi_l\pi'_{l'}|\zeta_l-\zeta'_{l'}|$, where $(\zeta,\pi)$ and $(\zeta',\pi')$ are
+the two merged supports. Proposition~\ref{prop:pd-regular} gives
+\[
+  c_3(k)(1-k)\sum_{i,j}p_iq_j\,|a^u_i-b^{u'}_j|\ \le\ \sum_{l,l'}\pi_l\pi'_{l'}\,|\gamma^u_l-\eta^{u'}_{l'}|
+  \ \le\ \sum_{i,j}p_iq_j\,|\bar a_i-\bar b_j| ,
+\]
+the last step by~\eqref{eq:pd-block} and Jensen's inequality: $\gamma^u_l-\eta^{u'}_{l'}$ is the
+average of $\bar a_i-\bar b_j$ over the product of the two blocks, with the weights $p_iq_j$.
+Multiplying by $\kappa_u\kappa'_{u'}$ and summing gives~\eqref{eq:pd-main-ineq}. For the last
+assertion, \eqref{eq:pd-main-ineq} and $c_3(k)\ge c_3$ give~\eqref{eq:pd-R0} with $c=c_3$ for
+$k\in(0,1)$; for $k=0$ it holds because $\bar a=a$, $\bar b=b$ and $c_3\le1$. Apply
+Proposition~\ref{prop:pd-dual}.
+\end{proof}
+
+\subsection{The constant}
+\label{sec:pd-constant}
+
+Write $W(A,B,k)=(1-k)\,\cE(A,B,k)$ and $\Psi_c=\psi-c\,W$, so that the ratio
+in~\eqref{eq:pd-c3} is $\psi/W$, and $\Psi_c\ge0$ at a point means that the ratio there is at
+least $c$. Let $x=A^{1/k}$ and $y=B^{1/k}$, and let
+\[
+  \cB=[\tfrac12,1]^2\times[\tfrac1{32},\tfrac12],\qquad
+  \cN=[0.845,\,0.8455]^2\times[0.0773,\,0.0778]\ \subset\ \cB
+\]
+be boxes in the space of the parameters $(A,B,k)$.
+
+\begin{lemma}[Explicit formula and boundary regimes]
+\label{lem:pd-scalar3}
+Let $k\in(0,1)$ and $A,B\in[0,1]$.
+\begin{enumerate}[label=(\alph*)]
+  \item If $x+y\ge1$, then $W=A+B-1+k(1-x-y)$ and
+  $\psi-W=2(1-A)(1-B)+k(x+y-1)\ge0$. If $x+y<1$, then
+  \begin{equation}
+  \label{eq:pd-W}
+    W=1-k+A+B+k(x+y)-2A(1-y)^{1-k}-2B(1-x)^{1-k}+2(1-k)AB\!\int_x^{1-y}\!\frac{\dd t}{t^k(1-t)^k}.
+  \end{equation}
+  \item If $\min(A,B)\le\frac12$, then $\psi\ge W$.
+  \item $\cE\le\psi/(1-k)^2$; hence $\psi\ge(1-k)\,W$ and $c_3(k)\ge1-k$.
+  \item If $A,B\ge\frac12$, then $\cE\ge AB\ge\frac14$ and $W\le1-k$; if moreover
+  $k\ge\frac12$, then $\psi\ge\frac12\ge W$.
+\end{enumerate}
+Consequently $\psi\ge\frac{31}{32}W$ at every point $(A,B,k)$ of $[0,1]^2\times(0,1)$ outside
+$\cB$; the ratio $\psi/W$ is continuous on $\cB$; and if its minimum over $\cB$ is smaller than
+$\frac{31}{32}$, then $c_3$ equals this minimum and the infimum in~\eqref{eq:pd-c3} is attained
+exactly at the minimizers in $\cB$.
+\end{lemma}
+
+The proof is in Appendix~\ref{app:sharp-scalar}. The remaining facts about $\psi/W$ on $\cB$
+are obtained by computer.
+
+\begin{lemma}[Certified inequalities; computer-assisted]
+\label{lem:pd-cert}
+Let
+\[
+  z_0=(0.8452420635,\ 0.8452420635,\ 0.0775548138)\in\cN .
+\]
+The functions $\Psi_c$ are twice continuously differentiable on a neighbourhood of $\cN$, and:
+\begin{enumerate}[label=(C\arabic*)]
+  \item $\Psi_{\cUp}\ge0$ on $\cB\setminus\cN$;
+  \item for $c=\cLo$ and for $c=\cUp$, the matrix $\nabla^2\Psi_c-\frac14I$ is positive definite
+  at every point of $\cN$;
+  \item $\Psi_{\cLo}(z_0)-2\,|\nabla\Psi_{\cLo}(z_0)|^2>7\cdot10^{-13}$;
+  \item $\mathcal R(\frac12,x_0,k_0)<\cUp$ for the parameters $(x_0,k_0)$ of
+  Proposition~\ref{prop:pd-rational}.
+\end{enumerate}
+\end{lemma}
+
+These are finite computations in interval arithmetic with outward rounding, carried out
+with integers or rational numbers only: no floating-point operation enters them. (C1)--(C3)
+were made by one program and (C4) by the program of Appendix~\ref{app:rational}, which proves
+Proposition~\ref{prop:pd-rational}; all four were verified again by a second program, written
+separately and also in integer arithmetic,
+which in addition proved the conclusions of Proposition~\ref{prop:pd-constant} by a
+subdivision and a local box of its own. What was computed,
+in which arithmetic, by which programs, and what a reader has to recompute in order to check
+the lemma, is described in Appendix~\ref{app:sharp-cert}. Statement (C4) is the strict upper
+bound in Proposition~\ref{prop:pd-rational}.
+
+\begin{proposition}[The constant]
+\label{prop:pd-constant}
+\begin{enumerate}[label=(\alph*)]
+  \item $\psi\ge\cLo\,W$ on $[0,1]^2\times(0,1)$, and $\cLo\le c_3<\cUp$. The infimum
+  in~\eqref{eq:pd-c3} is attained, and only at points of $\cN$.
+  \item It is attained at exactly one point $(A^\ast,B^\ast,k^\ast)$, and $A^\ast=B^\ast$.
+  \item With $x^\ast=(A^\ast)^{1/k^\ast}$: $0.11<x^\ast<0.14$, the pair $(x^\ast,k^\ast)$ is
+  admissible for $q=\frac12$, and $c_3=\mathcal R(\frac12,x^\ast,k^\ast)=B(\frac12)$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+(a) The Hessian of $\Psi_c=\psi-cW$ is affine in $c$, so by (C2)
+$\nabla^2\Psi_c-\frac14I$ is positive semidefinite on $\cN$ for every $c\in[\cLo,\cUp]$. Taylor's
+formula on the convex set $\cN$ gives, for $z\in\cN$ and with $g=\nabla\Psi_{\cLo}(z_0)$,
+\[
+  \Psi_{\cLo}(z)\ \ge\ \Psi_{\cLo}(z_0)+g\cdot(z-z_0)+\tfrac18|z-z_0|^2\ \ge\ \Psi_{\cLo}(z_0)-2|g|^2\ >\ 0
+\]
+by (C3). On $\cB\setminus\cN$, $\Psi_{\cLo}=\Psi_{\cUp}+(\cUp-\cLo)W\ge0$ by (C1). Outside
+$\cB$, $\psi\ge\frac{31}{32}W\ge\cLo W$ by Lemma~\ref{lem:pd-scalar3}. So $\psi\ge\cLo W$
+everywhere and $c_3\ge\cLo$. By~\eqref{eq:pd-diag} and (C4),
+$c_3\le\mathcal R(\frac12,x_0,k_0)<\cUp<\frac{31}{32}$, so by Lemma~\ref{lem:pd-scalar3} the
+infimum is attained, at the minimizers of $\psi/W$ over $\cB$. The strict inequality
+$c_3<\cUp$ is what localizes them: at such a point $z^\ast$ we have $\psi(z^\ast)=c_3W(z^\ast)$
+and $W(z^\ast)>0$ (on $\cB$, $W\ge(1-k)/4$ by Lemma~\ref{lem:pd-scalar3}(d)), hence
+$\Psi_{\cUp}(z^\ast)=(c_3-\cUp)\,W(z^\ast)<0$, whereas (C1) says $\Psi_{\cUp}\ge0$ on
+$\cB\setminus\cN$. So $z^\ast\in\cN$.
+
+(b) By the definition of $c_3$, $\Psi_{c_3}\ge0$ on $\cN$, with equality exactly at the
+minimizers. For a fixed point $z$ the number $\Psi_c(z)=\psi(z)-c\,W(z)$ is affine in $c$, and
+$\cLo\le c_3<\cUp$ by~(a); so $\nabla^2\Psi_{c_3}$ is a convex combination of
+$\nabla^2\Psi_{\cLo}$ and $\nabla^2\Psi_{\cUp}$, it is at least $\frac14I$ on $\cN$ by (C2),
+and $\Psi_{c_3}$ is strictly convex on the convex set $\cN$. Two
+distinct minimizers would give a negative value at their midpoint, which lies in $\cN$. So the
+minimizer is unique. The functions $\psi$ and $W$ and the box $\cN$ are invariant under the
+exchange of $A$ and $B$, so $(B^\ast,A^\ast,k^\ast)$ is also a minimizer, and $A^\ast=B^\ast$.
+
+(c) Since $(A^\ast,A^\ast,k^\ast)\in\cN$ we have $12<1/k^\ast<13$, hence
+$0.11<0.845^{13}\le x^\ast\le0.8455^{12}<0.14$. With $q=\frac12$ the number $\alpha$ of
+Section~\ref{sec:pd-family} is
+\[
+  \alpha=\frac{A^2+\frac12(1-2x)}{2A(A-x)}\ \le\ \frac{0.8455^2+0.39}{2\cdot0.845\cdot0.705}\ <\ 0.93
+\]
+at $(A,x)=(A^\ast,x^\ast)$, so $(x^\ast,k^\ast)$ is admissible. By~\eqref{eq:pd-diag},
+$c_3=\mathcal R(\frac12,x^\ast,k^\ast)\ge B(\frac12)$, and $B(\frac12)\ge c_3$ because $B(\frac12)$
+is an infimum of values of the ratio in~\eqref{eq:pd-c3}.
+\end{proof}
+
+A second program, written separately and also in integer arithmetic, verified (C1)--(C4)
+again and proved the conclusions of the proposition by its own subdivision
+(Appendix~\ref{app:sharp-cert}). The value of $c_3(k)$ for individual $k$ is not determined
+here; only the infimum over $k$ is.
+
+\subsection{Proof of the theorem; scope}
+\label{sec:pd-sharp-proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:pd-sharp}]
+(a) For instances with finite supports this is Proposition~\ref{prop:pd-irregular}.
+Theorem~\ref{thm:pd-finite} with $r=\frac12$ and $c=c_3$ extends it to every pair of
+independent laws with finite means, with the mechanisms of Definition~\ref{def:pd-mech}.
+
+(b) and (c). By Proposition~\ref{prop:pd-constant}, $\cLo\le c_3<\cUp$, the infimum
+in~\eqref{eq:pd-c3} is attained at exactly one point, this point has $A^\ast=B^\ast$, the pair
+$(x^\ast,k^\ast)$ has $x^\ast<\frac12$ and is admissible, and
+$c_3=\mathcal R(\frac12,x^\ast,k^\ast)=B(\frac12)$. By~\eqref{eq:pd-diag},
+$\mathcal R(\frac12,x,k)\ge c_3$ for all $x\in(0,\frac12)$ and $k\in(0,1)$, with equality only
+if $(x^k,x^k,k)$ is the minimizer $(A^\ast,A^\ast,k^\ast)$, that is, only if
+$(x,k)=(x^\ast,k^\ast)$. So $\mathcal R(\frac12,\cdot,\cdot)$ has the minimum $c_3$ on
+$(0,\frac12)\times(0,1)$, attained at $(x^\ast,k^\ast)$ only; as this pair is admissible, the
+infimum over admissible pairs that defines $B(\frac12)$ is the same minimum. The instance
+$I(x^\ast,k^\ast)$ has bounded supports and $\FB_{1/2}>0$. By Theorem~\ref{thm:pd-family}(a),
+$\SB_{1/2}\le\UB_{1/2}=\mathcal R(\frac12,x^\ast,k^\ast)\,\FB_{1/2}=c_3\,\FB_{1/2}$ on it, and
+$\SB_{1/2}\ge c_3\,\FB_{1/2}$ by (a); so its ratio is $c_3=B(\frac12)$.
+(Theorem~\ref{thm:pd-family}(b) gives the same equality together with an optimal mechanism;
+it is not needed here.)
+
+\emph{The value.} By (a), $\SB_{1/2}/\FB_{1/2}\ge c_3=B(\frac12)$ for every pair of
+independent laws with finite means and $\FB_{1/2}>0$, in particular for every instance with
+$\FB_{1/2}>0$; and the instance $I(x^\ast,k^\ast)$, which belongs to both classes, has the
+ratio $B(\frac12)$. So both infima equal $B(\frac12)$ and are attained. The description of the
+larger class is Lemma~\ref{lem:pd-class}.
+\end{proof}
+
+\begin{proposition}[Scope of the theorem]
+\label{prop:pd-sharp-means}
+In the setting of Theorem~\ref{thm:pd-sharp}:
+\begin{enumerate}[label=(\alph*)]
+  \item \emph{Laws.} For independent values, $\FB_{1/2}<\infty$ if and only if both laws have
+  finite means, and then $\FB_{1/2}=0$ if and only if both laws are the same point mass. So
+  the theorem covers every pair of independent laws for which the ratio
+  $\SB_{1/2}/\FB_{1/2}$ is defined, bounded supports or not.
+  \item \emph{Budget.} $\SB_{1/2}$ is unchanged if the requirement $t_1+t_2=0$ at every
+  profile is replaced by $t_1+t_2\le0$ at every profile, by $\Ex[t_1+t_2]=0$, or by
+  $\Ex[t_1+t_2]\le0$.
+  \item \emph{Types.} $\SB_{1/2}$ is unchanged if the incentive and participation constraints
+  of partner~$i$ are imposed for all types and reports in a Borel set that contains the
+  support $S_i$, for instance the convex hull of the support or the whole line.
+  \item \emph{Payments.} The integrability of the payments with respect to $F_1\otimes F_2$
+  cannot be dropped from Definition~\ref{def:pd-mech}: without it $\SB_{1/2}=\FB_{1/2}$
+  whenever the supports are bounded and infinite.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+(a) is Lemma~\ref{lem:pd-class}; (b) is Lemma~\ref{lem:pd-budget} and the paragraph that
+follows its proof, which use only the integrability of the payments and so apply to laws with
+finite means; (c) is Lemma~\ref{lem:pd-types}; (d) is Remark~\ref{rem:pd-integrable}.
+\end{proof}
+
+\paragraph{What is and is not machine checked.}
+Nothing in Sections~\ref{sec:pd-sharp}--\ref{sec:pd-sharp-proof} is formalized. The
+machine-checked statements about equal shares remain those of Section~\ref{sec:formal}: the
+bounds $\frac78\le\rho_{\mathrm{int}}(\frac12)\le0.968582$ in the model with constraints on
+intervals. The interval computations behind Lemma~\ref{lem:pd-cert} are computer programs
+whose outputs are trusted, in the sense made precise in Appendix~\ref{app:sharp-cert}; they
+are not proofs checked by a proof assistant.

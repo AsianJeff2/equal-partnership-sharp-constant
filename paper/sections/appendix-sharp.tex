@@ -1,0 +1,427 @@
+\section{Proofs and the interval certificate for the value at equal shares}
+\label{app:sharp}
+
+This appendix contains a self-contained account of ironing on a finite support, the proofs
+of Lemmas~\ref{lem:pd-dom} and~\ref{lem:pd-scalar3}, and the description of the computations
+behind Lemma~\ref{lem:pd-cert}. (The passage from finite supports to laws with finite means is
+Theorem~\ref{thm:pd-finite}, proved in Appendix~\ref{app:finite}.) Like
+Sections~\ref{sec:pd-sharp}--\ref{sec:pd-sharp-proof},
+it is proved on paper and is not machine checked. The notation is that of those sections.
+
+\subsection{Ironing on a finite support}
+\label{app:sharp-iron}
+
+The facts about ironing used in Section~\ref{sec:pd-dual} and in Lemma~\ref{lem:pd-vertex}
+are classical: $\bar g$ is the isotonic regression of $g$ with weights $p$, and its
+description as the slope of the greatest convex minorant of the cumulative sums is in
+\citet{BBBB72} and \citet{RWD88}. We include the short proofs.
+
+\begin{lemma}[Ironing]
+\label{lem:app-iron}
+Let $p_1,\dots,p_n>0$ with partial sums $\Phi_i$, $\Phi_0=0$, let $g\in\R^n$,
+$C_i=\sum_{l\le i}p_lg_l$ and $C_0=0$. There is a greatest convex function $H$ on
+$[0,\Phi_n]$ with $H(\Phi_i)\le C_i$ for $0\le i\le n$. Let
+$\bar g_i=(H(\Phi_i)-H(\Phi_{i-1}))/p_i$ and $D_i=C_i-H(\Phi_i)\ge0$.
+\begin{enumerate}[label=(\roman*)]
+  \item $H$ is linear on each interval $[\Phi_{i-1},\Phi_i]$, and $\bar g$ is nondecreasing.
+  \item $D_0=D_n=0$, and $D_i=0$ for every $0<i<n$ with $\bar g_i<\bar g_{i+1}$.
+  \item On a maximal block of consecutive indices on which $\bar g$ is constant, $\bar g$
+  equals the mean of $g$ over the block with the weights $p$.
+  \item For every nondecreasing $x\in\R^n$,
+  $\sum_ip_ix_i(g_i-\bar g_i)=-\sum_{i<n}(x_{i+1}-x_i)\,D_i\le0$, with equality if $x$ is
+  constant on every such block.
+  \item If $g$ is nondecreasing, then $\bar g=g$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+The convex functions $h$ on $[0,\Phi_n]$ with $h(\Phi_i)\le C_i$ for all $i$ form a nonempty
+family (it contains the affine functions that lie below the points $(\Phi_i,C_i)$), and their
+pointwise supremum $H$ is finite, convex and satisfies the same inequalities; so it is the
+greatest. (i) The function that agrees with $H$ at the points $\Phi_i$ and is linear between
+them is convex, satisfies the inequalities and is at least $H$; so it equals $H$. The slopes
+$\bar g_i$ of a convex piecewise linear function are nondecreasing. (ii) If $D_0>0$, raising
+the value of $H$ at $\Phi_0$ slightly and interpolating linearly lowers the first slope only,
+so the result is convex, satisfies the inequalities and exceeds $H$ at $0$, which is
+impossible; likewise $D_n=0$, since raising the value at $\Phi_n$ raises the last slope only.
+If $0<i<n$, $D_i>0$ and $\bar g_i<\bar g_{i+1}$, raising the value at $\Phi_i$ by a small
+$\varepsilon>0$ changes the two adjacent slopes to $\bar g_i+\varepsilon/p_i$ and
+$\bar g_{i+1}-\varepsilon/p_{i+1}$, which are still in increasing order with their
+neighbours, and again contradicts the maximality of $H$. (iii) Let the block consist of the
+indices $s+1,\dots,e$. By (ii), $D_s=D_e=0$, so the common value of $\bar g$ on the block is
+$(H(\Phi_e)-H(\Phi_s))/(\Phi_e-\Phi_s)=(C_e-C_s)/(\Phi_e-\Phi_s)$. (iv) Since
+$p_i(g_i-\bar g_i)=D_i-D_{i-1}$ and $D_0=D_n=0$, summation by parts gives the identity, and
+each term is nonnegative because $x$ is nondecreasing and $D_i\ge0$. If $x$ is constant on the
+blocks, then $x_{i+1}\ne x_i$ only if $i$ is the last index of a block, and then $D_i=0$
+by~(ii). (v) If $g$ is nondecreasing, the function that takes the values $C_i$ at the points
+$\Phi_i$ and is linear between them is convex, hence equal to $H$.
+\end{proof}
+
+By (iv), applied to $x$ and to $x=\bar g$, we have
+$\sum_ip_i(g_i-\bar g_i)(x_i-\bar g_i)\le0$ for every nondecreasing $x$, which characterizes
+$\bar g$ as the point of the cone of nondecreasing vectors nearest to $g$ in the norm with
+weights $p$.
+
+\subsection{Power-law mixtures dominate threshold laws}
+\label{app:sharp-dom}
+
+\begin{proof}[Proof of Lemma~\ref{lem:pd-dom}]
+If $\sigma=0$ the law on the left is $z\delta_0+A\delta_1$ with $z=1-A$, the mixture of
+$\PL{0,k}$ and $\PL{1,k}$ with weights $1-A$ and $A$. Let $\sigma\ge1$, and put
+\[
+  m_1=\Delta_1+p_1,\qquad m_h=\Delta_h+p_h-\Delta_{h-1}\ \ (2\le h\le\sigma),\qquad
+  m_{\mathrm{top}}=A-\Delta_\sigma,\qquad m_0=z .
+\]
+These numbers are nonnegative by~\eqref{eq:pd-dom-hyp} and sum to
+$z+\sum_hp_h+A=1$. Let $T_1,\dots,T_\sigma$ be independent random variables, $T_h$ exponential
+with rate $k\Delta_h$, so that
+\begin{equation}
+\label{eq:app-exp}
+  \Ex\,e^{-p_hT_h}=\frac{k\Delta_h}{p_h+k\Delta_h},\qquad
+  \Ex\,e^{-kp_hT_h}=\frac{\Delta_h}{p_h+\Delta_h}.
+\end{equation}
+For $1\le h\le\sigma+1$ let $V_h=\exp(-\sum_{l=h}^{\sigma}p_lT_l)$, so that $V_{\sigma+1}=1$,
+$\Ex V_h=v_h$ with $v_{\sigma+1}=1$, and
+$\vartheta_h:=\Ex V_h^k=\prod_{l=h}^{\sigma}\Delta_l/(p_l+\Delta_l)$, with $\vartheta_{\sigma+1}=1$.
+Let $\omega$ be independent of $T$, with values in $\{0,1,\dots,\sigma,\mathrm{top}\}$ and
+probabilities $m$, and define
+\[
+  A'=V_\omega^{\,k}\ \ \text{if}\ 1\le\omega\le\sigma,\qquad A'=1\ \ \text{if}\ \omega=\mathrm{top},
+  \qquad A'=0\ \ \text{if}\ \omega=0 .
+\]
+Let $\nu$ be the law of $A'$.
+
+\emph{The mean of $\nu$ is $A$.} Since $(p_h+\Delta_h)\vartheta_h=\Delta_h\vartheta_{h+1}$, we have
+$m_h\vartheta_h=\Delta_h\vartheta_{h+1}-\Delta_{h-1}\vartheta_h$ for $1\le h\le\sigma$, with $\Delta_0=0$. The
+sum telescopes to $\Delta_\sigma\vartheta_{\sigma+1}=\Delta_\sigma$, so
+$\Ex A'=\sum_{h=1}^{\sigma}m_h\vartheta_h+m_{\mathrm{top}}=\Delta_\sigma+m_{\mathrm{top}}=A$.
+
+\emph{A coupling.} Let $u$ be uniform on $(0,1)$ and independent of $(\omega,T)$, and let
+$Q=\min\{1,(A'/u)^{1/k}\}$. Given $(\omega,T)$, $Q$ has the law $\PL{A',k}$, so the law of $Q$
+is $\int\PL{A',k}\,\nu(\dd A')$. Define a label $\ell$ as follows. If $\omega=0$, then
+$\ell=0$, and $Q=0$. If $\omega=\mathrm{top}$, or if $1\le\omega\le\sigma$ and $u\le A'$, then
+$\ell=\mathrm{top}$, and $Q=1$. If $1\le\omega\le\sigma$ and $u>A'$, let
+\[
+  S_h=\exp\Bigl(-k\sum_{l=\omega}^{h-1}p_lT_l\Bigr)\quad(\omega\le h\le\sigma+1),\qquad
+  \text{so that}\quad 1=S_\omega\ge S_{\omega+1}\ge\dots\ge S_{\sigma+1}=A',
+\]
+and let $\ell$ be the index $h\in\{\omega,\dots,\sigma\}$ with $S_{h+1}<u\le S_h$. We claim
+\begin{equation}
+\label{eq:app-labels}
+  \Pr(\ell=0)=z,\qquad\Pr(\ell=\mathrm{top})=A,\qquad
+  \Pr(\ell=h)=p_h\ \ \text{and}\ \ \Ex[Q;\ \ell=h]=p_hv_h\quad(1\le h\le\sigma).
+\end{equation}
+Given the claim, for every convex function $g$ on $[0,1]$ Jensen's inequality, applied
+conditionally on $\ell$, gives
+\[
+  \int g\,\dd\!\int\PL{A',k}\,\nu(\dd A')=\Ex\,g(Q)\ \ge\ \sum_{\ell}\Pr(\ell)\,g\bigl(\Ex[Q\mid\ell]\bigr)
+  =z\,g(0)+\sum_{h=1}^{\sigma}p_h\,g(v_h)+A\,g(1),
+\]
+which is the assertion of the lemma.
+
+\emph{Proof of~\eqref{eq:app-labels}.} First, $\Pr(\ell=0)=m_0=z$ and
+$\Pr(\ell=\mathrm{top})=m_{\mathrm{top}}+\Ex[A';\,1\le\omega\le\sigma]=\Ex A'=A$. Let
+$1\le h\le\sigma$. The event $\{\ell=h\}$ requires $1\le\omega\le h$, and on
+$\{\omega=i\}$ with $1\le i\le h$, given $T$, it is the event $\{S_{h+1}<u\le S_h\}$: since
+$S_{h+1}\ge S_{\sigma+1}=A'$, every $u$ in this interval satisfies $u>A'$, so the condition
+$u>A'$ in the definition of the label holds and $Q=(A'/u)^{1/k}$ there. So the event has
+probability $S_h-S_{h+1}$ and
+\begin{align*}
+  \Ex[Q;\ \ell=h\mid\omega=i,\ T]&=\int_{S_{h+1}}^{S_h}\Bigl(\frac{A'}{u}\Bigr)^{1/k}\dd u
+  =\frac{k}{1-k}\,(A')^{1/k}\Bigl(S_{h+1}^{1-1/k}-S_h^{1-1/k}\Bigr)\\
+  &=\frac{k}{1-k}\bigl(S_{h+1}V_{h+1}-S_hV_h\bigr),
+\end{align*}
+because $(A')^{1/k}=V_i$ and $V_i\,S_h^{-1/k}=V_h$. Here $S_h$ depends on $T_l$ for $l<h$ and
+$V_h$ on $T_l$ for $l\ge h$, so they are independent. Let
+\[
+  N_h=\sum_{i=1}^{h}m_i\,\Ex[S_h\mid\omega=i],\qquad N_h'=\sum_{i=1}^{h}m_i\,\Ex[S_{h+1}\mid\omega=i]
+  =N_h\,\frac{\Delta_h}{p_h+\Delta_h},
+\]
+the last equality by~\eqref{eq:app-exp}. Then $N_1=m_1=\Delta_1+p_1$ and
+$N_h=m_h+N'_{h-1}$, so by induction $N_h=\Delta_h+p_h$ and $N_h'=\Delta_h$ for all $h$.
+Therefore $\Pr(\ell=h)=N_h-N_h'=p_h$ and
+\[
+  \Ex[Q;\ \ell=h]=\frac{k}{1-k}\bigl(N_h'\,v_{h+1}-N_h\,v_h\bigr)
+  =\frac{k}{1-k}\bigl(\Delta_h\,v_{h+1}-(\Delta_h+p_h)\,v_h\bigr)=p_hv_h,
+\]
+because $k\Delta_hv_{h+1}=(p_h+k\Delta_h)v_h$ by the definition of $v$.
+\end{proof}
+
+\emph{On the use of Jensen's inequality.} The inequality in the proof is Jensen's inequality
+for the conditional law of $Q$ given the label. For a label $h\in\{1,\dots,\sigma\}$ this is
+a law on $[0,1]$ with mean $\Ex[Q;\ell=h]/\Pr(\ell=h)=v_h$; given $\ell=0$ or
+$\ell=\mathrm{top}$, $Q$ is the constant $0$ or $1$; and a label of probability zero does not
+contribute. The step can also be written without conditional laws, in two stages, which
+shows where the randomness of the blocks enters. Fix $h$ and a realisation of $(\omega,T)$
+with $1\le\omega\le h$. The event $\{\ell=h\}$ is the event that $u$ falls in the block
+$(S_{h+1},S_h]$, whose length $L_h=S_h-S_{h+1}\ge0$ is random; put
+$I_h=\int_{S_{h+1}}^{S_h}(A'/u)^{1/k}\dd u$, and $L_h=I_h=0$ for the other values of
+$\omega$. Jensen's
+inequality on the block gives
+$\int_{S_{h+1}}^{S_h}g\bigl((A'/u)^{1/k}\bigr)\dd u\ge L_h\,g(I_h/L_h)$, read as $0$ when
+$L_h=0$. The function $(I,L)\mapsto L\,g(I/L)$ on $\{0\le I\le L,\ L>0\}$, extended by $0$ at
+the origin, is convex and positively homogeneous (it is the perspective of $g$), so a second
+application of Jensen's inequality, to the random vector $(I_h,L_h)$, gives
+\[
+  \Ex\bigl[L_h\,g(I_h/L_h)\bigr]\ \ge\ \Ex[L_h]\;g\bigl(\Ex[I_h]/\Ex[L_h]\bigr)=p_h\,g(v_h),
+\]
+by~\eqref{eq:app-labels}, which says $\Ex[L_h]=p_h$ and $\Ex[I_h]=p_hv_h$. Adding the
+contributions $z\,g(0)$ and $A\,g(1)$ of the labels $0$ and $\mathrm{top}$ and summing over
+$h$ gives the same inequality as before. For affine $g$ every step is an equality, so the two
+laws have the same mean.
+
+\subsection{The explicit formula and the boundary regimes}
+\label{app:sharp-scalar}
+
+\begin{proof}[Proof of Lemma~\ref{lem:pd-scalar3}]
+(a) Since $|s|=s+2s^-$ and $\Ex V_A=(A-kx)/(1-k)$ by~\eqref{eq:pd-plmean},
+\[
+  W=A+B-k(x+y)-1+k+2(1-k)\,R,\qquad R=\Ex\pos{1-V_A-V_B}=\int_0^1\Pr(V_A\le t)\Pr(V_B<1-t)\dd t .
+\]
+Here $\Pr(V_A\le t)=1-At^{-k}$ for $x\le t<1$ and $0$ for $t<x$, and
+$\Pr(V_B<s)=1-Bs^{-k}$ for $y\le s\le1$ and $0$ for $s<y$. So $R=0$ if $x+y\ge1$, which gives
+the first formula and, with $\psi=1-A-B+2AB$, the identity for $\psi-W$. If $x+y<1$,
+$R=\int_x^{1-y}(1-At^{-k})(1-B(1-t)^{-k})\dd t$; expanding the product, integrating, and
+using $Ax^{1-k}=x$ and $By^{1-k}=y$ gives~\eqref{eq:pd-W}. The two formulas agree where
+$x+y=1$, so $W$ is continuous on $[0,1]^2\times(0,1)$.
+
+(b) By symmetry let $A\le\frac12$. If $A=0$ then $V_A=0$, $W=(1-k)(1-\Ex V_B)=1-k-B+ky$ and
+$\psi-W=k(1-y)\ge0$. Let $0<A\le\frac12$, fix $k$ and let $f(B)=\psi(A,B)-W(A,B,k)$ on $[0,1]$. It
+is continuous, and $f(0)=k(1-x)\ge0$ and $f(1)=kx\ge0$ by~(a). For $B>0$ we have
+$\dd y/\dd B=y/(kB)$, and differentiation of~(a) gives
+\[
+  \frac{\partial W}{\partial B}=
+  \begin{cases}
+    1-\dfrac yB & \text{if}\ x+y\ge1,\\[6pt]
+    1+\dfrac yB-2(1-x)^{1-k}+2(1-k)A\displaystyle\int_x^{1-y}\frac{\dd t}{t^k(1-t)^k} & \text{if}\ x+y<1,
+  \end{cases}
+\]
+where the terms that come from the dependence of $y$ on $B$ in $(1-y)^{1-k}$ and in the
+limit of the integral cancel because $By^{-k}=1$; the two expressions agree where $x+y=1$,
+since then $(1-x)^{1-k}=y^{1-k}=y/B$. So $f$ is continuously differentiable on $(0,1]$, and
+$f'(1)=(2A-1)-(1-1)=2A-1\le0$. Differentiating once more,
+\[
+  f''(B)=\frac{(1-k)\,y}{kB^2}\Bigl(\frac{2A}{(1-y)^k}-1\Bigr)\quad\text{if}\ x+y<1,\qquad
+  f''(B)=\frac{(1-k)\,y}{kB^2}>0\quad\text{if}\ x+y>1 .
+\]
+The factor $2A(1-y)^{-k}-1$ increases with $B$ and equals $2Ax^{-k}-1=1$ where $x+y=1$. So
+there is $B_0\in[0,1]$ such that $f'$ is nonincreasing on $(0,B_0]$ and nondecreasing on
+$[B_0,1]$. On $[B_0,1]$, $f'\le f'(1)\le0$, so $f\ge f(1)$ there; on $[0,B_0]$, $f$ is
+concave, so $f\ge\min(f(0),f(B_0))\ge\min(f(0),f(1))$. Hence $f\ge0$ on $[0,1]$.
+
+(c) Let $u,T,u',T'$ be independent and uniform on $(0,1)$, $Z=uT^k$ and $Z'=u'T'^k$. Then
+$\min\{1,(A/u)^{1/k}\}=\Pr(uT^k\le A\mid u)$, so $V_A+V_B-1$ has the law of the conditional
+expectation of $\ind\{Z\le A\}+\ind\{Z'\le B\}-1$ given $(u,u')$, and by Jensen's inequality
+$\cE\le\Pr(Z\le A)\Pr(Z'\le B)+\Pr(Z>A)\Pr(Z'>B)$. The distribution function of $Z$ on
+$[0,1]$ is $\int_0^1\min(1,zt^{-k})\dd t=z^{1/k}+(z-z^{1/k})/(1-k)$, with density
+$(1-z^{1/k-1})/(1-k)\le1/(1-k)$. So $\Pr(Z\le A)\le A/(1-k)$ and
+$\Pr(Z>A)\le(1-A)/(1-k)$, and $\cE\le\psi/(1-k)^2$.
+
+(d) With probability $AB$ both $V_A$ and $V_B$ equal $1$, so $\cE\ge AB$; and
+$|V_A+V_B-1|\le1$, so $W\le1-k$. Also $\psi=\frac12+2(A-\frac12)(B-\frac12)\ge\frac12$.
+
+\emph{Consequences.} A point outside $\cB$ has $\min(A,B)<\frac12$, or $k<\frac1{32}$, or
+$A,B\ge\frac12$ and $k>\frac12$; by (b), (c) and (d) respectively, $\psi\ge\frac{31}{32}W$
+there. On $\cB$, $W$ is continuous and at least $(1-k)/4>0$ by (a) and (d), so $\psi/W$ is
+continuous. The last assertion follows.
+\end{proof}
+
+\subsection{The interval computations}
+\label{app:sharp-cert}
+
+\paragraph{What has to be computed.}
+On $\{x+y<1\}$ the function $W$ is given by~\eqref{eq:pd-W}; write
+$H=\int_x^{1-y}[t(1-t)]^{-k}\dd t$. As in the proof of Lemma~\ref{lem:pd-scalar3}(b),
+\begin{gather*}
+  \frac{\partial W}{\partial A}=1+\frac xA-2(1-y)^{1-k}+2(1-k)BH,\\
+  \frac{\partial^2W}{\partial A^2}=\frac{(1-k)\,x}{kA^2}\Bigl(1-\frac{2B}{(1-x)^k}\Bigr),\qquad
+  \frac{\partial^2W}{\partial A\,\partial B}=2(1-k)H,
+\end{gather*}
+and symmetrically in $B$. The derivatives with respect to $k$ are obtained in the same way.
+Write $H_k$ and $H_{kk}$ for the first two derivatives of $H$ with respect to $k$ at fixed
+limits of integration, and put
+\[
+  x_k=\frac{\partial x}{\partial k}=-\frac{x\log A}{k^2},\qquad
+  y_k=\frac{\partial y}{\partial k}=-\frac{y\log B}{k^2},\qquad
+  \varrho_x=1-\frac{2(1-k)B}{(1-x)^{k}},\qquad \varrho_y=1-\frac{2(1-k)A}{(1-y)^{k}} .
+\]
+Then
+\begin{align*}
+  \frac{\partial W}{\partial k}&=-1+x+y+k(x_k+y_k)+2A(1-y)^{1-k}\log(1-y)+2B(1-x)^{1-k}\log(1-x)\\
+  &\quad+2AB\bigl((1-k)H_k-H\bigr),\\
+  \frac{\partial^2W}{\partial A\,\partial k}&=\frac{x_k}{A}\,\varrho_x+2(1-y)^{1-k}\log(1-y)
+  +2B\bigl((1-k)H_k-H\bigr),\\
+  \frac{\partial^2W}{\partial k^2}&=\frac{x\log^2x\;\varrho_x+y\log^2y\;\varrho_y}{k}
+  -2A(1-y)^{1-k}\log^2(1-y)-2B(1-x)^{1-k}\log^2(1-x)\\
+  &\quad-4AB\,H_k+2(1-k)AB\,H_{kk},
+\end{align*}
+and symmetrically for $\partial^2W/\partial B\,\partial k$. Here $Ax^{-k}=By^{-k}=1$ is used as
+in the proof of Lemma~\ref{lem:pd-scalar3}(b): in $\partial W/\partial k$ the terms that come
+from the limits of integration cancel, and in the two second derivatives they cancel in part,
+what is left being collected in $\varrho_x$ and $\varrho_y$. For $0<z\le\frac12$ the incomplete
+integral has
+the expansion
+\begin{equation}
+\label{eq:app-J}
+  J(z,k)=\int_0^z\frac{\dd t}{t^k(1-t)^k}=z^{1-k}\sum_{n\ge0}\frac{k(k+1)\cdots(k+n-1)}{n!}\cdot\frac{z^n}{n+1-k},
+\end{equation}
+and $H=2J(\frac12,k)-J(x,k)-J(y,k)$ when $x,y\le\frac12$, by the symmetry of the integrand
+about $\frac12$ (and $H=J(1-x,k)-J(y,k)$ when $x>\frac12$). So $W$ and its first and second
+derivatives are explicit combinations of the four operations, logarithms, exponentials and the
+series~\eqref{eq:app-J} and its $k$-derivatives. Statements (C1)--(C3) are inequalities
+between such expressions on boxes; the point $z_0$ and the boxes $\cN$ and $\cB$ have rational
+coordinates. On $\cN$, $12<1/k<13$ gives $x,y\le0.8455^{12}<0.14$, so $\cN$ lies in the region
+$x+y<1$, where all these functions are real analytic.
+
+\paragraph{The first program.}
+It uses intervals whose ends are integers divided by $2^{110}$, with every operation rounded
+outward, and nothing but integer arithmetic. Logarithms are computed after reduction of the
+argument to $[1,2]$ by powers of two, from $80$ terms of the series of
+$2\operatorname{artanh}\frac{t-1}{t+1}$ with a geometric bound on the tail; exponentials from
+the Taylor polynomial of degree $30$ after division of the exponent by $1024$ (the exponent is
+at most $128$ in absolute value), with a remainder of at most $2\cdot8^{-31}/31!<2^{-140}$,
+followed by ten squarings; the series~\eqref{eq:app-J} and its first two
+$k$-derivatives are summed for $n<128$, for $2^{-33}\le z\le\frac12$ and
+$\frac1{32}\le k\le\frac12$, and each remainder is enclosed in $[0,2^{-85}]$. This is
+justified as follows. For $n\ge1$ let $t_n$ be the $n$-th term of~\eqref{eq:app-J}, the
+factor $z^{1-k}$ included. Then $0<t_n\le2^{-n}$, because the coefficients are at most $1$,
+$z^{1-k}\le1$, $z\le\frac12$ and $n+1-k\ge1$. Next $\partial_kt_n=\chi_n\,t_n$ with
+\[
+  \chi_n=\sum_{i<n}\frac1{k+i}+\log\frac1z+\frac1{n+1-k},\qquad
+  0<\chi_n\le32+(n-1)+33\log2+1<n+67 .
+\]
+Finally $\partial_k^2t_n=(\chi_n^2+\partial_k\chi_n)\,t_n$, where
+$\partial_k\chi_n=(n+1-k)^{-2}-\sum_{i<n}(k+i)^{-2}$ lies in $[-\chi_n^2,0]$,
+because $(n+1-k)^{-2}\le1<k^{-2}$ and
+$\sum_{i<n}(k+i)^{-2}\le\bigl(\sum_{i<n}(k+i)^{-1}\bigr)^2\le\chi_n^2$; so
+$0\le\partial_k^2t_n\le\chi_n^2\,t_n$. Hence the three remainders are nonnegative and at most
+$\sum_{n\ge128}(n+67)^22^{-n}<\sum_{n\ge128}6(n+67)^22^{-n}=6\cdot76836\cdot2^{-128}<2^{-109}$;
+the larger sum is the bound that the program verifies. The same bounds show that the series
+may be differentiated twice term by term with respect to $k$. The $k$-derivatives of
+$W$ are computed from the formulas displayed above; at $150$ rational points the resulting
+enclosures of $\Psi_{\cLo}$, of its gradient and of its Hessian were compared with enclosures
+obtained by interval automatic differentiation of~\eqref{eq:pd-W}, and they overlap in every
+case. To bound $\Psi_c$ from below on a box, the program first tests whether
+$\psi\ge c\,(1-k)$ throughout the box; this suffices, since $W\le1-k$ everywhere because
+$|V_A+V_B-1|\le1$. If the test fails, it proceeds as follows. On a box of parameters
+in the region $x+y<1$ the program computes interval enclosures of $\Psi_c$, of its gradient
+and of its Hessian, and takes as a lower bound for $\Psi_c$ on the box the largest of three
+bounds: the interval value, the first-order form centred at the midpoint, and the
+second-order form centred at the midpoint. On a box in the region $x+y\ge1$ it uses the first
+formula of Lemma~\ref{lem:pd-scalar3}(a). On a box that meets the surface $x+y=1$ it uses
+that, for $A,B\ge\frac12$, $\cE$ is nondecreasing in each of $A$, $B$ and $k$ (the variable
+$\min\{1,(A/u)^{1/k}\}$ is nondecreasing in $A$ and in $k$ for each $u$, and
+$t\mapsto\Ex|t+V_B-1|$ is nondecreasing on $[0,1]$ when $B\ge\frac12$, its right derivative
+being $2\Pr(V_B\ge1-t)-1\ge2B-1$), so that $W$ on the box is at most $1$ minus the smallest $k$,
+times $\cE$ at the corner with the largest $A$, $B$ and $k$, while $\psi$ is smallest at the
+corner with the smallest $A$ and $B$.
+
+The witness is a binary tree of bisections of $\cB$, each along one coordinate, with $5{,}405$
+leaves. The program rebuilds every box from the root in exact rational arithmetic and checks
+that every inner node has both of its children, so that the leaves cover $\cB$. On $5{,}373$
+leaves it proves $\Psi_{\cUp}\ge0$ by the bounds just described ($26$ of them by the first
+test, $\psi\ge\cUp(1-k)$); for the other $32$ it checks
+that the leaf is contained in $\cN$. This is (C1). For (C2) it encloses the Hessian of
+$\Psi_c$ on the whole box $\cN$, for $c=\cLo$ and for $c=\cUp$, and checks that the three
+leading principal minors of the interval matrix $\nabla^2\Psi_c-\frac14I$ are positive
+(Sylvester's criterion); the lower bounds obtained for them exceed $1.03$, $0.87$ and $3.03$
+for both constants. For (C3) it evaluates $\Psi_{\cLo}$ and its gradient at $z_0$; the lower
+bound obtained for $\Psi_{\cLo}(z_0)-2|\nabla\Psi_{\cLo}(z_0)|^2$ exceeds $7.5\cdot10^{-13}$.
+It also checks, by intervals, that $x<0.12$ and $\frac1{2A}<\alpha<1$ at every diagonal point
+of $\cN$, in agreement with the elementary estimate in the proof of
+Proposition~\ref{prop:pd-constant}(c). The run takes about two minutes. The SHA-256 digest of
+the witness is
+\begin{center}
+\texttt{7d1c23c9240fa7b634762783687cb1feeb14bd068c26242e4e8edca46761c1fe}.
+\end{center}
+For (C4), the program that proves Proposition~\ref{prop:pd-rational}
+(Appendix~\ref{app:rational}) verifies that the upper end of its rational enclosure of
+$\mathcal R(\frac12,x_0,k_0)$ is strictly smaller than $\cUp$; the second program of that
+appendix gives $\mathcal R(\frac12,x_0,k_0)=0.96857966971698709\ldots$, which is below $\cUp$ by
+about $1.29\cdot10^{-14}$.
+
+\paragraph{The second program.}
+A second program was written separately, without use of the first, and it also uses nothing
+but integer arithmetic: an interval is a pair of integers divided by $2^{128}$, products and
+quotients are rounded outward by means of integer division, and no floating-point operation
+enters any certified inequality. Exponentials are computed from the Taylor polynomial of
+degree $39$ for arguments of absolute value at most $\frac18$, followed by squarings;
+logarithms from $50$ terms of the series of $2\operatorname{artanh}\frac{t-1}{t+1}$ with a
+geometric bound on the tail; the series~\eqref{eq:app-J} and its first two $k$-derivatives
+with its own bounds on the remainders. The value, the gradient and the Hessian of $\Psi_c$ on
+a box are enclosed by automatic differentiation in interval arithmetic, not from the
+derivative formulas displayed above. Its local box is also different: let
+\[
+  \cN''=\Bigl[\frac{3460}{4096},\frac{3464}{4096}\Bigr]^2\times\Bigl[\frac{317}{4096},\frac{319}{4096}\Bigr],
+\]
+which overlaps $\cN$ without containing it. The program proves:
+\begin{enumerate}[label=(D\arabic*)]
+  \item $\Psi_{\cUp}>0$ on $\cB$ outside the interior of $\cN''$. The symmetry of $\Psi_c$
+  under the exchange of $A$ and $B$ is used, and the subdivision, obtained by bisection, has
+  $17{,}728$ boxes: $15{,}533$ are settled by a second-order Taylor bound at the centre,
+  $1{,}616$ by the monotonicity bound described above, $577$ are mirror images of regions
+  already settled, and $2$ lie in $\cN''$. The smallest lower bound obtained exceeds
+  $1.86\cdot10^{-9}$. A separate check in exact arithmetic confirms that the boxes of the
+  subdivision fit together without gap and without overlap.
+  \item For every $c\in[\cLo,\cUp]$ at once (the constant enters the computation as this
+  interval) and every point of $\cN''$, $\nabla^2\Psi_c-\frac18I$ is positive semidefinite.
+  This uses $8{,}192$ boxes; on each, the Hessian is rescaled by the diagonal matrix
+  $\mathrm{diag}(1,1,\frac12)$ on both sides and written as a midpoint matrix plus a
+  remainder, the smallest eigenvalue of the midpoint matrix is bounded below by Sylvester's
+  criterion in exact rational arithmetic, and the Frobenius norm of the remainder is
+  subtracted. The worst box gives a lower bound larger than $0.2028$ for the smallest
+  eigenvalue of the rescaled matrix $D\,\nabla^2\Psi_c\,D$, $D=\mathrm{diag}(1,1,\frac12)$.
+  Since $d^{\top}\nabla^2\Psi_c\,d=e^{\top}(D\,\nabla^2\Psi_c\,D)\,e$ with $e=D^{-1}d$ and
+  $|e|\ge|d|$, the Hessian itself is at least $0.2028\,I$, and in particular at least
+  $\frac18I$.
+  \item At a rational point $z_0''\in\cN''$ close to the minimizer,
+  $\Psi_{\cLo}(z_0'')>7.5\cdot10^{-13}$ and $|\nabla\Psi_{\cLo}(z_0'')|<3\cdot10^{-17}$. With
+  (D2) and Taylor's formula, $\Psi_{\cLo}\ge\Psi_{\cLo}(z_0'')-4\,|\nabla\Psi_{\cLo}(z_0'')|^2>0$
+  on $\cN''$.
+  \item At the dyadic parameters $A=1903315921165105/2^{51}$ and
+  $k=5588413287807867/2^{56}$, the ratio is enclosed by two separate pieces of code, one
+  evaluating the formula $\mathcal R(\frac12,x,k)$ of the family with $x=A^{1/k}$ and one
+  evaluating $\psi/W$ at $(A,A,k)$. Both enclosures are contained in
+  $[0.968579669716987096469,\ 0.968579669716987096470]$; so the ratio there is smaller than
+  $\cUp$ by more than $1.29\cdot10^{-14}$ and larger than $\cLo$ by more than
+  $9.87\cdot10^{-13}$.
+\end{enumerate}
+These statements give the conclusions of Proposition~\ref{prop:pd-constant} again, by the
+same argument with $\cN''$ and $\frac18$ in the place of $\cN$ and $\frac14$: by (D4)
+and~\eqref{eq:pd-diag}, $c_3<\cUp$; by (D1) every minimizer of $\psi/W$ lies in the interior
+of $\cN''$; by (D2) it is unique and has $A=B$; and by (D1) and (D3), $\psi\ge\cLo W$ on
+$\cB$. On $\cN''$ the program finds $x\le0.1163$, so the minimizer belongs to the family.
+The second program also verified the statements of the first directly. It rebuilt the
+$5{,}405$ boxes of the witness from their bisection paths, checked that they tile $\cB$, and
+proved $\Psi_{\cUp}\ge0$ anew, with its own enclosures, on each of the $5{,}373$ boxes on which
+the first program asserts it ($1{,}737$ as whole boxes and $3{,}636$ after bisection into at
+most $88$ pieces); none failed. It proved (C2) on $\cN$ with $3{,}921$ boxes; its enclosure
+for (C3) gives $\Psi_{\cLo}(z_0)-2|\nabla\Psi_{\cLo}(z_0)|^2>7.52\cdot10^{-13}$; its own
+evaluation at the parameters of (C4) gives a ratio in $[\cLo,\cUp)$; and it confirmed
+$x<0.12$ and $\frac1{2A}<\alpha<1$ on the diagonal of $\cN$. The subdivision for (D1) took
+about $36$ minutes of processor time. As a by-product, the Taylor step of (D3) with a larger
+constant gives, from the second program alone,
+$0.9685796697169870964<B(\frac12)\le0.96857966971698709647$; the theorem does not use this.
+
+Two earlier computations are consistent with these results but are not offered as evidence
+for the twelve digits. One is a program in binary floating-point interval arithmetic, whose
+validity depends on properties of the floating-point environment (IEEE-754 binary64
+arithmetic with rounding to nearest, without extended precision or contraction into fused
+multiply-add operations; an exact step from a floating-point number to its neighbours; and,
+where it uses decimal arithmetic, correctly rounded exponentials and logarithms). The other is a separate
+derivation with an interval computation of its own, which gave the weaker enclosure
+$0.9685796650\le B(\frac12)\le0.9685796698$.
+
+\paragraph{What the reader is asked to trust.}
+The witness and the programs are not reproduced in this paper and are not part of the public
+repository of Section~\ref{sec:formal} at the time of writing. Beyond the arguments printed
+here, Theorem~\ref{thm:pd-sharp} asks the reader to trust the four statements of
+Lemma~\ref{lem:pd-cert}. Each is a finite verification. To recompute them one needs the
+explicit formulas above, an implementation of interval arithmetic with outward rounding for the
+four operations, the logarithm, the exponential and the series~\eqref{eq:app-J}, and a
+subdivision of $\cB$; no other input from the programs described here is required, and a new
+subdivision can be produced by bisection. Parts (b) and (c) of Theorem~\ref{thm:pd-sharp}
+depend on these computations. Part (a) is proved without a computer, but the numerical
+value of $c_3$ is known only through them: without the computations the arguments of this
+paper give $\rho(\frac12)\ge c_3$ and, by Lemma~\ref{lem:pd-scalar3},
+$c_3\ge\min\{\frac{31}{32},\min_{\cB}\psi/W\}$.

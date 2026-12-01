@@ -122,7 +122,7 @@ concavity (A6) between the efficient share (A7) and the endpoints, where a poste
 definite fraction of the gains, and optimizes over the unknown efficient share. A5 uses B1 at
 the endpoints in the same interpolation.
 
-**Proved on paper only** (in [`paper/partnership-dissolution.pdf`](paper/partnership-dissolution.pdf),
+**Proved on paper only** (in [`paper/equal-partnership-sharp-constant.pdf`](paper/equal-partnership-sharp-constant.pdf),
 not machine checked). These statements are about `rho` over all independent distributions with
 bounded supports, atoms allowed, and they use an explicit family of distributions with atoms.
 The upper bound that the family gives (Theorem 4.2) is machine checked for the worst-case ratio

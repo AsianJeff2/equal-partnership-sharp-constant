@@ -1,4 +1,4 @@
-\section{Upper bounds: an explicit family}
+\section{Upper bounds: an explicit family, and the value at equal shares}
 \label{sec:pd-upper}
 
 \subsection{A relaxation}
@@ -200,7 +200,7 @@ particular $\rho(r)\le B(\min(r,1-r))$.
 
 \begin{remark}
 \label{rem:pd-alpha}
-Without the condition $\alpha\le1$, the closed form $\mathcal R$ is only an upper bound on
+Without the condition $\alpha\le1$, the explicit formula $\mathcal R$ is only an upper bound on
 $\SB_q/\FB_q$, and it can be a trivial one. For $(q,x,k)=(0.3,0.2,0.3)$ we get
 $\alpha=1.0895\ldots>1$ and $\mathcal R=1.0118\ldots>1\ge\SB_q/\FB_q$, so $\SB_q<\UB_q$ there; a linear
 program on fine discretizations of this instance gives $\SB_q/\FB_q\approx0.980$ (numerical).
@@ -229,7 +229,7 @@ share of the buyer is large, while the family is bad when the buyer's share is s
 Table~\ref{tab:pd-B} lists $B(q)$ and the minimizing parameters. Each row is an upper bound on
 $\rho(q)$ and on $\rho(1-q)$: any $(x,k)$ gives a valid bound by
 Theorem~\ref{thm:pd-family}(c), and the minimization only selects good parameters. The values
-are floating-point evaluations of the closed form at the printed parameters, rounded up in the
+are floating-point evaluations of the explicit formula for $\mathcal R$ at the printed parameters, rounded up in the
 last printed digit; the only non-elementary ingredient is the incomplete beta integral in $J$,
 which we also evaluated by direct quadrature (the two agree to $10^{-15}$). For
 $q\ge0.05$ the minimization was carried out with 30-digit arithmetic (Newton's method on the
@@ -250,7 +250,7 @@ parameter triples.
 \begin{table}[t]
 \centering
 \caption{Upper bounds $B(q)$ (minimum of $\mathcal R(q,x,k)$ over admissible parameters), minimizing
-parameters, and exact certificates. Floating-point evaluations of the closed form of
+parameters, and exact certificates. Floating-point evaluations of the explicit formula of
 Theorem~\ref{thm:pd-family} at the printed parameters; the last column is an exact rational
 bound from a 40-point discretization. All bounds are rounded up.}
 \label{tab:pd-B}
@@ -276,7 +276,7 @@ $0$ & $1$ & $\frac12$ (infimum) & \multicolumn{5}{l}{$x\to0$, then $k\to1$ (Coro
 
 \begin{corollary}[Equal shares]
 \label{cor:pd-equal}
-$\rho(\frac12)\le0.968580<1$ (closed form, evaluated in floating point), and
+$\rho(\frac12)\le0.968580<1$ (explicit formula with one incomplete beta integral, evaluated in floating point), and
 $\rho(\frac12)\le0.970403$ by an exact certificate. With equal shares and distributions that are
 not identical, the first best can fail, and about $3.1\%$ of the first-best gains can be lost.
 \end{corollary}
@@ -285,7 +285,9 @@ That $\rho(\frac12)<1$ also follows in exact arithmetic from the small instance 
 Proposition~\ref{prop:pd-2x2} below. Proposition~\ref{prop:pd-rational} at the end of this
 section replaces the floating-point evaluation at equal shares by an enclosure in rational
 arithmetic, $\rho(\frac12)\le968579669717/10^{12}$, and a slightly weaker constant is machine
-checked. Figure~\ref{fig:pd-bounds} shows the proved lower bounds
+checked. At equal shares the upper bound is in fact the value of $\rho$:
+Theorem~\ref{thm:pd-sharp} in Section~\ref{sec:pd-sharp} proves $\rho(\frac12)=B(\frac12)$ (on
+paper, computer-assisted, not machine checked). Figure~\ref{fig:pd-bounds} shows the proved lower bounds
 of Theorems~\ref{thm:pd-uniform} and~\ref{thm:pd-L2} and the upper bounds of Table~\ref{tab:pd-B}.
 
 \begin{figure}[t]
@@ -349,7 +351,9 @@ $0.04\le r\le0.96$ through its values at multiples of $0.01$ (rounded down), wit
 $L_2(\frac12)=\frac{463}{500}$; the dots are the upper bounds $B(\min(r,1-r))$ of
 Table~\ref{tab:pd-B}, computed only at the marked shares (the dotted line joins them to guide
 the eye). The dots near $r=0$ and $r=1$ are at $q=0.01$, $10^{-3}$ and $10^{-5}$. The endpoint
-values use (H). Conjecture~\ref{conj:pd-K1} states that the upper bound is the value of $\rho$.}
+values use (H). At $r=\frac12$ the upper bound is the value of $\rho$
+(Theorem~\ref{thm:pd-sharp}), so the two lower curves are not sharp there;
+Conjecture~\ref{conj:pd-K1} states that the upper bound is the value of $\rho$ at every share.}
 \label{fig:pd-bounds}
 \end{figure}
 
@@ -566,20 +570,22 @@ Let $x_0=\dfrac{114415951}{10^{9}}$ and $k_0=\dfrac{387774069}{5\cdot10^{9}}$. T
 $(x_0,k_0)$ is admissible for $q=\frac12$, and
 \[
   \frac{968579669716}{10^{12}}\ \le\ \mathcal R(\tfrac12,x_0,k_0)=\frac{\SB_{1/2}}{\FB_{1/2}}\bigl(I(x_0,k_0)\bigr)
-  \ \le\ \frac{968579669717}{10^{12}} .
+  \ <\ \frac{968579669717}{10^{12}} .
 \]
-Consequently $\rho(\frac12)\le\dfrac{968579669717}{10^{12}}$.
+Consequently $\rho(\frac12)<\dfrac{968579669717}{10^{12}}$.
 \end{proposition}
 
 The proof, by interval arithmetic with rational endpoints, is in Appendix~\ref{app:rational}; it
 is a computation outside the formal development, and no floating-point evaluation enters it. The
 proposition certifies one instance. It does not show that $(x_0,k_0)$ minimizes $\mathcal R(\frac12,\cdot,\cdot)$, so
 it gives $B(\frac12)\le968579669717/10^{12}$ and no lower bound on $B(\frac12)$; and it says
-nothing about whether the family is extremal (Conjecture~\ref{conj:pd-K1}).
+nothing about whether the family is extremal. Both points are settled at equal shares by
+Theorem~\ref{thm:pd-sharp}: $B(\frac12)\ge968579669716/10^{12}$, and $\rho(\frac12)=B(\frac12)$.
+At the other shares extremality is Conjecture~\ref{conj:pd-K1}.
 
 A weaker constant is machine checked. In the model of Section~\ref{sec:formal} with arbitrary
-laws, the bound $\SB_q\le\UB_q$ of Theorem~\ref{thm:pd-family}(a) and the closed form of
-$\FB_q$ are formalized for the laws of $I(x,k)$ (\lean{Extremal.secondBest_le_UB},
+laws, the bound $\SB_q\le\UB_q$ of Theorem~\ref{thm:pd-family}(a) and the explicit formula for
+$\FB_q$, which contains one incomplete beta integral, are formalized for the laws of $I(x,k)$ (\lean{Extremal.secondBest_le_UB},
 \lean{Extremal.firstBest_family}), and at the parameters $x=(\frac{11}{13})^{13}$,
 $k=\frac1{13}$, for which $A=x^k=\frac{11}{13}$ is rational, comparisons of rational numbers
 give $\rho_{\mathrm{int}}(\frac12)\le\frac{968582}{1000000}$ for the worst-case ratio

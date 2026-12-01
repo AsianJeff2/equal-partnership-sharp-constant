@@ -27,15 +27,22 @@ knows his own value, and the type space $S_i$ of partner~$i$ is the support of $
 smallest closed set of full measure). No other assumption is made: atoms and gaps in the
 support are allowed. An \emph{instance} is a pair $I=(F_1,F_2)$. We restrict attention to
 bounded supports because the bilateral-trade theorem that we cite (hypothesis (H) in
-Section~\ref{sec:pd-twolots}) is stated for distributions on a bounded interval. Every result
-below that does not use (H) holds, with the same proof, for distributions with finite means.
+Section~\ref{sec:pd-twolots}) is stated for distributions on a bounded interval, and because
+some of the proofs below use bounded supports. The definitions of this section make sense
+word for word for every pair of independent laws with finite means, and the following are
+proved for that larger class: Lemmas~\ref{lem:pd-budget}, \ref{lem:pd-class}
+and~\ref{lem:pd-types}, Theorem~\ref{thm:pd-finite} (finite supports suffice) and the
+value at equal shares (Theorem~\ref{thm:pd-sharp}). Finite means are exactly what makes the
+first best finite (Lemma~\ref{lem:pd-class}). Three features of the model are fixed
+throughout: the designer knows $F_1$ and $F_2$; the asset is not destroyed, so that the final
+shares of the two partners add up to one; and incentive compatibility is Bayesian.
 Partners are risk neutral with quasi-linear utility: a partner who ends up with the asset with
 probability $z$, or equivalently with the expected share $z$ of it, and receives the amount
 $t$ of money obtains $z\,v_i+t$, and the status quo gives him $r_i v_i$.
 
 \begin{definition}[Dissolution mechanism]
 \label{def:pd-mech}
-A (direct) \emph{dissolution mechanism} $(y,t)=(y,t_1,t_2)$ consists of measurable functions on
+A (direct) \emph{dissolution mechanism} $(y,t)=(y,t_1,t_2)$ consists of Borel measurable functions on
 $S_1\times S_2$: $y(v)\in[0,1]$ is partner~1's final expected share of the asset at the
 reported profile $v=(v_1,v_2)$ (for instance the probability that he ends up owning the whole
 asset), and $t_i(v)\in\R$ is the money received by
@@ -43,6 +50,13 @@ partner~$i$ (a negative amount is a payment). We write $y_1=y$ and $y_2=1-y$. Th
 integrable with respect to $F_1\otimes F_2$, and the payment $t_i$ remains $F_j$-integrable
 when partner~$i$'s report is frozen at any $w\in S_i$ ($j$ denotes the other partner).
 \end{definition}
+
+The two integrability conditions are part of the definition of a mechanism, and both are
+used. The second makes the interim payments below well defined at every report. The first is
+what makes money add up: without it, payments that sum to zero at every profile can give one
+partner a positive expected amount at no expected cost to the other
+(Remark~\ref{rem:pd-integrable}), and the budget identity~\eqref{eq:pd-budget} and
+Lemma~\ref{lem:pd-budget} fail.
 
 For a function $h$ on $S_1\times S_2$ we write $h(w,v_j)$ for its value at the profile at
 which partner~$i$ reports $w$ and partner~$j$ reports $v_j$. The interim allocation and payment of partner~$i$ at the report $w\in S_i$ are
@@ -118,12 +132,21 @@ such a pair once intervals containing the supports are chosen. Hence
   \rho_{\mathrm{int}}(r)\ \le\ \rho(r):
 \]
 every lower bound on $\rho_{\mathrm{int}}$ is a lower bound on $\rho$. An upper bound on
-$\rho_{\mathrm{int}}$ need not be one on $\rho$ in general; it is one when it is obtained from a
-pair of laws whose intervals are their supports, for which the two models impose the same
-constraints. The paper's results are stated for $\rho$; where a result is machine checked for
+$\rho_{\mathrm{int}}$ that is obtained from a pair of laws whose intervals are their supports
+is an upper bound on $\rho$, because for such a pair the two models impose the same
+constraints. In fact the two ratios coincide. Lemma~\ref{lem:pd-types} below shows that every
+mechanism in $\Mr{r}(I)$ extends to one that satisfies the constraints on any intervals that
+contain the supports, with the same gains; so $\SB^{\mathrm{int}}_r=\SB_r$ for every pair of
+laws on intervals, and
+\[
+  \rho_{\mathrm{int}}(r)=\rho(r)\qquad(0\le r\le1).
+\]
+This equality is an argument of this paper and is not formalized. The paper's results are
+stated for $\rho$; where a result is machine checked for
 arbitrary laws, it is checked for $\rho_{\mathrm{int}}$, and we say so.
 
-For every mechanism, Fubini's theorem and independence give
+For every mechanism, Fubini's theorem (which applies because the payments are integrable with
+respect to $F_1\otimes F_2$, by Definition~\ref{def:pd-mech}) and independence give
 $\Ex[U_1(v_1)]+\Ex[U_2(v_2)]=\Ex[(y-r)v_1+((1-y)-(1-r))v_2]+\Ex[t_1+t_2]$, that is,
 \begin{equation}
 \label{eq:pd-budget}
@@ -153,6 +176,17 @@ So $u_1'(w\mid v_1)=u_1(w\mid v_1)+e$ and $u_2'(w\mid v_2)=u_2(w\mid v_2)$ for a
 reports: adding a constant to all of partner~1's net utilities preserves BIC, and since
 $e\ge0$ it preserves IIR. Budget balance holds by construction.
 \end{proof}
+
+The payments $t'$ are those of the expected-externality mechanism of \citet{AGV79} and
+\citet{Arrow79}, a device that is standard in the study of partnerships since \citet{CGK87};
+the lemma is not new. It also
+shows that the second best does not depend on the form of the budget constraint. Consider the
+four forms: $t_1+t_2=0$ at every profile; $t_1+t_2\le0$ at every profile; $\Ex[t_1+t_2]=0$;
+and $\Ex[t_1+t_2]\le0$. Each of the first three implies the fourth, by integration, and the
+lemma turns a mechanism that satisfies the fourth into one that satisfies the first, with the
+same allocation rule. So $\SB_r$ is the same under all four. This uses the integrability of
+the payments in Definition~\ref{def:pd-mech}, and is false without it
+(Remark~\ref{rem:pd-integrable}).
 
 \subsection{Bilateral trade and mixtures}
 \label{sec:pd-bilateral}
@@ -214,3 +248,111 @@ $G_r(y)=\Ex[(y-r)(v_1-v_2)]$ is linear in the pair $(y,r)$.
 
 The lemma rests on the linearity of the status quo payoff $r_iv_i$ in the share, that is, on
 risk neutrality and on a partner's stake being worth his share times his value.
+
+\subsection{The class of laws, the type spaces, and the integrability of payments}
+\label{sec:pd-scope}
+
+This subsection makes three points of the model precise. They enter the statement of
+Theorem~\ref{thm:pd-sharp}; the first two lemmas hold for all pairs of independent laws with
+finite means.
+
+\begin{lemma}[The class of laws]
+\label{lem:pd-class}
+Let $v_1\sim F_1$ and $v_2\sim F_2$ be independent real random variables.
+\begin{enumerate}[label=(\alph*)]
+  \item $\Ex|v_1-v_2|<\infty$ if and only if $v_1$ and $v_2$ have finite means.
+  \item $\Ex|v_1-v_2|=0$ if and only if $F_1$ and $F_2$ are the same point mass.
+\end{enumerate}
+Consequently, for $0<r<1$, the first best $\FB_r$ is finite exactly when both laws have
+finite means, and then $\FB_r>0$ unless $F_1$ and $F_2$ are the same point mass.
+\end{lemma}
+
+\begin{proof}
+(a) $\Ex|v_1-v_2|\le\Ex|v_1|+\Ex|v_2|$. Conversely, if $\Ex|v_1-v_2|<\infty$, then by
+Tonelli's theorem and independence $\Ex|v_1-s|<\infty$ for $F_2$-almost every $s$; for one
+such $s$, $\Ex|v_1|\le\Ex|v_1-s|+|s|<\infty$, and the same holds for $v_2$. (b) If
+$\Ex|v_1-v_2|=0$ then $v_1=v_2$ almost surely, so the two laws coincide and, for every Borel
+set $B$, $\Pr(v_1\in B)=\Pr(v_1\in B,\,v_2\in B)=\Pr(v_1\in B)\Pr(v_2\in B)=\Pr(v_1\in B)^2$.
+Every Borel set therefore has probability $0$ or $1$, and a law on $\R$ with this property is
+a point mass. The converse is clear. For the last assertion,
+$\min(r,1-r)\,|z|\le\varphi_r(z)\le\max(r,1-r)\,|z|$.
+\end{proof}
+
+\begin{lemma}[Type spaces]
+\label{lem:pd-types}
+Let $F_1$, $F_2$ have finite means, let $(y,t)\in\Mr{r}(I)$, and let $S_i\subset S_i'\subset\R$
+be Borel sets, $i=1,2$. There are Borel functions $(y',t_1',t_2')$ on $S_1'\times S_2'$ that
+coincide with $(y,t_1,t_2)$ on $S_1\times S_2$, satisfy $0\le y'\le1$, the integrability
+conditions of Definition~\ref{def:pd-mech} at every frozen report $w\in S_i'$, and
+$t_1'+t_2'=0$ at every profile, and are BIC and IIR for all types and all reports in $S_i'$.
+The gains are unchanged. Consequently $\SB_r$ is the same whether the set of types and reports
+of partner~$i$ is the support $S_i$, its convex hull, the whole line, or any Borel set in
+between.
+\end{lemma}
+
+\begin{proof}
+Let $U_i$ and $x_i=Y_i-r_i$ be the interim utilities and the net interim shares of $(y,t)$ on
+$S_i$; $x_i$ takes values in $[-r_i,1-r_i]$, and BIC reads $U_i(v)\ge U_i(w)+(v-w)\,x_i(w)$
+for $v,w\in S_i$. Put
+\[
+  \Phi_i(v)=\max\Bigl\{0,\ \sup_{w\in S_i}\bigl[U_i(w)+(v-w)\,x_i(w)\bigr]\Bigr\}\qquad(v\in\R).
+\]
+The supremum is finite: for a fixed $w_0\in S_i$, BIC gives
+$U_i(w)+(v-w)x_i(w)\le U_i(w_0)+(v-w_0)x_i(w)\le U_i(w_0)+|v-w_0|$. So $\Phi_i$ is convex, its
+one-sided derivatives lie in $[-r_i,1-r_i]$, and $\Phi_i=U_i$ on $S_i$ by BIC and IIR. Let
+$g_i$ be the right derivative of $\Phi_i$, a nondecreasing function. Define $(y',t')$ as
+$(y,t)$ on $S_1\times S_2$; for $v_1\in S_1'\setminus S_1$ and every $v_2\in S_2'$ put
+\[
+  y'(v)=r+g_1(v_1),\qquad t_1'(v)=\Phi_1(v_1)-v_1\,g_1(v_1),\qquad t_2'(v)=-t_1'(v);
+\]
+and for $v_1\in S_1$ and $v_2\in S_2'\setminus S_2$ put
+\[
+  y'(v)=r-g_2(v_2),\qquad t_2'(v)=\Phi_2(v_2)-v_2\,g_2(v_2),\qquad t_1'(v)=-t_2'(v).
+\]
+These functions are Borel, $y'$ has values in $[0,1]$, and $t_1'+t_2'=0$ everywhere. Since
+$F_j(S_j)=1$, the interim allocation and payment of partner~$i$ at a report $w\in S_i$ are
+those of $(y,t)$, and at a report $w\in S_i'\setminus S_i$ his net interim share is $g_i(w)$
+and his interim payment is $\Phi_i(w)-w\,g_i(w)$; the sections of the payments at the new
+reports are constant on $S_j$, so the integrability conditions hold. A type $v\in S_i'$ who
+reports $w$ therefore obtains $U_i(w)+(v-w)x_i(w)$ if $w\in S_i$ and
+$\Phi_i(w)+(v-w)g_i(w)$ otherwise. Both are at most $\Phi_i(v)$, by the definition of
+$\Phi_i$ and because $g_i(w)$ is a subgradient of $\Phi_i$ at $w$, and the truthful report
+gives exactly $\Phi_i(v)\ge0$. So the new mechanism is BIC and IIR on $S_i'$. It coincides
+with $(y,t)$ almost surely, so the gains are the same. Conversely the restriction to
+$S_1\times S_2$ of a mechanism that satisfies the constraints on $S_1'\times S_2'$ belongs to
+$\Mr{r}(I)$ and has the same gains, which gives the last assertion.
+\end{proof}
+
+\begin{remark}[The payments must be integrable]
+\label{rem:pd-integrable}
+In Definition~\ref{def:pd-mech} the integrability of the payments with respect to
+$F_1\otimes F_2$ cannot be dropped, even if all their sections remain integrable. Suppose
+that neither $F_1$ nor $F_2$ has finite support, and let $(C_m)_{m\ge1}$ and $(D_n)_{n\ge1}$
+be partitions of $S_1$ and of $S_2$ into Borel sets of positive probabilities $p_m$ and
+$q_n$. Put $P_m=p_1+\dots+p_m$ and $P_0=0$, fix $K>0$, and let
+\[
+  t_1=\frac{K\,P_m}{p_m\,q_{m+1}}\ \ \text{on}\ C_m\times D_{m+1},\qquad
+  t_1=-\frac{K\,P_{m-1}}{p_m\,q_m}\ \ \text{on}\ C_m\times D_m\qquad(m\ge1),
+\]
+$t_1=0$ elsewhere, and $t_2=-t_1$. Each section of $t_1$ takes at most three values, so the
+interim payments are defined. A report $w\in C_m$ of partner~1 gives him the interim payment
+$K(P_m-P_{m-1})/p_m=K$. A report $w\in D_n$ of partner~2 gives him
+$-K P_{n-1}/q_n+K P_{n-1}/q_n=0$, the two terms coming from $C_{n-1}\times D_n$ and
+$C_n\times D_n$ (for $n=1$ there is only the second, and $P_0=0$). So $t_1+t_2=0$ at every profile, and yet every type of partner~1 expects to
+receive $K$ while no type of partner~2 expects to pay anything. Fubini's theorem does not
+apply, because $\Ex|t_1|=K\sum_m(P_m+P_{m-1})=\infty$. Adding these payments, and those
+obtained by exchanging the roles of the partners, to a mechanism raises the interim utilities
+of both partners by arbitrary constants and changes neither the allocation rule, nor
+incentive compatibility, nor the balance of the budget at every profile. Applied to an
+incentive compatible and budget balanced mechanism with the efficient rule and bounded interim
+utilities (the mechanism of \citet{AGV79} is one when the supports are bounded), this would
+give $\SB_r=\FB_r$ for every instance in which neither support is finite, which is false for
+some such instances, for example at $r=1$ for two values uniform on $[0,1]$, where the second
+best is $\frac9{64}$ and the first best is $\frac16$ \citep{CS83,MS83}. The worst-case ratio itself would not be affected, since by
+Theorem~\ref{thm:pd-finite} it is determined by the instances with finite supports, on which
+every payment is integrable; but the identity~\eqref{eq:pd-budget}, Lemma~\ref{lem:pd-budget},
+the second best of an individual instance and every statement that an infimum is attained
+depend on the integrability condition. The mechanisms constructed in the proofs of
+Lemma~\ref{lem:pd-budget} and Theorem~\ref{thm:pd-finite} satisfy it: their payments have the
+form $T_1(v_1)-T_2(v_2)+\mathrm{const}$ with integrable $T_i$.
+\end{remark}

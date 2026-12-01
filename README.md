@@ -185,7 +185,7 @@ and Section 11):
 - `RESULTS.md`, `Results.lean` — the summary of results and its formal check
 - `paper/` — the paper, *Ownership and the Worst-Case Efficiency of Partnership Dissolution*
   (working draft, November 2026): LaTeX sources and the compiled
-  [`paper/partnership-dissolution.pdf`](paper/partnership-dissolution.pdf). Part I is about
+  [`paper/equal-partnership-sharp-constant.pdf`](paper/equal-partnership-sharp-constant.pdf). Part I is about
   partnerships, Part II about bilateral trade and the formalization.
 - `Auctions/` — the Lean library (`Auctions.lean` imports every module):
   - `Auctions/Partnership/` — two partners with different distributions: the first and second

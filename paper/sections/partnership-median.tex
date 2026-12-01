@@ -489,7 +489,9 @@ Proposition~\ref{prop:pd-mixloss}, $1-\SB_{1/2}/\FB_{1/2}$ is at most the infimu
 Lemma~\ref{lem:pd-scalar-mix}, taken over the cuts that are not atoms.
 \end{proof}
 
-Theorem~\ref{thm:pd-463} is the best lower bound at equal shares that is proved in this paper. It
+Theorem~\ref{thm:pd-463} is the best lower bound at equal shares that we obtain from an
+explicit mechanism; the value $\rho(\frac12)=B(\frac12)$ is determined by a different method,
+duality, in Theorem~\ref{thm:pd-sharp}. It
 was reached in steps, each with its own certificate; Table~\ref{tab:pd-constants} lists them. The
 bounds $\frac{23}{25}$ and $\frac{37}{40}$ are special cases of Theorem~\ref{thm:pd-463}; they are
 listed because their certificates are smaller and were verified separately. For the first of
@@ -501,6 +503,10 @@ this family of mechanisms, and numerical searches over step functions found no p
 which the infimum in Lemma~\ref{lem:pd-scalar-mix} exceeds $0.0641$ (numerical). The family
 cannot reach the upper bound of Section~\ref{sec:pd-upper}: by Theorem~\ref{thm:pd-family} the
 second best itself is below $0.9686\,\FB_{1/2}$ on some of the instances $I(x,k)$ there.
+By Theorem~\ref{thm:pd-sharp} the value of $\rho(\frac12)$ is $B(\frac12)=0.96857\ldots$, so
+as a lower bound on $\rho(\frac12)$ the constant $\frac{463}{500}$ is superseded; what
+Theorem~\ref{thm:pd-463} adds is an explicit and elementary mechanism with this guarantee,
+whereas the proof of Theorem~\ref{thm:pd-sharp} is by duality and exhibits no mechanism.
 
 \begin{table}[t]
 \centering
@@ -716,22 +722,29 @@ $[M_0,1-M_1]$ can be strictly larger than $E^\ast$. The theorem is not machine c
 \label{sec:pd-finite}
 
 Two structural facts are recorded here because a proof of Conjecture~\ref{conj:pd-K1} could rest
-on them; they are not used in the proofs above. Both are proved in Appendix~\ref{app:finite},
-on paper only.
+on them. Neither is used in the proofs before Section~\ref{sec:pd-sharp}; the first is used in
+the proof of Theorem~\ref{thm:pd-sharp}, which settles the conjecture at equal shares. Both
+are proved in Appendix~\ref{app:finite}, on paper only.
 
 \begin{theorem}[Finite supports suffice]
 \label{thm:pd-finite}
 Let $r\in[0,1]$ and $c\ge0$. If $\SB_r(I)\ge c\,\FB_r(I)$ for every instance $I$ whose two
-distributions have finite supports, then $\SB_r(I)\ge c\,\FB_r(I)$ for every instance. Hence
-$\rho(r)$ equals the infimum of $\SB_r/\FB_r$ over the instances with finite supports and
-$\FB_r>0$.
+distributions have finite supports, then $\SB_r(I)\ge c\,\FB_r(I)$ for every instance, and
+more generally $\SB_r\ge c\,\FB_r$ for every pair of independent laws with finite means,
+with mechanisms, $\SB_r$ and $\FB_r$ defined as in Sections~\ref{sec:pd-mech}
+and~\ref{sec:pd-bench}. Hence $\rho(r)$ equals the infimum of $\SB_r/\FB_r$ over the instances
+with finite supports and $\FB_r>0$, and so does the infimum of $\SB_r/\FB_r$ over all pairs
+of independent laws with finite means and $\FB_r>0$.
 \end{theorem}
 
 The theorem concerns the model of Section~\ref{sec:pd-mech}, in which the incentive and
-participation constraints are imposed on the supports. Its proof needs only upper
+participation constraints are imposed on the supports and the payments are integrable
+(Definition~\ref{def:pd-mech}). Its proof needs only upper
 semicontinuity of the second best along a discretization of the values; the second best of the
 discretized instance may exceed that of the instance it approximates. No bound on the size of
-the supports is obtained.
+the supports is obtained. The proof constructs a mechanism for the given laws as a limit of
+mechanisms for discretized laws; it uses Proposition~\ref{prop:pd-staircase} below, whose
+proof does not use the theorem.
 
 For an instance with finite supports let $v^1_1<\dots<v^1_n$ and $v^2_1<\dots<v^2_{n'}$ be the
 values of the two partners, with probabilities $f_i>0$ and $g_l>0$, and write $y_{il}$ for the
