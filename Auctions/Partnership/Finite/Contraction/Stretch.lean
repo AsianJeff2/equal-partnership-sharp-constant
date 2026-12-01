@@ -14,15 +14,18 @@ it and a mass `A ≥ 0` above it, `z + ∑ p + A = 1`, such that `Δ h ≤ Δ (h
 inside the stretch and `Δ (b - 1) ≤ A`.  Let `t ∈ [0, 1]` scale the value of the first type
 (`firstScale a t`; this is the effect of the extra weight in formula (24)).
 
-`exists_measure_of_stretch`: there is a probability measure `ρ` on `[0, 1]`, with atoms at `0`,
-at the atoms `x_h` of the stretch and at `1`, such that `∫ x ^ k ∂ρ = A` and, for every `τ`,
+`exists_measure_of_stretch`: there is a probability measure `ρ` on `[0, 1]` such that
+`∫ x ^ k ∂ρ = A` and, for every `τ`,
 
     z |τ| + ∑ h ∈ [a, b), p h * |firstScale a t h * v_h - τ| + A |1 - τ| ≤ ∫ E|V_x - τ| ∂ρ(x).
 
-The atom `x_h` has mass `atomMass`, the atom `1` has mass `A - inflow Δ a t b`, and the atom `0`
-has mass `z + ∑ zeroMass`.  The proof adds the block bounds `scaled_block_bound` and telescopes
-(`sum_flow`): the mass that leaves the block `h` upwards, `firstScale a t h * Δ h * π_{h+1}`,
-is the `inflow` of the block `h + 1`.
+The proof uses the measure of `exists_measure_of_atoms` with an atom of mass `atomMass` at each
+atom `x_h` of the stretch, an atom of mass `A - inflow Δ a t b` at `1` and an atom of mass
+`z + ∑ zeroMass` at `0`: its masses add up to one (`stretch_mass_sum`), its mean of `x ^ k` is
+`A` (`stretch_mean`) and its mixture of potentials dominates the left side
+(`stretch_potential_le`).  The last step adds the block bounds `scaled_block_bound` and
+telescopes (`sum_flow`): the mass that leaves the block `h` upwards,
+`firstScale a t h * Δ h * π_{h+1}`, is the `inflow` of the block `h + 1`.
 -/
 
 open MeasureTheory Set
@@ -64,6 +67,18 @@ theorem firstScale_mem_Icc (a h : ℕ) (ht : t ∈ Icc (0 : ℝ) 1) :
   split_ifs
   · exact ht
   · exact ⟨zero_le_one, le_rfl⟩
+
+/-- Along the stretch only the first type is scaled: the product of the scales over `[h, b)`
+is the scale at `h`. -/
+theorem prod_Ico_firstScale (t : ℝ) (hah : a ≤ h) (hhb : h < b) :
+    ∏ l ∈ Finset.Ico h b, firstScale a t l = firstScale a t h := by
+  rw [Finset.prod_eq_single h]
+  · intro l hl hne
+    have h1 := (Finset.mem_Ico.1 hl).1
+    have h2 : l ≠ a := by omega
+    simp [firstScale, h2]
+  · intro hh
+    exact absurd (Finset.mem_Ico.2 ⟨le_rfl, hhb⟩) hh
 
 /-- The potential of the point mass at `0`. -/
 theorem potential_zero_left (k τ : ℝ) : Extremal.potential 0 k τ = |τ| := by
@@ -153,17 +168,43 @@ theorem sum_scaled_le (hk : k ∈ Ioo (0 : ℝ) 1) (hab : a ≤ b)
         inflow Δ a t b * |1 - τ| + (∑ h ∈ Finset.Ico a b, zeroMass k p Δ a b t h) * |τ| := by
   sorry
 
-/-- The mixing measure of a stretch (the lemma "power-law mixtures dominate threshold laws",
-with a finitely supported mixing measure).
+/-- The masses of the mixing measure add up to one: `z + ∑ zeroMass` at `0`,
+`A - inflow Δ a t b` at `1` and `atomMass` at the atoms of the stretch. -/
+theorem stretch_mass_sum (k : ℝ) (p Δ : ℕ → ℝ) (t : ℝ) (hab : a ≤ b)
+    (hsum : z + ∑ h ∈ Finset.Ico a b, p h + A = 1) :
+    (z + ∑ h ∈ Finset.Ico a b, zeroMass k p Δ a b t h) + (A - inflow Δ a t b) +
+      ∑ h ∈ Finset.Ico a b, atomMass k p Δ a b t h = 1 := by
+  have h := sum_zeroMass_add_sum_atomMass k p Δ t hab
+  linarith
 
-Proof sketch.  `exists_measure_of_atoms` with `s = Finset.Ico a b`, masses `atomMass`, atoms
-`stretchAtom k p Δ b`, `c₀ = z + ∑ zeroMass` and `c₁ = A - inflow Δ a t b`.  Hypotheses:
-`zeroMass_nonneg`, `inflow_le`, `atomMass_nonneg`, total mass from
-`sum_zeroMass_add_sum_atomMass` and `hsum`, atoms in `[0, 1]` by `stretchAtom_pos` and
-`stretchAtom_le_one`.  The mean: the integral formula for `f x = x ^ k`, with
-`Real.zero_rpow hk.1.ne'`, `Real.one_rpow` and `sum_atomMass_mul_rpow`.  The inequality: the
-integral formula for `f x = Extremal.potential x k τ`, with `potential_zero_left`,
-`potential_one_left` and `sum_scaled_le`; `linarith`. -/
+/-- The mean of `x ^ k` for the masses of the mixing measure is `A`. -/
+theorem stretch_mean (hk : k ∈ Ioo (0 : ℝ) 1) (hab : a ≤ b)
+    (hp : ∀ l, a ≤ l → l < b → 0 < p l) (hΔ : ∀ l, a ≤ l → l < b → 0 < Δ l) (t z A : ℝ) :
+    (z + ∑ h ∈ Finset.Ico a b, zeroMass k p Δ a b t h) * (0 : ℝ) ^ k +
+        (A - inflow Δ a t b) * (1 : ℝ) ^ k +
+        ∑ h ∈ Finset.Ico a b, atomMass k p Δ a b t h * stretchAtom k p Δ b h ^ k = A := by
+  rw [Real.zero_rpow hk.1.ne', Real.one_rpow, sum_atomMass_mul_rpow hk hab hp hΔ t]
+  ring
+
+/-- The mixture of the potentials for the masses of the mixing measure dominates the potential
+of the scaled stretch with the mass `z` at `0` and the mass `A` at `1`. -/
+theorem stretch_potential_le (hk : k ∈ Ioo (0 : ℝ) 1) (hab : a ≤ b)
+    (hp : ∀ l, a ≤ l → l < b → 0 < p l) (hΔ : ∀ l, a ≤ l → l < b → 0 < Δ l)
+    (ht : t ∈ Icc (0 : ℝ) 1) (z A τ : ℝ) :
+    z * |τ| + ∑ h ∈ Finset.Ico a b, p h * |firstScale a t h * stretchValue k p Δ b h - τ| +
+        A * |1 - τ| ≤
+      (z + ∑ h ∈ Finset.Ico a b, zeroMass k p Δ a b t h) * Extremal.potential 0 k τ +
+        (A - inflow Δ a t b) * Extremal.potential 1 k τ +
+        ∑ h ∈ Finset.Ico a b,
+          atomMass k p Δ a b t h * Extremal.potential (stretchAtom k p Δ b h) k τ := by
+  rw [potential_zero_left, potential_one_left]
+  have h := sum_scaled_le hk hab hp hΔ ht τ
+  linarith
+
+/-- The mixing measure of a stretch (the lemma "power-law mixtures dominate threshold laws"):
+a probability measure `ρ` on `[0, 1]` with `∫ x ^ k ∂ρ = A` whose mixture of potentials
+dominates, at every `τ`, the potential of the scaled stretch with the mass `z` at `0` and the
+mass `A` at `1`. -/
 theorem exists_measure_of_stretch (hk : k ∈ Ioo (0 : ℝ) 1) (hab : a ≤ b)
     (hp : ∀ l, a ≤ l → l < b → 0 < p l) (hΔ : ∀ l, a ≤ l → l < b → 0 < Δ l) (hz : 0 ≤ z)
     (hA : 0 ≤ A) (hsum : z + ∑ h ∈ Finset.Ico a b, p h + A = 1)
@@ -174,7 +215,24 @@ theorem exists_measure_of_stretch (hk : k ∈ Ioo (0 : ℝ) 1) (hab : a ≤ b)
       ∀ τ : ℝ, z * |τ| +
           ∑ h ∈ Finset.Ico a b, p h * |firstScale a t h * stretchValue k p Δ b h - τ| +
           A * |1 - τ| ≤ ∫ x, Extremal.potential x k τ ∂ρ := by
-  sorry
+  have hc₀ : 0 ≤ z + ∑ h ∈ Finset.Ico a b, zeroMass k p Δ a b t h :=
+    add_nonneg hz (Finset.sum_nonneg fun h hh =>
+      zeroMass_nonneg hk (Finset.mem_Ico.1 hh).1 (Finset.mem_Ico.1 hh).2 hp hΔ ht)
+  have hc₁ : 0 ≤ A - inflow Δ a t b := sub_nonneg.2 (inflow_le hab hΔ hA htop ht)
+  have hc : ∀ h ∈ Finset.Ico a b, 0 ≤ atomMass k p Δ a b t h := fun h hh =>
+    atomMass_nonneg hk (Finset.mem_Ico.1 hh).1 (Finset.mem_Ico.1 hh).2 hp hΔ hstep ht
+  have hx : ∀ h ∈ Finset.Ico a b, stretchAtom k p Δ b h ∈ Icc (0 : ℝ) 1 := fun h hh => by
+    have hah := (Finset.mem_Ico.1 hh).1
+    have hp' : ∀ l, h ≤ l → l < b → 0 < p l := fun l hl => hp l (hah.trans hl)
+    have hΔ' : ∀ l, h ≤ l → l < b → 0 < Δ l := fun l hl => hΔ l (hah.trans hl)
+    exact ⟨(stretchAtom_pos hk.1 hp' hΔ').le, stretchAtom_le_one hk hp' hΔ'⟩
+  obtain ⟨ρ, h1, h2, h3⟩ := exists_measure_of_atoms (Finset.Ico a b) (atomMass k p Δ a b t)
+    (stretchAtom k p Δ b) hc₀ hc₁ hc (stretch_mass_sum k p Δ t hab hsum) hx
+  refine ⟨ρ, h1, h2, ?_, fun τ => ?_⟩
+  · rw [h3 fun x => x ^ k]
+    exact stretch_mean hk hab hp hΔ t z A
+  · rw [h3 fun x => Extremal.potential x k τ]
+    exact stretch_potential_le hk hab hp hΔ ht z A τ
 
 /-! ### Sanity checks -/
 
