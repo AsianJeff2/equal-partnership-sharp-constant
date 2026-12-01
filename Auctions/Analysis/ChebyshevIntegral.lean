@@ -43,7 +43,18 @@ theorem intervalIntegral_sub_mul_sub {f g : ℝ → ℝ} {a b : ℝ} (t : ℝ)
     ∫ s in a..b, (f s - f t) * (g s - g t) =
       (∫ s in a..b, f s * g s) - f t * (∫ s in a..b, g s) - g t * (∫ s in a..b, f s)
         + (b - a) * (f t * g t) := by
-  sorry
+  have hexp : (fun s => (f s - f t) * (g s - g t)) =
+      fun s => f s * g s - f t * g s - g t * f s + f t * g t := by
+    funext s; ring
+  rw [hexp, intervalIntegral.integral_add, intervalIntegral.integral_sub,
+    intervalIntegral.integral_sub, intervalIntegral.integral_const_mul,
+    intervalIntegral.integral_const_mul, intervalIntegral.integral_const, smul_eq_mul]
+  · exact hfg
+  · exact hgi.const_mul _
+  · exact hfg.sub (hgi.const_mul _)
+  · exact hfi.const_mul _
+  · exact (hfg.sub (hgi.const_mul _)).sub (hfi.const_mul _)
+  · exact intervalIntegrable_const
 
 /-- For `f` nonincreasing and `g` nondecreasing on `[a, b]` and `t ∈ [a, b]`,
 `∫ f g - f t * ∫ g - g t * ∫ f + (b - a) * (f t * g t) ≤ 0` (integrals over `a..b`).
@@ -87,7 +98,31 @@ theorem intervalIntegral_mul_le_of_antitoneOn_of_monotoneOn {f g : ℝ → ℝ} 
     (hfi : IntervalIntegrable f volume a b) (hgi : IntervalIntegrable g volume a b)
     (hfg : IntervalIntegrable (fun s => f s * g s) volume a b) :
     (b - a) * ∫ t in a..b, f t * g t ≤ (∫ t in a..b, f t) * ∫ t in a..b, g t := by
-  sorry
+  set I := ∫ t in a..b, f t * g t with hI
+  set F := ∫ t in a..b, f t with hF
+  set G := ∫ t in a..b, g t with hG
+  have hle : (∫ t in a..b, (I - f t * G - g t * F + (b - a) * (f t * g t))) ≤
+      ∫ _t in a..b, (0 : ℝ) := by
+    refine intervalIntegral.integral_mono_on hab ?_ intervalIntegrable_const ?_
+    · exact ((intervalIntegrable_const.sub (hfi.mul_const _)).sub (hgi.mul_const _)).add
+        (hfg.const_mul _)
+    · intro t ht
+      exact intervalIntegral_sub_mul_sub_nonpos hab ht hf hg hfi hgi hfg
+  have hcalc : (∫ t in a..b, (I - f t * G - g t * F + (b - a) * (f t * g t))) =
+      2 * ((b - a) * I - F * G) := by
+    rw [intervalIntegral.integral_add, intervalIntegral.integral_sub,
+      intervalIntegral.integral_sub, intervalIntegral.integral_mul_const,
+      intervalIntegral.integral_mul_const, intervalIntegral.integral_const_mul,
+      intervalIntegral.integral_const, smul_eq_mul, ← hI, ← hF, ← hG]
+    · ring
+    · exact intervalIntegrable_const
+    · exact hfi.mul_const _
+    · exact intervalIntegrable_const.sub (hfi.mul_const _)
+    · exact hgi.mul_const _
+    · exact (intervalIntegrable_const.sub (hfi.mul_const _)).sub (hgi.mul_const _)
+    · exact hfg.const_mul _
+  rw [hcalc, intervalIntegral.integral_zero] at hle
+  linarith
 
 /-- Sanity check: for constant functions the two sides of the inequality agree. -/
 example (c d a b : ℝ) :
