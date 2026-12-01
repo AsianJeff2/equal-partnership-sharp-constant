@@ -69,9 +69,9 @@ theorem continuous_lagrangian_rule (κ : ℝ) (M₀ : Fin n → ℝ) (M₁ : Fin
 /-- The set of rules with values in `[0, 1]` and nondecreasing interim net shares is closed.
 
 Proof sketch. Write the set as the intersection of three closed sets
-(`Set.setOf_and`, `IsClosed.inter`).  Values: `isClosed_iInter` over `i` and `j` of
+(`Set.ofPred_and`, `IsClosed.inter`).  Values: `isClosed_iInter` over `i` and `j` of
 `{y | 0 ≤ y i j} ∩ {y | y i j ≤ 1}` (`isClosed_le` with `continuous_const` and
-`(continuous_apply j).comp (continuous_apply i)`), after `Set.setOf_forall`.  Net shares:
+`(continuous_apply j).comp (continuous_apply i)`), after `Set.ofPred_forall`.  Net shares:
 `Monotone (I.slope₀ y)` is `∀ i i', i ≤ i' → I.slope₀ y i ≤ I.slope₀ y i'`; `isClosed_iInter`
 three times with `isClosed_le` applied to `(continuous_apply i).comp I.continuous_slope₀` and
 `(continuous_apply i').comp I.continuous_slope₀`; the same for `slope₁`. -/

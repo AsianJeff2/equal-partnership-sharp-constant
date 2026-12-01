@@ -12,7 +12,11 @@ import Auctions.Partnership.Finite.Model
 Elementary facts about the extension by zero `ext`, the cumulative sums `cum` and the gap
 `gap w M = cum M - cum w` of `Auctions.FinPartnership`:
 
+* `ext_le_ext_succ`, `sum_univ_eq_sum_range_ext`: the extension by zero of a nondecreasing
+  sequence, and a sum over the types as a sum over an initial segment of `ℕ`;
 * `ext_cum`, `ext_cum_pred`: cumulative sums as sums over an initial segment of `ℕ`;
+* `sum_filter_le_eq_ext_cum`, `sum_filter_lt_eq`: the total weight of the types up to an index
+  is the cumulative sum there, and the total weight of the types above it is the rest;
 * `sum_sub_mul_eq_sum_gap`: summation by parts, `∑ (w i - M i) * u i` as a sum over the gaps
   between consecutive types, for two sequences with the same total;
 * `cum_mono`, `cum_mem_Icc`: cumulative sums of nonnegative weights are nondecreasing, and those
@@ -42,6 +46,18 @@ theorem ext_of_le (f : Fin N → ℝ) {h : ℕ} (hh : N ≤ h) : ext f h = 0 := 
 theorem ext_val (f : Fin N → ℝ) (i : Fin N) : ext f (i : ℕ) = f i :=
   ext_of_lt f i.2
 
+/-- The extension by zero of a nondecreasing sequence is nondecreasing between two consecutive
+indices below `N`. -/
+theorem ext_le_ext_succ {X : Fin N → ℝ} (hX : Monotone X) {h : ℕ} (hh : h + 1 < N) :
+    ext X h ≤ ext X (h + 1) := by
+  rw [ext_of_lt X (Nat.lt_of_succ_lt hh), ext_of_lt X hh]
+  exact hX (Fin.mk_le_mk.2 (Nat.le_succ h))
+
+/-- A sum over the types is the sum of the extension by zero over `range N`. -/
+theorem sum_univ_eq_sum_range_ext (f : Fin N → ℝ) : ∑ i, f i = ∑ i ∈ range N, ext f i := by
+  rw [← Fin.sum_univ_eq_sum_range (ext f) N]
+  simp
+
 /-- The cumulative sum at `h < N` is the sum of the first `h + 1` terms.
 
 Proof sketch. `rw [ext_of_lt _ hh]`, unfold `cum`; the map `Fin.val` is injective and sends
@@ -52,11 +68,26 @@ theorem ext_cum (w : Fin N → ℝ) {h : ℕ} (hh : h < N) :
     ext (cum w) h = ∑ j ∈ range (h + 1), ext w j := by
   sorry
 
+/-- The total weight of the types up to the index `h < N` is the cumulative sum at `h`. -/
+theorem sum_filter_le_eq_ext_cum (w : Fin N → ℝ) {h : ℕ} (hh : h < N) :
+    ∑ i ∈ univ.filter (fun i : Fin N => (i : ℕ) ≤ h), w i = ext (cum w) h := by
+  rw [ext_of_lt _ hh]
+  simp [cum, Fin.le_def]
+
+/-- For weights with sum one, the total weight of the types above the index `h < N` is one
+minus the cumulative sum at `h`. -/
+theorem sum_filter_lt_eq (w : Fin N → ℝ) (hw1 : ∑ i, w i = 1) {h : ℕ} (hh : h < N) :
+    ∑ i ∈ univ.filter (fun i : Fin N => h < (i : ℕ)), w i = 1 - ext (cum w) h := by
+  have h2 := Finset.sum_filter_add_sum_filter_not univ (fun i : Fin N => (i : ℕ) ≤ h) w
+  simp only [not_le] at h2
+  rw [sum_filter_le_eq_ext_cum w hh, hw1] at h2
+  linarith
+
 /-- The last cumulative sum is the total (both sides vanish when `N = 0`).
 
 Proof sketch. Cases on `N`.  For `N = 0` both sides are `0` (`ext_of_le`, `Finset.univ_eq_empty`).
-For `N = k + 1` use `ext_cum w (Nat.lt_succ_self k)` and `Fin.sum_univ_eq_sum_range` (with
-`ext w` as the function on `ℕ`, and `ext_val`). -/
+For `N = k + 1` rewrite the left side with `ext_cum w (Nat.lt_succ_self k)` and the right side
+with `sum_univ_eq_sum_range_ext w`. -/
 theorem ext_cum_pred (w : Fin N → ℝ) : ext (cum w) (N - 1) = ∑ i, w i := by
   sorry
 
@@ -64,13 +95,16 @@ theorem ext_cum_pred (w : Fin N → ℝ) : ext (cum w) (N - 1) = ∑ i, w i := b
 `∑ i, (w i - M i) * u i = ∑ h < N - 1, gap w M h * (u (h + 1) - u h)`.
 
 Proof sketch. Write the left side as `∑ i ∈ range N, ext u i • ext c i` with `c = w - M`
-(`Fin.sum_univ_eq_sum_range`, `ext_val`) and apply `Finset.sum_range_by_parts`
+(`sum_univ_eq_sum_range_ext`, then `Finset.sum_congr` with `ext_of_lt` for `i ∈ range N`) and
+apply `Finset.sum_range_by_parts`
 (`∑ i ∈ range n, f i • g i = f (n - 1) • ∑ i ∈ range n, g i
   - ∑ i ∈ range (n - 1), (f (i + 1) - f i) • ∑ j ∈ range (i + 1), g j`).
 The first term vanishes because `∑ c = 0`.  In the second, for `i < N - 1`,
-`∑ j ∈ range (i + 1), ext c j = ext (cum w) i - ext (cum M) i = -ext (gap w M) i` by `ext_cum`
-(twice, with `Finset.sum_sub_distrib`) and `ext_of_lt`; conclude with `Finset.sum_congr` and
-`ring`.  The case `N = 0` is trivial. -/
+`∑ j ∈ range (i + 1), ext c j = ext (cum w) i - ext (cum M) i = -ext (gap w M) i`: the summand
+is `ext w j - ext M j` for `j < N` (`ext_of_lt`), then `Finset.sum_sub_distrib`, `ext_cum`
+(twice, from right to left) and `ext_of_lt` with the definition of `gap`; conclude with
+`Finset.sum_congr` and `ring`.  The total `∑ i ∈ range N, ext c i` is `∑ i, (w i - M i)`
+by `sum_univ_eq_sum_range_ext`.  The case `N = 0` is trivial. -/
 theorem sum_sub_mul_eq_sum_gap {w M : Fin N → ℝ} (h : ∑ i, w i = ∑ i, M i) (u : Fin N → ℝ) :
     ∑ i, (w i - M i) * u i =
       ∑ h ∈ range (N - 1), ext (gap w M) h * (ext u (h + 1) - ext u h) := by

@@ -184,6 +184,7 @@ import Auctions.Partnership.Main
 import Auctions.Partnership.Mixing
 import Auctions.Partnership.NetGain
 import Auctions.Partnership.Relabel
+import Auctions.Partnership.Scalar.Defs
 import Auctions.Partnership.SpecialCases
 import Auctions.Partnership.TradingMechanism
 import Auctions.Partnership.TwoLot
@@ -738,6 +739,8 @@ An upper bound on the worst-case ratio from an explicit family of pairs of laws 
 * `Auctions.Partnership.Extremal.Main` — `rho q ≤ UB q x k / FB q x k`.
 * `Auctions.Partnership.Extremal.Series`, `Auctions.Partnership.Extremal.Numeric` — a rational
   lower bound for the incomplete beta integral and `rho (1 / 2) ≤ 0.968582`.
+* `Auctions.Partnership.Scalar.Defs` — definitions for the scalar problem of this family with
+  two parameters `x`, `y`: the numerator `psi`, the integral `Hint` and the denominator `Dxy`.
 
 Finite instances of the dissolution problem at equal shares (constraints at the types of the
 instance):

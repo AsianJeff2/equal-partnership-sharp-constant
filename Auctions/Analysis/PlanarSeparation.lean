@@ -12,8 +12,13 @@ Let `H` be a closed convex set of pairs `(objective, constraint)` in `ℝ × ℝ
 set in both coordinates and contains `(0, 0)`.  If `(c, 0) ∉ H`, there is a multiplier `κ ≥ 0`
 with `objective + κ * constraint < c` on all of `H` (`exists_multiplier_of_isClosed_convex`).
 No point with a positive constraint value is required: closedness of `H` takes its place, and
-the strict separation of the point `(c, 0)` from `H` (`geometric_hahn_banach_closed_point`)
-cannot be by a vertical line because `(0, 0) ∈ H`.
+in the strict separation of the point `(c, 0)` from `H` (`geometric_hahn_banach_closed_point`)
+the separating functional has a positive first coordinate, because `(0, 0) ∈ H` and `H` is a
+lower set.
+
+Sets of this kind come from a compact family: the pairs that lie below a continuous objective
+and below continuous constraint functions at some point of a compact set form a closed set
+(`isClosed_setOf_exists_le`).
 
 `Auctions.exists_multiplier_of_convex` is the companion statement for a convex set that need
 not be closed, with a point of positive constraint value.
@@ -51,6 +56,33 @@ theorem exists_multiplier_of_isClosed_convex {H : Set (ℝ × ℝ)} (hc : Convex
     (h0 : ((0, 0) : ℝ × ℝ) ∈ H) {c : ℝ} (hc0 : ((c, 0) : ℝ × ℝ) ∉ H) :
     ∃ κ : ℝ, 0 ≤ κ ∧ ∀ z ∈ H, z.1 + κ * z.2 < c := by
   sorry
+
+/-- The pairs that lie below a continuous function `f` and below every member of a family of
+continuous functions `g i`, `i ∈ S`, at some point of a compact set `K`, form a closed subset of
+the plane: the set is the image of a closed subset of `K × (ℝ × ℝ)` under the projection along
+the compact factor, which is a closed map. -/
+theorem isClosed_setOf_exists_le {Y ι : Type*} [TopologicalSpace Y] {K : Set Y}
+    (hK : IsCompact K) {f : Y → ℝ} (hf : Continuous f) {g : ι → Y → ℝ} (S : Set ι)
+    (hg : ∀ i ∈ S, Continuous (g i)) :
+    IsClosed {z : ℝ × ℝ | ∃ y ∈ K, z.1 ≤ f y ∧ ∀ i ∈ S, z.2 ≤ g i y} := by
+  have : CompactSpace K := isCompact_iff_compactSpace.1 hK
+  have hC : IsClosed {q : K × (ℝ × ℝ) | q.2.1 ≤ f q.1 ∧ ∀ i ∈ S, q.2.2 ≤ g i q.1} := by
+    have h1 : IsClosed {q : K × (ℝ × ℝ) | q.2.1 ≤ f q.1} :=
+      isClosed_le (continuous_fst.comp continuous_snd)
+        (hf.comp (continuous_subtype_val.comp continuous_fst))
+    have h2 : IsClosed {q : K × (ℝ × ℝ) | ∀ i ∈ S, q.2.2 ≤ g i q.1} := by
+      simp only [Set.ofPred_forall]
+      exact isClosed_biInter fun i hi =>
+        isClosed_le (continuous_snd.comp continuous_snd)
+          ((hg i hi).comp (continuous_subtype_val.comp continuous_fst))
+    exact h1.inter h2
+  convert isClosedMap_snd_of_compactSpace _ hC using 1
+  ext z
+  constructor
+  · rintro ⟨y, hy, h1, h2⟩
+    exact ⟨(⟨y, hy⟩, z), ⟨h1, h2⟩, rfl⟩
+  · rintro ⟨⟨y, z'⟩, ⟨h1, h2⟩, rfl⟩
+    exact ⟨y.1, y.2, h1, h2⟩
 
 /-- The closed lower quadrant with corner `(0, 0)` does not contain `(1, 0)`; the statement
 then gives a multiplier (any `κ ≥ 0` works here). -/

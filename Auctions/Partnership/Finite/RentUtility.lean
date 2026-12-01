@@ -48,8 +48,8 @@ theorem ext_le_slopeChoice (X : Fin N → ℝ) (h : ℕ) : ext X h ≤ slopeChoi
 
 /-- The chosen slope is at most the upper net share.
 
-Proof sketch. Unfold `slopeChoice`; `max_le` with `ext X h ≤ ext X (h + 1)` (from `hX` after
-`ext_of_lt` at `h` and `h + 1`, with `Fin.mk_le_mk` and `Nat.le_succ`) and `min_le_left`. -/
+Proof sketch. Unfold `slopeChoice`; `max_le` with `ext X h ≤ ext X (h + 1)`
+(`ext_le_ext_succ hX hh`) and `min_le_left`. -/
 theorem slopeChoice_le {X : Fin N → ℝ} (hX : Monotone X) {h : ℕ} (hh : h + 1 < N) :
     slopeChoice X h ≤ ext X (h + 1) := by
   sorry
@@ -100,9 +100,9 @@ types above it on its positive part and by the types up to it on its negative pa
 Proof sketch. Unfold `rentUtility`, push `w i` inside (`Finset.mul_sum`) and exchange the two
 sums (`Finset.sum_comm`).  For fixed `h < N - 1`, split the sum over `i` according to
 `h < i`: `∑ i, w i * (if h < i then P else Q) = P * ∑ i with h < i, w i + Q * ∑ i with i ≤ h, w i`
-(`Finset.sum_ite`, `Finset.sum_filter`, `not_lt`).  The second sum is `cum w ⟨h, _⟩ =
-ext (cum w) h` by definition of `cum` (`Fin.le_def`, `ext_of_lt`), and the first is
-`1 - ext (cum w) h` by `hw1` and `Finset.sum_filter_add_sum_filter_not`. -/
+(`Finset.sum_ite`, `← Finset.mul_sum`, `not_lt`, `mul_comm`).  The first sum is
+`1 - ext (cum w) h` by `sum_filter_lt_eq w hw1` and the second is `ext (cum w) h` by
+`sum_filter_le_eq_ext_cum w` (both at `h < N`). -/
 theorem sum_mul_rentUtility (v w X : Fin N → ℝ) (hw1 : ∑ i, w i = 1) :
     ∑ i, w i * rentUtility v X i =
       ∑ h ∈ range (N - 1), (ext v (h + 1) - ext v h) *
@@ -119,7 +119,8 @@ example : slopeChoice ![-1 / 10, 1 / 5] 0 = 0 := by
 example : slopeChoice ![-1 / 10, 1 / 5] 1 = 1 / 5 := by
   simp [slopeChoice, ext]
 
-/-- With slopes `-1` and `2` around the middle type of three, the utility vanishes there. -/
+/-- With net shares `-2, -1, 2` the chosen slopes are `-1` and `0`, and the utility vanishes at
+the middle type. -/
 example : rentUtility ![0, 1, 3] ![-2, -1, 2] (1 : Fin 3) = 0 := by
   simp [rentUtility, slopeChoice, ext, Finset.sum_range_succ]
 

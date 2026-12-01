@@ -81,18 +81,24 @@ theorem convex_attainable : Convex ℝ I.attainable := by
 
 /-- The set `I.attainable` is closed.
 
-Proof sketch. `IsSeqClosed.isClosed`: let `z k ∈ I.attainable` with `z k → z`, and `choose`
-rules `y k ∈ I.monotoneRules` with the two families of inequalities.
-`I.isCompact_monotoneRules.tendsto_subseq` gives `y' ∈ I.monotoneRules` and a strictly
-increasing `φ` with `y (φ k) → y'`.  Then `(z (φ k)).1 → z.1` (`continuous_fst`,
-`StrictMono.tendsto_atTop`) and `I.gains (y (φ k)) → I.gains y'` (`I.continuous_gains`), so
-`z.1 ≤ I.gains y'` by `le_of_tendsto_of_tendsto'`; in the same way, for fixed anchor weights
-`M₀`, `M₁`, `z.2 ≤ I.gains y' - I.rent₀ y' M₀ - I.rent₁ y' M₁` with `I.continuous_rent₀ M₀`
-and `I.continuous_rent₁ M₁`.  (Alternatively: the set is the image under `Prod.snd` of a
-closed subset of `I.monotoneRules ×ˢ univ`, and the projection along a compact factor is a
-closed map, `isClosedMap_snd_of_compactSpace` on the subtype.) -/
+The rules form a compact set and, at fixed anchor weights, the gains and the rents are
+continuous in the rule: `isClosed_setOf_exists_le`, with the pairs of anchor weights as the
+index set. -/
 theorem isClosed_attainable : IsClosed I.attainable := by
-  sorry
+  have h := isClosed_setOf_exists_le I.isCompact_monotoneRules I.continuous_gains
+    (g := fun (M : (Fin n → ℝ) × (Fin m → ℝ)) y => I.gains y - I.rent₀ y M.1 - I.rent₁ y M.2)
+    (anchors n ×ˢ anchors m)
+    (fun M _ => (I.continuous_gains.sub (I.continuous_rent₀ M.1)).sub (I.continuous_rent₁ M.2))
+  have heq : I.attainable = {z : ℝ × ℝ | ∃ y ∈ I.monotoneRules, z.1 ≤ I.gains y ∧
+      ∀ M ∈ anchors n ×ˢ anchors m, z.2 ≤ I.gains y - I.rent₀ y M.1 - I.rent₁ y M.2} := by
+    ext z
+    constructor
+    · rintro ⟨y, hy, hg, hs⟩
+      exact ⟨y, hy, hg, fun M hM => hs M.1 hM.1 M.2 hM.2⟩
+    · rintro ⟨y, hy, hg, hs⟩
+      exact ⟨y, hy, hg, fun M₀ h₀ M₁ h₁ => hs (M₀, M₁) ⟨h₀, h₁⟩⟩
+  rw [heq]
+  exact h
 
 /-- An attainable pair with nonnegative second coordinate has first coordinate at most the
 second best.

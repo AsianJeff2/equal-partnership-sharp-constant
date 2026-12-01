@@ -42,7 +42,7 @@ in `[0, 1]` and `X`, `X'` nondecreasing (`monotoneRules`).
 | `Partnership/Finite/Rent.lean` | anchors, weak duality, attainment, concavity, feasibility (S5) |
 | `Partnership/Finite/SecondBest.lean` | the second best is a supremum of a nonempty bounded set (S6) |
 | `Partnership/Finite/Rules.lean`, `RulesTopology.lean` | `𝒴` is convex and compact; affine and continuous dependence on the rule (S7) |
-| `Analysis/PlanarSeparation.lean` | a multiplier from strict separation in the plane (S8) |
+| `Analysis/PlanarSeparation.lean` | a multiplier from strict separation in the plane; a closed set of the plane from a compact family (S8) |
 | `Partnership/Finite/Saddle.lean` | the minimax step (S9) |
 | `Partnership/Finite/Duality.lean` | the attainable set and the target (S10) |
 
@@ -56,6 +56,16 @@ uses S5-S9.
 `range (h + 1)`, and the last cumulative sum is the total.
 
 *Proof.* Reindex the sum over `{j : Fin N | j ≤ h}` by `j ↦ (j : ℕ)`. ∎
+
+**Lemma 1.1a** (`ext_le_ext_succ`, `sum_univ_eq_sum_range_ext`, `sum_filter_le_eq_ext_cum`,
+`sum_filter_lt_eq`). With `ext` the extension by zero: for `X` nondecreasing and `h + 1 < N`,
+`ext X h ≤ ext X (h + 1)`; `Σ_i f_i = Σ_{i ∈ range N} ext f i`; for `h < N`,
+`Σ_{i ≤ h} w_i = F_h`, and if `Σ w = 1` then `Σ_{i > h} w_i = 1 - F_h`.
+
+*Proof.* The definitions; the last one because the two sets of types partition all types. ∎
+
+These four statements carry the conversions between sums over `Fin N` with a filter and sums
+over `range` of the extension by zero, which Lemmas 1.1, 1.2 and 3.4 would otherwise repeat.
 
 **Lemma 1.2** (`sum_sub_mul_eq_sum_gap`, summation by parts). If `Σ w = Σ M` then for every `u`
 
@@ -81,6 +91,17 @@ weights `M`, `0 ≤ cum M i ≤ 1`.
 **Lemma 2.2** (`mul_max_sub_le`). If `a d ≤ δ ≤ b d` then `d (D⁺ a - D⁻ b) ≤ D δ`.
 
 *Proof.* If `D ≥ 0` the left side is `D (a d) ≤ D δ`; if `D ≤ 0` it is `D (b d) ≤ D δ`. ∎
+
+**Lemma 2.2a** (`min_mul_combo_le`). For `s, t ≥ 0` and all `D, D', a, b`,
+`s min (D a, D b) + t min (D' a, D' b) ≤ min ((s D + t D') a, (s D + t D') b)`.
+
+*Proof.* `(s D + t D') a = s (D a) + t (D' a)` is at least the left side, and the same with
+`b`. ∎
+
+**Lemma 2.2b** (`sideRent_eq_sum_min`). For `X` nondecreasing,
+`R(X; M) = Σ_{h < N-1} d_h min (D_h X_h, D_h X_{h+1})`.
+
+*Proof.* Lemma 2.1 in every term, with `X_h ≤ X_{h+1}` (Lemma 1.1a). ∎
 
 **Lemma 2.3** (`sideRent_combo`, `continuous_sideRent_anchor`, `continuous_sideRent_share`).
 `R(X; M)` is linear in `X`, and continuous in `M` and in `X`.
@@ -123,7 +144,8 @@ Define
     Σ_i w_i u_i = Σ_{h < N-1} d_h [ θ_h⁺ (1 - F_h) + θ_h⁻ F_h ].
 
 *Proof.* Exchange the sums: the increment `h` is counted with `θ_h⁺` by the types `i > h`, of
-total weight `1 - F_h`, and with `θ_h⁻` by the types `i ≤ h`, of total weight `F_h`. ∎
+total weight `1 - F_h`, and with `θ_h⁻` by the types `i ≤ h`, of total weight `F_h`
+(Lemma 1.1a). ∎
 
 ## S4. The anchor weights that attain the rent
 
@@ -171,8 +193,9 @@ and `X` nondecreasing, there are `u` admissible for `X` and anchor weights `M` w
 **Lemma 5.4** (`concaveOn_sideRent`). For `v` and `X` nondecreasing, `M ↦ R(X; M)` is concave
 on the anchor weights.
 
-*Proof.* By Lemma 2.1 each bracket is `min (D_h X_h, D_h X_{h+1})`, a minimum of two functions
-that are affine in `M` (Lemma 1.5); it is multiplied by `d_h ≥ 0` and summed. ∎
+*Proof.* By Lemma 2.2b each bracket is `min (D_h X_h, D_h X_{h+1})`, a minimum of two functions
+that are affine in `M` (Lemma 1.5), hence concave in `M` (Lemma 2.2a); it is multiplied by
+`d_h ≥ 0` and summed. ∎
 
 **Lemma 5.5** (`Instance.monotone_slope_of_isFeasible`). The rule of a feasible triple is in
 `𝒴`.
@@ -236,6 +259,15 @@ set in both coordinates, with `(0, 0) ∈ H` and `(c, 0) ∉ H`. Then some `κ �
 If `A < 0` then `(u / A, 0) ∈ H` (lower set) and the inequality fails there; so `A ≥ 0`, and
 likewise `B ≥ 0`. Since `c A > u > 0`, `A > 0`. Divide by `A` and put `κ = B / A`. ∎
 
+**Lemma 8.3** (`isClosed_setOf_exists_le`). Let `K` be a compact subset of a topological space,
+`f` continuous and `g_i`, `i ∈ S`, a family of continuous functions. The set of pairs `(z₁, z₂)`
+such that some `y ∈ K` has `z₁ ≤ f(y)` and `z₂ ≤ g_i(y)` for all `i ∈ S` is closed in `ℝ²`.
+
+*Proof.* The set of `(y, z) ∈ K × ℝ²` with `z₁ ≤ f(y)` and `z₂ ≤ g_i(y)` for all `i ∈ S` is
+closed, as an intersection of closed sets; the set of the statement is its image under the
+projection to `ℝ²`, which is a closed map because `K` is compact
+(`isClosedMap_snd_of_compactSpace`). ∎
+
 ## S9. The minimax step
 
 Fix `κ ≥ 0`.
@@ -272,9 +304,9 @@ Let `H` (`Instance.attainable`) be the set of pairs `(g, s)` such that some `y �
 
 *Proof.* Lower set: by definition. Origin: `y ≡ 1/2` has zero gains and zero net shares, hence
 zero rents. Convex: for fixed anchor weights the gains and the rents are affine in `y`
-(Lemma 7.1) and `𝒴` is convex. Closed: if `(g_k, s_k) → (g, s)` with rules `y_k`, a subsequence
-of `y_k` converges in the compact set `𝒴`, and the inequalities pass to the limit by continuity
-(Lemma 7.2), one pair of anchor weights at a time. ∎
+(Lemma 7.1) and `𝒴` is convex. Closed: Lemma 8.3 with `K = 𝒴` (compact), `f = G` and the
+family `y ↦ G(y) - R₀(y; M₀) - R₁(y; M₁)` indexed by the pairs of anchor weights; these
+functions are continuous (Lemma 7.2). ∎
 
 **Lemma 10.2** (`fst_le_secondBest_of_mem_attainable`). If `(g, s) ∈ H` and `s ≥ 0` then
 `g ≤ SB`.

@@ -90,21 +90,23 @@ theorem exists_sum_eq_sideRent {v w X : Fin N → ℝ} (hv : StrictMono v) (hw :
     rentUtility_nonneg hv.monotone X, fun i i' => rentUtility_ic hv.monotone hX i i', ?_⟩
   rw [sum_mul_rentUtility v w X hw1, sideRent_rentAnchor v hwA hX]
 
-/-- For nondecreasing net shares the rent is concave in the anchor weights.
-
-Proof sketch. `refine ⟨convex_anchors N, fun M _ M' _ s t hs ht hst => ?_⟩`; unfold `sideRent`,
-move the scalars inside (`smul_eq_mul`, `Finset.mul_sum`, `← Finset.sum_add_distrib`) and
-compare termwise (`Finset.sum_le_sum`).  For `h ∈ range (N - 1)`: `d = ext v (h + 1) - ext v h`
-is nonnegative (`hv.monotone`, `ext_of_lt`), `a = ext X h ≤ b = ext X (h + 1)` (`hX`), and
-`ext (gap w (s • M + t • M')) h = s * D + t * D'` with `D = ext (gap w M) h`,
-`D' = ext (gap w M') h` (`ext_of_lt`, `gap_combo w M M' hst`).  Rewrite the three brackets with
-`max_mul_sub_max_neg_mul hab`; then `s * min (D * a) (D * b) + t * min (D' * a) (D' * b) ≤
-min ((s * D + t * D') * a) ((s * D + t * D') * b)` by `le_min` and `min_le_left`,
-`min_le_right`, `mul_le_mul_of_nonneg_left`; multiply by `d` and finish with `nlinarith` or
-`mul_le_mul_of_nonneg_left`. -/
+/-- For nondecreasing net shares the rent is concave in the anchor weights: by
+`sideRent_eq_sum_min` the rent of every gap is a nonnegative multiple of a minimum of two
+functions that are affine in the anchor weights (`gap_combo`, `min_mul_combo_le`). -/
 theorem concaveOn_sideRent {v w X : Fin N → ℝ} (hv : StrictMono v) (hX : Monotone X) :
     ConcaveOn ℝ (anchors N) fun M => sideRent v w M X := by
-  sorry
+  refine ⟨convex_anchors N, fun M _ M' _ s t hs ht hst => ?_⟩
+  simp only [sideRent_eq_sum_min v w _ hX, smul_eq_mul, Finset.mul_sum,
+    ← Finset.sum_add_distrib]
+  refine Finset.sum_le_sum fun h hh => ?_
+  have hh' : h + 1 < N := by have := Finset.mem_range.1 hh; omega
+  have hd : 0 ≤ ext v (h + 1) - ext v h := sub_nonneg.2 (ext_le_ext_succ hv.monotone hh')
+  simp only [ext_of_lt _ (Nat.lt_of_succ_lt hh'), gap_combo w M M' hst]
+  have key := mul_le_mul_of_nonneg_left
+    (min_mul_combo_le hs ht (gap w M ⟨h, Nat.lt_of_succ_lt hh'⟩)
+      (gap w M' ⟨h, Nat.lt_of_succ_lt hh'⟩) (X ⟨h, Nat.lt_of_succ_lt hh'⟩) (ext X (h + 1))) hd
+  simp only [ext_of_lt _ (Nat.lt_of_succ_lt hh')] at key
+  linarith [key]
 
 namespace Instance
 
