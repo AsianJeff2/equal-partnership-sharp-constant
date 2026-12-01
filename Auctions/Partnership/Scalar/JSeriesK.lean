@@ -73,7 +73,7 @@ theorem intervalIntegrable_rpow_neg_mul_neg_log_mul {g : ℝ → ℝ} (hk : k < 
 /-- For `0 < p` and `0 < t` the function `G s = s ^ p / p * (1 / p - log s)` has the derivative
 `-log t * t ^ (p - 1)` at `t`.
 
-Proof sketch.  `(Real.hasDerivAt_rpow_const (Or.inl ht.ne')).div_const p` gives the derivative
+Proof.  `(Real.hasDerivAt_rpow_const (Or.inl ht.ne')).div_const p` gives the derivative
 `p * t ^ (p - 1) / p` of `s ↦ s ^ p / p`, and `(Real.hasDerivAt_log ht.ne').const_sub (1 / p)`
 the derivative `-t⁻¹` of the second factor.  `HasDerivAt.mul`, `convert … using 1`; then
 `t ^ p = t ^ (p - 1) * t` (`Real.rpow_sub_one ht.ne'`), `field_simp` and `ring`:
@@ -81,11 +81,16 @@ the derivative `-t⁻¹` of the second factor.  `HasDerivAt.mul`, `convert … u
 theorem hasDerivAt_logPowAntideriv {p t : ℝ} (hp : 0 < p) (ht : 0 < t) :
     HasDerivAt (fun s : ℝ => s ^ p / p * (1 / p - Real.log s))
       (-Real.log t * t ^ (p - 1)) t := by
-  sorry
+  have h1 := ((Real.hasDerivAt_rpow_const (p := p) (Or.inl ht.ne')).div_const p).mul
+    ((Real.hasDerivAt_log ht.ne').const_sub (1 / p))
+  convert h1 using 1
+  rw [Real.rpow_sub_one ht.ne']
+  field_simp
+  ring
 
 /-- For `0 < p` the function `G s = s ^ p / p * (1 / p - log s)` is continuous on `[0, ∞)`.
 
-Proof sketch.  At `s > 0`: `(hasDerivAt_logPowAntideriv hp hs).continuousAt.continuousWithinAt`.
+Proof.  At `s > 0`: `(hasDerivAt_logPowAntideriv hp hs).continuousAt.continuousWithinAt`.
 At `0`: by `continuousWithinAt_Ioi_iff_Ici` it is enough that `G s → G 0 = 0`
 (`Real.zero_rpow hp.ne'`) as `s → 0` in `𝓝[>] 0`.  Write
 `G s = s ^ p * (1 / p ^ 2) - Real.log s * s ^ p * (1 / p)`; `s ^ p → 0`
@@ -95,7 +100,21 @@ At `0`: by `continuousWithinAt_Ioi_iff_Ici` it is enough that `G s → G 0 = 0`
 `Filter.Tendsto.congr`. -/
 theorem continuousOn_logPowAntideriv {p : ℝ} (hp : 0 < p) :
     ContinuousOn (fun s : ℝ => s ^ p / p * (1 / p - Real.log s)) (Ici 0) := by
-  sorry
+  intro s hs
+  rcases (mem_Ici.1 hs).eq_or_lt with rfl | hs0
+  · have h1 : Filter.Tendsto (fun s : ℝ => s ^ p) (nhdsWithin 0 (Ioi 0)) (nhds 0) := by
+      have := (Real.continuousAt_rpow_const 0 p (Or.inr hp.le)).tendsto
+      rw [Real.zero_rpow hp.ne'] at this
+      exact tendsto_nhdsWithin_of_tendsto_nhds this
+    have h3 := (h1.mul_const (1 / p ^ 2)).sub ((tendsto_log_mul_rpow_nhdsGT_zero hp).mul_const
+      (1 / p))
+    simp only [zero_mul, sub_zero] at h3
+    rw [← continuousWithinAt_Ioi_iff_Ici, ContinuousWithinAt]
+    have h0 : (0:ℝ) ^ p / p * (1 / p - Real.log 0) = 0 := by simp [Real.zero_rpow hp.ne']
+    rw [h0]
+    refine h3.congr fun s => ?_
+    field_simp
+  · exact (hasDerivAt_logPowAntideriv hp hs0).continuousAt.continuousWithinAt
 
 /-- For `k < 1` and `z ∈ [0, 1]`,
 `∫ t in 0..z, t ^ (-k) * (-log t * t ^ n) =
@@ -135,7 +154,7 @@ theorem integral_rpow_neg_mul_neg_log_mul_pow (hk : k < 1) (hz : z ∈ Icc (0:�
 `∫ t in 0..z, t ^ (-k) * (-log t * ∑ n < N, a n * t ^ n) =
   z ^ (1 - k) * ∑ n < N, a n * z ^ n / (n + 1 - k) * (1 / (n + 1 - k) - log z)`.
 
-Proof sketch.  As for `integral_rpow_neg_mul_sum`: rewrite the integrand as
+Proof.  As for `integral_rpow_neg_mul_sum`: rewrite the integrand as
 `∑ n < N, a n * (t ^ (-k) * (-log t * t ^ n))` (`Finset.mul_sum`, `ring`); each term is interval
 integrable (`intervalIntegrable_rpow_neg_mul_neg_log_mul` with a power, `.const_mul`), so
 `intervalIntegral.integral_finsetSum` and `intervalIntegral.integral_const_mul` reduce the
@@ -146,24 +165,44 @@ theorem integral_rpow_neg_mul_neg_log_mul_sum (a : ℕ → ℝ) (hk : k < 1) (hz
     ∫ t in (0:ℝ)..z, t ^ (-k) * (-Real.log t * ∑ n ∈ Finset.range N, a n * t ^ n) =
       z ^ (1 - k) * ∑ n ∈ Finset.range N,
         a n * z ^ n / (n + 1 - k) * (1 / (n + 1 - k) - Real.log z) := by
-  sorry
+  have hint : ∀ n ∈ Finset.range N, IntervalIntegrable
+      (fun t : ℝ => a n * (t ^ (-k) * (-Real.log t * t ^ n))) volume 0 z := fun n _ =>
+    (intervalIntegrable_rpow_neg_mul_neg_log_mul (g := fun t : ℝ => t ^ n) hk hz
+      (by fun_prop)).const_mul (a n)
+  have e : (fun t : ℝ => t ^ (-k) * (-Real.log t * ∑ n ∈ Finset.range N, a n * t ^ n)) =
+      fun t => ∑ n ∈ Finset.range N, a n * (t ^ (-k) * (-Real.log t * t ^ n)) := by
+    funext t
+    rw [Finset.mul_sum, Finset.mul_sum]
+    exact Finset.sum_congr rfl fun n _ => by ring
+  rw [e, intervalIntegral.integral_finsetSum hint, Finset.mul_sum]
+  refine Finset.sum_congr rfl fun n _ => ?_
+  rw [intervalIntegral.integral_const_mul, integral_rpow_neg_mul_neg_log_mul_pow hk hz n]
+  ring
 
 /-- For `k < 1` and `z ∈ [0, 1]` the comparison integrand is interval integrable from `0` to
 `z`.
 
-Proof sketch.  The first summand is `intervalIntegrable_rpow_neg_mul_neg_log_mul hk hz` and the
+Proof.  The first summand is `intervalIntegrable_rpow_neg_mul_neg_log_mul hk hz` and the
 second is `intervalIntegrable_rpow_neg_mul hk`, each with a polynomial, which is continuous
 (`fun_prop`, `Continuous.continuousOn`); `IntervalIntegrable.add`. -/
 theorem intervalIntegrable_logCompare (a b : ℕ → ℝ) (α β : ℝ) (hk : k < 1) (hz : z ∈ Icc (0:ℝ) 1)
     (N : ℕ) : IntervalIntegrable (logCompare k a b α β N) volume 0 z := by
-  sorry
+  have ca : Continuous fun t : ℝ => ∑ n ∈ Finset.range N, a n * t ^ n + α * t ^ N :=
+    ((continuous_finsetSum (f := fun n (t : ℝ) => a n * t ^ n) _ fun n _ => by fun_prop)).add
+      (by fun_prop)
+  have cb : Continuous fun t : ℝ => ∑ n ∈ Finset.range N, b n * t ^ n + β * t ^ N :=
+    ((continuous_finsetSum (f := fun n (t : ℝ) => b n * t ^ n) _ fun n _ => by fun_prop)).add
+      (by fun_prop)
+  have h1 := intervalIntegrable_rpow_neg_mul_neg_log_mul hk hz ca.continuousOn
+  have h2 := intervalIntegrable_rpow_neg_mul (a := 0) (b := z) hk cb.continuousOn
+  exact h1.add h2
 
 /-- The integral of the comparison integrand: for `k < 1` and `z ∈ [0, 1]`,
 `∫ t in 0..z, logCompare k a b α β N t = z ^ (1 - k) *
   (∑ n < N, z ^ n / (n + 1 - k) * (a n * (1 / (n + 1 - k) - log z) + b n)
     + z ^ N / (N + 1 - k) * (α * (1 / (N + 1 - k) - log z) + β))`.
 
-Proof sketch.  Split the integrand into four pieces (`mul_add`, `intervalIntegral.integral_add`
+Proof.  Split the integrand into four pieces (`mul_add`, `intervalIntegral.integral_add`
 with the integrability statements of the proof of `intervalIntegrable_logCompare`):
 `integral_rpow_neg_mul_neg_log_mul_sum a`, `integral_rpow_neg_mul_neg_log_mul_pow` (times `α`,
 `intervalIntegral.integral_const_mul` after `mul_left_comm`), `integral_rpow_neg_mul_sum b` and
@@ -174,12 +213,53 @@ theorem integral_logCompare (a b : ℕ → ℝ) (α β : ℝ) (hk : k < 1) (hz :
       z ^ (1 - k) * (∑ n ∈ Finset.range N,
           z ^ n / (n + 1 - k) * (a n * (1 / (n + 1 - k) - Real.log z) + b n)
         + z ^ N / (N + 1 - k) * (α * (1 / (N + 1 - k) - Real.log z) + β)) := by
-  sorry
+  have h1 : IntervalIntegrable
+      (fun t : ℝ => t ^ (-k) * (-Real.log t * ∑ n ∈ Finset.range N, a n * t ^ n)) volume 0 z :=
+    intervalIntegrable_rpow_neg_mul_neg_log_mul
+      (g := fun t : ℝ => ∑ n ∈ Finset.range N, a n * t ^ n) hk hz
+      (continuous_finsetSum _ fun n _ => by fun_prop).continuousOn
+  have h2 : IntervalIntegrable (fun t : ℝ => α * (t ^ (-k) * (-Real.log t * t ^ N))) volume 0 z :=
+    (intervalIntegrable_rpow_neg_mul_neg_log_mul (g := fun t : ℝ => t ^ N) hk hz
+      (by fun_prop)).const_mul α
+  have h3 : IntervalIntegrable
+      (fun t : ℝ => t ^ (-k) * ∑ n ∈ Finset.range N, b n * t ^ n) volume 0 z :=
+    intervalIntegrable_rpow_neg_mul (a := 0) (b := z)
+      (g := fun t : ℝ => ∑ n ∈ Finset.range N, b n * t ^ n) hk
+      (continuous_finsetSum _ fun n _ => by fun_prop).continuousOn
+  have h4 : IntervalIntegrable (fun t : ℝ => β * (t ^ (-k) * t ^ N)) volume 0 z :=
+    (intervalIntegrable_rpow_neg_mul (a := 0) (b := z) (g := fun t : ℝ => t ^ N) hk
+      (by fun_prop)).const_mul β
+  have h12 : IntervalIntegrable (fun t : ℝ => t ^ (-k) * (-Real.log t *
+      ∑ n ∈ Finset.range N, a n * t ^ n) + α * (t ^ (-k) * (-Real.log t * t ^ N))) volume 0 z :=
+    h1.add h2
+  have h34 : IntervalIntegrable (fun t : ℝ => t ^ (-k) * ∑ n ∈ Finset.range N, b n * t ^ n +
+      β * (t ^ (-k) * t ^ N)) volume 0 z :=
+    h3.add h4
+  have e : logCompare k a b α β N = fun t : ℝ =>
+      (t ^ (-k) * (-Real.log t * ∑ n ∈ Finset.range N, a n * t ^ n)
+        + α * (t ^ (-k) * (-Real.log t * t ^ N)))
+      + (t ^ (-k) * ∑ n ∈ Finset.range N, b n * t ^ n + β * (t ^ (-k) * t ^ N)) := by
+    funext t
+    simp only [logCompare]
+    ring
+  rw [e, intervalIntegral.integral_add h12 h34, intervalIntegral.integral_add h1 h2,
+    intervalIntegral.integral_add h3 h4, intervalIntegral.integral_const_mul,
+    intervalIntegral.integral_const_mul, integral_rpow_neg_mul_neg_log_mul_sum a hk hz N,
+    integral_rpow_neg_mul_neg_log_mul_pow hk hz N, integral_rpow_neg_mul_sum b hk hz.1 N,
+    integral_rpow_neg_mul_pow hk hz.1 N]
+  have hs : ∑ n ∈ Finset.range N,
+      z ^ n / (n + 1 - k) * (a n * (1 / (n + 1 - k) - Real.log z) + b n) =
+      ∑ n ∈ Finset.range N, a n * z ^ n / (n + 1 - k) * (1 / (n + 1 - k) - Real.log z)
+        + ∑ n ∈ Finset.range N, b n * z ^ n / (n + 1 - k) := by
+    rw [← Finset.sum_add_distrib]
+    exact Finset.sum_congr rfl fun n _ => by ring
+  rw [hs]
+  ring
 
 /-- The comparison integrand with the partial sums and no remainder is a lower bound for the
 integrand of `JK`: for `0 < k` and `0 < t < 1`.
 
-Proof sketch.  Unfold `logCompare` (`zero_mul`, `add_zero`) and rewrite the right side with
+Proof.  Unfold `logCompare` (`zero_mul`, `add_zero`) and rewrite the right side with
 `logBetaIntegrand_eq_add`.  First summand: `∑ n < N, c n * t ^ n ≤ (1 - t) ^ (-k)`
 (`sum_range_binomCoeff_le hk.le`), multiplied by `-log t ≥ 0` (`Real.log_nonpos`) and by
 `t ^ (-k) ≥ 0`.  Second summand: `sum_harmCoeff_le hk`, multiplied by `t ^ (-k) ≥ 0`.
@@ -187,12 +267,19 @@ Proof sketch.  Unfold `logCompare` (`zero_mul`, `add_zero`) and rewrite the righ
 theorem logCompare_le_logBetaIntegrand (hk : 0 < k) {t : ℝ} (ht0 : 0 < t) (ht1 : t < 1) (N : ℕ) :
     logCompare k (binomCoeff k) (harmCoeff k) 0 0 N t ≤
       -Real.log (t * (1 - t)) * (t ^ (-k) * (1 - t) ^ (-k)) := by
-  sorry
+  rw [logBetaIntegrand_eq_add ⟨ht0, ht1⟩ k]
+  simp only [logCompare, zero_mul, add_zero]
+  have hpow : 0 ≤ t ^ (-k) := Real.rpow_nonneg ht0.le _
+  have hlog : 0 ≤ -Real.log t := neg_nonneg.2 (Real.log_nonpos ht0.le ht1.le)
+  have hA := sum_range_binomCoeff_le hk.le ht0.le ht1 N
+  have hB := sum_harmCoeff_le hk ht0.le ht1 N
+  exact add_le_add (mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left hA hlog) hpow)
+    (mul_le_mul_of_nonneg_left hB hpow)
 
 /-- The comparison integrand with the remainders `2 * t ^ N` and `2 * (1 / k + N + 1) * t ^ N`
 is an upper bound for the integrand of `JK`: for `0 < k < 1` and `0 < t ≤ 1 / 2`.
 
-Proof sketch.  Rewrite the left side with `logBetaIntegrand_eq_add`.  First summand:
+Proof.  Rewrite the left side with `logBetaIntegrand_eq_add`.  First summand:
 `(1 - t) ^ (-k) ≤ ∑ n < N, c n * t ^ n + 2 * t ^ N` (`rpow_neg_le_sum_add_two_mul`), multiplied
 by `-log t ≥ 0` and by `t ^ (-k) ≥ 0`.  Second summand: `le_sum_harmCoeff_add_two_mul`,
 multiplied by `t ^ (-k) ≥ 0`.  `add_le_add`. -/
@@ -200,7 +287,15 @@ theorem logBetaIntegrand_le_logCompare (hk : k ∈ Ioo (0:ℝ) 1) {t : ℝ} (ht0
     (ht2 : t ≤ 1 / 2) (N : ℕ) :
     -Real.log (t * (1 - t)) * (t ^ (-k) * (1 - t) ^ (-k)) ≤
       logCompare k (binomCoeff k) (harmCoeff k) 2 (2 * (1 / k + N + 1)) N t := by
-  sorry
+  have ht1 : t < 1 := by linarith
+  rw [logBetaIntegrand_eq_add ⟨ht0, ht1⟩ k]
+  simp only [logCompare]
+  have hpow : 0 ≤ t ^ (-k) := Real.rpow_nonneg ht0.le _
+  have hlog : 0 ≤ -Real.log t := neg_nonneg.2 (Real.log_nonpos ht0.le ht1.le)
+  have hA := rpow_neg_le_sum_add_two_mul hk.1.le hk.2.le ht0.le ht2 N
+  have hB := le_sum_harmCoeff_add_two_mul hk.1 hk.2.le ht0.le ht2 N
+  exact add_le_add (mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left hA hlog) hpow)
+    (mul_le_mul_of_nonneg_left hB hpow)
 
 /-- **Headline.** The lower series bound for the derivative in `k` of the incomplete beta
 integral: for `z ∈ [0, 1 / 2]`, `0 < k < 1` and every `N`,
