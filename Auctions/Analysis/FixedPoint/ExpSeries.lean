@@ -115,7 +115,32 @@ value satisfies `2 ^ W + ⌊⌊T * h / 2 ^ W⌋ / (n + 1)⌋ ≤ (1 + t * z / (n
 `Nat.cast_div_le` twice, `hT`, `hh` and `mul_le_mul`; the new `z` is nonnegative. -/
 theorem expHornerLo_le (ht : 0 ≤ t) (hz : 0 ≤ z) (hT : (T : ℝ) ≤ t * 2 ^ W)
     (hh : (h : ℝ) ≤ z * 2 ^ W) : (expHornerLo W T n h : ℝ) ≤ expH t n z * 2 ^ W := by
-  sorry
+  induction n generalizing h z with
+  | zero => simpa using hh
+  | succ n ih =>
+    rw [expHornerLo_succ, expH_succ]
+    have hn : (0 : ℝ) < (n : ℝ) + 1 := by positivity
+    have hW : (0 : ℝ) < 2 ^ W := by positivity
+    refine ih (by positivity) ?_
+    rw [Nat.shiftLeft_eq, Nat.shiftRight_eq_div_pow, one_mul]
+    push_cast
+    have h1 : (((T * h / 2 ^ W / (n + 1) : ℕ)) : ℝ) ≤ ((T * h / 2 ^ W : ℕ) : ℝ) / ((n : ℝ) + 1) := by
+      have := Nat.cast_div_le (α := ℝ) (m := T * h / 2 ^ W) (n := n + 1)
+      simpa using this
+    have h2 : ((T * h / 2 ^ W : ℕ) : ℝ) ≤ (T : ℝ) * h / 2 ^ W := by
+      have := Nat.cast_div_le (α := ℝ) (m := T * h) (n := 2 ^ W)
+      simpa using this
+    have h3 : (T : ℝ) * h ≤ t * z * 2 ^ W * 2 ^ W := by
+      have := mul_le_mul hT hh (Nat.cast_nonneg _) (by positivity)
+      nlinarith
+    have h4 : (T : ℝ) * h / 2 ^ W ≤ t * z * 2 ^ W := by
+      rw [div_le_iff₀ hW]; exact h3
+    have h5 : ((T * h / 2 ^ W : ℕ) : ℝ) / ((n : ℝ) + 1) ≤ t * z * 2 ^ W / ((n : ℝ) + 1) :=
+      div_le_div_of_nonneg_right (h2.trans h4) hn.le
+    have h6 : (1 + t * z / ((n : ℝ) + 1)) * 2 ^ W = 2 ^ W + t * z * 2 ^ W / ((n : ℝ) + 1) := by
+      field_simp
+    rw [h6]
+    linarith
 
 /-- Proof: induction on `n` for all `h`, `z`, as `expHornerLo_le`, with `le_shrUp_mul` and
 `le_divUp_mul` (cast to `ℝ`) for the two roundings up. -/
