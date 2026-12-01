@@ -131,6 +131,30 @@ structure JState.Inv (P : ℕ) (z k : ℝ) (n : ℕ) (s : JState) : Prop where
 
 variable {P : ℕ} {Z K lz : Ivl} {z k : ℝ}
 
+/-- A number in an interval with a positive lower end is positive. -/
+private theorem pos_of_contains_lo {a : Ivl} {r : ℝ} (ha : a.Contains P r) (h0 : 0 < a.lo) :
+    0 < r := by
+  have h2 : (0 : ℝ) < 2 ^ P := by positivity
+  have h3 : (0 : ℝ) < a.lo := by exact_mod_cast h0
+  by_contra hr
+  nlinarith [ha.1, not_lt.mp hr]
+
+/-- A number in an interval with upper end below `2 ^ P` is below `1`. -/
+private theorem lt_one_of_contains_hi {a : Ivl} {r : ℝ} (ha : a.Contains P r)
+    (h1 : a.hi < 2 ^ P) : r < 1 := by
+  have h2 : (0 : ℝ) < 2 ^ P := by positivity
+  have h3 : (a.hi : ℝ) < 2 ^ P := by exact_mod_cast h1
+  by_contra hr
+  nlinarith [ha.2, not_lt.mp hr]
+
+/-- The shift as a product. -/
+private theorem shiftLeft_eq_mul (n P : ℕ) : Nat.shiftLeft n P = n * 2 ^ P := Nat.shiftLeft_eq n P
+
+/-- Containment is preserved by rewriting the real number. -/
+private theorem contains_of_eq {a : Ivl} {r s : ℝ} (ha : a.Contains P r) (e : r = s) :
+    a.Contains P s :=
+  e ▸ ha
+
 theorem jLoop_zero (n : ℕ) (s : JState) : jLoop P Z K lz 0 n s = s := rfl
 
 theorem jLoop_succ (N n : ℕ) (s : JState) :
@@ -139,7 +163,17 @@ theorem jLoop_succ (N n : ℕ) (s : JState) :
 /-- Proof: `one_sound`, `zero_sound`, `binomCoeff_zero`, `harm_zero`, `pow_zero`,
 `Finset.sum_range_zero`. -/
 theorem jInit_inv : (jInit P).Inv P z k 0 := by
-  sorry
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  · show (one P).Contains P _
+    rw [binomCoeff_zero]; exact one_sound
+  · show zero.Contains P _
+    rw [harm_zero]; exact zero_sound
+  · show (one P).Contains P _
+    rw [pow_zero]; exact one_sound
+  · show zero.Contains P _
+    rw [Finset.sum_range_zero]; exact zero_sound
+  · show zero.Contains P _
+    rw [Finset.sum_range_zero]; exact zero_sound
 
 /-- The enclosure of `1 / (n + 1 - k)`.  Proof: `(natI P (n + 1)).sub K` contains `n + 1 - k`
 (`natI_sound`, `sub_sound`, `Nat.cast_succ`) and its lower end `(n + 1) * 2 ^ P - K.hi` is
@@ -147,7 +181,16 @@ positive by `h1` (unfold `natI`, `Ivl.sub`; `Nat.shiftLeft_eq`, `iadd_eq`, `ineg
 `divPos_sound` with `one_sound`. -/
 theorem inv_succ_sub_sound (n : ℕ) (hk : K.Contains P k) (h1 : K.hi < 2 ^ P) :
     ((one P).divPos P ((natI P (Nat.succ n)).sub K)).Contains P (1 / ((n : ℝ) + 1 - k)) := by
-  sorry
+  have hn : (natI P (Nat.succ n)).Contains P ((n : ℝ) + 1) := by
+    have := natI_sound (P := P) (Nat.succ n)
+    rwa [Nat.cast_succ] at this
+  have hpos : 0 < ((natI P (Nat.succ n)).sub K).lo := by
+    have h2 : (1 : ℤ) ≤ 2 ^ P := one_le_pow₀ (by norm_num)
+    show 0 < iadd (Int.ofNat (Nat.shiftLeft (Nat.succ n) P)) (ineg K.hi)
+    rw [iadd_eq, ineg_eq, shiftLeft_eq_mul, Int.ofNat_eq_natCast]
+    push_cast
+    nlinarith
+  exact divPos_sound one_sound (sub_sound hn hk) hpos
 
 /-- The enclosure of `1 / (k + n)`.  Proof: `K.add (natI P n)` contains `k + n` (`add_sound`,
 `natI_sound`) and its lower end `K.lo + n * 2 ^ P` is positive by `h0`; `divPos_sound` with
@@ -155,7 +198,12 @@ theorem inv_succ_sub_sound (n : ℕ) (hk : K.Contains P k) (h1 : K.hi < 2 ^ P) :
 theorem inv_add_nat_sound (n : ℕ) (hk : K.Contains P k) (h0 : 0 < K.lo) :
     ((one P).divPos P (K.add (natI P n))).Contains P (1 / (k + (n : ℝ))) ∧
       0 < (K.add (natI P n)).lo := by
-  sorry
+  have hpos : 0 < (K.add (natI P n)).lo := by
+    show 0 < iadd K.lo (Int.ofNat (Nat.shiftLeft n P))
+    rw [iadd_eq, shiftLeft_eq_mul, Int.ofNat_eq_natCast]
+    push_cast
+    positivity
+  exact ⟨divPos_sound one_sound (add_sound hk (natI_sound n)) hpos, hpos⟩
 
 /-- One step preserves the invariant.  Proof: `inv_succ_sub_sound` and `inv_add_nat_sound`
 enclose `1 / (n + 1 - k)` and `1 / (k + n)`; `(natI P (n + 1))` has the positive lower end
@@ -166,14 +214,48 @@ enclose `1 / (n + 1 - k)` and `1 / (k + n)`; `(natI P (n + 1))` has the positive
 theorem jStep_inv {n : ℕ} {s : JState} (hz : Z.Contains P z) (hk : K.Contains P k)
     (hl : lz.Contains P (Real.log z)) (h0 : 0 < K.lo) (h1 : K.hi < 2 ^ P)
     (hs : s.Inv P z k n) : (jStep P Z K lz n s).Inv P z k (n + 1) := by
-  sorry
+  obtain ⟨hc, hh, hzn, hsj, hsk⟩ := hs
+  have hinv := inv_succ_sub_sound (P := P) n hk h1
+  obtain ⟨hkn, -⟩ := inv_add_nat_sound (P := P) n hk h0
+  have hknI : (K.add (natI P n)).Contains P (k + n) := add_sound hk (natI_sound n)
+  have hn1 : (natI P (Nat.succ n)).Contains P ((n : ℝ) + 1) := by
+    have := natI_sound (P := P) (Nat.succ n)
+    rwa [Nat.cast_succ] at this
+  have hn1pos : 0 < (natI P (Nat.succ n)).lo := by
+    show 0 < Int.ofNat (Nat.shiftLeft (Nat.succ n) P)
+    rw [shiftLeft_eq_mul, Int.ofNat_eq_natCast]
+    positivity
+  have ht : ((s.c.mul P s.zn).mul P ((one P).divPos P ((natI P (Nat.succ n)).sub K))).Contains P
+      (binomCoeff k n * z ^ n / ((n : ℝ) + 1 - k)) :=
+    contains_of_eq (mul_sound (mul_sound hc hzn) hinv) (mul_one_div _ _)
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  · show ((s.c.mul P (K.add (natI P n))).divPos P (natI P (Nat.succ n))).Contains P _
+    rw [binomCoeff_succ, ← mul_div_assoc]
+    exact divPos_sound (mul_sound hc hknI) hn1 hn1pos
+  · show (s.h.add ((one P).divPos P (K.add (natI P n)))).Contains P _
+    rw [harm_succ]
+    exact add_sound hh hkn
+  · show (s.zn.mul P Z).Contains P _
+    rw [pow_succ]
+    exact mul_sound hzn hz
+  · show (s.sj.add ((s.c.mul P s.zn).mul P ((one P).divPos P ((natI P (Nat.succ n)).sub K)))).Contains P _
+    rw [Finset.sum_range_succ]
+    exact add_sound hsj ht
+  · show (s.sk.add (((s.c.mul P s.zn).mul P ((one P).divPos P ((natI P (Nat.succ n)).sub K))).mul P
+      ((s.h.add ((one P).divPos P ((natI P (Nat.succ n)).sub K))).sub lz))).Contains P _
+    rw [Finset.sum_range_succ]
+    exact add_sound hsk (mul_sound ht (sub_sound (add_sound hh hinv) hl))
 
 /-- The loop preserves the invariant.  Proof: induction on `N` for all `n` and `s`, with
 `jLoop_zero`, `jLoop_succ`, `jStep_inv` and `Nat.add_succ`, `Nat.succ_add`. -/
 theorem jLoop_inv {n : ℕ} {s : JState} (hz : Z.Contains P z) (hk : K.Contains P k)
     (hl : lz.Contains P (Real.log z)) (h0 : 0 < K.lo) (h1 : K.hi < 2 ^ P) (N : ℕ)
     (hs : s.Inv P z k n) : (jLoop P Z K lz N n s).Inv P z k (n + N) := by
-  sorry
+  induction N generalizing n s with
+  | zero => rw [jLoop_zero]; exact hs
+  | succ N ih =>
+    rw [jLoop_succ, show n + (N + 1) = n + 1 + N by omega]
+    exact ih (jStep_inv hz hk hl h0 h1 hs)
 
 /-- A partial sum with a remainder: if `S` contains `σ`, `T` contains `τ` and
 `σ ≤ q ≤ σ + τ`, then `⟨S.lo, S.hi + T.hi⟩` contains `q`.  Proof: `iadd_eq`, `Int.cast_add`;
@@ -181,7 +263,12 @@ theorem jLoop_inv {n : ℕ} {s : JState} (hz : Z.Contains P z) (hk : K.Contains 
 (`mul_le_mul_of_nonneg_right`, `add_mul`). -/
 theorem widen_sound {S T : Ivl} {σ τ q : ℝ} (hS : S.Contains P σ) (hT : T.Contains P τ)
     (h1 : σ ≤ q) (h2 : q ≤ σ + τ) : Ivl.Contains P ⟨S.lo, iadd S.hi T.hi⟩ q := by
-  sorry
+  have hP : (0 : ℝ) ≤ 2 ^ P := by positivity
+  refine ⟨hS.1.trans (mul_le_mul_of_nonneg_right h1 hP), ?_⟩
+  show q * 2 ^ P ≤ ((iadd S.hi T.hi : ℤ) : ℝ)
+  rw [iadd_eq, Int.cast_add]
+  have h4 : q * 2 ^ P ≤ (σ + τ) * 2 ^ P := mul_le_mul_of_nonneg_right h2 hP
+  linarith [hS.2, hT.2, add_mul σ τ ((2 : ℝ) ^ P)]
 
 /-- The enclosure of the remainder `2 * z ^ N / (N + 1 - k)` of the series of `J`.  Proof:
 `dbl_sound hzn`, `inv_succ_sub_sound`, `mul_sound`, and
@@ -190,7 +277,7 @@ theorem tj_sound (N : ℕ) {zn : Ivl} (hzn : zn.Contains P (z ^ N)) (hk : K.Cont
     (h1 : K.hi < 2 ^ P) :
     ((dbl zn).mul P ((one P).divPos P ((natI P (Nat.succ N)).sub K))).Contains P
       (2 * z ^ N / ((N : ℝ) + 1 - k)) := by
-  sorry
+  exact contains_of_eq (mul_sound (dbl_sound hzn) (inv_succ_sub_sound N hk h1)) (mul_one_div _ _)
 
 /-- The enclosure of the remainder of the series of `JK`.  Proof: `tj_sound` for the first
 factor; the second factor `1 / k + (N + 1) + (1 / (N + 1 - k) - log z)` by `divPos_sound`
@@ -203,7 +290,13 @@ theorem tk_sound (N : ℕ) {zn : Ivl} (hzn : zn.Contains P (z ^ N)) (hk : K.Cont
         (((one P).divPos P ((natI P (Nat.succ N)).sub K)).sub lz))).Contains P
       (2 * z ^ N / ((N : ℝ) + 1 - k) *
         (1 / k + N + 1 + 1 / ((N : ℝ) + 1 - k) - Real.log z)) := by
-  sorry
+  have hn1 : (natI P (Nat.succ N)).Contains P ((N : ℝ) + 1) := by
+    have := natI_sound (P := P) (Nat.succ N)
+    rwa [Nat.cast_succ] at this
+  refine contains_of_eq (mul_sound (tj_sound N hzn hk h1)
+    (add_sound (add_sound (divPos_sound one_sound hk h0) hn1)
+      (sub_sound (inv_succ_sub_sound N hk h1) hl))) ?_
+  ring
 
 /-- The enclosure of `J z k`, for every number of terms.  Proof: `0 < z` from `hz0`;
 `log_sound`, `jLoop_inv` from `jInit_inv` give enclosures `S` of the partial sum `σ` and of
@@ -214,7 +307,19 @@ theorem tk_sound (N : ℕ) {zn : Ivl} (hzn : zn.Contains P (z ^ N)) (hk : K.Cont
 theorem jWith_sound_j (N : ℕ) (hz : Z.Contains P z) (hk : K.Contains P k) (hz0 : 0 < Z.lo)
     (hz2 : z ≤ 1 / 2) (h0 : 0 < K.lo) (h1 : K.hi < 2 ^ P) :
     (jWith P N Z K).j.Contains P (J z k) := by
-  sorry
+  have hzpos : 0 < z := pos_of_contains_lo hz hz0
+  have hkpos : 0 < k := pos_of_contains_lo hk h0
+  have hk1 : k < 1 := lt_one_of_contains_hi hk h1
+  have hl := Ivl.log_sound hz hz0
+  have hs := jLoop_inv hz hk hl h0 h1 N (jInit_inv (P := P) (z := z) (k := k))
+  rw [Nat.zero_add] at hs
+  have hzp := expMul_sound hzpos (sub_sound (one_sound (P := P)) hk) hl
+  have hzp0 : 0 < z ^ (1 - k) := Real.rpow_pos_of_pos hzpos _
+  have hlow := J_lower ⟨hzpos.le, hz2⟩ ⟨hkpos.le, hk1⟩ N
+  have hup := J_upper ⟨hzpos.le, hz2⟩ ⟨hkpos.le, hk1⟩ N
+  have hw := widen_sound hs.sj (tj_sound N hs.zn hk h1) (q := J z k / z ^ (1 - k))
+    ((le_div_iff₀' hzp0).2 hlow) ((div_le_iff₀' hzp0).2 hup)
+  exact contains_of_eq (mul_sound hzp hw) (mul_div_cancel₀ _ hzp0.ne')
 
 /-- The enclosure of `JK z k`, for every number of terms.  Proof: as `jWith_sound_j`, with the
 second partial sum, `JK_lower`, `JK_upper`, the remainder
@@ -223,7 +328,19 @@ and `widen_sound`. -/
 theorem jWith_sound_jk (N : ℕ) (hz : Z.Contains P z) (hk : K.Contains P k) (hz0 : 0 < Z.lo)
     (hz2 : z ≤ 1 / 2) (h0 : 0 < K.lo) (h1 : K.hi < 2 ^ P) :
     (jWith P N Z K).jk.Contains P (JK z k) := by
-  sorry
+  have hzpos : 0 < z := pos_of_contains_lo hz hz0
+  have hkpos : 0 < k := pos_of_contains_lo hk h0
+  have hk1 : k < 1 := lt_one_of_contains_hi hk h1
+  have hl := Ivl.log_sound hz hz0
+  have hs := jLoop_inv hz hk hl h0 h1 N (jInit_inv (P := P) (z := z) (k := k))
+  rw [Nat.zero_add] at hs
+  have hzp := expMul_sound hzpos (sub_sound (one_sound (P := P)) hk) hl
+  have hzp0 : 0 < z ^ (1 - k) := Real.rpow_pos_of_pos hzpos _
+  have hlow := JK_lower ⟨hzpos.le, hz2⟩ ⟨hkpos, hk1⟩ N
+  have hup := JK_upper ⟨hzpos.le, hz2⟩ ⟨hkpos, hk1⟩ N
+  have hw := widen_sound hs.sk (tk_sound N hs.zn hk hl h0 h1) (q := JK z k / z ^ (1 - k))
+    ((le_div_iff₀' hzp0).2 hlow) ((div_le_iff₀' hzp0).2 hup)
+  exact contains_of_eq (mul_sound hzp hw) (mul_div_cancel₀ _ hzp0.ne')
 
 /-- The enclosures of `J z k` and `JK z k` for `z ≤ 1 / 2`.  Proof: `capHi_sound` with
 `z * 2 ^ P ≤ (halfI P).hi` (`halfI_sound`), then `jWith_sound_j`, `jWith_sound_jk`; the lower
@@ -231,7 +348,11 @@ end is unchanged by `capHi`. -/
 theorem jI_sound (hz : Z.Contains P z) (hk : K.Contains P k) (hz0 : 0 < Z.lo)
     (hz2 : z ≤ 1 / 2) (h0 : 0 < K.lo) (h1 : K.hi < 2 ^ P) :
     (jI P Z K).j.Contains P (J z k) ∧ (jI P Z K).jk.Contains P (JK z k) := by
-  sorry
+  have hm : z * 2 ^ P ≤ ((halfI P).hi : ℝ) := by
+    have h2 : (0 : ℝ) ≤ 2 ^ P := by positivity
+    exact (mul_le_mul_of_nonneg_right hz2 h2).trans (halfI_sound (P := P)).2
+  have hc := capHi_sound hz hm
+  exact ⟨jWith_sound_j _ hc hk hz0 hz2 h0 h1, jWith_sound_jk _ hc hk hz0 hz2 h0 h1⟩
 
 /-- The enclosures of `J z k` and `JK z k` for `z ∈ (0, 1)`.  Proof: if the test holds then
 `z ≤ 1 / 2` (`intLe_iff`, `halfI_sound`) and `jI_sound` applies.  Otherwise split on
@@ -243,14 +364,37 @@ theorem jAny_sound {u : Ivl} {Jh : JPair} (hz : Z.Contains P z) (hu : u.Contains
     (hk : K.Contains P k) (hz0 : 0 < Z.lo) (hu0 : 0 < u.lo) (h0 : 0 < K.lo) (h1 : K.hi < 2 ^ P)
     (hJh : Jh.j.Contains P (J (1 / 2) k) ∧ Jh.jk.Contains P (JK (1 / 2) k)) :
     (jAny P Z u K Jh).j.Contains P (J z k) ∧ (jAny P Z u K Jh).jk.Contains P (JK z k) := by
-  sorry
+  have hk1 : k < 1 := lt_one_of_contains_hi hk h1
+  have hu1 : 0 < 1 - z := pos_of_contains_lo hu hu0
+  unfold jAny
+  cases h : intLe Z.hi (halfI P).lo
+  · simp only [Bool.cond_false]
+    by_cases hz2 : z ≤ 1 / 2
+    · have hj := jI_sound hz hk hz0 hz2 h0 h1
+      exact ⟨hull_sound (Or.inl hj.1), hull_sound (Or.inl hj.2)⟩
+    · have hu2 : 1 - z ≤ 1 / 2 := by linarith
+      have hj := jI_sound hu hk hu0 hu2 h0 h1
+      have hz1 : 1 - z ∈ Set.Icc (0 : ℝ) 1 := ⟨hu1.le, by linarith⟩
+      have eJ : J z k = 2 * J (1 / 2) k - J (1 - z) k := by
+        have := J_one_sub hk1 hz1
+        rw [sub_sub_cancel, J_one hk1] at this
+        exact this
+      have eK : JK z k = 2 * JK (1 / 2) k - JK (1 - z) k := by
+        have := JK_one_sub hk1 hz1
+        rw [sub_sub_cancel, JK_one hk1] at this
+        exact this
+      refine ⟨hull_sound (Or.inr ?_), hull_sound (Or.inr ?_)⟩
+      · rw [eJ]; exact sub_sound (dbl_sound hJh.1) hj.1
+      · rw [eK]; exact sub_sound (dbl_sound hJh.2) hj.2
+  · simp only [Bool.cond_true]
+    exact jI_sound hz hk hz0 (le_half_of_intLe h hz) h0 h1
 
 /-- The pair at `1 / 2`.  Proof: `halfI_sound`, `halfI_lo_pos` with `one_le_prec h0
 hk.lo_le_hi h1`, and `jI_sound` at `z = 1 / 2`. -/
 theorem jHalf_sound (hk : K.Contains P k) (h0 : 0 < K.lo) (h1 : K.hi < 2 ^ P) :
     (jI P (halfI P) K).j.Contains P (J (1 / 2) k) ∧
       (jI P (halfI P) K).jk.Contains P (JK (1 / 2) k) := by
-  sorry
+  exact jI_sound halfI_sound hk (halfI_lo_pos (one_le_prec h0 hk.lo_le_hi h1)) le_rfl h0 h1
 
 /-- The first rule of `hintI`, for `1 / 2 ≤ x`.  Proof: `k < 1` from `h1`, `0 < y` from `hy0`,
 so `x ≤ 1`; `Hint_eq_of_half_le` and `HintK_eq_of_half_le` give `J (1 - x) - J y` and
@@ -261,7 +405,14 @@ theorem hintI_left_sound {Y u : Ivl} {x y : ℝ} (hy : Y.Contains P y)
     (h0 : 0 < K.lo) (h1 : K.hi < 2 ^ P) (hx2 : 1 / 2 ≤ x) (hxy : x + y ≤ 1) :
     ((jI P u K).sub (jI P Y K)).j.Contains P (Hint x y k) ∧
       ((jI P u K).sub (jI P Y K)).jk.Contains P (HintK x y k) := by
-  sorry
+  have hk1 : k < 1 := lt_one_of_contains_hi hk h1
+  have hy' : 0 < y := pos_of_contains_lo hy hy0
+  have hu2 : 1 - x ≤ 1 / 2 := by linarith
+  have hju := jI_sound hu hk hu0 hu2 h0 h1
+  have hjy := jI_sound hy hk hy0 (by linarith) h0 h1
+  rw [Hint_eq_of_half_le ⟨hx2, by linarith⟩ hy'.le hxy hk1,
+    HintK_eq_of_half_le ⟨hx2, by linarith⟩ hy'.le hxy hk1]
+  exact ⟨sub_sound hju.1 hjy.1, sub_sound hju.2 hjy.2⟩
 
 /-- The second rule of `hintI`, for `1 / 2 ≤ y`.  Proof: as `hintI_left_sound`, with
 `Hint_eq_of_half_le'` and `HintK_eq_of_half_le'`. -/
@@ -270,7 +421,14 @@ theorem hintI_right_sound {X v : Ivl} {x y : ℝ} (hx : X.Contains P x)
     (h0 : 0 < K.lo) (h1 : K.hi < 2 ^ P) (hy2 : 1 / 2 ≤ y) (hxy : x + y ≤ 1) :
     ((jI P v K).sub (jI P X K)).j.Contains P (Hint x y k) ∧
       ((jI P v K).sub (jI P X K)).jk.Contains P (HintK x y k) := by
-  sorry
+  have hk1 : k < 1 := lt_one_of_contains_hi hk h1
+  have hx' : 0 < x := pos_of_contains_lo hx hx0
+  have hv2 : 1 - y ≤ 1 / 2 := by linarith
+  have hjv := jI_sound hv hk hv0 hv2 h0 h1
+  have hjx := jI_sound hx hk hx0 (by linarith) h0 h1
+  rw [Hint_eq_of_half_le' ⟨hy2, by linarith⟩ hx'.le hxy hk1,
+    HintK_eq_of_half_le' ⟨hy2, by linarith⟩ hx'.le hxy hk1]
+  exact ⟨sub_sound hjv.1 hjx.1, sub_sound hjv.2 hjx.2⟩
 
 /-- The third rule of `hintI`, for `x, y ∈ (0, 1)`.  Proof: `x, y ∈ (0, 1)` from the four
 positive lower ends; `Hint_eq_two_mul_J_half_sub` and its analogue
@@ -285,7 +443,22 @@ theorem hintI_mid_sound {X Y u v : Ivl} {x y : ℝ} (hx : X.Contains P x) (hy : 
         (jAny P Y v K (jI P (halfI P) K))).j.Contains P (Hint x y k) ∧
       (((jI P (halfI P) K).dbl.sub (jAny P X u K (jI P (halfI P) K))).sub
         (jAny P Y v K (jI P (halfI P) K))).jk.Contains P (HintK x y k) := by
-  sorry
+  have hk1 : k < 1 := lt_one_of_contains_hi hk h1
+  have hx' : 0 < x := pos_of_contains_lo hx hx0
+  have hy' : 0 < y := pos_of_contains_lo hy hy0
+  have hu' : 0 < 1 - x := pos_of_contains_lo hu hu0
+  have hv' : 0 < 1 - y := pos_of_contains_lo hv hv0
+  have hxI : x ∈ Set.Icc (0 : ℝ) 1 := ⟨hx'.le, by linarith⟩
+  have hyI : y ∈ Set.Icc (0 : ℝ) 1 := ⟨hy'.le, by linarith⟩
+  have hJh := jHalf_sound hk h0 h1
+  have hax := jAny_sound hx hu hk hx0 hu0 h0 h1 hJh
+  have hay := jAny_sound hy hv hk hy0 hv0 h0 h1 hJh
+  have eK : HintK x y k = 2 * JK (1 / 2) k - JK x k - JK y k := by
+    rw [HintK_eq_JK_sub_JK hxI hyI hk1, JK_one_sub hk1 hyI, JK_one hk1]
+    ring
+  rw [Hint_eq_two_mul_J_half_sub hxI hyI hk1, eK]
+  exact ⟨sub_sound (sub_sound (dbl_sound hJh.1) hax.1) hay.1,
+    sub_sound (sub_sound (dbl_sound hJh.2) hax.2) hay.2⟩
 
 /-- The enclosures of `Hint x y k` and `HintK x y k` on `x + y ≤ 1`: by cases on the two tests
 of `hintI`, the three rules `hintI_left_sound`, `hintI_right_sound`, `hintI_mid_sound`. -/
