@@ -43,37 +43,37 @@ other; every file can be proved from the statements of the files it imports.
 
 ## B. The block inequality (`Block.lean`, namespace `Auctions.Extremal`)
 
-For `0 < x ≤ y ≤ 1` put `blockMass x y k = 1 - (x/y)^k` and
-`blockMoment x y k = k/(1-k) (x^k y^(1-k) - x)`: the mass and the first moment of the law of `V_x`
+For `0 < x ≤ y ≤ 1` put `powerBlockMass x y k = 1 - (x/y)^k` and
+`powerBlockMoment x y k = k/(1-k) (x^k y^(1-k) - x)`: the mass and the first moment of the law of `V_x`
 on `[x, y)`. (Conditioned on `V_x ≥ y`, which has probability `(x/y)^k`, `V_x` has the law of
 `V_y`.) The proofs below use only the closed forms and the weighted inequality of the means
-`u^k v^(1-k) ≤ k u + (1-k) v` (B0, `rpow_mul_rpow_le`, proved).
+`u^k v^(1-k) ≤ k u + (1-k) v` (B0, `block_rpow_mul_rpow_le`, proved).
 
-**B1 (`blockMass_nonneg`, proved; `mul_blockMass_le_blockMoment`, `blockMoment_le_mul_blockMass`,
-leaves).** `0 ≤ blockMass` and `x · blockMass ≤ blockMoment ≤ y · blockMass`. *Proof.*
-`(1-k)(blockMoment - x blockMass) = (x/y)^k (k y + (1-k) x - x^(1-k) y^k)` and
-`(1-k)(y blockMass - blockMoment) = (1-k) y + k x - x^k y^(1-k)`; both brackets are nonnegative
+**B1 (`powerBlockMass_nonneg`, proved; `mul_powerBlockMass_le_powerBlockMoment`, `powerBlockMoment_le_mul_powerBlockMass`,
+leaves).** `0 ≤ powerBlockMass` and `x · powerBlockMass ≤ powerBlockMoment ≤ y · powerBlockMass`. *Proof.*
+`(1-k)(powerBlockMoment - x powerBlockMass) = (x/y)^k (k y + (1-k) x - x^(1-k) y^k)` and
+`(1-k)(y powerBlockMass - powerBlockMoment) = (1-k) y + k x - x^k y^(1-k)`; both brackets are nonnegative
 by B0.
 
-**B2 (`potential_sub_of_le`, leaf).** For `τ ≤ x`:
-`Φ(x,τ) - (x/y)^k Φ(y,τ) = blockMoment - τ blockMass`. *Proof.* Both potentials are `m - τ`, and
-`m_x - (x/y)^k m_y = blockMoment` because `(x/y)^k y^k = x^k` and `(x/y)^k y = x^k y^(1-k)`.
+**B2 (`potential_sub_mul_potential_of_le`, leaf).** For `τ ≤ x`:
+`Φ(x,τ) - (x/y)^k Φ(y,τ) = powerBlockMoment - τ powerBlockMass`. *Proof.* Both potentials are `m - τ`, and
+`m_x - (x/y)^k m_y = powerBlockMoment` because `(x/y)^k y^k = x^k` and `(x/y)^k y = x^k y^(1-k)`.
 
-**B3 (`potential_sub_of_mem_Icc`, `potential_sub_of_one_le`, leaves).** For `y ≤ τ ≤ 1` and for
-`1 ≤ τ`: `Φ(x,τ) - (x/y)^k Φ(y,τ) = τ blockMass - blockMoment`. *Proof.* Closed forms; for
+**B3 (`potential_sub_mul_potential_of_mem_Icc`, `potential_sub_mul_potential_of_one_le`, leaves).** For `y ≤ τ ≤ 1` and for
+`1 ≤ τ`: `Φ(x,τ) - (x/y)^k Φ(y,τ) = τ powerBlockMass - powerBlockMoment`. *Proof.* Closed forms; for
 `y ≤ τ ≤ 1` the terms `x^k τ^(1-k)` cancel.
 
-**B4 (`blockMoment_sub_le_potential_sub`, `sub_blockMoment_le_potential_sub`, leaves).** For
-`x ≤ τ ≤ y`: `±(blockMoment - τ blockMass) ≤ Φ(x,τ) - (x/y)^k Φ(y,τ)`. *Proof.* The two
+**B4 (`powerBlockMoment_sub_le_potential_sub`, `sub_powerBlockMoment_le_potential_sub`, leaves).** For
+`x ≤ τ ≤ y`: `±(powerBlockMoment - τ powerBlockMass) ≤ Φ(x,τ) - (x/y)^k Φ(y,τ)`. *Proof.* The two
 differences are `2/(1-k) ((1-k) τ + k x - x^k τ^(1-k))` and
 `2/(1-k) (x/y)^k (k y + (1-k) τ - y^k τ^(1-k))`, nonnegative by B0.
 
-**B5 (`abs_blockMoment_sub_add_le_potential`, leaf; the block inequality).** For every `τ`,
+**B5 (`abs_powerBlockMoment_sub_add_le_potential`, leaf; the block inequality).** For every `τ`,
 
-    |blockMoment - τ blockMass| + (x/y)^k Φ(y, τ) ≤ Φ(x, τ).
+    |powerBlockMoment - τ powerBlockMass| + (x/y)^k Φ(y, τ) ≤ Φ(x, τ).
 
-*Proof.* Four positions of `τ`. `τ ≤ x`: B2, and `blockMoment - τ blockMass ≥ 0` by B1.
-`x ≤ τ ≤ y`: B4. `τ ≥ y`: B3, and `τ blockMass - blockMoment ≥ 0` by B1.
+*Proof.* Four positions of `τ`. `τ ≤ x`: B2, and `powerBlockMoment - τ powerBlockMass ≥ 0` by B1.
+`x ≤ τ ≤ y`: B4. `τ ≥ y`: B3, and `τ powerBlockMass - powerBlockMoment ≥ 0` by B1.
 
 ## A. The atoms of a stretch (`Atoms.lean`)
 
@@ -116,14 +116,14 @@ at most one; the power `1/(1-k)` is monotone.
 **F2 (`stretchWeight_flow`, leaf).** `(Δ_h + p_h) π_h (x_h/x_{h+1})^k = Δ_h π_{h+1}`. *Proof.*
 A4 at `h` and `h + 1`, and F1.
 
-**F3 (`stretchWeight_mul_blockMoment`, leaf).**
-`(Δ_h + p_h) π_h blockMoment(x_h, x_{h+1}) = p_h v_h`. *Proof.*
+**F3 (`stretchWeight_mul_powerBlockMoment`, leaf).**
+`(Δ_h + p_h) π_h powerBlockMoment(x_h, x_{h+1}) = p_h v_h`. *Proof.*
 `(Δ_h + p_h) π_h x_h^k x_{h+1}^(1-k) = Δ_h ϑ_{h+1} x_{h+1}^(1-k) = Δ_h v_{h+1}` by A4, F1, A1; then F1.
 
 **F4 (`stretchRest_eq`, `stretchRest_nonneg`, leaves).** With
 `rest_h = p_h - (Δ_h + p_h) π_h + Δ_h π_{h+1}` (`stretchRest`):
-`(Δ_h + p_h) π_h blockMass(x_h, x_{h+1}) = p_h - rest_h` and `rest_h ≥ 0`. *Proof.* F2; and by B1
-and F3, `x_h (Δ_h + p_h) π_h blockMass ≤ p_h v_h = p_h π_h x_h ≤ p_h x_h` (A6).
+`(Δ_h + p_h) π_h powerBlockMass(x_h, x_{h+1}) = p_h - rest_h` and `rest_h ≥ 0`. *Proof.* F2; and by B1
+and F3, `x_h (Δ_h + p_h) π_h powerBlockMass ≤ p_h v_h = p_h π_h x_h ≤ p_h x_h` (A6).
 
 **F5 (`block_bound`, `scaled_block_bound`, leaves).** For every `τ` and `s ∈ [0, 1]`,
 

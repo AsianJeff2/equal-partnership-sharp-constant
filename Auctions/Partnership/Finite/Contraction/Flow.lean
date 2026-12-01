@@ -13,7 +13,7 @@ Notation of `Atoms.lean`: values `v_h`, masses `ϑ_h`, atoms `x_h`, weights `π_
 `[a, b)`, and `Φ(x, τ) = Extremal.potential x k τ`.  For `h < b` the mass `(Δ_h + p_h) π_h` of
 the power law at `x_h` is cut at `x_{h+1}`: the part above `x_{h+1}` is the mass
 `Δ_h π_{h+1}` of the power law at `x_{h+1}` (`stretchWeight_flow`), and the block
-`[x_h, x_{h+1})` has first moment `p_h v_h` (`stretchWeight_mul_blockMoment`) and mass
+`[x_h, x_{h+1})` has first moment `p_h v_h` (`stretchWeight_mul_powerBlockMoment`) and mass
 `p_h - stretchRest`, where `stretchRest ≥ 0` (`stretchRest_nonneg`).  With the block inequality
 of `Block.lean` this gives
 
@@ -62,15 +62,15 @@ theorem stretchWeight_flow (hk : k ∈ Ioo (0 : ℝ) 1) (hh : h < b)
 
 /-- The first moment of the block `[x_h, x_{h+1})` of the mass `(Δ_h + p_h) π_h` is `p_h v_h`.
 
-Proof sketch.  Unfold `Extremal.blockMoment`.  `(Δ_h + p_h) π_h x_h ^ k = Δ_h ϑ_{h+1}`
+Proof sketch.  Unfold `Extremal.powerBlockMoment`.  `(Δ_h + p_h) π_h x_h ^ k = Δ_h ϑ_{h+1}`
 (`stretchWeight_mul_atom_rpow`, `stretchMass_flow`) and
 `ϑ_{h+1} x_{h+1} ^ (1 - k) = π_{h+1} x_{h+1} ^ k x_{h+1} ^ (1 - k) = π_{h+1} x_{h+1} = v_{h+1}`
 (`Real.rpow_add`, `stretchWeight_mul_atom`); also `π_h x_h = v_h`.  The claim is then
 `stretchValue_flow`. -/
-theorem stretchWeight_mul_blockMoment (hk : k ∈ Ioo (0 : ℝ) 1) (hh : h < b)
+theorem stretchWeight_mul_powerBlockMoment (hk : k ∈ Ioo (0 : ℝ) 1) (hh : h < b)
     (hp : ∀ l, h ≤ l → l < b → 0 < p l) (hΔ : ∀ l, h ≤ l → l < b → 0 < Δ l) :
     (Δ h + p h) * stretchWeight k p Δ b h *
-        Extremal.blockMoment (stretchAtom k p Δ b h) (stretchAtom k p Δ b (h + 1)) k =
+        Extremal.powerBlockMoment (stretchAtom k p Δ b h) (stretchAtom k p Δ b (h + 1)) k =
       p h * stretchValue k p Δ b h := by
   sorry
 
@@ -81,21 +81,21 @@ noncomputable def stretchRest (k : ℝ) (p Δ : ℕ → ℝ) (b h : ℕ) : ℝ :
 
 /-- The mass of the block `[x_h, x_{h+1})` of the mass `(Δ_h + p_h) π_h` is `p_h - stretchRest`.
 
-Proof sketch.  Unfold `stretchRest` and `Extremal.blockMass`, expand, and use
+Proof sketch.  Unfold `stretchRest` and `Extremal.powerBlockMass`, expand, and use
 `stretchWeight_flow`. -/
 theorem stretchRest_eq (hk : k ∈ Ioo (0 : ℝ) 1) (hh : h < b)
     (hp : ∀ l, h ≤ l → l < b → 0 < p l) (hΔ : ∀ l, h ≤ l → l < b → 0 < Δ l) :
     stretchRest k p Δ b h = p h - (Δ h + p h) * stretchWeight k p Δ b h *
-      Extremal.blockMass (stretchAtom k p Δ b h) (stretchAtom k p Δ b (h + 1)) k := by
+      Extremal.powerBlockMass (stretchAtom k p Δ b h) (stretchAtom k p Δ b (h + 1)) k := by
   sorry
 
 /-- The rest of a block is nonnegative.
 
-Proof sketch.  By `stretchRest_eq` it suffices that `c * blockMass ≤ p_h` for
-`c = (Δ_h + p_h) π_h ≥ 0`.  By `Extremal.mul_blockMass_le_blockMoment` (with
-`stretchAtom_le_succ`) and `stretchWeight_mul_blockMoment`,
-`x_h * (c * blockMass) ≤ c * blockMoment = p_h v_h = p_h π_h x_h` (`stretchWeight_mul_atom`),
-so `c * blockMass ≤ p_h π_h ≤ p_h` (`stretchWeight_le_one`). -/
+Proof sketch.  By `stretchRest_eq` it suffices that `c * powerBlockMass ≤ p_h` for
+`c = (Δ_h + p_h) π_h ≥ 0`.  By `Extremal.mul_powerBlockMass_le_powerBlockMoment` (with
+`stretchAtom_le_succ`) and `stretchWeight_mul_powerBlockMoment`,
+`x_h * (c * powerBlockMass) ≤ c * powerBlockMoment = p_h v_h = p_h π_h x_h`
+(`stretchWeight_mul_atom`), so `c * powerBlockMass ≤ p_h π_h ≤ p_h` (`stretchWeight_le_one`). -/
 theorem stretchRest_nonneg (hk : k ∈ Ioo (0 : ℝ) 1) (hh : h < b)
     (hp : ∀ l, h ≤ l → l < b → 0 < p l) (hΔ : ∀ l, h ≤ l → l < b → 0 < Δ l) :
     0 ≤ stretchRest k p Δ b h := by
@@ -103,12 +103,12 @@ theorem stretchRest_nonneg (hk : k ∈ Ioo (0 : ℝ) 1) (hh : h < b)
 
 /-- The bound of one block.
 
-Proof sketch.  Multiply `Extremal.abs_blockMoment_sub_add_le_potential` (for `x = x_h`,
+Proof sketch.  Multiply `Extremal.abs_powerBlockMoment_sub_add_le_potential` (for `x = x_h`,
 `y = x_{h+1}`; hypotheses from `stretchAtom_pos`, `stretchAtom_le_succ`, `stretchAtom_le_one`)
 by `c = (Δ_h + p_h) π_h ≥ 0` and move `c` inside the absolute value (`abs_mul`,
-`abs_of_nonneg`).  Then `c * blockMoment = p_h v_h` (`stretchWeight_mul_blockMoment`),
-`c * blockMass = p_h - stretchRest` (`stretchRest_eq`) and `c * (x_h / x_{h+1}) ^ k = Δ_h π_{h+1}`
-(`stretchWeight_flow`).  Finally
+`abs_of_nonneg`).  Then `c * powerBlockMoment = p_h v_h` (`stretchWeight_mul_powerBlockMoment`),
+`c * powerBlockMass = p_h - stretchRest` (`stretchRest_eq`) and
+`c * (x_h / x_{h+1}) ^ k = Δ_h π_{h+1}` (`stretchWeight_flow`).  Finally
 `p_h |v_h - τ| = |(p_h v_h - τ (p_h - rest)) - τ rest| ≤ |p_h v_h - τ (p_h - rest)| + rest |τ|`
 (`abs_sub`, `abs_mul`, `stretchRest_nonneg`). -/
 theorem block_bound (hk : k ∈ Ioo (0 : ℝ) 1) (hh : h < b)
