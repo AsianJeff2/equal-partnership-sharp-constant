@@ -2834,15 +2834,43 @@ and another when `1 ≤ x + y` (`Scalar/Defs.lean`).
   the bounded box `1/2 ≤ A`, `1/2 ≤ B`, `1/32 ≤ k ≤ 1/2`, `x + y < 1`
   (`Extremal.mul_Dxy_le_psi_of_not_box`). The inequality inside the box is not formalized.
 
+### Step 16. Finite instances and laws with finite support (`Partnership/Sharp/`)
+
+A finite instance at equal shares imposes incentive compatibility and individual rationality at
+its types only; the problem for two value laws imposes them at every value of the two intervals.
+When the laws are the sums of the point masses of the instance, the second best of the laws is
+at least that of the instance, and the two first bests agree.
+
+- From laws to instances (`FiniteBridge.lean`). A pair of laws with finite support is written
+  as sums of point masses at strictly increasing values with positive weights summing to `1`
+  (Step 14), which is a finite instance (`ValueLaw.exists_instance_of_hasFiniteSupport`).
+- Extending a rule (`BridgeWeights.lean`, `BridgeRows.lean`, `BridgeRule.lean`). Take a feasible
+  rule and utilities of the instance. A value between two consecutive types gets the mixture of
+  the two neighbouring rows whose interim net share is the slope of the utilities between the
+  two types; this slope lies between the net shares of the two types by incentive compatibility.
+  A value below the lowest type gets the lowest row if its net share is at most `0` and the
+  constant rule `1/2` otherwise; a value above the highest type gets the highest row if its net
+  share is at least `0` and the constant rule `1/2` otherwise. The extended rule has values in
+  `[0, 1]` and agrees with the original rule at the types.
+- Slopes and envelopes (`BridgeSlope.lean`, `BridgeEnvelope.lean`). The interim net share of the
+  extended rule is a nondecreasing step function of the value; its integral between two types is
+  the difference of the utilities, so the envelope interpolates the utilities linearly between
+  types and does not go below its values at the types outside them. Hence each least rent of the
+  extended rule (Step 14) is at most the expected utility of that partner in the instance.
+- Conclusion (`FiniteBridge.lean`). The laws give probability `0` to values that are not types,
+  so gains and first best are the finite sums of the instance; the budget of the instance then
+  gives a nonnegative surplus, and Step 14 makes the gains feasible for the laws
+  (`FinPartnership.Instance.secondBest_le_of_law`).
+
 ## 11. What "machine-checked" means here
 
 - Every definition and every step above, except the steps marked as informal or as not
   proved, is written in Lean 4 and checked by Lean's kernel. `lake build` re-checks all of
   it.
 - The library contains no `sorry` (Lean's placeholder for a missing proof) and declares
-  no axioms. `AxiomAudit.lean` prints the axioms each of the 185 headline theorems depends
+  no axioms. `AxiomAudit.lean` prints the axioms each of the 187 headline theorems depends
   on; they are the three standard ones (`propext`, `Classical.choice`, `Quot.sound`).
-  `AxiomAuditAll.lean` checks the same for every declaration of the library, 5452 in all.
+  `AxiomAuditAll.lean` checks the same for every declaration of the library, 5565 in all.
   `scripts/check.sh` runs the build, the scan and both audits.
 - The examples show the hypotheses can be met, so the theorems are not empty: the
   uniform two-partner example is dissolvable with equal shares and not with a single

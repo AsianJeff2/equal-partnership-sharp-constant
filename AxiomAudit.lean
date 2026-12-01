@@ -267,3 +267,6 @@ While a headline theorem still depends on an unproved lemma, its line reports
 #print axioms Auctions.Extremal.Hint_eq_of_half_le
 -- The scalar problem at equal shares: reduction to the diagonal along antidiagonals:
 #print axioms Auctions.Extremal.psi_sub_mul_DAB_antidiag
+-- Finite instances and value laws with finite support at equal shares:
+#print axioms Auctions.ValueLaw.exists_instance_of_hasFiniteSupport
+#print axioms Auctions.FinPartnership.Instance.secondBest_le_of_law
