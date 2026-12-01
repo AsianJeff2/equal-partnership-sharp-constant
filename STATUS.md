@@ -324,6 +324,20 @@ standard axioms `propext`, `Classical.choice` and `Quot.sound`.
   binomial series of `(1 - u)^(-k)` and the recursion of its coefficients (`BinomBounds.lean`),
   and termwise integration against `t^(-k)` (`PowerIntegral.lean`). Explained in section 10,
   Step 9, of `docs/how-the-proofs-work.md`. The sharp constant itself is not yet formalized.
+- Power laws on `[0, 1]` and the expectation `E|V_x + V_y - 1|`:
+  `Auctions/Partnership/Scalar/` (namespace `Extremal`). `powerMeasure x k` is the law of
+  partner `0` in the family above for `0 < x < 1`, extended by the point masses at `0` and `1`
+  for `x = 0` and `x = 1`; it is a probability measure on `[0, 1]` with mass `x^k` at `1` and mean
+  `(x^k - k x) / (1 - k)` (`PowerMeasure.lean`). Its potential `τ ↦ E|V_x - τ|` has a closed
+  form, is convex and 1-Lipschitz in `τ`, is bounded by `1 + |τ|` and is continuous in `x` on
+  `[0, 1]` (`Potential.lean`). For independent `V_x`, `V_y` with `x, y` in `[0, 1]` and
+  `0 < k < 1`, `(1 - k) E|V_x + V_y - 1| = Dxy x y k` in closed form, in the overlap case
+  `x + y < 1`, the ordered case `1 ≤ x + y` and at the endpoints
+  (`Extremal.integral_abs_powerMeasure`), and `(1 - k) E[(V_x - V_y)⁺] ≤ x^k (1 - y^k)`
+  (`Extremal.integral_posPart_same_le`); for `0 < x < 1/2`, `Dxy x x k` is
+  `2 (1 - k)` times the first best of the family at equal shares
+  (`Extremal.Dxy_self_eq_firstBest`) (`PairInterior.lean`, `Pair.lean`). The sharp constant at
+  equal shares, which these results prepare, is not formalized.
 
 ## Not formalized
 

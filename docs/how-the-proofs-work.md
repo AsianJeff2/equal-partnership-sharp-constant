@@ -2596,6 +2596,23 @@ every feasible mechanism, not only for the mechanisms one can write down.
   `z^(1−k) ∑_{n<N} c n z^n / (n + 1 − k) ≤ J z k` and `J z k` exceeds this sum by at most
   `2 z^(N+1−k) / (N + 1 − k)` (`Extremal.J_lower`, `Extremal.J_upper`). Both bounds are finite sums
   of explicit terms, which is the form needed to evaluate `J` with certified error.
+- Two laws with different parameters (`Partnership/Scalar/`). `powerMeasure x k` is partner
+  `0`'s law of the family for `0 < x < 1`, extended to `x = 0` and `x = 1` by the point masses
+  at `0` and `1`, so it is defined for every `x` in `[0, 1]` (`PowerMeasure.lean`, with its mass
+  `x^k` at `1` and its mean). The potential `E|V_x − τ|` is computed in closed form from the
+  density and the atom; it is convex and 1-Lipschitz in `τ`, and continuous in `x` because the
+  law tends to the point mass at `0` as `x → 0` and to the point mass at `1` as `x → 1`
+  (`Potential.lean`). For independent `V_x` and `V_y`, `1 − V_y` has partner `1`'s law with
+  parameter `y`, so `E|V_x + V_y − 1| = E|v₀ − v₁|` for that pair of laws, and for any pair
+  `E|v₀ − v₁| = E v₀ − E v₁ + 2 E[(v₁ − v₀)⁺]`, the sum of the first bests at the shares `0` and
+  `1`. As in the first best of Step 9, the last expectation is the integral of
+  `P(v₀ ≤ u) P(v₁ > u)`; it contains the incomplete beta integral over `[x, 1 − y]` when
+  `x + y < 1` and is `0` when `1 ≤ x + y`. This gives `(1 − k) E|V_x + V_y − 1| = Dxy x y k` in
+  both cases; the endpoints `x, y ∈ {0, 1}` are the point masses (`Extremal.integral_abs_powerMeasure`, `PairInterior.lean`, `Pair.lean`). Since
+  `V_y = 1` with probability `y^k` and `(1 − k) E V_x ≤ x^k`, also
+  `(1 − k) E[(V_x − V_y)⁺] ≤ x^k (1 − y^k)` (`Extremal.integral_posPart_same_le`). For `x = y`
+  the closed form agrees with the first best of Step 9:
+  `Dxy x x k = 2 (1 − k) FB (1/2) x k` (`Extremal.Dxy_self_eq_firstBest`).
 
 ### Step 10. Finite instances and the duality step at equal shares (`Partnership/Finite/`, `Analysis/PlanarSeparation.lean`)
 

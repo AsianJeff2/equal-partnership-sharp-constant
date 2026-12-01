@@ -217,6 +217,10 @@ import Auctions.Partnership.Scalar.BinomBounds
 import Auctions.Partnership.Scalar.JBasic
 import Auctions.Partnership.Scalar.JSeries
 import Auctions.Partnership.Scalar.PowerIntegral
+import Auctions.Partnership.Scalar.Pair
+import Auctions.Partnership.Scalar.PairInterior
+import Auctions.Partnership.Scalar.Potential
+import Auctions.Partnership.Scalar.PowerMeasure
 import Auctions.Partnership.SpecialCases
 import Auctions.Partnership.TradingMechanism
 import Auctions.Partnership.TwoLot
@@ -835,6 +839,14 @@ The scalar problem behind the sharp constant at equal shares:
 * `Auctions.Partnership.Scalar.JBasic`, `Auctions.Partnership.Scalar.JSeries` — the integral
   `J z k = ∫ t in 0..z, t ^ (-k) * (1 - t) ^ (-k)`: monotonicity, the reflection rules for
   `Hint`, and two-sided bounds by truncated sums.
+
+The scalar problem behind the constant at equal shares (two independent power laws with
+parameters `x` and `y`):
+
+* `Auctions.Partnership.Scalar.PowerMeasure`, `Auctions.Partnership.Scalar.Potential` — the
+  power laws on `[0, 1]` including the two point masses, and the potential `E|V_x - τ|`.
+* `Auctions.Partnership.Scalar.PairInterior`, `Auctions.Partnership.Scalar.Pair` —
+  `(1 - k) * E|V_x + V_y - 1| = Dxy x y k` and `(1 - k) * E[(V_x - V_y)⁺] ≤ x ^ k * (1 - y ^ k)`.
 
 Symmetric auctions with affiliated signals (Milgrom and Weber):
 
