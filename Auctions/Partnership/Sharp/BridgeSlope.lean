@@ -48,7 +48,25 @@ function `fun _ => 1`: `sum_rowWeight_mul_below` and `sum_rowWeight_mul_above` g
 gives `(1 - λ) * 1 + λ * 1 = 1` (`ext_of_lt`, `ring`). -/
 theorem sum_rowWeight_le_one {v : Fin N → ℝ} (hv : StrictMono v) (X u : Fin N → ℝ) (t : ℝ) :
     ∑ i, rowWeight v X u t i ≤ 1 := by
-  sorry
+  rcases Nat.eq_zero_or_pos N with hN | hN
+  · subst hN
+    simp
+  have key : ∑ i, rowWeight v X u t i = ∑ i, rowWeight v X u t i * (fun _ => (1 : ℝ)) i := by
+    simp
+  rw [key]
+  rcases exists_position hv hN t with ht | ht | ⟨j, rfl⟩ | ⟨h, hh, h1, h2⟩
+  · rw [sum_rowWeight_mul_below hv X u _ hN ht]
+    split_ifs
+    · rw [ext_of_lt _ hN]
+    · norm_num
+  · rw [sum_rowWeight_mul_above hv X u _ hN ht]
+    split_ifs
+    · rw [ext_of_lt _ (Nat.sub_lt hN one_pos)]
+    · norm_num
+  · rw [sum_rowWeight_mul_atom hv X u _ j]
+  · rw [sum_rowWeight_mul_gap hv X u _ hh h1 h2, ext_of_lt _ (show h < N by omega),
+      ext_of_lt _ hh]
+    linarith
 
 /-! ### The four values -/
 
@@ -71,7 +89,10 @@ Proof sketch.  `sum_rowWeight_mul_below hv X u X hN ht` gives
 `if ext X 0 ≤ 0 then ext X 0 else 0`; `split_ifs` with `min_eq_left`, `min_eq_right`. -/
 theorem bridgeSlope_below {v : Fin N → ℝ} (hv : StrictMono v) (X u : Fin N → ℝ) (hN : 0 < N)
     {t : ℝ} (ht : t < ext v 0) : bridgeSlope v X u t = min (ext X 0) 0 := by
-  sorry
+  rw [bridgeSlope, sum_rowWeight_mul_below hv X u X hN ht]
+  split_ifs with h
+  · exact (min_eq_left h).symm
+  · exact (min_eq_right (le_of_not_ge h)).symm
 
 /-- Above the highest type the net share of the mixture is the positive part of the net share
 of the highest type, `max (X (N - 1)) 0`.
@@ -81,7 +102,10 @@ Proof sketch.  `sum_rowWeight_mul_above hv X u X hN ht` gives
 `max_eq_right`. -/
 theorem bridgeSlope_above {v : Fin N → ℝ} (hv : StrictMono v) (X u : Fin N → ℝ) (hN : 0 < N)
     {t : ℝ} (ht : ext v (N - 1) < t) : bridgeSlope v X u t = max (ext X (N - 1)) 0 := by
-  sorry
+  rw [bridgeSlope, sum_rowWeight_mul_above hv X u X hN ht]
+  split_ifs with h
+  · exact (max_eq_left h).symm
+  · exact (max_eq_right (le_of_not_ge h)).symm
 
 /-! ### Monotonicity -/
 
@@ -99,7 +123,23 @@ between `h` and `h + 1`: `bridgeSlope_gap`; `v i ≤ t < ext v (h + 1)` gives `(
 theorem le_bridgeSlope_of_le {v X u : Fin N → ℝ} (hv : StrictMono v)
     (hIC : ∀ i i', u i' + X i' * (v i - v i') ≤ u i) {i : Fin N} {t : ℝ} (hit : v i ≤ t) :
     X i ≤ bridgeSlope v X u t := by
-  sorry
+  have hX := monotone_of_ic hv hIC
+  have hN : 0 < N := i.pos
+  rcases exists_position hv hN t with ht | ht | ⟨j, rfl⟩ | ⟨h, hh, h1, h2⟩
+  · exfalso
+    rw [ext_of_lt v hN] at ht
+    have := hv.monotone (show (⟨0, hN⟩ : Fin N) ≤ i from Fin.le_def.2 (Nat.zero_le _))
+    linarith
+  · rw [bridgeSlope_above hv X u hN ht, ext_of_lt X (Nat.sub_lt hN one_pos)]
+    have hi := i.2
+    exact (hX (Fin.le_def.2 (by dsimp only; omega))).trans (le_max_left _ _)
+  · rw [bridgeSlope_atom hv X u j]
+    exact hX (hv.le_iff_le.1 hit)
+  · rw [bridgeSlope_gap hv hIC hh h1 h2]
+    have hi : (i : ℕ) < h + 1 := (apply_lt_ext_iff hv hh i).1 (lt_of_le_of_lt hit h2)
+    refine le_trans ?_ (chordSlope_mem hv hIC hh).1
+    rw [ext_of_lt X (show h < N by omega)]
+    exact hX (Fin.le_def.2 (by dsimp only; omega))
 
 /-- The net share of the mixture at a value is at most the net share of every type above the
 value.
@@ -111,7 +151,24 @@ Proof sketch.  Mirror image of `le_bridgeSlope_of_le`: below the lowest type
 theorem bridgeSlope_le_of_le {v X u : Fin N → ℝ} (hv : StrictMono v)
     (hIC : ∀ i i', u i' + X i' * (v i - v i') ≤ u i) {i : Fin N} {t : ℝ} (hti : t ≤ v i) :
     bridgeSlope v X u t ≤ X i := by
-  sorry
+  have hX := monotone_of_ic hv hIC
+  have hN : 0 < N := i.pos
+  rcases exists_position hv hN t with ht | ht | ⟨j, rfl⟩ | ⟨h, hh, h1, h2⟩
+  · rw [bridgeSlope_below hv X u hN ht, ext_of_lt X hN]
+    exact (min_le_left _ _).trans (hX (Fin.le_def.2 (Nat.zero_le _)))
+  · exfalso
+    rw [ext_of_lt v (Nat.sub_lt hN one_pos)] at ht
+    have hi := i.2
+    have := hv.monotone
+      (show i ≤ (⟨N - 1, Nat.sub_lt hN one_pos⟩ : Fin N) from Fin.le_def.2 (by dsimp only; omega))
+    linarith
+  · rw [bridgeSlope_atom hv X u j]
+    exact hX (hv.le_iff_le.1 hti)
+  · rw [bridgeSlope_gap hv hIC hh h1 h2]
+    have hi : h < (i : ℕ) := (ext_lt_apply_iff hv (show h < N by omega) i).1 (lt_of_lt_of_le h1 hti)
+    refine (chordSlope_mem hv hIC hh).2.trans ?_
+    rw [ext_of_lt X hh]
+    exact hX (Fin.le_def.2 (by dsimp only; omega))
 
 /-- The net share of the mixture of rows takes the same value at the two ends of an interval
 `[s, t]` that contains no type. -/
