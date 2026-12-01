@@ -224,3 +224,8 @@ While a headline theorem still depends on an unproved lemma, its line reports
 #print axioms Auctions.BilateralTrade.Discrete.dGains_add_mul_dSurplus_sub
 #print axioms Auctions.BilateralTrade.Discrete.dGains_add_mul_dSurplus_sub_eq_sum_HFull
 #print axioms Auctions.exists_multiplier_of_convex
+-- The scalar problem at equal shares: series bounds for the incomplete beta integral:
+#print axioms Auctions.Extremal.J_lower
+#print axioms Auctions.Extremal.J_upper
+#print axioms Auctions.Extremal.Hint_eq_of_le_half
+#print axioms Auctions.Extremal.Hint_eq_of_half_le
