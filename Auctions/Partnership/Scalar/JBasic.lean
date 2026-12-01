@@ -62,7 +62,21 @@ is the integrand itself (`sub_sub_cancel`, `mul_comm`; `IntervalIntegrable.congr
 then `.symm` and `norm_num` for the endpoints.  Conclude with `IntervalIntegrable.trans`. -/
 theorem intervalIntegrable_betaIntegrand_zero_one (hk : k < 1) :
     IntervalIntegrable (fun t : ℝ => t ^ (-k) * (1 - t) ^ (-k)) volume 0 1 := by
-  sorry
+  have h1 : IntervalIntegrable (fun t : ℝ => t ^ (-k) * (1 - t) ^ (-k)) volume 0 (1 / 2) := by
+    refine (intervalIntegral.intervalIntegrable_rpow' (by linarith)).mul_continuousOn ?_
+    rw [uIcc_of_le (by norm_num)]
+    exact ContinuousOn.rpow_const (f := fun t : ℝ => 1 - t) (by fun_prop) fun t ht =>
+      Or.inl (sub_pos.2 (by linarith [ht.2])).ne'
+  have h2 : IntervalIntegrable (fun t : ℝ => t ^ (-k) * (1 - t) ^ (-k)) volume (1 / 2) 1 := by
+    have h3 := h1.comp_sub_left 1
+    have h4 : (fun t : ℝ => (1 - t) ^ (-k) * (1 - (1 - t)) ^ (-k)) =
+        fun t : ℝ => t ^ (-k) * (1 - t) ^ (-k) := by
+      funext t
+      rw [sub_sub_cancel, mul_comm]
+    rw [h4] at h3
+    norm_num at h3
+    exact h3.symm
+  exact h1.trans h2
 
 /-- For `k < 1` the integrand of `J` is interval integrable between any two points of
 `[0, 1]`. -/
@@ -122,7 +136,12 @@ Proof sketch.  `J_sub_J hk hz ⟨zero_le_one, le_rfl⟩` rewrites the right side
 `∫ t in (1 - 1)..(1 - z), t ^ (-k) * (1 - t) ^ (-k)`; simplify with `sub_self`,
 `sub_sub_cancel` and `mul_comm` (`intervalIntegral.integral_congr` or `simp only`). -/
 theorem J_one_sub (hk : k < 1) (hz : z ∈ Icc (0:ℝ) 1) : J (1 - z) k = J 1 k - J z k := by
-  sorry
+  rw [J_sub_J hk hz ⟨zero_le_one, le_rfl⟩, J]
+  have h := intervalIntegral.integral_comp_sub_left
+    (fun t : ℝ => t ^ (-k) * (1 - t) ^ (-k)) (a := z) (b := 1) 1
+  simp only [sub_self, sub_sub_cancel] at h
+  rw [← h]
+  exact intervalIntegral.integral_congr fun t _ => by simp only [mul_comm]
 
 /-- For `k < 1`, `J 1 k = 2 * J (1 / 2) k`. -/
 theorem J_one (hk : k < 1) : J 1 k = 2 * J (1 / 2) k := by
