@@ -351,6 +351,15 @@ power, each with a soundness theorem (`Auctions.FixedPoint.Ivl.exp_sound`,
 `Auctions.FixedPoint.Ivl.log_sound`, `Auctions.FixedPoint.Ivl.pow_sound`). It is the tool
 intended for the interval cover of Lemma 4.24, which is not yet formalized.
 
+**An evaluator of the scalar inequality.** Built on that arithmetic, `checkLeaf P c kind b` is a
+test on a box `b` of rational intervals for `(A, B, k)`, run by the kernel with `decide +kernel`.
+The library proves that if the test returns `true`, then `c * DAB A B k <= psi A B` at every
+point of the box (`Auctions.Scalar.checkLeaf_sound`); likewise `checkUpper` at a rational point
+gives `psi a b <= c * DAB a b k` (`Auctions.Scalar.checkUpper_sound`), and `checkAnti` on a box
+gives `4 <= c (1 - k) antiS A B k` and `A^(1/k) + B^(1/k) < 1` there
+(`Auctions.Scalar.checkAnti_sound`; files under `Auctions/Partnership/Scalar/Eval/`). The cover
+of the box by such tests is not yet formalized.
+
 ## Relation to earlier work
 
 The value at the endpoints is due to Liu, Qin, Ren and Wang (arXiv:2606.03849): `rho(1) =

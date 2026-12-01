@@ -2856,6 +2856,31 @@ and another when `1 ≤ x + y` (`Scalar/Defs.lean`).
   the bounded box `1/2 ≤ A`, `1/2 ≤ B`, `1/32 ≤ k ≤ 1/2`, `x + y < 1`
   (`Extremal.mul_Dxy_le_psi_of_not_box`). The inequality inside the box is not formalized.
 
+### Step 16. An evaluator of the scalar inequality on boxes (`Partnership/Scalar/Eval/`)
+
+Inside the bounded box of Step 15 the paper checks `c · DAB ≤ psi` by interval arithmetic on a
+cover by small boxes. The library provides the test for one box and proves it sound; the cover
+itself is not formalized.
+
+- The test (`Leaf.lean`). A `Box` is three rational intervals for `A`, `B` and `k`.
+  `checkLeaf P c kind b` computes, with the integer intervals of Step 13 at scale `2^P`, one of
+  three tests: the box lies in `1 ≤ x + y` (with `x = A^(1/k)`, `y = B^(1/k)`) and `c ≤ 1`; an
+  enclosure of `DAB` of order zero, valid on both sides of `x + y = 1`; or, on a box inside
+  `x + y < 1`, the centred form of first order (the value at the midpoint, minus the bounds of
+  the three partial derivatives times the half-widths). The kernel evaluates it with
+  `decide +kernel`.
+- The pieces (`Formula.lean`, `JSum.lean`, `Real.lean`, `SoundPre.lean`). Each step of the
+  evaluator has its own enclosure lemma: the elementary interval formulas; the truncated sums
+  for `J` and `JK` with their remainders (the series bounds of Step 9), hence enclosures of
+  `Hint` and `HintK`; the mean value inequalities in `A`, `B` and `k` behind the centred form;
+  and the enclosures of the roots `x`, `y`, of `DAB`, of its partial derivatives and of the
+  curvature `antiS` along antidiagonals.
+- Soundness (`Sound.lean`). If `checkLeaf` returns `true`, then `c · DAB A B k ≤ psi A B` at every
+  point of the box (`Scalar.checkLeaf_sound`). Two companions: `checkUpper` at a rational point
+  gives `psi ≤ c · DAB` there (`Scalar.checkUpper_sound`), and `checkAnti` on a box gives
+  `4 ≤ c (1 − k) antiS` and `x + y < 1` on the box (`Scalar.checkAnti_sound`), the hypothesis of
+  the reduction to the diagonal.
+
 ## 11. What "machine-checked" means here
 
 - Every definition and every step above, except the steps marked as informal or as not

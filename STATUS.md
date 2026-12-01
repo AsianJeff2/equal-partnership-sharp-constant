@@ -380,6 +380,20 @@ standard axioms `propext`, `Classical.choice` and `Quot.sound`.
   (`Extremal.JK_lower`, `Extremal.JK_upper`, `JSeriesK.lean`, with the bounds for the binomial
   series of `-log (1 - u) (1 - u)^(-k)` in `HarmBounds.lean`). Explained in section 10, Step 9,
   of `docs/how-the-proofs-work.md`. The sharp constant itself is not yet formalized.
+- An evaluator of the scalar inequality (`Auctions/Partnership/Scalar/Eval/`, namespace
+  `Scalar`), a step toward the sharp constant at equal shares. A `Box` is a product of three
+  rational intervals for `(A, B, k)`; `checkLeaf P c kind b` is a Boolean test computed with the
+  fixed-point intervals at scale `2^P`, of three kinds (a box in `1 ≤ x + y`; an enclosure of
+  `DAB` of order zero; a centred form of first order on a box in `x + y < 1`). If it returns
+  `true`, then `c * DAB A B k ≤ psi A B` on the whole box (`Scalar.checkLeaf_sound`). If
+  `checkUpper P c a b k` returns `true` at a rational point, then `psi a b ≤ c * DAB a b k`
+  (`Scalar.checkUpper_sound`); if `checkAnti P c b` returns `true`, then
+  `4 ≤ c (1 - k) antiS A B k` and `A^(1/k) + B^(1/k) < 1` on the box
+  (`Scalar.checkAnti_sound`). The proofs go one evaluator step at a time: interval formulas
+  (`Formula.lean`), the truncated sums for `J`, `JK`, `Hint` and `HintK` (`JSum.lean`), the real
+  inequalities used by the centred form (`Real.lean`) and the enclosures of each step
+  (`SoundPre.lean`, `Sound.lean`). Explained in section 10, Step 16, of
+  `docs/how-the-proofs-work.md`. The cover of the box by these tests is not yet formalized.
 
 ## Not formalized
 
