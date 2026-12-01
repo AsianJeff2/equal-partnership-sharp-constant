@@ -7,7 +7,7 @@ each result lives, and what it does not prove. `RESULTS.md` summarizes the main 
 ## Audit
 
 `scripts/check.sh` builds the library and finds no `sorry`, `admit`, `native_decide` or `axiom`
-declaration; the 185 headline theorems in `AxiomAudit.lean`, all 5452 declarations of the library
+declaration; the 187 headline theorems in `AxiomAudit.lean`, all 5565 declarations of the library
 (checked by `AxiomAuditAll.lean`) and the statements of `Results.lean` depend only on the three
 standard axioms `propext`, `Classical.choice` and `Quot.sound`.
 
@@ -364,6 +364,13 @@ standard axioms `propext`, `Classical.choice` and `Quot.sound`.
   `psi - c * DAB` at `((A + B)/2, (A + B)/2)` is at most its value at `(A, B)`
   (`psi_sub_mul_DAB_antidiag`, `Antidiagonal.lean`), together with the first and second
   derivative of `psi - c * DAB` along the diagonal.
+- Finite instances and value laws with finite support (`Auctions/Partnership/Sharp/`), a step
+  toward the sharp constant at equal shares. Two value laws with finite support are the laws of
+  the two sides of a finite instance (`ValueLaw.exists_instance_of_hasFiniteSupport`), and for a
+  finite instance whose two sides have the laws `L₀`, `L₁` (on any intervals that carry them),
+  the second best of the instance is at most the second best of `(L₀, L₁)` at equal shares and
+  the first bests agree (`FinPartnership.Instance.secondBest_le_of_law`, `FiniteBridge.lean`).
+  Explained in section 10, Step 16, of `docs/how-the-proofs-work.md`.
 
 ## Not formalized
 

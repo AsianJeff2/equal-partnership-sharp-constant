@@ -183,8 +183,8 @@ exact statements and the paper's numbering.
 
    It builds the library and fails on any `sorry` (in the build output or in the sources),
    `admit`, `native_decide` or `axiom` declaration. It then runs `AxiomAudit.lean`, which prints
-   the axioms behind each of the 185 headline theorems; `AxiomAuditAll.lean`, which checks all
-   5452 declarations of the library; and `Results.lean`. Only the three standard axioms of Lean
+   the axioms behind each of the 187 headline theorems; `AxiomAuditAll.lean`, which checks all
+   5565 declarations of the library; and `Results.lean`. Only the three standard axioms of Lean
    and mathlib, `propext`, `Classical.choice` and `Quot.sound`, appear: no `sorry` and no added
    axiom. The last line of a successful run is `check.sh: all checks passed`. Continuous
    integration on GitHub runs the same check on every push.
@@ -211,7 +211,8 @@ exact statements and the paper's numbering.
     dual, and the ironing of a finite weighted sequence (`Finite/`); the scalar problem at equal
     shares: series bounds for the incomplete beta integral, the power laws of the family on
     `[0, 1]` with two different parameters and the expectation `E|V_x + V_y - 1|`, the
-    inequality outside a bounded box and the reduction to the diagonal (`Scalar/`); and the
+    inequality outside a bounded box and the reduction to the diagonal (`Scalar/`); the
+    comparison of finite instances with laws of finite support (`Sharp/`); and the
     Cramton–Gibbons–Klemperer theorems, also for arbitrary laws of the valuations
   - `Auctions/HalfEfficiency/` — first-best and second-best gains from trade: the benchmarks,
     the tightness of one half, the reduction of the lower bound to a discrete certificate, the
@@ -335,6 +336,17 @@ the inequality inside the box is not formalized.
 `(A, B)` lies in the overlap region and `4 <= c (1 - k) antiS` on it, the value at
 `((A + B)/2, (A + B)/2)` is at most the value at `(A, B)`
 (`Auctions.Extremal.psi_sub_mul_DAB_antidiag`, files under `Auctions/Partnership/Scalar/`).
+
+**Finite instances and laws with finite support.** Two value laws with finite support are the
+laws of the two sides of a finite instance at equal shares
+(`Auctions.ValueLaw.exists_instance_of_hasFiniteSupport`). For such an instance, its second best
+(constraints imposed at the types only) is at most the second best of the two laws at equal
+shares (constraints imposed at every value of their intervals), and the two first bests agree
+(`Auctions.FinPartnership.Instance.secondBest_le_of_law`). The proof extends a feasible rule of
+the instance to all values: between two consecutive types, a mixture of the two neighbouring
+rows whose net share is the slope of the utilities between them; below the lowest and above the
+highest type, the extreme row or the constant rule `1/2` (files under
+`Auctions/Partnership/Sharp/`).
 
 **Interval arithmetic for the kernel.** `Auctions/Analysis/FixedPoint/` is an interval
 arithmetic with integer endpoints at a binary scale, evaluated by the Lean kernel with
