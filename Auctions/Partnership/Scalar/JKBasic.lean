@@ -100,7 +100,26 @@ on `Ioc 0 b` (`ae_restrict_of_forall_mem measurableSet_Ioc`): for `0 < t ≤ 1`,
 (`-δ + -k = -(k + δ)`). -/
 theorem intervalIntegrable_log_mul_rpow_neg (hk : k < 1) {b : ℝ} (hb : b ∈ Icc (0:ℝ) 1) :
     IntervalIntegrable (fun t : ℝ => Real.log t * t ^ (-k)) volume 0 b := by
-  sorry
+  set δ := (1 - k) / 2 with hδdef
+  have hδ : 0 < δ := by rw [hδdef]; linarith
+  have hint : IntervalIntegrable (fun t : ℝ => t ^ (-(k + δ)) / δ) volume 0 b :=
+    (intervalIntegral.intervalIntegrable_rpow' (by rw [hδdef]; linarith)).div_const _
+  rw [intervalIntegrable_iff, uIoc_of_le hb.1] at hint ⊢
+  refine hint.mono' (Real.measurable_log.mul (measurable_id.pow_const _)).aestronglyMeasurable ?_
+  refine ae_restrict_of_forall_mem measurableSet_Ioc fun t ht => ?_
+  have ht0 : 0 < t := ht.1
+  have hlog : Real.log t ≤ 0 := Real.log_nonpos ht0.le (ht.2.trans hb.2)
+  have hp : 0 ≤ t ^ (-k) := Real.rpow_nonneg ht0.le _
+  have hprod : Real.log t * t ^ (-k) ≤ 0 := mul_nonpos_of_nonpos_of_nonneg hlog hp
+  rw [Real.norm_eq_abs, abs_of_nonpos hprod]
+  have h1 := Real.neg_rpow_div_le_log ht0.le hδ
+  rw [neg_div] at h1
+  have h2 : t ^ (-(k + δ)) = t ^ (-δ) * t ^ (-k) := by
+    rw [← Real.rpow_add ht0]; ring_nf
+  rw [h2]
+  calc -(Real.log t * t ^ (-k)) = (-Real.log t) * t ^ (-k) := by ring
+    _ ≤ (t ^ (-δ) / δ) * t ^ (-k) := mul_le_mul_of_nonneg_right (by linarith) hp
+    _ = t ^ (-δ) * t ^ (-k) / δ := by ring
 
 /-- For `k < 1` the integrand of `JK` is interval integrable from `0` to `1`.
 
@@ -120,7 +139,39 @@ Proof sketch.  As for `intervalIntegrable_betaIntegrand_zero_one`.  From `0` to 
 theorem intervalIntegrable_logBetaIntegrand_zero_one (hk : k < 1) :
     IntervalIntegrable
       (fun t : ℝ => -Real.log (t * (1 - t)) * (t ^ (-k) * (1 - t) ^ (-k))) volume 0 1 := by
-  sorry
+  have hc : ContinuousOn (fun t : ℝ => (1 - t) ^ (-k)) (Icc (0:ℝ) (1 / 2)) :=
+    ContinuousOn.rpow_const (f := fun t : ℝ => 1 - t) (by fun_prop) fun t ht =>
+      Or.inl (sub_pos.2 (by linarith [ht.2])).ne'
+  have hc2 : ContinuousOn (fun t : ℝ => -Real.log (1 - t) * (1 - t) ^ (-k))
+      (Icc (0:ℝ) (1 / 2)) :=
+    ((ContinuousOn.log (by fun_prop) fun t ht => (sub_pos.2 (by linarith [ht.2])).ne').neg).mul
+      hc
+  have hA : IntervalIntegrable (fun t : ℝ => -(Real.log t * t ^ (-k)) * (1 - t) ^ (-k))
+      volume 0 (1 / 2) :=
+    (intervalIntegrable_log_mul_rpow_neg hk ⟨by norm_num, by norm_num⟩).neg.mul_continuousOn
+      (by rw [uIcc_of_le (by norm_num)]; exact hc)
+  have hB : IntervalIntegrable (fun t : ℝ => t ^ (-k) * (-Real.log (1 - t) * (1 - t) ^ (-k)))
+      volume 0 (1 / 2) :=
+    (intervalIntegral.intervalIntegrable_rpow' (by linarith)).mul_continuousOn
+      (by rw [uIcc_of_le (by norm_num)]; exact hc2)
+  have h1 : IntervalIntegrable
+      (fun t : ℝ => -Real.log (t * (1 - t)) * (t ^ (-k) * (1 - t) ^ (-k))) volume 0 (1 / 2) := by
+    refine (hA.add hB).congr_uIoo fun t ht => ?_
+    rw [uIoo_of_le (by norm_num)] at ht
+    have ht' : t ∈ Ioo (0:ℝ) 1 := ⟨ht.1, by linarith [ht.2]⟩
+    rw [logBetaIntegrand_eq_add ht' k]
+    ring
+  have h2 : IntervalIntegrable
+      (fun t : ℝ => -Real.log (t * (1 - t)) * (t ^ (-k) * (1 - t) ^ (-k))) volume (1 / 2) 1 := by
+    have h3 := h1.comp_sub_left 1
+    have h4 : (fun t : ℝ => -Real.log ((1 - t) * (1 - (1 - t))) *
+        ((1 - t) ^ (-k) * (1 - (1 - t)) ^ (-k))) =
+        fun t : ℝ => -Real.log (t * (1 - t)) * (t ^ (-k) * (1 - t) ^ (-k)) := by
+      funext t
+      rw [sub_sub_cancel, mul_comm (1 - t) t, mul_comm ((1 - t) ^ (-k))]
+    rw [h4, show (1:ℝ) - 0 = 1 by norm_num, show (1:ℝ) - 1 / 2 = 1 / 2 by norm_num] at h3
+    exact h3.symm
+  exact h1.trans h2
 
 /-- For `k < 1` the integrand of `JK` is interval integrable between any two points of
 `[0, 1]`. -/
