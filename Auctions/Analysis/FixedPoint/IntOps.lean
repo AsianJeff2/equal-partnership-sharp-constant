@@ -57,31 +57,56 @@ def natOf (x : ℤ) : ℕ := Int.casesOn (motive := fun _ => ℕ) x (fun n => n)
 
 /-- Proof: cases on `n`; `rfl` for `0`, `Int.negSucc_eq` (or `Int.negSucc_coe`) for `m + 1`. -/
 theorem negOf_eq (n : ℕ) : negOf n = -(n : ℤ) := by
-  sorry
+  cases n with
+  | zero => rfl
+  | succ m => show Int.negSucc m = _; rw [Int.negSucc_eq]; push_cast; ring
 
 /-- Proof: cases on `Nat.ble n m` (`Nat.ble_eq`); in each case `negOf_eq`, `Int.ofNat_eq_coe` and
 `omega` (with `Nat.cast_sub` or `Int.ofNat_sub`). -/
 theorem subNat_eq (m n : ℕ) : subNat m n = (m : ℤ) - n := by
-  sorry
+  unfold subNat
+  cases h : Nat.ble n m
+  · have h' : ¬ n ≤ m := fun hle => by rw [Nat.ble_eq_true_of_le hle] at h; cases h
+    show negOf (n - m) = _
+    rw [negOf_eq]; omega
+  · have h' : n ≤ m := Nat.le_of_ble_eq_true h
+    show ((m - n : ℕ) : ℤ) = _
+    omega
 
 /-- Proof: cases on `x` and `y`; the four cases reduce by `rfl` to `Int.ofNat (m + n)`,
 `subNat m (n + 1)`, `subNat n (m + 1)`, `Int.negSucc (m + n + 1)`; then `subNat_eq`,
 `Int.negSucc_eq` and `omega`. -/
 theorem iadd_eq (x y : ℤ) : iadd x y = x + y := by
-  sorry
+  cases x with
+  | ofNat m => cases y with
+    | ofNat n => show ((m + n : ℕ) : ℤ) = _; simp
+    | negSucc n => show subNat m (n + 1) = _; rw [subNat_eq, Int.negSucc_eq]; simp; omega
+  | negSucc m => cases y with
+    | ofNat n => show subNat n (m + 1) = _; rw [subNat_eq, Int.negSucc_eq]; simp; omega
+    | negSucc n => show Int.negSucc (m + n + 1) = _; simp only [Int.negSucc_eq]; push_cast; ring
 
 /-- Proof: cases on `x`; `negOf_eq` for `Int.ofNat m`; `Int.negSucc_eq` and `omega` for
 `Int.negSucc m`. -/
 theorem ineg_eq (x : ℤ) : ineg x = -x := by
-  sorry
+  cases x with
+  | ofNat m => show negOf m = _; rw [negOf_eq]; simp
+  | negSucc m => show ((m + 1 : ℕ) : ℤ) = _; rw [Int.negSucc_eq]; push_cast; ring
 
 /-- Proof: cases on `x` and `y`; `Nat.ble_eq`, `Int.ofNat_le`, `Int.negSucc_lt_zero`, `omega`. -/
 theorem intLe_iff (x y : ℤ) : intLe x y = true ↔ x ≤ y := by
-  sorry
+  cases x with
+  | ofNat m => cases y with
+    | ofNat n => show Nat.ble m n = true ↔ _; simp [Nat.ble_eq]
+    | negSucc n => show false = true ↔ _; simp only [Int.negSucc_eq]; simp; omega
+  | negSucc m => cases y with
+    | ofNat n => show true = true ↔ _; simp only [Int.negSucc_eq]; simp; omega
+    | negSucc n => show Nat.ble n m = true ↔ _; simp only [Int.negSucc_eq, Nat.ble_eq]; omega
 
 /-- Proof: cases on `x`; `Int.negSucc_lt_zero` and `Int.ofNat_nonneg` (or `omega`). -/
 theorem intNeg_iff (x : ℤ) : intNeg x = true ↔ x < 0 := by
-  sorry
+  cases x with
+  | ofNat m => show false = true ↔ _; simp
+  | negSucc m => show true = true ↔ _; simp only [Int.negSucc_eq]; simp; omega
 
 theorem natOf_eq (x : ℤ) : natOf x = x.toNat := by
   cases x <;> rfl
