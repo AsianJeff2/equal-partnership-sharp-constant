@@ -37,7 +37,22 @@ because every element of `S` is some `x i` (`Finset.mem_image`). -/
 theorem exists_runs {x : Fin N → ℝ} (hx : Monotone x) :
     ∃ (d : ℕ) (s : Fin N → Fin d) (ζ : Fin d → ℝ),
       Monotone s ∧ Function.Surjective s ∧ StrictMono ζ ∧ x = ζ ∘ s := by
-  sorry
+  classical
+  let S : Finset ℝ := Finset.univ.image x
+  let e : Fin S.card ≃o S := S.orderIsoOfFin rfl
+  have hmem : ∀ i, x i ∈ S := fun i => Finset.mem_image_of_mem x (Finset.mem_univ i)
+  refine ⟨S.card, fun i => e.symm ⟨x i, hmem i⟩, fun l => ((e l : S) : ℝ), ?_, ?_, ?_, ?_⟩
+  · intro i j hij
+    exact e.symm.monotone (Subtype.mk_le_mk.mpr (hx hij))
+  · intro l
+    obtain ⟨i, -, hi⟩ := Finset.mem_image.mp (e l).2
+    refine ⟨i, ?_⟩
+    rw [OrderIso.symm_apply_eq]
+    exact Subtype.ext hi
+  · intro a b hab
+    exact e.strictMono hab
+  · funext i
+    simp only [Function.comp_apply, OrderIso.apply_symm_apply]
 
 /-- For strictly increasing `ζ`, the run ends of `ζ ∘ s` are the fibre ends of `s`. -/
 theorem runEnd_comp_iff {ζ : Fin d → ℝ} (hζ : StrictMono ζ) (s : Fin N → Fin d) (i : Fin N) :
