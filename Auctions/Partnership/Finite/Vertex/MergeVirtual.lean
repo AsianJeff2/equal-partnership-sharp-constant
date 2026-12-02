@@ -53,7 +53,13 @@ right to left to the summand as a function of the natural index; then `Finset.su
 for `h : i + 1 < N` rewrite `ext_val` and `ext_of_lt _ h` (`dif_pos h`, `if_pos h`). -/
 theorem sideRent_eq_sum (v w M X : Fin N → ℝ) :
     sideRent v w M X = ∑ i : Fin N, rentTerm v w M X i := by
-  sorry
+  unfold sideRent
+  rw [← sum_ite_succ_lt]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  unfold rentTerm
+  by_cases h : (i : ℕ) + 1 < N
+  · simp only [h, ↓reduceIte, ↓reduceDIte, ext_val, ext_of_lt _ h]
+  · simp only [h, ↓reduceIte, ↓reduceDIte]
 
 /-- The term of a vector that is constant on the blocks vanishes at an index that is not the
 end of its block.
@@ -64,7 +70,14 @@ Unfold `rentTerm`, `dif_pos h`, `zero_mul`. -/
 theorem rentTerm_comp_of_not_end {s : Fin N → Fin d} (hs : Monotone s) (ζ Y : Fin d → ℝ)
     (w M : Fin N → ℝ) {i : Fin N} (hi : ¬ ∀ j, i < j → s i < s j) :
     rentTerm (ζ ∘ s) w M (Y ∘ s) i = 0 := by
-  sorry
+  simp only [not_forall, not_lt, exists_prop] at hi
+  obtain ⟨j, hij, hj⟩ := hi
+  have h : (i : ℕ) + 1 < N := lt_of_le_of_lt (Nat.succ_le_of_lt hij) j.isLt
+  have h1 : s i ≤ s ⟨i + 1, h⟩ := hs (Fin.mk_le_mk.mpr (Nat.le_succ _))
+  have h2 : s ⟨i + 1, h⟩ ≤ s j := hs (Fin.mk_le_mk.mpr (Nat.succ_le_of_lt hij))
+  have h3 : s ⟨i + 1, h⟩ = s i := le_antisymm (h2.trans hj) h1
+  unfold rentTerm
+  simp [h, h3]
 
 /-- At the end of a block, the term of a vector that is constant on the blocks is the term of
 the block on the merged side.
@@ -78,7 +91,24 @@ theorem rentTerm_comp_of_end {s : Fin N → Fin d} (hs : Monotone s)
     (hsurj : Function.Surjective s) (ζ Y : Fin d → ℝ) (w M : Fin N → ℝ) {i : Fin N}
     (hi : ∀ j, i < j → s i < s j) :
     rentTerm (ζ ∘ s) w M (Y ∘ s) i = rentTerm ζ (mergeW s w) (mergeW s M) Y (s i) := by
-  sorry
+  unfold rentTerm
+  by_cases h : (i : ℕ) + 1 < N
+  · set j : Fin N := ⟨i + 1, h⟩ with hj
+    have hlt : s i < s j := hi j (Fin.mk_lt_mk.mpr (Nat.lt_succ_self _))
+    have hsucc : (s i : ℕ) + 1 = s j := succ_of_ne hs hsurj rfl hlt.ne
+    have h' : (s i : ℕ) + 1 < d := hsucc ▸ (s j).isLt
+    have hfin : (⟨(s i : ℕ) + 1, h'⟩ : Fin d) = s j := Fin.ext hsucc
+    simp only [h, h', ↓reduceDIte]
+    rw [hfin, gap_mergeW hs w M hi]
+    rfl
+  · have h' : ¬ (s i : ℕ) + 1 < d := by
+      intro h'
+      obtain ⟨r, hr⟩ := hsurj ⟨(s i : ℕ) + 1, h'⟩
+      have hri : r ≤ i := Fin.mk_le_mk.mpr (by omega)
+      have := hs hri
+      rw [hr, Fin.le_def] at this
+      simp at this
+    simp only [h, h', ↓reduceDIte]
 
 /-- The rent of a merged side: for a nondecreasing surjection `s`, the rent of the vector
 `ζ ∘ s` against the vector `Y ∘ s` is the rent of `ζ` against `Y` for the merged weights.
@@ -92,7 +122,15 @@ which is the term of `l` by `rentTerm_comp_of_end`. -/
 theorem sideRent_comp {s : Fin N → Fin d} (hs : Monotone s) (hsurj : Function.Surjective s)
     (ζ Y : Fin d → ℝ) (w M : Fin N → ℝ) :
     sideRent (ζ ∘ s) w M (Y ∘ s) = sideRent ζ (mergeW s w) (mergeW s M) Y := by
-  sorry
+  rw [sideRent_eq_sum, sideRent_eq_sum, ← Finset.sum_fiberwise Finset.univ s]
+  refine Finset.sum_congr rfl fun l _ => ?_
+  obtain ⟨e, he, hend⟩ := exists_fibre_end hs hsurj l
+  have he_mem : e ∈ Finset.univ.filter (fun i => s i = l) := by simp [he]
+  rw [Finset.sum_eq_single_of_mem e he_mem, rentTerm_comp_of_end hs hsurj ζ Y w M hend, he]
+  intro i hi hie
+  refine rentTerm_comp_of_not_end hs ζ Y w M fun hiend => hie ?_
+  have hsi : s i = l := (Finset.mem_filter.mp hi).2
+  exact fibre_end_unique hiend hend (hsi.trans he.symm)
 
 /-- The sum of a vector against the indicator of a block, composed with `s`, is the block sum. -/
 theorem sum_mul_single_comp (s : Fin N → Fin d) (g : Fin N → ℝ) (l : Fin d) :
