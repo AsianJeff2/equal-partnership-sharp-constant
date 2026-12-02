@@ -138,7 +138,13 @@ model of section (L) (L6). On paper only:
   Status: machine checked in the model of section (L), that is, for value laws on bounded
   intervals with the incentive and participation constraints at every value of the two
   intervals (L6: `rho(1/2) = B(1/2)`, `968579669716/10^12 <= rho(1/2) <= 968579669717/10^12`,
-  and the infimum is attained by a pair of laws of the family). Proved on paper only: the
+  and the infimum is attained by a pair of laws of the family,
+  `LawTwoPartner.exists_family_ratio_eq_rho_half`). In the library `B(1/2)` (`Extremal.B`) is
+  the infimum over the whole rectangle of parameters `0 < x < 1/2`, `0 < k < 1`, while the
+  paper's `B(1/2)` is the infimum over the admissible parameters only, so the library's value is
+  at most the paper's. The two agree because the parameters at which the minimum is attained are
+  admissible (paper, proof of Theorem 4.12); this step is not machine checked. The twelve-digit
+  enclosure of `rho(1/2)` does not depend on it. Proved on paper only: the
   extension to laws with finite means and unbounded supports, the statement for the model with
   the constraints on the supports only beyond the lower bound (which follows from L6 by the
   remark before the table of section (L)), the strict upper inequality, and that the minimum is
@@ -198,7 +204,7 @@ on the supports only.
 | L4 | **quasi-concavity:** `min(rho(r'), rho(r'')) <= rho(a r' + (1 - a) r'')` for `a`, `r'`, `r''` in `[0, 1]` | `LawTwoPartner.min_rho_le_rho_mix` | `Partnership/Law/Ratio.lean` | `L4_quasiconcave` |
 | L5 | **upper bound from the explicit family:** `rho(q) <= B(q)`, the infimum over `0 < x < 1/2`, `0 < k < 1` of the bound `UB(q, x, k) / FB(q, x, k)` that the family gives (`Extremal.B`) | `Extremal.rho_le_B` | `Partnership/Extremal/Main.lean` | `L5_rho_le_B` |
 | L6 | **the worst-case ratio at equal shares:** `rho(1/2) = B(1/2)`, and `968579669716/10^12 <= rho(1/2) <= 968579669717/10^12` | `LawTwoPartner.rho_half_eq`, `LawTwoPartner.rho_half_enclosure` | `Partnership/Sharp/Main.lean` | `L6_rho_half_eq`, `L6_rho_half_enclosure` |
-| L6 | pair by pair: `B(1/2) * FB_{1/2} <= SB_{1/2}` for every pair of laws; the infimum `rho(1/2)` is attained by a pair of laws | `LawTwoPartner.B_half_mul_firstBest_le_secondBest`, `LawTwoPartner.exists_ratio_eq_rho_half` | `Partnership/Sharp/Main.lean` | `L6_B_half`, `L6_attained` |
+| L6 | pair by pair: `B(1/2) * FB_{1/2} <= SB_{1/2}` for every pair of laws; the infimum `rho(1/2)` is attained by a pair of laws, the pair of the family at some parameters `0 < x < 1/2`, `0 < k < 1` | `LawTwoPartner.B_half_mul_firstBest_le_secondBest`, `LawTwoPartner.exists_ratio_eq_rho_half`, `LawTwoPartner.exists_family_ratio_eq_rho_half` | `Partnership/Sharp/Main.lean` | `L6_B_half`, `L6_attained`, `L6_attained_family` |
 
 How the bounds are proved. The lower half of L1: take medians `a` of `L₀` and `b` of `L₁`. If
 `a = b` the efficient rule is feasible; otherwise the median-split rule, efficient outside two

@@ -27,6 +27,13 @@ enclosure `LawTwoPartner.rho_half_enclosure`:
   `0 < k < 1`.  It is attained (`Extremal.B_half_isLeast`) and enclosed to twelve digits
   (`Extremal.B_half_enclosure`).
 
+`Extremal.B (1 / 2)` is the infimum over the whole rectangle of parameters `0 < x < 1 / 2`,
+`0 < k < 1`.  The function `B` of the paper is the infimum over the admissible parameters only
+(those at which the paper's parameter `alpha` is at most `1`), so `Extremal.B (1 / 2)` is at
+most the paper's `B(1/2)`.  The two agree because the parameters at which the minimum over the
+rectangle is attained are admissible (paper, proof of Theorem 4.12); this step is not proved in
+this library.  The enclosure `rho_half_enclosure` of `rho (1 / 2)` does not depend on it.
+
 ## The proof
 
 `rho (1 / 2) ≤ B (1 / 2)` is `Extremal.rho_le_B`: each pair of laws of the family has ratio at
@@ -46,7 +53,8 @@ most its bound.  The other inequality is assembled here from four results.
 ## Consequences
 
 * `rho_half_isLeast`: `rho (1 / 2)` is the least of the bounds of the family.
-* `exists_ratio_eq_rho_half`: the infimum `rho (1 / 2)` is attained by a pair of value laws.
+* `exists_family_ratio_eq_rho_half`, `exists_ratio_eq_rho_half`: the infimum `rho (1 / 2)` is
+  attained by a pair of value laws, namely the pair of laws of the family at some parameters.
 * `exists_instance_ratio_lt_of_B_half_lt`: no constant above `B (1 / 2)` is a lower bound of the
   ratios `I.secondBest / I.fb` of the finite instances, so `B (1 / 2)` is also their infimum
   (with `FinPartnership.Instance.B_half_le_secondBest_div_fb`).
@@ -126,7 +134,10 @@ gives mass one to a bounded interval, which is part of the data, and the mechani
 `secondBest` are Bayesian incentive compatible and interim individually rational at every value
 of the two intervals and ex post budget balanced.  `B (1 / 2)` is the infimum of the bounds
 `UB (1 / 2) x k / FB (1 / 2) x k` of the two-parameter family of pairs of laws over
-`0 < x < 1 / 2`, `0 < k < 1`.
+`0 < x < 1 / 2`, `0 < k < 1`.  This infimum is over all these parameters, not only over the
+parameters that are admissible in the paper, so it is at most the paper's `B(1/2)`; that the two
+are equal is the paper's statement that the minimizing parameters are admissible, which is not
+proved in this library.
 
 Proof.  `rho (1 / 2) ≤ B (1 / 2)` is `Extremal.rho_le_B`; `B (1 / 2) ≤ rho (1 / 2)` is `le_rho`
 applied to `B_half_mul_firstBest_le_secondBest`. -/
@@ -155,16 +166,20 @@ theorem rho_half_isLeast :
   rw [rho_half_eq]
   exact Extremal.B_half_isLeast
 
-/-- The infimum `rho (1 / 2)` is attained: some pair of value laws with positive first best has
-ratio of second best to first best equal to `rho (1 / 2)`.
+/-- The infimum `rho (1 / 2)` is attained by a pair of laws of the family: for some parameters
+`0 < x < 1 / 2`, `0 < k < 1`, the pair `Extremal.buyerLaw`, `Extremal.sellerLaw` at `(x, k)` has
+positive first best and ratio of second best to first best equal to `rho (1 / 2)`.
 
 Proof.  Take parameters `(x, k)` at which the bound of the family is `B (1 / 2)`
 (`Extremal.B_half_isLeast`) and the pair of laws of the family at these parameters.  Its first
 best is `FB (1 / 2) x k > 0` and its second best is at most `UB (1 / 2) x k`, so its ratio is at
 most `B (1 / 2) = rho (1 / 2)`; and `rho (1 / 2)` is at most every ratio. -/
-theorem exists_ratio_eq_rho_half :
-    ∃ L₀ L₁ : ValueLaw, 0 < firstBest (1 / 2) L₀ L₁ ∧
-      secondBest (1 / 2) L₀ L₁ / firstBest (1 / 2) L₀ L₁ = rho (1 / 2) := by
+theorem exists_family_ratio_eq_rho_half :
+    ∃ (x k : ℝ) (hx : 0 < x) (hx1 : x < 1) (hk : 0 < k), x < 1 / 2 ∧ k < 1 ∧
+      0 < firstBest (1 / 2) (Extremal.buyerLaw hx hx1 hk) (Extremal.sellerLaw hx hx1 hk) ∧
+      secondBest (1 / 2) (Extremal.buyerLaw hx hx1 hk) (Extremal.sellerLaw hx hx1 hk) /
+        firstBest (1 / 2) (Extremal.buyerLaw hx hx1 hk) (Extremal.sellerLaw hx hx1 hk) =
+          rho (1 / 2) := by
   have hr : (1 / 2 : ℝ) ∈ Icc (0 : ℝ) 1 := ⟨by norm_num, by norm_num⟩
   obtain ⟨⟨p, ⟨hx, hx2, hk, hk1⟩, hp⟩, -⟩ := Extremal.B_half_isLeast
   have hp' : Extremal.UB (1 / 2) p.1 p.2 / Extremal.FB (1 / 2) p.1 p.2 = Extremal.B (1 / 2) := hp
@@ -175,10 +190,20 @@ theorem exists_ratio_eq_rho_half :
       (Extremal.sellerLaw hx hx1 hk) := by
     rw [hF]
     exact hpos
-  refine ⟨Extremal.buyerLaw hx hx1 hk, Extremal.sellerLaw hx hx1 hk, hpos',
+  refine ⟨p.1, p.2, hx, hx1, hk, hx2, hk1, hpos',
     le_antisymm ?_ (rho_le_ratio hr _ _ hpos')⟩
   rw [rho_half_eq, ← hp', hF]
   exact div_le_div_of_nonneg_right (Extremal.secondBest_le_UB hx hx1 hk hk1 hr) hpos.le
+
+/-- The infimum `rho (1 / 2)` is attained: some pair of value laws with positive first best has
+ratio of second best to first best equal to `rho (1 / 2)`.
+
+Proof.  `exists_family_ratio_eq_rho_half`: a pair of laws of the family. -/
+theorem exists_ratio_eq_rho_half :
+    ∃ L₀ L₁ : ValueLaw, 0 < firstBest (1 / 2) L₀ L₁ ∧
+      secondBest (1 / 2) L₀ L₁ / firstBest (1 / 2) L₀ L₁ = rho (1 / 2) := by
+  obtain ⟨x, k, hx, hx1, hk, -, -, hpos, h⟩ := exists_family_ratio_eq_rho_half
+  exact ⟨Extremal.buyerLaw hx hx1 hk, Extremal.sellerLaw hx hx1 hk, hpos, h⟩
 
 /-- No constant above `B (1 / 2)` is a lower bound of the ratios of the finite instances: for
 `c > B (1 / 2)` some finite instance with positive first best has `I.secondBest / I.fb < c`.
@@ -222,12 +247,20 @@ example (L₀ L₁ : ValueLaw) (h : 0 < firstBest (1 / 2) L₀ L₁) :
     (968579669716 / 10 ^ 12 : ℝ) ≤ secondBest (1 / 2) L₀ L₁ / firstBest (1 / 2) L₀ L₁ :=
   rho_half_enclosure.1.trans (rho_le_ratio ⟨by norm_num, by norm_num⟩ L₀ L₁ h)
 
-/-- Sanity check: the product form of `B_half_mul_firstBest_le_secondBest` and the equality
-`rho_half_eq` are equivalent readings of the lower bound (`le_rho_iff`). -/
+/-- Sanity check: with `rho_half_eq`, the product form reads `rho (1 / 2) * FB ≤ SB` for every
+pair of laws. -/
 example (L₀ L₁ : ValueLaw) :
     rho (1 / 2) * firstBest (1 / 2) L₀ L₁ ≤ secondBest (1 / 2) L₀ L₁ := by
   rw [rho_half_eq]
   exact B_half_mul_firstBest_le_secondBest L₀ L₁
+
+/-- Sanity check: the scalar inequality does not hold with `c = 1`.  Otherwise
+`FinPartnership.Instance.mul_fb_le_secondBest` and the reduction to finite instances would give
+`1 ≤ rho (1 / 2)`, against `rho_half_enclosure`. -/
+example : ¬ ∀ k ∈ Ioo (0 : ℝ) 1, ∀ x ∈ Icc (0 : ℝ) 1, ∀ y ∈ Icc (0 : ℝ) 1,
+    1 * Extremal.Dxy x y k ≤ Extremal.psi (x ^ k) (y ^ k) := fun h =>
+  absurd ((le_rho_half_of_forall_instance ⟨zero_le_one, le_rfl⟩ fun _ _ I =>
+    I.mul_fb_le_secondBest ⟨zero_le_one, le_rfl⟩ h).trans rho_half_enclosure.2) (by norm_num)
 
 end LawTwoPartner
 

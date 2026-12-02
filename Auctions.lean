@@ -1055,7 +1055,8 @@ The worst-case ratio at equal shares:
 * `Auctions.Partnership.Sharp.Main` — `rho (1 / 2) = B (1 / 2)` and
   `968579669716 / 10 ^ 12 ≤ rho (1 / 2) ≤ 968579669717 / 10 ^ 12`; the second best of every
   pair of value laws, and of every finite instance, is at least `B (1 / 2)` times the first
-  best; the infimum `rho (1 / 2)` is attained.
+  best; the infimum `rho (1 / 2)` is attained by a pair of laws of the family of
+  `Auctions.Partnership.Extremal`.
 
 Symmetric auctions with affiliated signals (Milgrom and Weber):
 

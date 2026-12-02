@@ -281,7 +281,9 @@ example {κ : ℝ} (hκ : 0 ≤ κ) : (1 + κ) * (1 - κ / (1 + κ)) = 1 := by
   ring
 
 /-- If the scalar inequality held with `c = 1`, every finite instance would reach its first
-best.  (It does not hold with `c = 1`; this only checks the direction of the statement.) -/
+best.  (By `LawTwoPartner.rho_half_enclosure` it does not hold with `c = 1`, as checked at the
+end of `Auctions/Partnership/Sharp/Main.lean`; this only checks the direction of the
+statement.) -/
 example (h : ∀ k ∈ Ioo (0 : ℝ) 1, ∀ x ∈ Icc (0 : ℝ) 1, ∀ y ∈ Icc (0 : ℝ) 1,
       1 * Extremal.Dxy x y k ≤ Extremal.psi (x ^ k) (y ^ k)) :
     I.secondBest = I.fb :=

@@ -232,7 +232,9 @@ theorem L5_rho_le_B {q : ℝ} (hq : q ∈ Icc (0 : ℝ) 1) : LawTwoPartner.rho q
 
 /-- (L6) **The worst-case ratio at equal shares:** `rho (1 / 2) = B (1 / 2)`. At equal shares the
 upper bound (L5) of the explicit family is the value of the worst-case ratio over all pairs of
-value laws.
+value laws. Here `B (1 / 2)` is the infimum over all parameters `0 < x < 1/2`, `0 < k < 1`; the
+paper's `B(1/2)` is the infimum over the admissible parameters only, and that the two are equal
+(the minimizing parameters are admissible) is proved in the paper, not in this library.
 `Auctions/Partnership/Sharp/Main.lean`, `LawTwoPartner.rho_half_eq`. -/
 theorem L6_rho_half_eq : LawTwoPartner.rho (1 / 2) = Extremal.B (1 / 2) :=
   LawTwoPartner.rho_half_eq
@@ -262,6 +264,20 @@ theorem L6_attained :
       LawTwoPartner.secondBest (1 / 2) L₀ L₁ / LawTwoPartner.firstBest (1 / 2) L₀ L₁ =
         LawTwoPartner.rho (1 / 2) :=
   LawTwoPartner.exists_ratio_eq_rho_half
+
+/-- (L6) The worst case at equal shares is attained by a pair of laws of the explicit family: for
+some parameters `0 < x < 1/2`, `0 < k < 1`, the pair `Extremal.buyerLaw`, `Extremal.sellerLaw`
+has positive first best and ratio of second best to first best equal to `rho (1 / 2)`.
+`Auctions/Partnership/Sharp/Main.lean`, `LawTwoPartner.exists_family_ratio_eq_rho_half`. -/
+theorem L6_attained_family :
+    ∃ (x k : ℝ) (hx : 0 < x) (hx1 : x < 1) (hk : 0 < k), x < 1 / 2 ∧ k < 1 ∧
+      0 < LawTwoPartner.firstBest (1 / 2) (Extremal.buyerLaw hx hx1 hk)
+        (Extremal.sellerLaw hx hx1 hk) ∧
+      LawTwoPartner.secondBest (1 / 2) (Extremal.buyerLaw hx hx1 hk)
+          (Extremal.sellerLaw hx hx1 hk) /
+        LawTwoPartner.firstBest (1 / 2) (Extremal.buyerLaw hx hx1 hk)
+          (Extremal.sellerLaw hx hx1 hk) = LawTwoPartner.rho (1 / 2) :=
+  LawTwoPartner.exists_family_ratio_eq_rho_half
 
 end Laws
 
@@ -355,6 +371,7 @@ end Results
 #print axioms Results.L6_rho_half_enclosure
 #print axioms Results.L6_B_half
 #print axioms Results.L6_attained
+#print axioms Results.L6_attained_family
 #print axioms Results.B1_half
 #print axioms Results.B2_tight
 #print axioms Results.B2_le_half

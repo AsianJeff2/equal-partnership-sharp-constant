@@ -20,6 +20,12 @@ Setting. Three objects, all defined in earlier packages.
   it is attained, that it lies between `968579669716/10^12` and `968579669717/10^12`, and that
   it satisfies the *scalar inequality* `B(1/2) · Dxy x y k ≤ psi (x^k) (y^k)` for `0 < k < 1`
   and `x, y ∈ [0, 1]`.
+  This `B(1/2)` is the infimum over the whole rectangle of parameters. The function `B` of the
+  paper is the infimum over the admissible parameters only (those at which the paper's parameter
+  `alpha` is at most `1`), so the library's `B(1/2)` is at most the paper's. The two agree
+  because the parameters at which the minimum over the rectangle is attained are admissible
+  (paper, proof of Theorem 4.12); this step is not machine checked. The twelve-digit enclosure
+  of `rho(1/2)` (H2 below) does not depend on it.
 - *Finite instances* (`Auctions/Partnership/Finite/Model.lean`). An instance `I` has `n` types
   `a_1 < … < a_n` with probabilities `p_i > 0` on one side and `m` types `b_1 < … < b_m` with
   probabilities `q_j > 0` on the other, independent. A rule `y_ij ∈ [0, 1]` is the final share of
@@ -159,8 +165,10 @@ Proof: H1 and `Extremal.B_half_enclosure`.
 `UB(1/2, x, k) / FB(1/2, x, k)`, `0 < x < 1/2`, `0 < k < 1`. Proof: H1 and
 `Extremal.B_half_isLeast`.
 
-**K2 `exists_ratio_eq_rho_half`.** Some pair of value laws with `FB > 0` has
-`SB / FB = rho(1/2)`. Proof: by `Extremal.B_half_isLeast` there are parameters `(x, k)` with
+**K2 `exists_family_ratio_eq_rho_half`, `exists_ratio_eq_rho_half`.** Some pair of value laws
+with `FB > 0` has `SB / FB = rho(1/2)`; the first statement names the pair: the laws
+`Extremal.buyerLaw`, `Extremal.sellerLaw` of the family at some parameters `0 < x < 1/2`,
+`0 < k < 1`. Proof: by `Extremal.B_half_isLeast` there are parameters `(x, k)` with
 `UB / FB = B(1/2)`. The pair of laws of the family at `(x, k)` has first best `FB(1/2, x, k) > 0`
 (`firstBest_family`, `FB_pos`) and second best at most `UB(1/2, x, k)` (`secondBest_le_UB`), so
 its ratio is at most `B(1/2) = rho(1/2)`; and `rho(1/2)` is at most every ratio
@@ -174,7 +182,9 @@ instances is `B(1/2)` as well.
 Checks in the file: the hypotheses of the reduction hold at `c = B(1/2)`, and the reduction then
 gives `B(1/2) ≤ rho(1/2)`; `rho(1/2)` is by definition the infimum of the ratios of the pairs
 with positive first best; `7/8 < rho(1/2) < 968582/10^6`; every pair of laws with positive first
-best has ratio at least `968579669716/10^12`.
+best has ratio at least `968579669716/10^12`; with H1 the bound L2 reads
+`rho(1/2) · FB ≤ SB`; the scalar inequality does not hold with `c = 1` (otherwise M and the
+reduction would give `1 ≤ rho(1/2)`, against H2).
 
 ## 3. What the statements say about the two models
 
