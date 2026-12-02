@@ -302,6 +302,27 @@ standard axioms `propext`, `Classical.choice` and `Quot.sound`.
   `ThresholdNeg.lean`); the gaps satisfy `D j ≤ 1 - cum w j`, `D i ≤ D (i + 1) + w (i + 1)` and
   `-D i ≤ cum w i`. Explained in section 10, Step 11, of `docs/how-the-proofs-work.md`. The sharp
   constant itself is not yet formalized.
+- Threshold laws dominated by mixtures of power laws: `Auctions/Partnership/Finite/Contraction.lean`
+  and `Contraction/` (namespace `FinPartnership`, the block inequality in `Extremal`). Let the
+  virtual values of `v` be the indicator of the types above `j`. If `D j > 0` there is a
+  probability measure `ρ` on `[0, 1]` with `∫ x^k dρ = 1 - cum w j` and
+  `∑ i, w i * |v i - τ| ≤ ∫ Extremal.potential x k τ dρ(x)` for every `τ`
+  (`FinPartnership.exists_measure_of_gap_pos`); if `D j < 0` the same holds for `1 - v` with
+  `∫ x^k dρ = cum w j` (`FinPartnership.exists_measure_of_gap_neg`). The proof builds `ρ` with
+  atoms at `0`, `1` and one point for each type of the stretch of the threshold, from the block
+  inequality `|moment - τ · mass| + (x/y)^k Φ(y, τ) ≤ Φ(x, τ)` of the power law on `[x, y)`
+  (`Block.lean`). Explained in section 10, Step 22, of `docs/how-the-proofs-work.md`. The sharp
+  constant itself is not yet formalized.
+- The inequality for a regular dual point: `Auctions/Partnership/Finite/Regular.lean` and
+  `Regular/` (namespace `FinPartnership`, the potential as a function of the parameter in
+  `Extremal`). For `k ∈ (0, 1)`, `c ∈ [0, 1]` with `c * Dxy x y k ≤ psi (x^k) (y^k)` on the
+  unit square, and anchor weights `M₀`, `M₁` at which both virtual values `α`, `β` are
+  nondecreasing, `c * (1 - k) * ∑ i, ∑ j, p i * q j * |a i - b j|` is at most
+  `∑ i, ∑ j, p i * q j * |α i - β j|` (`FinPartnership.Instance.regular_bound`). The proof writes
+  both virtual values as integrals of level indicators over the level, bounds the images of the
+  level indicators by mixtures of power laws (Step 22, with two-point laws for zero gaps), and
+  applies the scalar inequality to the mixtures at each level. Explained in section 10, Step 23,
+  of `docs/how-the-proofs-work.md`. The sharp constant itself is not yet formalized.
 - Ironing of a finite weighted sequence: `Auctions/Partnership/Finite/Ironing.lean` and
   `Ironing/` (namespace `FinPartnership`), with finite instances of the problem at equal shares
   in `Finite/Model.lean`. For positive weights, `iron w f` (the weighted least-squares projection

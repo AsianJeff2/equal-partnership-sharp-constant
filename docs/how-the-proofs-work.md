@@ -208,10 +208,12 @@ inverse kernel of the finite-type dual (Step 11), the ironing of a finite weight
 (Step 12), an interval arithmetic the Lean kernel can evaluate (Step 13), the budget surplus of
 a rule for arbitrary laws (Step 14), and the inequality of the scalar problem outside a bounded
 box (Step 15), with series bounds, a closed form and a reduction to the diagonal for the scalar
-problem (Step 9), the comparison of a finite instance with the pair of laws of its two sides
-(Step 19), the reduction from all pairs of laws to pairs of laws with finite support
-(Step 20), and, combining the two, that a lower bound on the ratio of every finite instance is a
-lower bound on `rho(1/2)` (Step 21).
+problem (Step 9), the bound of the potential of a threshold law by a mixture of the
+potentials of the power laws (Step 22), the inequality for a dual point at which both
+virtual values are nondecreasing (Step 23), the comparison of a finite instance with the pair
+of laws of its two sides (Step 19), the reduction from all pairs of laws to pairs of laws with
+finite support (Step 20), and, combining the two, that a lower bound on the ratio of every
+finite instance is a lower bound on `rho(1/2)` (Step 21).
 
 ## 2. The model in Lean
 
@@ -3012,6 +3014,74 @@ For an instance with `I.fb = 0` the hypothesis reads `0 ≤ I.secondBest`, which
 pairs of laws with first best `0` do not enter `rho`. The ratio form, for every real `c`, is
 `le_rho_half_of_forall_instance_ratio`; equivalently, above `rho(1/2)` there is a finite instance
 with positive first best and a smaller ratio (`exists_instance_ratio_lt_of_rho_half_lt`).
+### Step 22. Threshold laws and mixtures of power laws (`Partnership/Finite/Contraction.lean`, `Contraction/`)
+
+This step is part of the work toward the sharp constant at equal shares, which is not yet
+formalized. Take one partner of a finite instance with multiplier `k ∈ (0, 1)`, probabilities
+`w`, anchor weights `M` and gaps `D` as in Step 11, and let the virtual values of `v` be the
+indicator of the types above `j`. For `0 ≤ x ≤ 1` let `V_x` have the power law
+`Extremal.powerMeasure x k` and write `Φ(x, τ) = E|V_x − τ|` (`Extremal.potential x k τ`). The
+library proves: if `D j > 0`, there is a probability measure `ρ` on `[0, 1]` with
+`∫ x^k dρ = 1 − cum w j` such that `∑ i, w i |v i − τ| ≤ ∫ Φ(x, τ) dρ(x)` for every `τ`
+(`FinPartnership.exists_measure_of_gap_pos`); if `D j < 0`, the same holds for `1 − v` with
+`∫ x^k dρ = cum w j` (`FinPartnership.exists_measure_of_gap_neg`). The measure used in the proof
+has finitely many atoms: `0`, `1` and one atom for each type of the stretch of the threshold.
+The numbering of the steps follows `blueprint/sharp-threshold-contraction.md`.
+
+- The block inequality (`Block.lean`). On `[x, y)` the law of `V_x` has mass
+  `1 − (x/y)^k` and first moment `k/(1 − k) (x^k y^(1−k) − x)`, and conditioned on `V_x ≥ y` it
+  is the law of `V_y`. From the closed forms of `Φ` and the inequality of weighted means
+  `u^k v^(1−k) ≤ k u + (1 − k) v`, a case distinction on the position of `τ` gives
+  `|moment − τ · mass| + (x/y)^k Φ(y, τ) ≤ Φ(x, τ)`
+  (`Extremal.abs_powerBlockMoment_sub_add_le_potential`).
+- The atoms of a stretch (`Atoms.lean`). On a stretch of types with positive probabilities `p`
+  and positive gaps `Δ`, the values `v_h` are products of the factors `k Δ_l / (p_l + k Δ_l)`.
+  With the products `ϑ_h` of the factors `Δ_l / (p_l + Δ_l)`, each type gets an atom
+  `x_h = (v_h / ϑ_h)^(1/(1−k))` and a weight `π_h = v_h / x_h`; the library proves
+  `v_h ≤ ϑ_h`, `x_h ≤ x_(h+1) ≤ 1`, `π_h x_h^k = ϑ_h` and `π_h ≤ 1`.
+- One block (`Flow.lean`). The products satisfy flow identities from one type to the next,
+  and multiplying the block inequality for `x_h ≤ x_(h+1)` by `(Δ_h + p_h) π_h` gives a bound of
+  `p_h |v_h − τ|` by a difference of consecutive weighted potentials plus a nonnegative rest
+  times `|τ|` (`block_bound`, `scaled_block_bound`).
+- The mixing measure (`Atomic.lean`, `Stretch.lean`, `Positive.lean`, `Negative.lean`).
+  Summing the bounds of the blocks along the stretch telescopes. The masses of the atoms are
+  nonnegative and, with the masses put at `0` and `1`, sum to one, and the mean of `x^k` is the
+  stated probability (`exists_measure_of_stretch`). The index bookkeeping (`Index.lean`)
+  transfers this to the explicit formulas for `v` of Step 11 (`threshold_of_gap_pos`,
+  `threshold_of_gap_neg`); for a negative gap the stretch is read downwards.
+
+### Step 23. The inequality for a regular dual point (`Partnership/Finite/Regular.lean`, `Regular/`)
+
+This step is part of the work toward the sharp constant at equal shares, which is not yet
+formalized. Take a finite instance with probabilities `p`, `q`, values `a`, `b`, a multiplier
+`k ∈ (0, 1)`, anchor weights `M₀`, `M₁` at which the virtual values `α`, `β` of both partners
+are nondecreasing, and a constant `c ∈ [0, 1]` with `c · Dxy x y k ≤ ψ(x^k, y^k)` on the unit
+square. The library proves
+`c (1 − k) ∑ p_i q_j |a_i − b_j| ≤ ∑ p_i q_j |α_i − β_j|`
+(`FinPartnership.Instance.regular_bound`). The numbering of the steps follows
+`blueprint/sharp-regular-bound.md`.
+
+- Level indicators (`Levels.lean`, `LevelIntegral.lean`). For a level `t` the indicator
+  `1{t < α}` of a nondecreasing sequence is the constant `1` or the indicator of the types above
+  some type. Integrated over the whole line, the differences of two level indicators give
+  `α_i − β_j` and their distances give `|α_i − β_j|`; with the inverse kernels `K₀`, `K₁` of
+  Step 11 (row sums one, `a = K₀ α`, `b = K₁ β`) this gives
+  `|a_i − b_j| ≤ ∫ |(K₀ 1{t < α})_i − (K₁ 1{t < β})_j| dt`.
+- Domination (`Dominated.lean`). The image `v` of a level indicator, or `1 − v`, is dominated
+  potential by potential by a mixture of power laws whose mean of `x^k` is the probability of
+  the level set (respectively of its complement): by Step 22 for a threshold with nonzero gap,
+  and by the two-point mixture of the point masses at `0` and `1` for a zero gap or the
+  constant `1`.
+- Mixtures (`Mixture.lean`, `Mixing.lean`). The potential `Φ(x, τ)` is continuous and bounded on
+  the unit square, so it can be integrated against the mixing measures, with one exchange of
+  integrals.
+- Pairs (`Pair.lean`). For two dominated laws the scalar inequality passes to the mixtures
+  because its right side is affine in each mass: with the constant one for the same
+  orientation (the bound for two power laws of the same orientation, `Scalar/Pair`) and with `c` for opposite orientations. In
+  all four cases `c (1 − k)` times the expected distance of the two images is at most the
+  expected distance of the two level indicators.
+- The target (`Regular.lean`). The inequality at each level, integrated over the level, with the
+  first point.
 
 ## 11. What "machine-checked" means here
 

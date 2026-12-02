@@ -252,6 +252,13 @@ While a headline theorem still depends on an unproved lemma, its line reports
 #print axioms Auctions.FinPartnership.exists_kernel
 #print axioms Auctions.FinPartnership.threshold_of_gap_pos
 #print axioms Auctions.FinPartnership.threshold_of_gap_neg
+-- Finite instances at equal shares: the law of a threshold vector is dominated, potential by
+-- potential, by a mixture of power laws:
+#print axioms Auctions.FinPartnership.exists_measure_of_gap_pos
+#print axioms Auctions.FinPartnership.exists_measure_of_gap_neg
+-- Finite instances at equal shares: the inequality for a dual point with nondecreasing virtual
+-- values:
+#print axioms Auctions.FinPartnership.Instance.regular_bound
 -- Ironing of a finite weighted sequence (weighted isotonic regression):
 #print axioms Auctions.FinPartnership.iron_monotone
 #print axioms Auctions.FinPartnership.iron_of_monotone

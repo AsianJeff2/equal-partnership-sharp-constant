@@ -296,7 +296,17 @@ weights, the Lagrangian of the second-best problem is `(1 + κ)` times the expec
 entries and row sums one that maps nondecreasing vectors to nondecreasing vectors
 (`exists_kernel`), and the inverse image of the indicator of the types above a threshold is an
 explicit product over the stretch of gaps of one sign (`threshold_of_gap_pos`,
-`threshold_of_gap_neg`). The sharp constant itself is not yet formalized.
+`threshold_of_gap_neg`). For such a threshold with nonzero gap, the potential
+`∑ w i |v i - τ|` of the law of `v` (of `1 - v` for a negative gap) is at most a mixture
+`∫ E|V_x - τ| dρ(x)` of the potentials of the power laws, for a probability measure `ρ` on
+`[0, 1]` whose mean of `x^k` is the probability of the types above (below) the threshold
+(`exists_measure_of_gap_pos`, `exists_measure_of_gap_neg`, files under
+`Auctions/Partnership/Finite/Contraction/`). For a dual point at which the virtual values of
+both partners are nondecreasing, and a constant `c ∈ [0, 1]` with
+`c · Dxy x y k ≤ ψ(x^k, y^k)` on the unit square, `c (1 - k)` times the expected distance of the
+two values is at most the expected distance of the two virtual values
+(`Instance.regular_bound`, files `Auctions/Partnership/Finite/Regular.lean` and `Regular/`). The
+sharp constant itself is not yet formalized.
 
 **Ironing.** For a finite weighted sequence the library defines the ironing (weighted isotonic
 regression) as the weighted least-squares projection on the nondecreasing sequences and proves
