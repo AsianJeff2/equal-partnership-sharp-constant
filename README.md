@@ -183,8 +183,8 @@ exact statements and the paper's numbering.
 
    It builds the library and fails on any `sorry` (in the build output or in the sources),
    `admit`, `native_decide` or `axiom` declaration. It then runs `AxiomAudit.lean`, which prints
-   the axioms behind each of the 198 headline theorems; `AxiomAuditAll.lean`, which checks all
-   10400 declarations of the library; and `Results.lean`. Only the three standard axioms of Lean
+   the axioms behind each of the 201 headline theorems; `AxiomAuditAll.lean`, which checks all
+   10451 declarations of the library; and `Results.lean`. Only the three standard axioms of Lean
    and mathlib, `propext`, `Classical.choice` and `Quot.sound`, appear: no `sorry` and no added
    axiom. The last line of a successful run is `check.sh: all checks passed`. Continuous
    integration on GitHub runs the same check on every push.
@@ -328,7 +328,7 @@ question to a two-variable inequality `c * Dxy x y k <= psi (x^k) (y^k)`, whose 
 (`Auctions.Extremal.UB_div_FB_half_eq`). The library proves this inequality for every
 `c <= 31/32` outside the bounded box `1/2 <= x^k`, `1/2 <= y^k`, `1/32 <= k <= 1/2`, `x + y < 1`
 (`Auctions.Extremal.mul_Dxy_le_psi_of_not_box`, files under `Auctions/Partnership/Scalar/`);
-the inequality inside the box is not formalized.
+inside the box it is proved at the constant `c = B(1/2)` from the covers below.
 
 **Reduction to the diagonal.** The library reduces the scalar problem
 `psi A B - c * DAB A B k` to its diagonal along antidiagonals: if the segment from `(B, A)` to
@@ -349,7 +349,7 @@ arithmetic with integer endpoints at a binary scale, evaluated by the Lean kerne
 `decide +kernel` (no `native_decide`): sum, product, quotient, exponential, logarithm and real
 power, each with a soundness theorem (`Auctions.FixedPoint.Ivl.exp_sound`,
 `Auctions.FixedPoint.Ivl.log_sound`, `Auctions.FixedPoint.Ivl.pow_sound`). It is the tool
-intended for the interval cover of Lemma 4.24, which is not yet formalized.
+used by the covers of the scalar problem below.
 
 **An evaluator of the scalar inequality.** Built on that arithmetic, `checkLeaf P c kind b` is a
 test on a box `b` of rational intervals for `(A, B, k)`, run by the kernel with `decide +kernel`.
@@ -367,8 +367,18 @@ condition along antidiagonals on the closed box (`Auctions.Scalar.anti_cover`),
 `968579669716/10^12 * DAB A A k <= psi A A` on the diagonal (`Auctions.Scalar.diag_cover`) and
 `psi a a <= 968579669717/10^12 * DAB a a k` at one rational point
 (`Auctions.Scalar.upper_point`). The cover files are generated (`scripts/gen_cover.py`); the
-generator is not trusted, since Lean checks its output. The step from these inequalities to
-the sharp constant is not yet formalized.
+generator is not trusted, since Lean checks its output.
+
+**The scalar inequality at `B(1/2)`, its minimum and twelve digits.** From these covers, the
+boundary lemmas and the reduction to the diagonal, the library proves
+`B(1/2) * Dxy x y k <= psi (x^k) (y^k)` for all `x, y` in `[0, 1]` and `0 < k < 1`
+(`Auctions.Extremal.B_half_mul_Dxy_le_psi`); that the infimum `B(1/2)` of
+`UB (1/2) x k / FB (1/2) x k` over `0 < x < 1/2`, `0 < k < 1` is attained
+(`Auctions.Extremal.B_half_isLeast`); and
+`968579669716/10^12 <= B(1/2) <= 968579669717/10^12` (`Auctions.Extremal.B_half_enclosure`;
+files `Auctions/Partnership/Scalar/Ratio.lean`, `Scalar/Main.lean`,
+`Auctions/Partnership/Extremal/Minimum.lean`, `Extremal/Enclosure.lean`). The step from the
+scalar inequality to `rho(1/2) = B(1/2)` is not yet formalized.
 
 ## Relation to earlier work
 

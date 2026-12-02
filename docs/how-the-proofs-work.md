@@ -2904,15 +2904,46 @@ The test of Step 16 is applied to every box of four covers. Write
   running the library's test and bisecting a box when the test fails. It is not trusted: a
   wrong subdivision or a rejected box makes the build fail.
 
+### Step 18. The scalar inequality at `B(1/2)`, its minimum and twelve digits (`Partnership/Scalar/Ratio.lean`, `Scalar/Main.lean`, `Partnership/Extremal/Minimum.lean`, `Extremal/Enclosure.lean`)
+
+`B(1/2)` is the infimum of the bounds `UB (1/2) x k / FB (1/2) x k` of the family over
+`0 < x < 1/2`, `0 < k < 1`; on the diagonal this bound is `psi (x^k) (x^k) / Dxy x x k`
+(Step 15). Write `A = x^k`, `B = y^k` and call *core* the box `C` of Step 17.
+
+- Two bounds that need no computation (`Ratio.lean`). `7/8 ≤ B(1/2)` (from the seven-eighths
+  bound of Step 8 and `rho(1/2) ≤ B(1/2)`) and `B(1/2) ≤ 968582/10^6` (from the parameter point
+  of Step 9). These are the conditions under which the covers of Step 17 apply.
+- The scalar inequality (`Main.lean`, `Extremal.B_half_mul_Dxy_le_psi`):
+  `B(1/2) · Dxy x y k ≤ psi (x^k) (y^k)` for `x, y ∈ [0, 1]`, `0 < k < 1`. Outside the bounded
+  box of Step 15 it holds because `B(1/2) ≤ 31/32`; in that box and outside the open core,
+  by `Scalar.outer_cover` because `B(1/2) ≤ 968582/10^6`. On the core, the convexity condition
+  of `Scalar.anti_cover` and the reduction along antidiagonals of Step 9 (with `7/8 ≤ B(1/2)`)
+  show that `psi − B(1/2) · DAB` at `(A, B, k)` is at least its value at the diagonal point
+  `((A + B)/2, (A + B)/2, k)`; that point comes from a parameter point of the family, where
+  the inequality is the definition of the infimum. The statement is in multiplied form because
+  `Dxy` is `0` at `(x, y) = (1, 0)` and `(0, 1)`.
+- The infimum is attained (`Minimum.lean`, `Extremal.B_half_isLeast`). In the coordinates
+  `(a, k)` with `a = x^k` the bound is `psi a a / DAB a a k`, continuous on the compact
+  rectangle `[163/200, 7/8] × [3/50, 1/10]`, so it has a minimum there. Outside that rectangle
+  every bound of the family is at least `968582/10^6` (the outer cover and Step 15), and the
+  rectangle contains a point with a smaller bound, so the minimum on the rectangle is the least
+  bound of the family.
+- Twelve digits (`Enclosure.lean`, `Extremal.B_half_enclosure`):
+  `968579669716/10^12 ≤ B(1/2) ≤ 968579669717/10^12`. The lower bound holds at every parameter
+  point, by `Scalar.diag_cover` inside the bounded box and Step 15 outside it; the upper bound:
+  at the parameter point of `Scalar.upper_point` the bound is at most `968579669717/10^12`.
+
+The step from the scalar inequality to `rho(1/2) = B(1/2)` is not formalized.
+
 ## 11. What "machine-checked" means here
 
 - Every definition and every step above, except the steps marked as informal or as not
   proved, is written in Lean 4 and checked by Lean's kernel. `lake build` re-checks all of
   it.
 - The library contains no `sorry` (Lean's placeholder for a missing proof) and declares
-  no axioms. `AxiomAudit.lean` prints the axioms each of the 198 headline theorems depends
+  no axioms. `AxiomAudit.lean` prints the axioms each of the 201 headline theorems depends
   on; they are the three standard ones (`propext`, `Classical.choice`, `Quot.sound`).
-  `AxiomAuditAll.lean` checks the same for every declaration of the library, 10400 in all.
+  `AxiomAuditAll.lean` checks the same for every declaration of the library, 10451 in all.
   `scripts/check.sh` runs the build, the scan and both audits.
 - The examples show the hypotheses can be met, so the theorems are not empty: the
   uniform two-partner example is dissolvable with equal shares and not with a single
