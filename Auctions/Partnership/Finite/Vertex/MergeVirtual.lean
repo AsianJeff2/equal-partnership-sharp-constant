@@ -86,8 +86,8 @@ Proof sketch. Rewrite both sides by `sideRent_eq_sum` and the left side by
 `(Finset.sum_fiberwise Finset.univ s _).symm`; it suffices that for each `l` the sum over the
 fibre of `l` is the term of `l` (`Finset.sum_congr`).  Let `e` be the end of the fibre
 (`exists_fibre_end`).  By `Finset.sum_eq_single e` and `rentTerm_comp_of_not_end` (an index
-`i ≠ e` of the fibre is not a fibre end, by `fibre_end_unique`) the sum is the term at `e`, which is the term of `l` by
-`rentTerm_comp_of_end`. -/
+`i ≠ e` of the fibre is not a fibre end, by `fibre_end_unique`) the sum is the term at `e`,
+which is the term of `l` by `rentTerm_comp_of_end`. -/
 theorem sideRent_comp {s : Fin N → Fin d} (hs : Monotone s) (hsurj : Function.Surjective s)
     (ζ Y : Fin d → ℝ) (w M : Fin N → ℝ) :
     sideRent (ζ ∘ s) w M (Y ∘ s) = sideRent ζ (mergeW s w) (mergeW s M) Y := by
