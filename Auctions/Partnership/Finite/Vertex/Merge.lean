@@ -49,14 +49,16 @@ Proof sketch. The fibre at `l` is nonempty (`hs l`), so `Finset.sum_pos` applies
 its nonemptiness is `⟨i, by simp [hi]⟩` for `hi : s i = l`. -/
 theorem mergeW_pos {s : Fin N → Fin d} (hs : Function.Surjective s) {w : Fin N → ℝ}
     (hw : ∀ i, 0 < w i) (l : Fin d) : 0 < mergeW s w l := by
-  sorry
+  obtain ⟨i, hi⟩ := hs l
+  exact Finset.sum_pos (fun j _ => hw j) ⟨i, by simp [hi]⟩
 
 /-- Merging anchor weights gives anchor weights.
 
 Proof sketch. Nonnegativity by `Finset.sum_nonneg`; the total by `sum_mergeW`. -/
 theorem mergeW_mem_anchors (s : Fin N → Fin d) {M : Fin N → ℝ} (hM : M ∈ anchors N) :
     mergeW s M ∈ anchors d := by
-  sorry
+  refine ⟨fun l => Finset.sum_nonneg fun j _ => hM.1 j, ?_⟩
+  rw [sum_mergeW, hM.2]
 
 /-- A factor that depends on the block only comes out of the block sum.
 
@@ -64,7 +66,10 @@ Proof sketch. Unfold `mergeW`; on the filter `s i = l`, so `Finset.sum_congr` an
 `Finset.sum_mul`. -/
 theorem mergeW_mul_comp (s : Fin N → Fin d) (w : Fin N → ℝ) (g : Fin d → ℝ) (l : Fin d) :
     mergeW s (fun i => w i * g (s i)) l = mergeW s w l * g l := by
-  sorry
+  unfold mergeW
+  rw [Finset.sum_mul]
+  refine Finset.sum_congr rfl fun i hi => ?_
+  simp only [(Finset.mem_filter.1 hi).2]
 
 /-- Every block of a nondecreasing surjection has a last index.
 
@@ -73,7 +78,15 @@ Proof sketch. The filter `{i | s i = l}` is nonempty by surjectivity; take `i` i
 monotonicity, and `s j = l` would give `j ≤ i`. -/
 theorem exists_fibre_end {s : Fin N → Fin d} (hs : Monotone s) (hsurj : Function.Surjective s)
     (l : Fin d) : ∃ i, s i = l ∧ ∀ j, i < j → s i < s j := by
-  sorry
+  have hne : (Finset.univ.filter (fun i => s i = l)).Nonempty := by
+    obtain ⟨i, hi⟩ := hsurj l
+    exact ⟨i, by simp [hi]⟩
+  have hmem := Finset.max'_mem _ hne
+  set i := (Finset.univ.filter (fun i => s i = l)).max' hne
+  have hil : s i = l := (Finset.mem_filter.1 hmem).2
+  refine ⟨i, hil, fun j hj => lt_of_le_of_ne (hs hj.le) fun hij => ?_⟩
+  have : j ≤ i := Finset.le_max' _ j (by simp [← hij, hil])
+  exact absurd hj (not_lt.2 this)
 
 /-- Two fibre ends of the same block are equal. -/
 theorem fibre_end_unique {s : Fin N → Fin d} {i i' : Fin N} (hi : ∀ j, i < j → s i < s j)
@@ -92,7 +105,17 @@ Proof sketch. Unfold `cum` and `mergeW`.  By `Finset.sum_fiberwise_of_maps_to` (
 then `s i < s j` by `hi`. -/
 theorem cum_mergeW {s : Fin N → Fin d} (hs : Monotone s) (w : Fin N → ℝ) {i : Fin N}
     (hi : ∀ j, i < j → s i < s j) : cum (mergeW s w) (s i) = cum w i := by
-  sorry
+  unfold cum mergeW
+  rw [Finset.sum_fiberwise_eq_sum_filter]
+  refine Finset.sum_congr ?_ fun _ _ => rfl
+  ext j
+  simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+  constructor
+  · intro hj
+    by_contra hji
+    exact absurd hj (not_le.2 (hi j (lt_of_not_ge hji)))
+  · intro hj
+    exact hs hj
 
 /-- At the end of a block, the gap of the merged weights is the gap of the original weights. -/
 theorem gap_mergeW {s : Fin N → Fin d} (hs : Monotone s) (w M : Fin N → ℝ) {i : Fin N}
@@ -107,7 +130,22 @@ some `r` (surjectivity); `r ≤ i` gives `s r ≤ s i` and `j ≤ r` gives `s j 
 impossible, and there is no index strictly between `i` and `j`. -/
 theorem succ_of_ne {s : Fin N → Fin d} (hs : Monotone s) (hsurj : Function.Surjective s)
     {i j : Fin N} (hij : (i : ℕ) + 1 = j) (h : s i ≠ s j) : (s i : ℕ) + 1 = s j := by
-  sorry
+  have hle : i ≤ j := by rw [Fin.le_def]; omega
+  have hlt : s i < s j := lt_of_le_of_ne (hs hle) h
+  by_contra hne
+  have hlt' : (s i : ℕ) + 1 < s j := by
+    have := Fin.lt_def.1 hlt
+    omega
+  obtain ⟨r, hr⟩ := hsurj ⟨(s i : ℕ) + 1, by omega⟩
+  rcases le_or_gt r i with hri | hri
+  · have := Fin.le_def.1 (hs hri)
+    rw [hr] at this
+    simp at this
+  · have hjr : j ≤ r := by rw [Fin.le_def]; rw [Fin.lt_def] at hri; omega
+    have := Fin.le_def.1 (hs hjr)
+    rw [hr] at this
+    simp at this
+    omega
 
 /-! ### Sanity checks -/
 
