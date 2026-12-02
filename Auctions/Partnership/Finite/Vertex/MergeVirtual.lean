@@ -122,7 +122,15 @@ which is the term of `l` by `rentTerm_comp_of_end`. -/
 theorem sideRent_comp {s : Fin N → Fin d} (hs : Monotone s) (hsurj : Function.Surjective s)
     (ζ Y : Fin d → ℝ) (w M : Fin N → ℝ) :
     sideRent (ζ ∘ s) w M (Y ∘ s) = sideRent ζ (mergeW s w) (mergeW s M) Y := by
-  sorry
+  rw [sideRent_eq_sum, sideRent_eq_sum, ← Finset.sum_fiberwise Finset.univ s]
+  refine Finset.sum_congr rfl fun l _ => ?_
+  obtain ⟨e, he, hend⟩ := exists_fibre_end hs hsurj l
+  have he_mem : e ∈ Finset.univ.filter (fun i => s i = l) := by simp [he]
+  rw [Finset.sum_eq_single_of_mem e he_mem, rentTerm_comp_of_end hs hsurj ζ Y w M hend, he]
+  intro i hi hie
+  refine rentTerm_comp_of_not_end hs ζ Y w M fun hiend => hie ?_
+  have hsi : s i = l := (Finset.mem_filter.mp hi).2
+  exact fibre_end_unique hiend hend (hsi.trans he.symm)
 
 /-- The sum of a vector against the indicator of a block, composed with `s`, is the block sum. -/
 theorem sum_mul_single_comp (s : Fin N → Fin d) (g : Fin N → ℝ) (l : Fin d) :
