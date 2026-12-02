@@ -53,7 +53,13 @@ right to left to the summand as a function of the natural index; then `Finset.su
 for `h : i + 1 < N` rewrite `ext_val` and `ext_of_lt _ h` (`dif_pos h`, `if_pos h`). -/
 theorem sideRent_eq_sum (v w M X : Fin N → ℝ) :
     sideRent v w M X = ∑ i : Fin N, rentTerm v w M X i := by
-  sorry
+  unfold sideRent
+  rw [← sum_ite_succ_lt]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  unfold rentTerm
+  by_cases h : (i : ℕ) + 1 < N
+  · simp only [h, ↓reduceIte, ↓reduceDIte, ext_val, ext_of_lt _ h]
+  · simp only [h, ↓reduceIte, ↓reduceDIte]
 
 /-- The term of a vector that is constant on the blocks vanishes at an index that is not the
 end of its block.
@@ -64,7 +70,14 @@ Unfold `rentTerm`, `dif_pos h`, `zero_mul`. -/
 theorem rentTerm_comp_of_not_end {s : Fin N → Fin d} (hs : Monotone s) (ζ Y : Fin d → ℝ)
     (w M : Fin N → ℝ) {i : Fin N} (hi : ¬ ∀ j, i < j → s i < s j) :
     rentTerm (ζ ∘ s) w M (Y ∘ s) i = 0 := by
-  sorry
+  simp only [not_forall, not_lt, exists_prop] at hi
+  obtain ⟨j, hij, hj⟩ := hi
+  have h : (i : ℕ) + 1 < N := lt_of_le_of_lt (Nat.succ_le_of_lt hij) j.isLt
+  have h1 : s i ≤ s ⟨i + 1, h⟩ := hs (Fin.mk_le_mk.mpr (Nat.le_succ _))
+  have h2 : s ⟨i + 1, h⟩ ≤ s j := hs (Fin.mk_le_mk.mpr (Nat.succ_le_of_lt hij))
+  have h3 : s ⟨i + 1, h⟩ = s i := le_antisymm (h2.trans hj) h1
+  unfold rentTerm
+  simp [h, h3]
 
 /-- At the end of a block, the term of a vector that is constant on the blocks is the term of
 the block on the merged side.
