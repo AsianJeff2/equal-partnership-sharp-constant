@@ -282,3 +282,7 @@ While a headline theorem still depends on an unproved lemma, its line reports
 #print axioms Auctions.Scalar.anti_cover
 #print axioms Auctions.Scalar.diag_cover
 #print axioms Auctions.Scalar.upper_point
+-- The scalar problem at equal shares: the inequality at `B (1 / 2)`, the minimum, twelve digits:
+#print axioms Auctions.Extremal.B_half_mul_Dxy_le_psi
+#print axioms Auctions.Extremal.B_half_enclosure
+#print axioms Auctions.Extremal.B_half_isLeast

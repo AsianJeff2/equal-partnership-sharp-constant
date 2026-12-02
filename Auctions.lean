@@ -153,9 +153,11 @@ import Auctions.Partnership.EfficientShare
 import Auctions.Partnership.Extremal.Cdf
 import Auctions.Partnership.Extremal.Closed
 import Auctions.Partnership.Extremal.Dual
+import Auctions.Partnership.Extremal.Enclosure
 import Auctions.Partnership.Extremal.FirstBest
 import Auctions.Partnership.Extremal.Law
 import Auctions.Partnership.Extremal.Main
+import Auctions.Partnership.Extremal.Minimum
 import Auctions.Partnership.Extremal.Moments
 import Auctions.Partnership.Extremal.Numeric
 import Auctions.Partnership.Extremal.Series
@@ -276,6 +278,8 @@ import Auctions.Partnership.Scalar.Eval.Leaf
 import Auctions.Partnership.Scalar.Eval.Real
 import Auctions.Partnership.Scalar.Eval.Sound
 import Auctions.Partnership.Scalar.Eval.SoundPre
+import Auctions.Partnership.Scalar.Main
+import Auctions.Partnership.Scalar.Ratio
 import Auctions.Partnership.SpecialCases
 import Auctions.Partnership.TradingMechanism
 import Auctions.Partnership.TwoLot
@@ -959,6 +963,13 @@ The derivative of the scalar denominator in the exponent `k`, and series bounds 
   one point.  The generated files `Auctions.Partnership.Scalar.Cover.<Region>.Leaves<nn>` and
   `Auctions.Partnership.Scalar.Cover.<Region>.Tree` hold the leaves and the subdivision of each
   region.
+* `Auctions.Partnership.Scalar.Ratio` — the ratio of the family at equal shares as the ratio
+  `psi / Dxy` on the diagonal; `7 / 8 ≤ B (1 / 2) ≤ 968582 / 10 ^ 6`.
+* `Auctions.Partnership.Scalar.Main` — `B (1 / 2) * Dxy x y k ≤ psi (x ^ k) (y ^ k)` for
+  `x, y ∈ [0, 1]`, `0 < k < 1`.
+* `Auctions.Partnership.Extremal.Enclosure` —
+  `968579669716 / 10 ^ 12 ≤ B (1 / 2) ≤ 968579669717 / 10 ^ 12`.
+* `Auctions.Partnership.Extremal.Minimum` — the infimum `B (1 / 2)` is attained.
 
 Symmetric auctions with affiliated signals (Milgrom and Weber):
 
