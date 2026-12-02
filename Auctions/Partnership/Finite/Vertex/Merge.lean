@@ -21,7 +21,8 @@ original weights at the end of the block (`cum_mergeW`, `gap_mergeW`).
 * `FinPartnership.mergeW`: block sums.
 * `FinPartnership.sum_mergeW`, `FinPartnership.mergeW_pos`, `FinPartnership.mergeW_mem_anchors`:
   totals, positivity, anchor weights.
-* `FinPartnership.exists_fibre_end`, `FinPartnership.succ_of_ne`: the blocks are consecutive.
+* `FinPartnership.exists_fibre_end`, `FinPartnership.fibre_end_unique`,
+  `FinPartnership.succ_of_ne`: the blocks are consecutive.
 * `FinPartnership.cum_mergeW`, `FinPartnership.gap_mergeW`: cumulative sums and gaps at the end
   of a block.
 -/
@@ -73,6 +74,14 @@ monotonicity, and `s j = l` would give `j ≤ i`. -/
 theorem exists_fibre_end {s : Fin N → Fin d} (hs : Monotone s) (hsurj : Function.Surjective s)
     (l : Fin d) : ∃ i, s i = l ∧ ∀ j, i < j → s i < s j := by
   sorry
+
+/-- Two fibre ends of the same block are equal. -/
+theorem fibre_end_unique {s : Fin N → Fin d} {i i' : Fin N} (hi : ∀ j, i < j → s i < s j)
+    (hi' : ∀ j, i' < j → s i' < s j) (h : s i = s i') : i = i' := by
+  rcases lt_trichotomy i i' with h1 | h1 | h1
+  · exact absurd h (hi i' h1).ne
+  · exact h1
+  · exact absurd h.symm (hi' i h1).ne
 
 /-- At the end of a block, the cumulative sum of the merged weights is the cumulative sum of
 the original weights.

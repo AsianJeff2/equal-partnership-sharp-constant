@@ -123,7 +123,7 @@ because `x i < x j`).  Take `u` from `exists_dipole`, `ε₁` from
 `y = (ε • u) ∘ s`; it is nonzero because `u ≠ 0`, `s` is onto and `ε ≠ 0`.  Then
 `x + y = (ζ + ε • u) ∘ s` and `x - y = (ζ + (-ε) • u) ∘ s` are in the polytope by
 `dipole_mem_cumPolytope` with `t = ε` and `t = -ε`: in `ht`, a fibre end `i'` with `s i' = l`
-is `i` itself (two fibre ends of the same block are equal, by `lt_trichotomy`), and
+is `i` itself (`fibre_end_unique`), and
 `ε ≤ slack`. -/
 theorem exists_perturbation {k : ℝ} {w M θ x : Fin N → ℝ} (hk : 0 ≤ k) (hw : ∀ i, 0 < w i)
     (hθ : Monotone θ) (hx : x ∈ cumPolytope k w M θ) {i : Fin N}

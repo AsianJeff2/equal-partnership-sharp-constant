@@ -20,7 +20,7 @@ No monotonicity of `α`, `β` is assumed. For nondecreasing `α`, `β` this is
 as a statement, for instances obtained by merging types.
 
 Status: skeleton. The definitions are complete, and the target and the statements marked
-"proved" are proved from the statements marked "leaf", whose proofs are open (33 leaves). Each
+"proved" are proved from the statements marked "leaf", whose proofs are open (35 leaves). Each
 leaf has a proof sketch in its docstring.
 
 ## 0. Files
@@ -28,7 +28,7 @@ leaf has a proof sketch in its docstring.
 | file | content | depends on | leaves |
 |---|---|---|---|
 | `Vertex/Merge.lean` | block sums along a nondecreasing surjection (G1-G7) | `Cum` | 6 |
-| `Vertex/MergeVirtual.lean` | virtual values of a merged side (V1-V4) | `Merge`, `VirtualMap` | 3 |
+| `Vertex/MergeVirtual.lean` | virtual values of a merged side (V1-V4) | `Merge`, `VirtualMap` | 5 |
 | `Vertex/Runs.lean` | run decomposition (R1-R2) | `Merge` | 1 |
 | `Vertex/Polytope.lean` | the set `cumPolytope` (P1-P7) | `Kernel`, `Ironing` | 6 |
 | `Vertex/RunEnds.lean` | the inequalities at the run ends imply the others (E1-E5) | `Kernel` | 5 |
@@ -75,6 +75,7 @@ nondecreasing `s` is an `i` with `s i < s j` for all `j > i`.
   `g (s i) = g l`.
 - **G5** `exists_fibre_end` (leaf): for `s` nondecreasing and onto, every `l` has a fibre end
   `i` with `s i = l`. Take the largest index of the fibre; above it `s` is `≥ l` and `≠ l`.
+  `fibre_end_unique` (proved): two fibre ends with the same value of `s` are equal.
 - **G6** `cum_mergeW` (leaf), `gap_mergeW` (proved): at a fibre end `i`,
   `cum (mergeW s w) (s i) = cum w i`, hence `gap (mergeW s w) (mergeW s M) (s i) = gap w M i`.
   The blocks `≤ s i` are exactly the indices `≤ i`.
@@ -86,14 +87,15 @@ nondecreasing `s` is an `i` with `s i < s j` for all `j > i`.
 
 `s` nondecreasing and onto, `w > 0`, `π = mergeW s w`, `M̂ = mergeW s M`, `ζ : Fin d → ℝ`.
 
-- **V1** `sideRent_eq_sum` (leaf): the rent `sideRent v w M X` written as a sum over the types
-  `i` that have an upper neighbour, of
-  `(v_{i+1} - v_i)(D_i⁺ X_i - D_i⁻ X_{i+1})`. Reindexing of the definition
-  (`sum_ite_succ_lt`).
-- **V2** `sideRent_comp` (leaf): `sideRent (ζ∘s) w M (Y∘s) = sideRent ζ π M̂ Y`. In V1 for
-  `ζ∘s` only the fibre ends contribute (elsewhere the step of `ζ∘s` is zero); at the end `e` of
-  the fibre `l` the step is `ζ_{l+1} - ζ_l` (G7), the gap is the merged gap (G6), and
-  `Y (s e) = Y_l`, `Y (s (e+1)) = Y_{l+1}`. Sum fibre by fibre.
+- **V1** `rentTerm`, `sideRent_eq_sum` (leaf): the rent `sideRent v w M X` is the sum over the
+  types `i` of `rentTerm v w M X i = (v_{i+1} - v_i)(D_i⁺ X_i - D_i⁻ X_{i+1})` (zero at the last
+  type). Reindexing of the definition (`sum_ite_succ_lt`).
+- **V2** `rentTerm_comp_of_not_end`, `rentTerm_comp_of_end`, `sideRent_comp` (three leaves):
+  `sideRent (ζ∘s) w M (Y∘s) = sideRent ζ π M̂ Y`. The term of `ζ∘s` at an index that is not a
+  fibre end vanishes (the step of `ζ∘s` is zero); at the end `e` of the fibre `l` the step is
+  `ζ_{l+1} - ζ_l` (G7), the gap is the merged gap (G6), and `Y (s e) = Y_l`,
+  `Y (s (e+1)) = Y_{l+1}`, so the term is the term of `l` on the merged side. Sum fibre by
+  fibre (G5).
 - **V3** `mergeW_mul_virtualValue` (leaf): `π_l · virtualValue k ζ π M̂ l = Σ_{i : s i = l}
   w_i α^{ζ∘s}_i`. Apply `sum_mul_virtualValue`
   (`Σ w α X = Σ w v X - k · sideRent v w M X`) on both sides with `X` the indicator of the

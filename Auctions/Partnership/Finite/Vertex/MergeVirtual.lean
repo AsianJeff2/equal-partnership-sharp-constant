@@ -24,7 +24,9 @@ between two blocks contribute, and there the gap is the gap of the merged side (
 
 ## Main statements
 
-* `FinPartnership.sideRent_eq_sum`: the rent as a sum over the types.
+* `FinPartnership.rentTerm`, `FinPartnership.sideRent_eq_sum`: the rent as a sum over the types.
+* `FinPartnership.rentTerm_comp_of_not_end`, `FinPartnership.rentTerm_comp_of_end`: the terms of
+  a vector that is constant on the blocks.
 * `FinPartnership.sideRent_comp`: the rent of a merged side.
 * `FinPartnership.mergeW_mul_virtualValue`: block sums of the virtual values.
 * `FinPartnership.cum_mul_virtualValue_comp`: cumulative sums at the end of a block.
@@ -36,16 +38,45 @@ namespace FinPartnership
 
 variable {N d : ℕ}
 
-/-- The rent as a sum over the types that have an upper neighbour.
+/-- The term of the type `i` in the rent: zero at the last type, and otherwise the step of `v`
+from `i` to its upper neighbour times the slope paid on the gap at `i`. -/
+noncomputable def rentTerm (v w M X : Fin N → ℝ) (i : Fin N) : ℝ :=
+  if h : (i : ℕ) + 1 < N then
+    (v ⟨i + 1, h⟩ - v i) * (max (gap w M i) 0 * X i - max (-gap w M i) 0 * X ⟨i + 1, h⟩)
+  else 0
 
-Proof sketch. Unfold `sideRent` and apply `sum_ite_succ_lt` (in `Cum.lean`) from right to left
-to the summand as a function of the natural index; then `Finset.sum_congr`, and for
-`h : i + 1 < N` rewrite `ext_val` and `ext_of_lt _ h` (turn `dite` into `ite` by
-`split_ifs`/`dif_pos`). -/
+/-- The rent as a sum over the types.
+
+Proof sketch. Unfold `sideRent`, `rentTerm` and apply `sum_ite_succ_lt` (in `Cum.lean`) from
+right to left to the summand as a function of the natural index; then `Finset.sum_congr`, and
+for `h : i + 1 < N` rewrite `ext_val` and `ext_of_lt _ h` (`dif_pos h`, `if_pos h`). -/
 theorem sideRent_eq_sum (v w M X : Fin N → ℝ) :
-    sideRent v w M X = ∑ i : Fin N, if h : (i : ℕ) + 1 < N then
-      (v ⟨i + 1, h⟩ - v i) *
-        (max (gap w M i) 0 * X i - max (-gap w M i) 0 * X ⟨i + 1, h⟩) else 0 := by
+    sideRent v w M X = ∑ i : Fin N, rentTerm v w M X i := by
+  sorry
+
+/-- The term of a vector that is constant on the blocks vanishes at an index that is not the
+end of its block.
+
+Proof sketch. `push_neg at hi` gives `j > i` with `s j ≤ s i`.  So `h : i + 1 < N`, and by
+monotonicity `s i ≤ s ⟨i + 1, h⟩ ≤ s j ≤ s i`; hence `(ζ ∘ s) ⟨i + 1, h⟩ - (ζ ∘ s) i = 0`.
+Unfold `rentTerm`, `dif_pos h`, `zero_mul`. -/
+theorem rentTerm_comp_of_not_end {s : Fin N → Fin d} (hs : Monotone s) (ζ Y : Fin d → ℝ)
+    (w M : Fin N → ℝ) {i : Fin N} (hi : ¬ ∀ j, i < j → s i < s j) :
+    rentTerm (ζ ∘ s) w M (Y ∘ s) i = 0 := by
+  sorry
+
+/-- At the end of a block, the term of a vector that is constant on the blocks is the term of
+the block on the merged side.
+
+Proof sketch. Unfold `rentTerm` on both sides.  If `h : i + 1 < N`, let `j = ⟨i + 1, h⟩`; then
+`s i < s j` by `hi`, `(s i : ℕ) + 1 = s j` by `succ_of_ne`, so the condition on the right holds
+and `⟨s i + 1, _⟩ = s j` (`Fin.ext`); the gaps agree by `gap_mergeW hs w M hi`.  If `i` is the
+last index, every block is `s r` for some `r ≤ i` (surjectivity), so `s i` is the last block
+and both sides are `0` (`dif_neg`). -/
+theorem rentTerm_comp_of_end {s : Fin N → Fin d} (hs : Monotone s)
+    (hsurj : Function.Surjective s) (ζ Y : Fin d → ℝ) (w M : Fin N → ℝ) {i : Fin N}
+    (hi : ∀ j, i < j → s i < s j) :
+    rentTerm (ζ ∘ s) w M (Y ∘ s) i = rentTerm ζ (mergeW s w) (mergeW s M) Y (s i) := by
   sorry
 
 /-- The rent of a merged side: for a nondecreasing surjection `s`, the rent of the vector
@@ -53,12 +84,10 @@ theorem sideRent_eq_sum (v w M X : Fin N → ℝ) :
 
 Proof sketch. Rewrite both sides by `sideRent_eq_sum` and the left side by
 `(Finset.sum_fiberwise Finset.univ s _).symm`; it suffices that for each `l` the sum over the
-fibre of `l` is the term of `l`.  Let `e` be the end of the fibre (`exists_fibre_end`).  For
-`i ≠ e` in the fibre, the upper neighbour of `i` is in the same fibre, so `ζ (s _) - ζ (s i)`
-vanishes: `Finset.sum_eq_single e`.  At `e`: if `e` has an upper neighbour `j` then
-`s j = l + 1` (`succ_of_ne`), and conversely if `l + 1 < d` some index has the value `l + 1`
-and it is above `e`; so the two `dite` conditions agree, `gap_mergeW` identifies the gaps, and
-the terms are equal. -/
+fibre of `l` is the term of `l` (`Finset.sum_congr`).  Let `e` be the end of the fibre
+(`exists_fibre_end`).  By `Finset.sum_eq_single e` and `rentTerm_comp_of_not_end` (an index
+`i ≠ e` of the fibre is not a fibre end, by `fibre_end_unique`) the sum is the term at `e`, which is the term of `l` by
+`rentTerm_comp_of_end`. -/
 theorem sideRent_comp {s : Fin N → Fin d} (hs : Monotone s) (hsurj : Function.Surjective s)
     (ζ Y : Fin d → ℝ) (w M : Fin N → ℝ) :
     sideRent (ζ ∘ s) w M (Y ∘ s) = sideRent ζ (mergeW s w) (mergeW s M) Y := by
@@ -97,6 +126,10 @@ theorem cum_mul_virtualValue_comp {s : Fin N → Fin d} (hs : Monotone s)
 /-- With one type the rent vanishes. -/
 example (v w M X : Fin 1 → ℝ) : sideRent v w M X = 0 := by
   simp [sideRent]
+
+/-- The term of the last type vanishes. -/
+example (v w M X : Fin N → ℝ) (i : Fin N) (hi : (i : ℕ) + 1 = N) : rentTerm v w M X i = 0 := by
+  simp [rentTerm, hi]
 
 /-- Merging everything into one block: the weighted virtual values of a constant vector sum to
 the constant times the total weight. -/

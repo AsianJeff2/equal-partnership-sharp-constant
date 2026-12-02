@@ -197,6 +197,14 @@ import Auctions.Partnership.Finite.Ironing.Abel
 import Auctions.Partnership.Finite.Ironing.Characterization
 import Auctions.Partnership.Finite.Ironing.Projection
 import Auctions.Partnership.Finite.Ironing.Variational
+import Auctions.Partnership.Finite.Vertex
+import Auctions.Partnership.Finite.Vertex.Extreme
+import Auctions.Partnership.Finite.Vertex.Merge
+import Auctions.Partnership.Finite.Vertex.MergeVirtual
+import Auctions.Partnership.Finite.Vertex.Polytope
+import Auctions.Partnership.Finite.Vertex.RunEnds
+import Auctions.Partnership.Finite.Vertex.Runs
+import Auctions.Partnership.Finite.Vertex.Tight
 import Auctions.Partnership.General
 import Auctions.Partnership.HalfEfficiency
 import Auctions.Partnership.Law.Anchored
@@ -857,6 +865,13 @@ instance):
   `Fin N`), `Auctions.Partnership.Finite.Ironing.Variational` and
   `Auctions.Partnership.Finite.Ironing.Characterization` (consequences of the variational
   inequality).
+* `Auctions.Partnership.Finite.Vertex` — the inequality for an arbitrary dual point of a finite
+  instance, with the ironed virtual values on the right side (the statement is derived from
+  auxiliary statements whose proofs are open); the folder `Auctions.Partnership.Finite.Vertex`:
+  merging the types of one side along a nondecreasing surjection (`Merge`, `MergeVirtual`,
+  `Runs`), the set of the vectors whose cumulative virtual values dominate a sequence
+  (`Polytope`, `RunEnds`), its extreme points (`Extreme`), and the inequality for vectors that
+  are tight at their run ends (`Tight`).
 
 The scalar problem behind the sharp constant at equal shares:
 

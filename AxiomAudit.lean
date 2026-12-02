@@ -256,6 +256,9 @@ While a headline theorem still depends on an unproved lemma, its line reports
 -- Finite instances at equal shares: the inequality for a dual point with nondecreasing virtual
 -- values:
 #print axioms Auctions.FinPartnership.Instance.regular_bound
+-- Finite instances at equal shares: the inequality for an arbitrary dual point, with the ironed
+-- virtual values (derived from auxiliary statements whose proofs are open):
+#print axioms Auctions.FinPartnership.Instance.ironed_bound
 -- Ironing of a finite weighted sequence (weighted isotonic regression):
 #print axioms Auctions.FinPartnership.iron_monotone
 #print axioms Auctions.FinPartnership.iron_of_monotone
