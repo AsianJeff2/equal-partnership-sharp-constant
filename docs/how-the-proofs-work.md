@@ -201,9 +201,12 @@ also hold for arbitrary laws of the two values on compact intervals, atoms and g
 and the library defines the worst-case ratio `rho(r)` over all such pairs and proves
 `2 √(1 - R) / (1 + √(1 - R)) ≤ rho(r) ≤ 1`; at equal shares it proves `7/8 · FB ≤ SB` for
 every pair of laws, so `rho(1/2) ≥ 7/8` (section 10, Steps 7 and 8), and from an explicit family
-of pairs of laws it proves `rho(1/2) ≤ 0.968582` (Step 9). For finite instances at equal
+of pairs of laws it proves `rho(1/2) ≤ 0.968582` (Step 9). It proves the value at equal shares,
+`rho(1/2) = B(1/2)` with `968579669716/10^12 ≤ rho(1/2) ≤ 968579669717/10^12`, where `B(1/2)`
+is the least bound of that family (Steps 25 and 26). The steps of that proof are the following.
+For finite instances at equal
 shares it proves the duality step that reduces lower bounds on the second best to lower bounds
-on a Lagrangian (Step 10), and, toward the sharp constant `rho(1/2)`, the virtual values and the
+on a Lagrangian (Step 10), and, for the sharp constant `rho(1/2)`, the virtual values and the
 inverse kernel of the finite-type dual (Step 11), the ironing of a finite weighted sequence
 (Step 12), an interval arithmetic the Lean kernel can evaluate (Step 13), the budget surplus of
 a rule for arbitrary laws (Step 14), and the inequality of the scalar problem outside a bounded
@@ -214,7 +217,8 @@ virtual values are nondecreasing (Step 23), the same inequality for an arbitrary
 the ironed virtual values (Step 24), the comparison of a finite instance with the pair
 of laws of its two sides (Step 19), the reduction from all pairs of laws to pairs of laws with
 finite support (Step 20), and, combining the two, that a lower bound on the ratio of every
-finite instance is a lower bound on `rho(1/2)` (Step 21).
+finite instance is a lower bound on `rho(1/2)` (Step 21). Step 25 evaluates the Lagrangian of
+Step 10 at one rule for each dual point and Step 26 assembles the value.
 
 ## 2. The model in Lean
 
@@ -2590,10 +2594,12 @@ every feasible mechanism, not only for the mechanisms one can write down.
   comparing thirteenth powers of rational numbers, and the integral from below by a truncated
   binomial series with seventeen terms. Everything is a comparison of rational numbers checked
   by `norm_num`, and gives `rho (1/2) ≤ 0.968582` (`Extremal.rho_half_le`). The paper's value
-  0.968580 is at numerically optimized parameters; the limit of the bound at the endpoints, the
-  attainment of the bound, the value `rho(1/2) = B(1/2)` (proved on paper and computer-assisted,
-  Theorem 4.12 of the paper) and the conjecture that the family is extremal at the other
-  interior shares are not formalized.
+  0.968580 is at numerically optimized parameters. The attainment of the least bound of the
+  family at equal shares is in Step 18 and the value `rho(1/2) = B(1/2)` in Step 26, for the
+  value laws of this section; the limit of the bound at the endpoints, the value in the
+  generality of the paper (Theorem 4.12 of the paper: laws with finite means and unbounded
+  supports; proved on paper and computer-assisted) and the conjecture that the family is
+  extremal at the other interior shares are not formalized.
 - Series bounds for the incomplete beta integral (`Partnership/Scalar/`). The sharp constant at
   equal shares leads to a scalar problem whose denominator contains the integral `Hint x y k` of
   `t^(−k) (1 − t)^(−k)` over `[x, 1 − y]`. With `J z k`, the same integral over `[0, z]`, the
@@ -2707,12 +2713,12 @@ the duality that turns lower bounds on a Lagrangian into lower bounds on the sec
   for every `κ ≥ 0` and every pair of anchor weights some rule with nondecreasing interim net
   shares has Lagrangian value at least `c`, then `c ≤ SB`
   (`Instance.le_secondBest_of_forall_lagrangian`). Strong duality of linear programming is not
-  used. The evaluation of the Lagrangian that gives the sharp constant is not yet formalized.
+  used. The evaluation of the Lagrangian that gives the sharp constant is Step 25.
 
 ### Step 11. Virtual values of the finite-type dual (`Partnership/Finite/`)
 
-This step is part of the work toward the sharp constant at equal shares, which is not yet
-formalized. Each partner has finitely many types; for one partner write `v` for the values, `w`
+This step is part of the proof of the sharp constant at equal shares (Step 26).
+Each partner has finitely many types; for one partner write `v` for the values, `w`
 for their probabilities (all positive) and `M` for anchor weights (nonnegative, sum one). The
 gap `D i` is the cumulative sum of `M` up to `i` minus that of `w`, and the shared model
 (`Model.lean`) defines the expected rent `sideRent` of an interim net share `X` and the virtual
@@ -2860,7 +2866,7 @@ and another when `1 ≤ x + y` (`Scalar/Defs.lean`).
   when `A, B, k ≥ 1/2` (there `psi ≥ 1/2` and `Dxy ≤ 1 − k`); `(1 − k) Dxy ≤ psi` everywhere. A
   case distinction combines them: for every `c ≤ 31/32`, `c · Dxy ≤ psi` at every point outside
   the bounded box `1/2 ≤ A`, `1/2 ≤ B`, `1/32 ≤ k ≤ 1/2`, `x + y < 1`
-  (`Extremal.mul_Dxy_le_psi_of_not_box`). The inequality inside the box is not formalized.
+  (`Extremal.mul_Dxy_le_psi_of_not_box`). The inequality inside the box is Steps 16 to 18.
 
 ### Step 16. An evaluator of the scalar inequality on boxes (`Partnership/Scalar/Eval/`)
 
@@ -2939,7 +2945,7 @@ The test of Step 16 is applied to every box of four covers. Write
   point, by `Scalar.diag_cover` inside the bounded box and Step 15 outside it; the upper bound:
   at the parameter point of `Scalar.upper_point` the bound is at most `968579669717/10^12`.
 
-The step from the scalar inequality to `rho(1/2) = B(1/2)` is not formalized.
+The step from the scalar inequality to `rho(1/2) = B(1/2)` is Steps 25 and 26.
 ### Step 19. Finite instances and laws with finite support (`Partnership/Sharp/`)
 
 A finite instance at equal shares imposes incentive compatibility and individual rationality at
@@ -3017,8 +3023,8 @@ pairs of laws with first best `0` do not enter `rho`. The ratio form, for every 
 with positive first best and a smaller ratio (`exists_instance_ratio_lt_of_rho_half_lt`).
 ### Step 22. Threshold laws and mixtures of power laws (`Partnership/Finite/Contraction.lean`, `Contraction/`)
 
-This step is part of the work toward the sharp constant at equal shares, which is not yet
-formalized. Take one partner of a finite instance with multiplier `k ∈ (0, 1)`, probabilities
+This step is part of the proof of the sharp constant at equal shares (Step 26).
+Take one partner of a finite instance with multiplier `k ∈ (0, 1)`, probabilities
 `w`, anchor weights `M` and gaps `D` as in Step 11, and let the virtual values of `v` be the
 indicator of the types above `j`. For `0 ≤ x ≤ 1` let `V_x` have the power law
 `Extremal.powerMeasure x k` and write `Φ(x, τ) = E|V_x − τ|` (`Extremal.potential x k τ`). The
@@ -3053,8 +3059,8 @@ The numbering of the steps follows `blueprint/sharp-threshold-contraction.md`.
 
 ### Step 23. The inequality for a regular dual point (`Partnership/Finite/Regular.lean`, `Regular/`)
 
-This step is part of the work toward the sharp constant at equal shares, which is not yet
-formalized. Take a finite instance with probabilities `p`, `q`, values `a`, `b`, a multiplier
+This step is part of the proof of the sharp constant at equal shares (Step 26).
+Take a finite instance with probabilities `p`, `q`, values `a`, `b`, a multiplier
 `k ∈ (0, 1)`, anchor weights `M₀`, `M₁` at which the virtual values `α`, `β` of both partners
 are nondecreasing, and a constant `c ∈ [0, 1]` with `c · Dxy x y k ≤ ψ(x^k, y^k)` on the unit
 square. The library proves
@@ -3086,8 +3092,8 @@ square. The library proves
 
 ### Step 24. The inequality for an arbitrary dual point (`Partnership/Finite/Vertex.lean`, `Vertex/`)
 
-This step is part of the work toward the sharp constant at equal shares, which is not yet
-formalized. It drops the monotonicity of Step 23: for every dual point, with `ᾱ`, `β̄` the
+This step is part of the proof of the sharp constant at equal shares (Step 26).
+It drops the monotonicity of Step 23: for every dual point, with `ᾱ`, `β̄` the
 ironings of the virtual values (Step 12), the library proves
 `c (1 − k) ∑ p_i q_j |a_i − b_j| ≤ ∑ p_i q_j |ᾱ_i − β̄_j|`
 (`FinPartnership.Instance.ironed_bound`). The numbering of the steps follows
@@ -3109,6 +3115,67 @@ ironings of the virtual values (Step 12), the library proves
 - The target (`Vertex.lean`). The expected distance is convex and continuous in each vector,
   and a compact convex set is the closed convex hull of its extreme points (Krein-Milman), so the
   inequality for extreme points extends to the whole set, in particular to `a` and `b`.
+
+### Step 25. Finite instances: from the scalar inequality to the second best (`Partnership/Finite/Main.lean`)
+
+Let `c` be in `[0, 1]` with `c · Dxy x y k ≤ psi (x^k) (y^k)` for all `0 < k < 1` and all `x`,
+`y` in `[0, 1]` (the scalar inequality of Step 18, there with `c = B(1/2)`). Then every finite
+instance `I` at equal shares has `c · I.fb ≤ I.secondBest`
+(`FinPartnership.Instance.mul_fb_le_secondBest`). The constant is a hypothesis here; no number
+enters this step.
+
+- The duality step (Step 10) leaves one thing to do: for every budget multiplier `κ ≥ 0` and
+  all anchor weights `M₀`, `M₁`, find a rule with nondecreasing interim net shares whose
+  Lagrangian is at least `c · I.fb`.
+- The rule (`Instance.ironedRule`). Put `k = κ / (1 + κ)` and let `ᾱ`, `β̄` be the ironings
+  (Step 12) of the virtual values of the two partners at the multiplier `k` (Step 11). Partner
+  `0` gets the asset when `ᾱ_i > β̄_j`, partner `1` when `ᾱ_i < β̄_j`, and each keeps one half
+  when they are equal. Since `ᾱ` and `β̄` are nondecreasing, the rule has values in `[0, 1]` and
+  nondecreasing interim net shares (`Instance.ironedRule_mem_monotoneRules`).
+- Its Lagrangian (`Instance.lagrangian_ironedRule`) is `(1 + κ) / 2 · ∑ p_i q_j |ᾱ_i − β̄_j|`.
+  By Step 11 the Lagrangian of a rule `y` is `1 + κ` times the expectation of
+  `(y − 1/2)(α − β)`; the rule is constant on the level sets of `ᾱ` and of `β̄`, so `α`, `β`
+  may be replaced by their ironings (Step 12); and `(y − 1/2)(ᾱ − β̄) = |ᾱ − β̄| / 2` for this
+  rule.
+- For `κ > 0`, Step 24 bounds `∑ p_i q_j |ᾱ_i − β̄_j|` from below by `c (1 − k)` times
+  `∑ p_i q_j |a_i − b_j| = 2 · I.fb`, and `(1 + κ)(1 − k) = 1`. For `κ = 0` the virtual values
+  are the values, the Lagrangian is `I.fb`, and `c ≤ 1`.
+
+### Step 26. The value at equal shares (`Partnership/Sharp/Main.lean`)
+
+`rho(1/2) = B(1/2)` (`LawTwoPartner.rho_half_eq`) and
+`968579669716/10^12 ≤ rho(1/2) ≤ 968579669717/10^12` (`LawTwoPartner.rho_half_enclosure`).
+Here `rho(1/2)` is the worst-case ratio of Step 7: the infimum of `SB / FB` at equal shares over
+all pairs of value laws with positive first best, a value law being a probability law that gives
+mass one to a bounded interval, with the incentive and participation constraints at every value
+of the two intervals and ex post budget balance. `B(1/2)` is the infimum of the bounds of the
+family of Step 9 over all parameters `0 < x < 1/2`, `0 < k < 1`.
+
+- `rho(1/2) ≤ B(1/2)` is Step 9.
+- `B(1/2)` satisfies the scalar inequality (Step 18) and lies in `[0, 1]`, so by Step 25
+  `B(1/2) · I.fb ≤ I.secondBest` for every finite instance
+  (`FinPartnership.Instance.B_half_mul_fb_le_secondBest`).
+- Step 21 carries the bound to every pair of value laws: `B(1/2) · FB ≤ SB`
+  (`LawTwoPartner.B_half_mul_firstBest_le_secondBest`), hence `B(1/2) ≤ rho(1/2)`.
+- The twelve digits are those of `B(1/2)` (Step 18).
+
+The infimum is attained: the pair of laws of the family at parameters where the least bound is
+attained (Step 18) has ratio exactly `rho(1/2)`
+(`LawTwoPartner.exists_family_ratio_eq_rho_half`). `B(1/2)` is also the infimum of the ratios of
+the finite instances, where the constraints hold at the types only and the budget is ex ante
+(`FinPartnership.Instance.B_half_le_secondBest_div_fb`,
+`LawTwoPartner.exists_instance_ratio_lt_of_B_half_lt`).
+
+What this does and does not say about the paper's Theorem 4.12. The feasible set of the model
+with the constraints on the supports only contains the feasible set here, so the lower bound
+holds in that model as well, for laws on bounded intervals. Laws with unbounded support are not
+value laws of the library. The strict inequality `rho(1/2) < 968579669717/10^12` and the
+uniqueness of the minimizing instance are not formalized. The paper's `B(1/2)` is the infimum
+over the admissible parameters only, so the `B(1/2)` of the library is at most the paper's; the
+two agree because the minimizing parameters are admissible (paper, proof of Theorem 4.12), which
+is not formalized, and the enclosure of `rho(1/2)` does not depend on it. The interval
+computations behind Step 18 are evaluated by Lean's kernel (`decide +kernel`, no
+`native_decide`); the Python programs of the paper are not used.
 
 ## 11. What "machine-checked" means here
 
