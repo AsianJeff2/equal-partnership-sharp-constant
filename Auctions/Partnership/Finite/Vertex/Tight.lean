@@ -49,7 +49,13 @@ Proof sketch. `funext i`, strong induction on `(i : ℕ)` or directly: if `i = 0
 otherwise with `h` the lower neighbour, `cum_succ` gives `f i = cum f i - cum f h`, and the same
 for `g`. -/
 theorem eq_of_cum_eq {f g : Fin N → ℝ} (h : ∀ i, cum f i = cum g i) : f = g := by
-  sorry
+  funext i
+  by_cases hi : (i : ℕ) = 0
+  · rw [← cum_zero f hi, ← cum_zero g hi, h]
+  · have hj : ((⟨(i : ℕ) - 1, by omega⟩ : Fin N) : ℕ) + 1 = i := by simp only; omega
+    have h1 := cum_succ f hj
+    have h2 := cum_succ g hj
+    linarith [h i, h ⟨(i : ℕ) - 1, by omega⟩]
 
 /-- If `ζ ∘ s` is tight at the fibre ends of `s` (the cumulative sums of its weighted virtual
 values are those of `w * θ`), then the weighted virtual values of the merged side are the block
@@ -66,7 +72,11 @@ theorem mergeW_mul_virtualValue_of_tight {k : ℝ} {w M θ : Fin N → ℝ} (hw 
     (l : Fin d) :
     mergeW s w l * virtualValue k ζ (mergeW s w) (mergeW s M) l =
       mergeW s (fun i => w i * θ i) l := by
-  sorry
+  rw [mergeW_mul_virtualValue hs hsurj hw]
+  refine congrFun (eq_of_cum_eq fun l' => ?_) l
+  obtain ⟨i, rfl, hi⟩ := exists_fibre_end hs hsurj l'
+  rw [cum_mergeW hs _ hi, cum_mergeW hs _ hi]
+  exact htight i hi
 
 /-- The block averages of a nondecreasing sequence over the blocks of a nondecreasing
 surjection are nondecreasing.
@@ -80,7 +90,33 @@ write both sides as double sums over the two fibres (`Finset.sum_mul_sum`); the 
 theorem monotone_mergeW_div {w θ : Fin N → ℝ} (hw : ∀ i, 0 < w i) {s : Fin N → Fin d}
     (hs : Monotone s) (hsurj : Function.Surjective s) (hθ : Monotone θ) :
     Monotone fun l => mergeW s (fun i => w i * θ i) l / mergeW s w l := by
-  sorry
+  intro l l' hll'
+  rcases hll'.eq_or_lt with h | h
+  · rw [h]
+  simp only
+  rw [div_le_div_iff₀ (mergeW_pos hsurj hw l) (mergeW_pos hsurj hw l')]
+  unfold mergeW
+  rw [Finset.sum_mul_sum, Finset.sum_mul_sum, Finset.sum_comm]
+  refine Finset.sum_le_sum fun i hi => Finset.sum_le_sum fun j hj => ?_
+  rw [Finset.mem_filter] at hi hj
+  have hji : j ≤ i := by
+    by_contra hij
+    have := hs (le_of_not_ge hij)
+    rw [hi.2, hj.2] at this
+    exact absurd h (not_lt.mpr this)
+  have := hθ hji
+  have := mul_pos (hw i) (hw j)
+  nlinarith
+
+/-- A sum of a function of the block, weighted by the merged weights, is the sum over the
+indices. -/
+theorem sum_mergeW_mul (s : Fin N → Fin d) (w : Fin N → ℝ) (F : Fin d → ℝ) :
+    ∑ l, mergeW s w l * F l = ∑ i, w i * F (s i) := by
+  unfold mergeW
+  simp_rw [Finset.sum_mul]
+  rw [← Finset.sum_fiberwise Finset.univ s fun i => w i * F (s i)]
+  refine Finset.sum_congr rfl fun l _ => Finset.sum_congr rfl fun i hi => ?_
+  rw [(Finset.mem_filter.mp hi).2]
 
 /-- A double sum of a function of the two blocks, weighted by the merged probabilities, is the
 double sum over the types.
@@ -93,7 +129,12 @@ theorem sum_sum_mergeW (s : Fin n → Fin d) (s' : Fin m → Fin d') (p : Fin n 
     (q : Fin m → ℝ) (g : Fin d → Fin d' → ℝ) :
     ∑ l, ∑ l', mergeW s p l * mergeW s' q l' * g l l' =
       ∑ i, ∑ j, p i * q j * g (s i) (s' j) := by
-  sorry
+  have h1 : ∀ l, ∑ l', mergeW s p l * mergeW s' q l' * g l l' =
+      mergeW s p l * ∑ j, q j * g l (s' j) := by
+    intro l
+    simp_rw [mul_assoc, ← Finset.mul_sum]
+    rw [sum_mergeW_mul]
+  simp_rw [h1, sum_mergeW_mul s p (fun l => ∑ j, q j * g l (s' j)), Finset.mul_sum, mul_assoc]
 
 /-- The expected distance of block averages is at most the expected distance of the sequences.
 
@@ -110,7 +151,45 @@ theorem sum_sum_abs_mergeW_le {p θ₀ : Fin n → ℝ} {q θ₁ : Fin m → ℝ
     (hη : ∀ l', mergeW s' q l' * η l' = mergeW s' (fun j => q j * θ₁ j) l') :
     ∑ l, ∑ l', mergeW s p l * mergeW s' q l' * |γ l - η l'| ≤
       ∑ i, ∑ j, p i * q j * |θ₀ i - θ₁ j| := by
-  sorry
+  set A : Fin d → Finset (Fin n) := fun l => Finset.univ.filter fun i => s i = l
+  set B : Fin d' → Finset (Fin m) := fun l' => Finset.univ.filter fun j => s' j = l'
+  have key : ∀ l l', mergeW s p l * mergeW s' q l' * |γ l - η l'| ≤
+      ∑ i ∈ A l, ∑ j ∈ B l', p i * q j * |θ₀ i - θ₁ j| := by
+    intro l l'
+    have hπ : 0 ≤ mergeW s p l := Finset.sum_nonneg fun i _ => hp i
+    have hπ' : 0 ≤ mergeW s' q l' := Finset.sum_nonneg fun j _ => hq j
+    have e : mergeW s p l * mergeW s' q l' * (γ l - η l') =
+        ∑ i ∈ A l, ∑ j ∈ B l', p i * q j * (θ₀ i - θ₁ j) := by
+      have : mergeW s p l * mergeW s' q l' * (γ l - η l') =
+          (mergeW s p l * γ l) * mergeW s' q l' - mergeW s p l * (mergeW s' q l' * η l') := by
+        ring
+      rw [this, hγ, hη]
+      unfold mergeW
+      rw [Finset.sum_mul_sum, Finset.sum_mul_sum, ← Finset.sum_sub_distrib]
+      refine Finset.sum_congr rfl fun i _ => ?_
+      rw [← Finset.sum_sub_distrib]
+      exact Finset.sum_congr rfl fun j _ => by ring
+    calc mergeW s p l * mergeW s' q l' * |γ l - η l'|
+        = |mergeW s p l * mergeW s' q l' * (γ l - η l')| := by
+          rw [abs_mul, abs_of_nonneg (mul_nonneg hπ hπ')]
+      _ = |∑ i ∈ A l, ∑ j ∈ B l', p i * q j * (θ₀ i - θ₁ j)| := by rw [e]
+      _ ≤ ∑ i ∈ A l, |∑ j ∈ B l', p i * q j * (θ₀ i - θ₁ j)| := Finset.abs_sum_le_sum_abs _ _
+      _ ≤ ∑ i ∈ A l, ∑ j ∈ B l', |p i * q j * (θ₀ i - θ₁ j)| :=
+          Finset.sum_le_sum fun i _ => Finset.abs_sum_le_sum_abs _ _
+      _ = ∑ i ∈ A l, ∑ j ∈ B l', p i * q j * |θ₀ i - θ₁ j| := by
+          refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => ?_
+          rw [abs_mul, abs_of_nonneg (mul_nonneg (hp i) (hq j))]
+  calc ∑ l, ∑ l', mergeW s p l * mergeW s' q l' * |γ l - η l'|
+      ≤ ∑ l, ∑ l', ∑ i ∈ A l, ∑ j ∈ B l', p i * q j * |θ₀ i - θ₁ j| :=
+        Finset.sum_le_sum fun l _ => Finset.sum_le_sum fun l' _ => key l l'
+    _ = ∑ l, ∑ i ∈ A l, ∑ l', ∑ j ∈ B l', p i * q j * |θ₀ i - θ₁ j| := by
+        refine Finset.sum_congr rfl fun l _ => ?_
+        exact Finset.sum_comm
+    _ = ∑ l, ∑ i ∈ A l, ∑ j, p i * q j * |θ₀ i - θ₁ j| := by
+        refine Finset.sum_congr rfl fun l _ => Finset.sum_congr rfl fun i _ => ?_
+        exact Finset.sum_fiberwise Finset.univ s' _
+    _ = ∑ i, ∑ j, p i * q j * |θ₀ i - θ₁ j| :=
+        Finset.sum_fiberwise Finset.univ s fun i => ∑ j, p i * q j * |θ₀ i - θ₁ j|
 
 namespace Instance
 
