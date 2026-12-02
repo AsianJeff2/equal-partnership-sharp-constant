@@ -91,7 +91,24 @@ theorem rentTerm_comp_of_end {s : Fin N → Fin d} (hs : Monotone s)
     (hsurj : Function.Surjective s) (ζ Y : Fin d → ℝ) (w M : Fin N → ℝ) {i : Fin N}
     (hi : ∀ j, i < j → s i < s j) :
     rentTerm (ζ ∘ s) w M (Y ∘ s) i = rentTerm ζ (mergeW s w) (mergeW s M) Y (s i) := by
-  sorry
+  unfold rentTerm
+  by_cases h : (i : ℕ) + 1 < N
+  · set j : Fin N := ⟨i + 1, h⟩ with hj
+    have hlt : s i < s j := hi j (Fin.mk_lt_mk.mpr (Nat.lt_succ_self _))
+    have hsucc : (s i : ℕ) + 1 = s j := succ_of_ne hs hsurj rfl hlt.ne
+    have h' : (s i : ℕ) + 1 < d := hsucc ▸ (s j).isLt
+    have hfin : (⟨(s i : ℕ) + 1, h'⟩ : Fin d) = s j := Fin.ext hsucc
+    simp only [h, h', ↓reduceDIte]
+    rw [hfin, gap_mergeW hs w M hi]
+    rfl
+  · have h' : ¬ (s i : ℕ) + 1 < d := by
+      intro h'
+      obtain ⟨r, hr⟩ := hsurj ⟨(s i : ℕ) + 1, h'⟩
+      have hri : r ≤ i := Fin.mk_le_mk.mpr (by omega)
+      have := hs hri
+      rw [hr, Fin.le_def] at this
+      simp at this
+    simp only [h, h', ↓reduceDIte]
 
 /-- The rent of a merged side: for a nondecreasing surjection `s`, the rent of the vector
 `ζ ∘ s` against the vector `Y ∘ s` is the rent of `ζ` against `Y` for the merged weights.
