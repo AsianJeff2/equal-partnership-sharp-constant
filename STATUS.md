@@ -310,6 +310,16 @@ standard axioms `propext`, `Classical.choice` and `Quot.sound`.
   level indicators by mixtures of power laws (Step 16, with two-point laws for zero gaps), and
   applies the scalar inequality to the mixtures at each level. Explained in section 10, Step 17,
   of `docs/how-the-proofs-work.md`. The sharp constant itself is not yet formalized.
+- The inequality for an arbitrary dual point: `Auctions/Partnership/Finite/Vertex.lean` and
+  `Vertex/` (namespace `FinPartnership`). Under the hypotheses of `regular_bound` but without
+  monotonicity of the virtual values, `c * (1 - k) * ∑ i, ∑ j, p i * q j * |a i - b j|` is at
+  most `∑ i, ∑ j, p i * q j * |iron p α i - iron q β j|` (`FinPartnership.Instance.ironed_bound`).
+  The proof takes the convex compact set of the nondecreasing vectors whose cumulative virtual
+  values dominate those of the ironing, shows that its extreme points are tight at the ends of
+  their runs, merges the runs into an instance with nondecreasing virtual values to apply
+  `regular_bound`, and extends the inequality by convexity (Krein-Milman). Explained in
+  section 10, Step 18, of `docs/how-the-proofs-work.md`. The sharp constant itself is not yet
+  formalized.
 - Ironing of a finite weighted sequence: `Auctions/Partnership/Finite/Ironing.lean` and
   `Ironing/` (namespace `FinPartnership`), with finite instances of the problem at equal shares
   in `Finite/Model.lean`. For positive weights, `iron w f` (the weighted least-squares projection

@@ -2905,6 +2905,32 @@ square. The library proves
 - The target (`Regular.lean`). The inequality at each level, integrated over the level, with the
   first point.
 
+### Step 18. The inequality for an arbitrary dual point (`Partnership/Finite/Vertex.lean`, `Vertex/`)
+
+This step is part of the work toward the sharp constant at equal shares, which is not yet
+formalized. It drops the monotonicity of Step 17: for every dual point, with `ᾱ`, `β̄` the
+ironings of the virtual values (Step 12), the library proves
+`c (1 − k) ∑ p_i q_j |a_i − b_j| ≤ ∑ p_i q_j |ᾱ_i − β̄_j|`
+(`FinPartnership.Instance.ironed_bound`). The numbering of the steps follows
+`blueprint/sharp-ironed-bound.md`.
+
+- The set (`Polytope.lean`, `RunEnds.lean`). For a nondecreasing `θ`, the nondecreasing vectors
+  `x` whose cumulative sums of `w` times the virtual values of `x` are at least those of `w θ`,
+  with equal totals, form a convex compact set; it contains the values `a` for `θ = ᾱ`, because
+  the cumulative sums of the ironing lie below those of the virtual values. The inequalities at
+  the ends of the runs of equal values of `x` imply all the others.
+- Extreme points (`Extreme.lean`). At an extreme point every inequality at a run end is an
+  equality: otherwise a small perturbation of two consecutive runs in opposite directions stays
+  in the set on both sides.
+- Merging (`Merge.lean`, `MergeVirtual.lean`, `Runs.lean`, `Tight.lean`). Merging the types of
+  each run (probabilities and anchor weights summed over the run) gives an instance whose virtual
+  values are the averages of `θ` over the runs, which are nondecreasing. Step 17 applies to it,
+  and the triangle inequality on each pair of runs bounds its right side by
+  `∑ p_i q_j |θ₀_i − θ₁_j|`.
+- The target (`Vertex.lean`). The expected distance is convex and continuous in each vector,
+  and a compact convex set is the closed convex hull of its extreme points (Krein-Milman), so the
+  inequality for extreme points extends to the whole set, in particular to `a` and `b`.
+
 ## 11. What "machine-checked" means here
 
 - Every definition and every step above, except the steps marked as informal or as not

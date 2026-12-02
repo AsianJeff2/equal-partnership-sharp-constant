@@ -257,7 +257,7 @@ While a headline theorem still depends on an unproved lemma, its line reports
 -- values:
 #print axioms Auctions.FinPartnership.Instance.regular_bound
 -- Finite instances at equal shares: the inequality for an arbitrary dual point, with the ironed
--- virtual values (derived from auxiliary statements whose proofs are open):
+-- virtual values:
 #print axioms Auctions.FinPartnership.Instance.ironed_bound
 -- Ironing of a finite weighted sequence (weighted isotonic regression):
 #print axioms Auctions.FinPartnership.iron_monotone

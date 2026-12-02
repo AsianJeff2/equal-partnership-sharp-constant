@@ -304,8 +304,16 @@ explicit product over the stretch of gaps of one sign (`threshold_of_gap_pos`,
 both partners are nondecreasing, and a constant `c ∈ [0, 1]` with
 `c · Dxy x y k ≤ ψ(x^k, y^k)` on the unit square, `c (1 - k)` times the expected distance of the
 two values is at most the expected distance of the two virtual values
-(`Instance.regular_bound`, files `Auctions/Partnership/Finite/Regular.lean` and `Regular/`). The
-sharp constant itself is not yet formalized.
+(`Instance.regular_bound`, files `Auctions/Partnership/Finite/Regular.lean` and `Regular/`).
+The same inequality holds at every dual point, without monotonicity of the virtual values, with
+the ironed virtual values on the right side (`Instance.ironed_bound`, files
+`Auctions/Partnership/Finite/Vertex.lean` and `Vertex/`). The proof considers the set of the
+nondecreasing value vectors whose cumulative virtual values dominate those of the ironing, a
+convex compact set that contains the values; at its extreme points the inequalities are
+equalities at the ends of the runs of equal values, so that merging the types of each run gives
+an instance with nondecreasing virtual values to which `Instance.regular_bound` applies, and the
+inequality passes to the whole set by convexity and Krein-Milman. The sharp constant itself is
+not yet formalized.
 
 **Ironing.** For a finite weighted sequence the library defines the ironing (weighted isotonic
 regression) as the weighted least-squares projection on the nondecreasing sequences and proves

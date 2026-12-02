@@ -19,12 +19,9 @@ No monotonicity of `α`, `β` is assumed. For nondecreasing `α`, `β` this is
 `Instance.regular_bound` ([sharp-regular-bound.md](sharp-regular-bound.md)), which is used here
 as a statement, for instances obtained by merging types.
 
-Status: skeleton. The definitions are complete, and the target and the statements marked
-"proved" are proved from the statements marked "leaf", whose proofs are open (32 leaves). Each
-leaf has a proof sketch in its docstring. When the leaves are proved, this paragraph, the
-comment above the target in `AxiomAudit.lean`, the entry of `Auctions.Partnership.Finite.Vertex`
-in the list of `Auctions.lean` and the row of this file in [README.md](README.md) are to be
-rewritten: they describe the skeleton.
+Status: proved. Every statement below, including the target, is proved in Lean. The items
+marked "leaf" were the 32 statements left open in the skeleton; the column "leaves" of the table
+counts them.
 
 ## 0. Files
 
