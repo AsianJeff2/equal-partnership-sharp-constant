@@ -23,7 +23,7 @@ Notation. `A = x^k`, `B = y^k` are the atom masses, `DAB A B k = Dxy (A^(1/k)) (
 
 What is used: the four statements `outer_cover`, `anti_cover`, `diag_cover`, `upper_point`
 (with `upper_point_mem`) of the covers; `mul_Dxy_le_psi_of_not_box`, `Dxy_nonneg`,
-`UB_div_FB_half_eq`, `Dxy_diag` of the boundary package; `psi_sub_mul_DAB_antidiag` and
+`UB_div_FB_half_eq`, `Dxy_diag` of [sharp-scalar-boundary.md](sharp-scalar-boundary.md); `psi_sub_mul_DAB_antidiag` and
 `continuousOn_DAB` of [sharp-scalar-antidiag.md](sharp-scalar-antidiag.md);
 `rho_le_UB_div_FB`, `rho_le_B`, `FB_pos`, the point `(x₀, k₀)` of `Extremal/Numeric.lean`; and
 `seven_eighths_le_rho_half`.
@@ -119,16 +119,16 @@ closure `anti_cover` is stated. So the three regions cover `[0, 1]² × (0, 1)` 
 
 Nothing is stated about uniqueness of the minimizer.
 
-## 5. Adaptations of the plan
+## 5. Design notes
 
-1. Two files were added to the two planned ones: `Scalar/Ratio.lean` (items 1 to 7, no
+1. Besides `Scalar/Main.lean`, two files are used: `Scalar/Ratio.lean` (items 1 to 7, no
    computation) and `Extremal/Enclosure.lean` (items 14 to 18).
 2. `B_half_isLeast` does not use continuity of `UB / FB` in `(x, k)` through `betaInt`; it uses
    the continuity of `DAB` in `(A, k)` (`continuousOn_DAB`) on the compact rectangle
    `coreDiag`, and the outer cover in place of a minimizing sequence: outside `coreDiag` the
    bound is at least `β₂`, above the value at `(a₁, k₁)`. `diag_cover` is used only for the
    lower bound of `B_half_enclosure`.
-3. The planned names and statements `bddBelow_ratio_half`, `B_half_le`,
-   `B_half_mul_Dxy_le_psi`, `B_half_isLeast`, `B_half_enclosure` are unchanged.
-4. One statement was added to the planned ones: `B_half_le_psi_div_Dxy`, the inequality of
-   item 13 as a bound on the ratio at the points with `0 < Dxy x y k`.
+3. The main statements are `bddBelow_ratio_half`, `B_half_le`, `B_half_mul_Dxy_le_psi`,
+   `B_half_isLeast`, `B_half_enclosure`.
+4. `B_half_le_psi_div_Dxy` restates the inequality of item 13 as a bound on the ratio at the
+   points with `0 < Dxy x y k`.

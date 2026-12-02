@@ -1,4 +1,4 @@
-# The budget surplus of a rule with the cheapest transfers (package law-surplus)
+# The budget surplus of a rule with the cheapest transfers
 
 Setting (`Auctions/Partnership/Law/Basic.lean`): shares `r`, `1 - r`; independent values with
 laws `L₀`, `L₁ : ValueLaw` on `[lo₀, hi₀]`, `[lo₁, hi₁]`; a rule `y` is partner `0`'s final share
@@ -10,22 +10,20 @@ constraints **at every value of the two intervals**, including values outside th
 
 Purpose. A rule is the allocation of a feasible mechanism exactly when it is measurable, its
 interim slopes are monotone and one real number, its *surplus*, is nonnegative. The surplus is
-concave in the rule. Later packages build feasible mechanisms through this interface only.
+concave in the rule. Later files build feasible mechanisms through this interface only.
 
 ## 0. Files
 
-| file | content | open statements |
-|---|---|---|
-| `Probability/FiniteSupport.lean` | laws with finite support (F1-F7) | 7 |
-| `Partnership/Law/SurplusDefs.lean` | definitions, envelope, anchors (D1-D8) | 5 |
-| `Partnership/Law/SurplusMix.lean` | mixtures of rules, concavity (M1-M7) | 5 |
-| `Partnership/Law/Surplus.lean` | sufficiency and necessity (P1-P8) | 4 |
-| `Partnership/Law/GapPrice.lean` | two posted prices with a gap (G1-G7) | 6 |
-| `Partnership/Law/SurplusSlater.lean` | positive surplus, almost feasible rules (S1-S6) | 3 |
+| file | content |
+|---|---|
+| `Probability/FiniteSupport.lean` | laws with finite support (F1-F7) |
+| `Partnership/Law/SurplusDefs.lean` | definitions, envelope, anchors (D1-D8) |
+| `Partnership/Law/SurplusMix.lean` | mixtures of rules, concavity (M1-M7) |
+| `Partnership/Law/Surplus.lean` | sufficiency and necessity (P1-P8) |
+| `Partnership/Law/GapPrice.lean` | two posted prices with a gap (G1-G7) |
+| `Partnership/Law/SurplusSlater.lean` | positive surplus, almost feasible rules (S1-S6) |
 
-The six files can be proved independently: every statement is in place, and the statements that
-only combine earlier ones (P5, P7, P8, M2, M7, G6, G7, S3, S5, S6, F5 and the short lemmas of
-`SurplusDefs.lean`) are already proved from them.
+All statements below are proved.
 
 ## 1. Definitions (`SurplusDefs.lean`)
 

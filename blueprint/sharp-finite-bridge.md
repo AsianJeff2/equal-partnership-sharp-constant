@@ -1,4 +1,4 @@
-# Finite instances and value laws with finite support (package finite-bridge)
+# Finite instances and value laws with finite support
 
 Setting. A finite instance `I` (`Auctions/Partnership/Finite/Model.lean`) has values
 `a_0 < … < a_{n-1}` with probabilities `p_i > 0` for partner `0` and values `b_0 < … < b_{m-1}`
@@ -11,7 +11,7 @@ rationality are imposed **at the types only**.
 
 The setting of `Auctions/Partnership/Law/Basic.lean` takes two value laws `L₀`, `L₁` on intervals
 `[lo₀, hi₀]`, `[lo₁, hi₁]` and imposes the constraints **at every value of the two intervals**.
-Package law-surplus (`sharp-law-surplus.md`) reduces feasibility there to three conditions on a
+The results of `sharp-law-surplus.md` reduce feasibility there to three conditions on a
 measurable rule: monotone interim slopes on the intervals, and a nonnegative surplus
 `G - minRent₀ - minRent₁`, where `minRent_i = E[envelope_i] - inf envelope_i` and
 `envelope_i(t) = ∫_{lo_i}^t Q_i`.
@@ -31,19 +31,16 @@ quantities at the types and the budget are unchanged.
 
 ## 0. Files
 
-| file | content | open statements |
-|---|---|---|
-| `Partnership/Sharp/BridgeWeights.lean` | definitions; slope of the utilities; position of a value (W1-W8) | 8 |
-| `Partnership/Sharp/BridgeRows.lean` | the row weights in the four positions (R1-R8) | 7 |
-| `Partnership/Sharp/BridgeSlope.lean` | the net share of the mixture is a nondecreasing step function (S1-S8) | 5 |
-| `Partnership/Sharp/BridgeEnvelope.lean` | integrals of the step function (E1-E9) | 8 |
-| `Partnership/Sharp/BridgeRule.lean` | the extended rule, gains, first best, interim slopes (B1-B10) | 8 |
-| `Partnership/Sharp/FiniteBridge.lean` | least rents, surplus, the two headline statements (H1-H7) | 4 |
+| file | content |
+|---|---|
+| `Partnership/Sharp/BridgeWeights.lean` | definitions; slope of the utilities; position of a value (W1-W8) |
+| `Partnership/Sharp/BridgeRows.lean` | the row weights in the four positions (R1-R8) |
+| `Partnership/Sharp/BridgeSlope.lean` | the net share of the mixture is a nondecreasing step function (S1-S8) |
+| `Partnership/Sharp/BridgeEnvelope.lean` | integrals of the step function (E1-E9) |
+| `Partnership/Sharp/BridgeRule.lean` | the extended rule, gains, first best, interim slopes (B1-B10) |
+| `Partnership/Sharp/FiniteBridge.lean` | least rents, surplus, the two headline statements (H1-H7) |
 
-Each file uses only the statements of the files above it, so the six files can be proved
-independently. The statements that only combine earlier ones (W1, S2, S3, S8 with S8a, E2, E9,
-B1, B3, the second half of B4, H4, H5, H6, H7) are already proved from them, and so is R2 with
-its two halves R2a and R2b.
+Each file uses only the statements of the files above it. All statements below are proved.
 
 ## 1. One side: definitions (`BridgeWeights.lean`)
 

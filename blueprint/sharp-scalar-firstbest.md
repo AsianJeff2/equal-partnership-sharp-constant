@@ -1,4 +1,4 @@
-# Blueprint: the scalar denominator as an expectation (package scalar-firstbest)
+# Blueprint: the scalar denominator as an expectation
 
 Notation. `0 < k < 1`. For `x ∈ [0, 1]`, `V_x` has the law `powerMeasure x k`: the point mass at
 `0` for `x = 0`, the point mass at `1` for `x = 1`, and for `0 < x < 1` the law `buyerMeasure x k`
@@ -17,7 +17,7 @@ Results.
    `Dxy_self_eq_firstBest`: the same with the first best `firstBest (1/2) (buyerLaw x) (sellerLaw x)`.
 
 Files, in dependency order. `PairInterior.lean` does not depend on `PowerMeasure.lean` or
-`Potential.lean`, so the two chains can be proved independently.
+`Potential.lean`, so the two chains are independent.
 
     Scalar/PowerMeasure.lean ── Scalar/Potential.lean ──┐
                                                          ├── Scalar/Pair.lean
@@ -28,9 +28,9 @@ Where the definitions are. `powerMeasure` is defined in `Scalar/PowerMeasure.lea
 `PowerMeasure.lean`, so importing `Auctions.Partnership.Scalar.Potential` provides both; a file that
 needs only the laws imports `Auctions.Partnership.Scalar.PowerMeasure`.
 
-Status. Proved: the assembly steps A6, B3, B6, C2, C6, C7, D2, D5 and the auxiliary lemmas named
-with them below. Open leaves (18): A2, A3, A4, A5; B1, B2, the two statements of B4, B5; C3 (two
-statements), C4; D1 (four statements), D3, D4.
+Status. Every statement below is proved. The assembly steps are A6, B3, B6, C2, C6, C7, D2, D5
+(with the auxiliary lemmas named with them); the basic estimates are A2, A3, A4, A5; B1, B2, the
+two statements of B4, B5; C3 (two statements), C4; D1 (four statements), D3, D4.
 
 ## A. `Scalar/PowerMeasure.lean`: the laws
 

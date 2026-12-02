@@ -1,11 +1,11 @@
-# The worst-case ratio at equal shares (packages finite-main and sharp-main)
+# The worst-case ratio at equal shares
 
 Target (namespace `Auctions.LawTwoPartner`, file `Auctions/Partnership/Sharp/Main.lean`):
 
 - `rho_half_eq : rho (1 / 2) = Extremal.B (1 / 2)`;
 - `rho_half_enclosure : 968579669716 / 10 ^ 12 ≤ rho (1 / 2) ∧ rho (1 / 2) ≤ 968579669717 / 10 ^ 12`.
 
-Setting. Three objects, all defined in earlier packages.
+Setting. Three objects, all defined in earlier files.
 
 - *The worst-case ratio* (`Auctions/Partnership/Law/Ratio.lean`). A value law is a probability
   law on the real line that gives mass one to a bounded interval `[lo, hi]`; the interval is part
@@ -16,7 +16,7 @@ Setting. Three objects, all defined in earlier packages.
   `1/2`, and `rho(1/2)` is the infimum of `SB / FB` over the pairs of laws with `FB > 0`.
 - *The constant* (`Auctions/Partnership/Extremal/Main.lean`). `B(1/2)` is the infimum of the
   bounds `UB(1/2, x, k) / FB(1/2, x, k)` of the two-parameter family of pairs of laws over
-  `0 < x < 1/2`, `0 < k < 1`. Package scalar-main (`blueprint/sharp-scalar-main.md`) proves that
+  `0 < x < 1/2`, `0 < k < 1`. The results of `blueprint/sharp-scalar-main.md` prove that
   it is attained, that it lies between `968579669716/10^12` and `968579669717/10^12`, and that
   it satisfies the *scalar inequality* `B(1/2) · Dxy x y k ≤ psi (x^k) (y^k)` for `0 < k < 1`
   and `x, y ∈ [0, 1]`.
@@ -34,22 +34,21 @@ Setting. Three objects, all defined in earlier packages.
   supremum of the gains of the feasible rules.
 
 Method. The upper bound `rho(1/2) ≤ B(1/2)` is `Extremal.rho_le_B`. The lower bound is a chain
-of four implications, each of which is a statement of an earlier package except the second, which
+of four implications, each of which is an earlier statement except the second, which
 is proved here (Section 1):
 
-1. the scalar inequality holds at `c = B(1/2)` (scalar-main);
+1. the scalar inequality holds at `c = B(1/2)` (`sharp-scalar-main.md`);
 2. a constant `c ∈ [0, 1]` that satisfies the scalar inequality has `c · I.fb ≤ I.secondBest`
-   for every finite instance (finite-main, this document);
-3. such a bound for all finite instances holds for all pairs of value laws (reduction,
-   `blueprint/sharp-reduction.md`);
+   for every finite instance (`Finite/Main.lean`, this document);
+3. such a bound for all finite instances holds for all pairs of value laws (`blueprint/sharp-reduction.md`);
 4. a bound `c · FB ≤ SB` for all pairs of value laws gives `c ≤ rho(1/2)` (`le_rho`).
 
 ## 0. Files
 
-| file | content | open statements |
-|---|---|---|
-| `Partnership/Finite/Main.lean` | the share as a function of a difference (S1-S4); the comparing rule (C1-C3); replacing sequences by their ironings (I1, I2); the rule of a dual point and its Lagrangian (R1-R3); the second best of a finite instance (M) | 0 |
-| `Partnership/Sharp/Main.lean` | the constant is in `[0, 1]` (B1); finite instances at `B(1/2)` (F1, F2); all pairs of laws (L1, L2); the two headlines (H1, H2); consequences (K1-K3) | 0 |
+| file | content |
+|---|---|
+| `Partnership/Finite/Main.lean` | the share as a function of a difference (S1-S4); the comparing rule (C1-C3); replacing sequences by their ironings (I1, I2); the rule of a dual point and its Lagrangian (R1-R3); the second best of a finite instance (M) |
+| `Partnership/Sharp/Main.lean` | the constant is in `[0, 1]` (B1); finite instances at `B(1/2)` (F1, F2); all pairs of laws (L1, L2); the two headlines (H1, H2); consequences (K1-K3) |
 
 Every statement is proved in the two files.
 
@@ -108,7 +107,7 @@ Proof: by the Lagrangian identity `Instance.lagrangian_eq`
 `(1 + κ) Σ_ij p_i q_j (y_ij − 1/2)(α_i − β_j)`. The rule depends on `i` only through `ᾱ_i` and
 on `j` only through `β̄_j`, so I1 replaces `α`, `β` by `ᾱ`, `β̄`; C2 evaluates each term.
 
-**M `Instance.mul_fb_le_secondBest`** (headline of finite-main). Let `c ∈ [0, 1]` with
+**M `Instance.mul_fb_le_secondBest`** (headline of `Finite/Main.lean`). Let `c ∈ [0, 1]` with
 `c · Dxy x y k ≤ psi (x^k) (y^k)` for all `0 < k < 1` and `x, y ∈ [0, 1]`. Then
 `c · I.fb ≤ I.secondBest`.
 Proof: by the duality step `Instance.le_secondBest_of_forall_lagrangian`
@@ -203,13 +202,13 @@ not a Lean statement.
 
 | statement | uses |
 |---|---|
-| M | `Instance.le_secondBest_of_forall_lagrangian` (finite-duality), `Instance.lagrangian_eq` (finite-virtual), `sum_mul_iron`, `iron_monotone`, `iron_of_monotone` (finite-ironing), `Instance.ironed_bound` (ironed-bound) |
-| F1 | M, `Extremal.B_half_mul_Dxy_le_psi`, `Extremal.seven_eighths_le_B_half`, `Extremal.B_half_le` (scalar-main) |
-| L1, L2 | F1, `Sharp/Reduction.lean` (reduction, with finite-bridge and coarsening) |
+| M | `Instance.le_secondBest_of_forall_lagrangian` (`sharp-finite-duality.md`), `Instance.lagrangian_eq` (`sharp-finite-virtual.md`), `sum_mul_iron`, `iron_monotone`, `iron_of_monotone` (`sharp-finite-ironing.md`), `Instance.ironed_bound` (`sharp-ironed-bound.md`) |
+| F1 | M, `Extremal.B_half_mul_Dxy_le_psi`, `Extremal.seven_eighths_le_B_half`, `Extremal.B_half_le` (`sharp-scalar-main.md`) |
+| L1, L2 | F1, `Sharp/Reduction.lean` (`sharp-reduction.md`, with `sharp-finite-bridge.md` and `sharp-coarsening.md`) |
 | H1 | L2, `LawTwoPartner.le_rho`, `Extremal.rho_le_B` |
 | H2 | H1, `Extremal.B_half_enclosure` |
 | K1, K2 | H1, `Extremal.B_half_isLeast`, the family of `Extremal` |
 | K3 | H1, `LawTwoPartner.exists_instance_ratio_lt_of_rho_half_lt` |
 
-The numerical inputs are those of scalar-main: covers by boxes checked by kernel reduction of an
+The numerical inputs are those of `sharp-scalar-main.md`: covers by boxes checked by kernel reduction of an
 interval evaluator (`blueprint/sharp-scalar-covers.md`, `blueprint/sharp-scalar-evaluator.md`).

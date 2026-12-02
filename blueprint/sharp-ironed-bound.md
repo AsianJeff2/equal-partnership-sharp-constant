@@ -19,9 +19,9 @@ No monotonicity of `α`, `β` is assumed. For nondecreasing `α`, `β` this is
 `Instance.regular_bound` ([sharp-regular-bound.md](sharp-regular-bound.md)), which is used here
 as a statement, for instances obtained by merging types.
 
-Status: proved. Every statement below, including the target, is proved in Lean. The items
-marked "leaf" were the 32 statements left open in the skeleton; the column "leaves" of the table
-counts them.
+Status: proved. Every statement below, including the target, is proved in Lean. The 32 items
+marked "leaf" are the basic estimates; the other items combine earlier statements. The column
+"leaves" of the table counts the leaves.
 
 ## 0. Files
 
@@ -36,7 +36,7 @@ counts them.
 | `Vertex/Tight.lean` | the inequality for tight vectors (T1-T6) | `MergeVirtual`, `Runs`, `Regular` | 5 |
 | `Vertex.lean` | from the extreme points to the two sets; the target (H1-H5) | `Extreme`, `Tight` | 2 |
 
-`Merge`, `Polytope` and `RunEnds` are independent of each other; every file can be proved from
+`Merge`, `Polytope` and `RunEnds` are independent of each other; every file uses only
 the statements of the files it imports.
 
 ## 1. Outline

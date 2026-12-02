@@ -18,21 +18,19 @@ terms of a series; these only decide whether a test succeeds.
 
 ## 0. Files
 
-| file | content | open statements |
-|---|---|---|
-| `Formula.lean` | `natI`, `halfI`, `dbl`, `hull`, `capHi`, `ptLo`, `ptHi`, `posB`, `magN`, `midI`, `radN`, `psiI`, `rootI`, `expMul` (F1 to F13) | 13 |
-| `JSum.lean` | the loop for `J` and `JK`, `jI`, `jAny`, `hintI`, `hintC` (J1 to J17) | 16 |
-| `Leaf.lean` | `Box`, `LeafKind`, `pre`, `dabI`, `dAI`, `dKI`, `gradBox`, `ordI`, `facI`, `zeroI`, `checkFirst`, `checkZero`, `checkOrdered`, `checkLeaf`, `checkUpper`, `checkAnti` | 0 (definitions) |
-| `Real.lean` | real inequalities: the bound of order zero, the ordered region, the monotonicity of `Hint` and `HintK`, the mean value inequalities, the centred form (R1 to R12) | 11 |
-| `SoundPre.lean` | enclosures of the formulas on a box (S1 to S19) | 16 |
-| `Sound.lean` | soundness of the tests (T1 to T10; all but T5 are derived, among them the three headlines) | 1 |
+| file | content |
+|---|---|
+| `Formula.lean` | `natI`, `halfI`, `dbl`, `hull`, `capHi`, `ptLo`, `ptHi`, `posB`, `magN`, `midI`, `radN`, `psiI`, `rootI`, `expMul` (F1 to F13) |
+| `JSum.lean` | the loop for `J` and `JK`, `jI`, `jAny`, `hintI`, `hintC` (J1 to J17) |
+| `Leaf.lean` | `Box`, `LeafKind`, `pre`, `dabI`, `dAI`, `dKI`, `gradBox`, `ordI`, `facI`, `zeroI`, `checkFirst`, `checkZero`, `checkOrdered`, `checkLeaf`, `checkUpper`, `checkAnti` |
+| `Real.lean` | real inequalities: the bound of order zero, the ordered region, the monotonicity of `Hint` and `HintK`, the mean value inequalities, the centred form (R1 to R12) |
+| `SoundPre.lean` | enclosures of the formulas on a box (S1 to S19) |
+| `Sound.lean` | soundness of the tests (T1 to T10, among them the three headlines) |
 
 Dependencies: `Formula → JSum → Leaf → SoundPre → Sound` and `Real → SoundPre`. `Formula`,
-`JSum` and `Real` use only earlier packages and can be proved independently; `SoundPre` uses
-the statements of `Formula`, `JSum`, `Real`; `Sound` uses those of `SoundPre`. No open
-statement is expected to need more than about 40 lines; the statements that combine others
-(`hintI_sound`, `Dxy_sub_ordered_mem`, `hint_pre_sound`, `hintC_pre_sound`, `ordI_sound`, and
-all of `Sound.lean` except `loss_le`) are proved from the open ones.
+`JSum` and `Real` use only earlier files and are independent of each other; `SoundPre` uses
+the statements of `Formula`, `JSum`, `Real`; `Sound` uses those of `SoundPre`. All statements
+below are proved.
 
 ## 1. The three kinds of test, and why
 
@@ -55,10 +53,10 @@ all of `Sound.lean` except `loss_le`) are proved from the open ones.
   upper ends at `(x.lo, y.lo, k.hi)`. The value at the midpoint uses the natural enclosure
   `hintI` on point intervals.
 
-The second kind differs from the plan, which lists the monotone corner bound (`D / (1 - k)`
-nondecreasing in `A`, `B`, `k` for `A, B ≥ 1/2`): that monotonicity is not in the library, and
-its proof (a coupling argument) is a package of its own. The bound above needs one integral
-estimate (R2). Section 6 lists this and the other adaptations.
+The second kind does not use a monotone corner bound (`D / (1 - k)` nondecreasing in `A`, `B`,
+`k` for `A, B ≥ 1/2`): that monotonicity is not in the library, and its proof (a coupling
+argument) would be a separate development. The bound above needs one integral estimate (R2).
+Section 6 lists this and the other design choices.
 
 ## 2. Elementary interval formulas (`Formula.lean`)
 
@@ -224,9 +222,9 @@ derived); the second summand contains `0` (S3) and, on the overlap part of the b
 `2 (1 - k) g f₁ f₂` (S2 for `g`, S15 for `f₁`, `f₂`), because there
 `1 - y ∈ [x.lo, (1 - y).hi]` and `1 - x ∈ [y.lo, (1 - x).hi]`.
 
-In `Sound.lean` one statement is open: **T5 `loss_le`**, the integer inequality
-`⌈Σ mag_i rad_i / 2^P⌉ ≤ F.lo` gives `Σ G_i d_i ≤ f` after division by `2^P`. The others are
-proved from the statements above:
+In `Sound.lean`, **T5 `loss_le`** is the integer inequality: `⌈Σ mag_i rad_i / 2^P⌉ ≤ F.lo`
+gives `Σ G_i d_i ≤ f` after division by `2^P`. The others are proved from the statements
+above:
 
 * **T1 `checkOrdered_sound`**: R5 with S5, S7. **T2 `checkZero_sound`**: S16 and F9.
 * **T3 `gradI_sound`**: S12 twice (with `a` and `b` exchanged) and S13.
@@ -241,7 +239,7 @@ proved from the statements above:
   `hintC_pre_sound`. `checkIvl_sound`, `checkLeaf_sound` and `checkAnti_sound` follow by cases
   and S1.
 
-## 6. Adaptations of the plan
+## 6. Design notes
 
 1. Kind of order zero: the bound `Dord + 2 (1 - k) g f₁ f₂` in place of the monotone corner
    bound (Section 1).
@@ -261,8 +259,7 @@ proved from the statements above:
 5. `Box` holds rational ends; the evaluator converts them once to integer intervals rounded
    outward and proves the inequality on the larger integer box. The midpoint and the radii are
    integers at the scale `2^P`, so no rational arithmetic occurs after the conversion.
-6. No kind for the test `psi ≥ c (1 - k)` on a box (which rests on `DAB ≤ 1 - k`): the plan
-   does not list it, and on the domain of the covers (`A, B ≥ 1/2`, `1/32 ≤ k ≤ 1/2`) the kinds
+6. No kind for the test `psi ≥ c (1 - k)` on a box (which rests on `DAB ≤ 1 - k`): on the domain of the covers (`A, B ≥ 1/2`, `1/32 ≤ k ≤ 1/2`) the kinds
    `ordered` and `zero` treat the boxes near `A = B = 1`, where it would apply. It can be added
    as a fourth kind with one more real inequality if a cover needs it.
 
@@ -270,8 +267,8 @@ proved from the statements above:
 
 Machine: 10-core Apple M5, Lean v4.36.0. Kernel time is the user time of `lake env lean` on a
 file of `example : checkLeaf … = true := by decide +kernel`, minus the user time of the same
-file without examples (1.52 s), divided by the number of examples. The leaves are the 20 real
-leaves of the earlier probe (10 first-order outer leaves at `c = 9687/10^4`, 10 diagonal leaves
+file without examples (1.52 s), divided by the number of examples. The leaves are 20 sample
+leaves (10 first-order outer leaves at `c = 9687/10^4`, 10 diagonal leaves
 at `c = 968579669716/10^12`, the latter tested as boxes with `B = A`), each evaluated three
 times.
 
@@ -283,7 +280,7 @@ times.
 | diagonal as boxes, first order, P = 64 | 30 | 3.93 s | 0.080 s |
 
 The peak resident memory of these runs exceeds that of the file without examples by less than
-0.1 GB. The earlier probe needed 2.3 to 3.7 s per leaf at `P = 64`. The difference comes from
+0.1 GB. A first version of the evaluator needed 2.3 to 3.7 s per leaf at `P = 64`. The difference comes from
 the number of terms chosen from the size of `z` (8 terms for `z ≤ 2^-10`, 73 at `z = 1/2`),
 from the single loop for `J` and `JK`, from the lazy second accumulator at the midpoint, and
 from the kernel primitives of the interval library. With the natural enclosure of `H`, `H_k`
@@ -291,7 +288,7 @@ in place of the corner enclosure the time per leaf is 0.051 to 0.057 s.
 
 Which leaves pass (interpreter, same function):
 
-| P | outer (10) | diagonal as boxes (10) | all diagonal leaves of the earlier cover (2,957) |
+| P | outer (10) | diagonal as boxes (10) | all leaves of a cover of the diagonal (2,957) |
 |---|---|---|---|
 | 40 | 10 | 3 | not run |
 | 48 | 10 | 10 | 2,907 |

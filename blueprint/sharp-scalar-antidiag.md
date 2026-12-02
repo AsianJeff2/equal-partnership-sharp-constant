@@ -16,7 +16,7 @@ Fix `0 < k < 1`. For atom masses `A, B ∈ [0, 1]` put `x = A^(1/k)`, `y = B^(1/
     D(A, B) = A + B - k(x + y) - 1 + k                  if x + y ≥ 1 (the ordered region)
 
 (`DAB A B k = Dxy x y k`). The scalar problem asks for the largest `c` with `c D ≤ psi`
-everywhere. Write `F_c = psi - c D`. This package proves three things:
+everywhere. Write `F_c = psi - c D`. The files described here prove three things:
 
 1. the first and second partial derivatives of `D` in `(A, B)` on the overlap region, in closed
    form (Sections D1, D2);
@@ -276,7 +276,7 @@ interval and has a nonnegative second derivative in the interior is convex.
 
 *Proof.* `g(1/2) ≤ (g(0) + g(1))/2 = g(1)` by A4 and A1.
 
-The sign of `c` is not used in A5; the statement keeps the hypothesis `0 ≤ c` of the plan.
+The sign of `c` is not used in A5; the statement keeps the hypothesis `0 ≤ c`, under which it is used.
 
 ## Dg. The diagonal function
 

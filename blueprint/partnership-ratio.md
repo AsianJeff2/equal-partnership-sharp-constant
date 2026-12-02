@@ -16,8 +16,8 @@ Notation.  Lean names are relative to the namespace `Auctions`; `TP.` stands for
 `g_r(a, b) = max a b - (r a + (1 - r) b) = r (b - a)⁺ + (1 - r) (a - b)⁺` is the first-best gain
 at the values `a` of partner `0` and `b` of partner `1` (`TP.netGain`).
 
-**Status.**  All statements of this part are proved; the leaves marked *(open)* below were the
-open leaves of the skeleton, and none remains.  Headline statements are marked **H**.
+**Status.**  All statements of this part are proved; the items marked *(leaf)* below are the
+basic estimates; the others combine earlier statements.  Headline statements are marked **H**.
 
 Results to be proved in this part:
 
@@ -55,15 +55,15 @@ With `D₀` uniform on `[0, 1]` and `D₁` uniform on `[0, 2]`, the point `m = 2
 Proof.  Partner `0`'s value is `(x - r) t` and partner `1`'s is `(r - x) t`; both are linear in
 the pair `(x, r)`, and payments are linear by definition.
 
-**1.3** `TP.interimUtility_mix` *(open)*.  The same identity for interim utilities at every
+**1.3** `TP.interimUtility_mix` *(leaf)*.  The same identity for interim utilities at every
 report in the type interval.
 Proof.  The three environments have the same prior.  Integrate 1.2; both summands are
 integrable (`Mechanism.integrable_utility_update`).
 
-**1.4** `TP.isBIC_mix`, `TP.isIR_mix`, `TP.isBudgetBalanced_mix` *(open)*.
+**1.4** `TP.isBIC_mix`, `TP.isIR_mix`, `TP.isBudgetBalanced_mix` *(leaf)*.
 Proof.  A convex combination of the inequalities (equalities) for `M'` and `M''`, using 1.3.
 
-**1.5** `TP.gains_mix` *(open)*.  `gains(mix) = a gains(M') + (1 - a) gains(M'')`, each at its
+**1.5** `TP.gains_mix` *(leaf)*.  `gains(mix) = a gains(M') + (1 - a) gains(M'')`, each at its
 own share.
 Proof.  The integrand `(x - r)(θ₀ - θ₁)` is linear in `(x, r)`; both parts are bounded
 measurable functions on the type box, hence integrable.
@@ -71,7 +71,7 @@ measurable functions on the type box, hence integrable.
 **1.6** `TP.mix_mem_feasibleGains` (the mixing lemma).  A convex combination of feasible gains
 at `r'` and `r''` is feasible at the mixed share.  From 1.4 and 1.5.
 
-**1.7** `TP.secondBest_mix_le` *(open)*.  For `a, r', r'' ∈ [0, 1]`:
+**1.7** `TP.secondBest_mix_le` *(leaf)*.  For `a, r', r'' ∈ [0, 1]`:
 `a SB(r') + (1 - a) SB(r'') ≤ SB(a r' + (1 - a) r'')`.
 Proof.  Take mechanisms within `ε` of the two suprema (the feasible sets are nonempty and
 bounded for shares in `[0, 1]`), mix them by 1.6, let `ε → 0`.
@@ -79,24 +79,24 @@ bounded for shares in `[0, 1]`), mix them by 1.6, let `ε → 0`.
 **1.8 H** `TP.concaveOn_secondBest`.  `r ↦ SB(r)` is concave on `[0, 1]`.  From 1.7.
 `TP.firstBest_mix`: `FB` is affine, from `FB(r) = r G₁ + (1 - r) G₀`.
 
-**1.9** `TP.secondBest_interp` *(open)*.  For `r' ≤ r ≤ r''` in `[0, 1]`:
+**1.9** `TP.secondBest_interp` *(leaf)*.  For `r' ≤ r ≤ r''` in `[0, 1]`:
 `(r'' - r) SB(r') + (r - r') SB(r'') ≤ (r'' - r') SB(r)`.
 Proof.  Trivial if `r' = r''`.  Otherwise 1.7 with `a = (r'' - r)/(r'' - r')`, multiplied by
 `r'' - r' > 0`.
 
 ## 2. The distribution function on the line (`Auctions/Probability/CdfLine.lean`)
 
-**2.1** `VD.continuous_cdf` *(open)*.  `F.cdf` is continuous on `ℝ`.
+**2.1** `VD.continuous_cdf` *(leaf)*.  `F.cdf` is continuous on `ℝ`.
 Proof.  `F.cdf u = F.cdf(clamp of u to [lo, hi])` (it is `0` below `lo`, `1` above `hi`), the
 clamp is continuous, and `F.cdf` is continuous on `[lo, hi]` (`VD.continuousOn_cdf`).
 
-**2.2** `VD.integral_ite_le`, `VD.integral_ite_ge` *(open)*.  `E[1{v ≤ m}] = F(m)` and
+**2.2** `VD.integral_ite_le`, `VD.integral_ite_ge` *(leaf)*.  `E[1{v ≤ m}] = F(m)` and
 `E[1{m ≤ v}] = 1 - F(m)`.
 Proof.  Integral of an indicator is the measure of the set; the first is the definition of the
 distribution function, the second is `VD.law_real_Ici` (no atoms).
 `VD.integrable_ite_le`, `VD.integrable_ite_ge`: the two indicators are integrable.  Proved.
 
-**2.3** `VD.exists_cdf_add_cdf_eq_one` *(open)*.  For two value distributions there is `m` with
+**2.3** `VD.exists_cdf_add_cdf_eq_one` *(leaf)*.  For two value distributions there is `m` with
 `F(m) + G(m) = 1`.
 Proof.  The sum is continuous (2.1), equals `0` at the smaller lower endpoint and `2` at the
 larger upper endpoint; intermediate value theorem.  No case distinction on the supports is
@@ -112,15 +112,15 @@ Let `r ∈ [0, 1]`.  As a function of `a - b`, `g_r` is convex and positively ho
 Proofs.  3.1 and 3.2 are supporting lines of a convex piecewise linear function; four cases
 each.  3.3 is `(x + y)⁺ ≤ x⁺ + y⁺` applied to both directions.  All three are proved.
 
-**3.4** `TP.integrable_netGain_left`, `TP.integrable_netGain_right` *(open)*.  `v ↦ g_r(t, v)`
+**3.4** `TP.integrable_netGain_left`, `TP.integrable_netGain_right` *(leaf)*.  `v ↦ g_r(t, v)`
 and `v ↦ g_r(v, s)` are integrable for the law of a value distribution (bounded measurable on
 the support).
 
-**3.5** `TP.integral_netGain_le_left` *(open)*.  If `F(m) = r` then
+**3.5** `TP.integral_netGain_le_left` *(leaf)*.  If `F(m) = r` then
 `E_F[g_r(m, v)] ≤ E_F[g_r(t, v)]` for every `t`.
 Proof.  Integrate 3.1 over `v`: the extra term is `(t - m)(F(m) - r) = 0` by 2.2.
 
-**3.6** `TP.integral_netGain_le_right` *(open)*.  If `F(m) = 1 - r` then
+**3.6** `TP.integral_netGain_le_right` *(leaf)*.  If `F(m) = 1 - r` then
 `E_F[g_r(v, m)] ≤ E_F[g_r(v, s)]` for every `s`.
 Proof.  Integrate 3.2: the extra term is `(s - m)(F(m) - (1 - r)) = 0`.
 
@@ -132,12 +132,12 @@ the final share `x` at `θ` is `(x - r)(θ₀ - θ₁) ≤ g_r(θ₀, θ₁)`, w
 
 **4.2** `TP.maxWelfare_eq`, `TP.isEfficient_efficientRule`, `TP.expectedMaxWelfare_eq`.  The
 maximal welfare is `g_r(θ₀, θ₁)`, the rule is efficient, and the expected maximal welfare is
-`FB(r)`.  Proved from 4.1.  `TP.measurable_efficientRule` *(open)*.
+`FB(r)`.  Proved from 4.1.  `TP.measurable_efficientRule` *(leaf)*.
 
-**4.3** `TP.gains_eq_firstBest_of_isEfficient` *(open)*.  An efficient rule has gains `FB(r)`.
+**4.3** `TP.gains_eq_firstBest_of_isEfficient` *(leaf)*.  An efficient rule has gains `FB(r)`.
 Proof.  Its integrand is the welfare, which equals the maximal welfare on the type box.
 
-**4.4** `TP.interimWelfare_zero`, `TP.interimWelfare_one` *(open)*.  Partner `0`'s interim
+**4.4** `TP.interimWelfare_zero`, `TP.interimWelfare_one` *(leaf)*.  Partner `0`'s interim
 welfare at `s` is `E_{D₁}[g_r(s, v)]`; partner `1`'s is `E_{D₀}[g_r(v, s)]`.
 Proof.  `BT.interim_zero`, `BT.interim_one` (the laws are those of bilateral trade) and 4.2.
 
@@ -186,11 +186,11 @@ supports do not overlap the share is `0` or `1`.
 Seller `S`, buyer `B`, price `p`.  `BT.postedRule p` trades exactly when `θ₀ ≤ p ≤ θ₁`;
 `BT.postedPrice S B p` adds the payment `p` from the buyer to the seller under trade.
 
-**6.1** `BT.postedPrice_isDSIC`, `BT.postedPrice_isIR` *(open)*,
+**6.1** `BT.postedPrice_isDSIC`, `BT.postedPrice_isIR` *(leaf)*,
 `BT.postedPrice_isBudgetBalanced`.
 Proof.  The seller's ex post utility is `1{trade}(p - t)`: a report changes only whether trade
 happens, trade is wanted exactly when `t ≤ p`; truthful utility is nonnegative.  Same for the
-buyer.  Payments cancel.  (`BT.measurable_postedRule` *(open)*.)
+buyer.  Payments cancel.  (`BT.measurable_postedRule` *(leaf)*.)
 
 **6.2** `BT.gains_postedRule_le_secondBest`.  The gains of a posted price are at most the
 bilateral second best.  From 6.1.
@@ -209,7 +209,7 @@ Proof, in three steps, each proved from the leaves named.
 (`BT.integral_prior_mul`) and 2.2, `E[1{s ≤ p}(v - p)⁺] = F_S(p) E[(v - p)⁺]` and
 `E[(p - s)⁺ 1{p ≤ v}] = (1 - F_B(p)) E[(p - s)⁺]`; both products are integrable
 (`BT.integrable_ite_mul_max`, `BT.integrable_max_mul_ite`, from
-`BT.integrable_max_sub_price`, `BT.integrable_max_price_sub` *(open)* and 2.2).
+`BT.integrable_max_sub_price`, `BT.integrable_max_price_sub` *(leaf)* and 2.2).
 (c) Add the two integrals.
 
 **6.4** `BT.firstBest_le_integral_add`.  `E[(v - s)⁺] ≤ E[(v - p)⁺] + E[(p - s)⁺]`.
@@ -238,10 +238,10 @@ Proof.  By 6.3 and 6.4 the posted price `m` has bilateral gains at least `(1 - p
 The second follows from the first for `(D₁, D₀)` at the share `1 - r` by exchanging the partners.
 
 **7.3** `TP.lowerRatio x = 2 √(1 - x) / (1 + √(1 - x))`.  `TP.lowerRatio_nonneg`;
-`TP.lowerRatio_le_one` *(open)* for `x ≥ 0`; `TP.lowerRatio_anti` *(open)*: nonincreasing;
-`TP.lowerRatio_half` *(open)*: `lowerRatio (1/2) = 2 √2 - 2`.
+`TP.lowerRatio_le_one` *(leaf)* for `x ≥ 0`; `TP.lowerRatio_anti` *(leaf)*: nonincreasing;
+`TP.lowerRatio_half` *(leaf)*: `lowerRatio (1/2) = 2 √2 - 2`.
 
-**7.4** `TP.lowerRatio_mul_le` *(open)*.  For `r ∈ [0, 1]` and every `p`:
+**7.4** `TP.lowerRatio_mul_le` *(leaf)*.  For `r ∈ [0, 1]` and every `p`:
 `lowerRatio(r) · r (1 - p) ≤ r (1 - p) - p (r - p)`.
 Proof.  With `s = √(1 - r)`: `r = (1 - s)(1 + s)`, `lowerRatio(r) · r = 2 s (1 - s)`, and
 `r (1 - p) - p (r - p) - 2 s (1 - s)(1 - p) = (p - (1 - s))²`.
@@ -280,9 +280,9 @@ part, as `TwoPartner.firstBest_div_two_mul_max_le_secondBest` in
 `Auctions/Partnership/HalfEfficiency.lean`, together with the one-half bound at every share for
 every pair, `TwoPartner.half_firstBest_le_secondBest`.
 
-## Files and the leaves of the skeleton (all proved)
+## Files and leaves (all proved)
 
-| File | Leaves of the skeleton |
+| File | Leaves |
 |---|---|
 | `Auctions/Probability/CdfLine.lean` | 2.1, 2.2 (two), 2.3 |
 | `Auctions/Partnership/NetGain.lean` | 3.4 (two), 3.5, 3.6 |

@@ -22,8 +22,8 @@ everything and sells) and `G₀ = FB(0) = E[(v₀ - v₁)⁺]`, so `FB(r) = r G�
 at the values `a` of partner `0` and `b` of partner `1` (`TP.netGain`, a function of real
 numbers that is reused unchanged).  Partner `0` of this blueprint is partner 1 of the paper.
 
-**Status.**  All statements of this part are proved; the leaves marked *(open)* below were the
-open leaves of the skeleton, and none remains.
+**Status.**  All statements of this part are proved; the items marked *(leaf)* below are the
+basic estimates; the others combine earlier statements.
 Headline statements are marked **H**.
 
 Results of this part:
@@ -52,7 +52,7 @@ Conventions that differ from the paper are listed under "Deviations" at the end.
 `VL.cdf_le_cdfLeft` (for `s < u`, `F(s) ≤ F(u-)`), `VL.cdfLeft_eq_cdf` (no atoms).  Proved
 (monotonicity of the measure; a point has measure zero without atoms).
 
-**0.2** `VL.integral_ite_le`, `VL.integral_ite_lt`, `VL.integral_ite_ge` *(open)*.
+**0.2** `VL.integral_ite_le`, `VL.integral_ite_lt`, `VL.integral_ite_ge` *(leaf)*.
 `E[1{v ≤ m}] = F(m)`, `E[1{v < m}] = F(m-)`, `E[1{m ≤ v}] = 1 - F(m-)`.
 Proof.  The integral of the indicator of a measurable set is its measure; the third indicator is
 one minus the second.  The three indicators are integrable (`VL.integrable_ite_le`, …, proved).
@@ -60,7 +60,7 @@ one minus the second.  The three indicators are integrable (`VL.integrable_ite_l
 **0.3** `VL.continuousWithinAt_cdf_Ici`.  `F` is right continuous.  Proved: `F` is mathlib's
 `ProbabilityTheory.cdf`, a Stieltjes function.
 
-**0.4** `VL.tendsto_cdf_nhdsLT` *(open)*.  `F(t) → F(u-)` as `t ↑ u`.
+**0.4** `VL.tendsto_cdf_nhdsLT` *(leaf)*.  `F(t) → F(u-)` as `t ↑ u`.
 Proof.  A monotone function has a left limit; for the Stieltjes function of the law the jump at
 `u` is the mass of `{u}`, and `P(v ≤ u) = P(v < u) + P(v = u)`.  (Or continuity of the measure
 from below along `Iic (u - 1/(n+1))`.)
@@ -72,10 +72,10 @@ from below along `Iic (u - 1/(n+1))`.)
 the type sets `[Lᵢ.lo, Lᵢ.hi]`, and values `(x - r) t` and `(r - x) t`, as `TP.env`.  The prior
 and the type sets do not depend on `r` (by definition).
 
-**1.2** `LTP.integrable_firstBest` *(open)*.  The first-best integrand is integrable.
+**1.2** `LTP.integrable_firstBest` *(leaf)*.  The first-best integrand is integrable.
 Proof.  It is measurable and bounded on the type box, which has prior probability one.
 
-**1.3** `LTP.firstBest_one`, `LTP.firstBest_zero`, `LTP.firstBest_eq` *(open)*.
+**1.3** `LTP.firstBest_one`, `LTP.firstBest_zero`, `LTP.firstBest_eq` *(leaf)*.
 `FB(1) = E[(v₁ - v₀)⁺]`, `FB(0) = E[(v₀ - v₁)⁺]`, and `FB(r) = r FB(1) + (1 - r) FB(0)` for every
 real `r`.
 Proof.  Pointwise identities for `max`; the integrand at `r` is the same affine combination of
@@ -101,19 +101,19 @@ bounded above, and `0 ≤ SB(r) ≤ FB(r)`.  Proved.
 
 ## 2. Integrals against the prior (`Auctions/Partnership/Law/Prior.lean`)
 
-**2.1** `LTP.integrable_prior_add_eval` (proved), `LTP.integral_prior_add_eval` *(open)*.
+**2.1** `LTP.integrable_prior_add_eval` (proved), `LTP.integral_prior_add_eval` *(leaf)*.
 `E[f(v₀) + g(v₁)] = E_{L₀}[f] + E_{L₁}[g]` for integrable `f`, `g`.
 Proof.  Each coordinate map sends the prior to the law of that coordinate.
 
-**2.2** `LTP.integral_prior_mul`, `LTP.integrable_prior_mul` *(open)*.
+**2.2** `LTP.integral_prior_mul`, `LTP.integrable_prior_mul` *(leaf)*.
 `E[a(v₀) b(v₁)] = E_{L₀}[a] E_{L₁}[b]`, and the product is integrable when the factors are.
 Proof.  The prior is a product measure (Fubini for a product over `Fin 2`).
 
-**2.3** `LTP.interim_zero`, `LTP.interim_one` *(open)*.  Partner `0`'s interim expectation of a
+**2.3** `LTP.interim_zero`, `LTP.interim_one` *(leaf)*.  Partner `0`'s interim expectation of a
 measurable `f` at the report `s` is `E_{L₁}[f(s, v)]`; partner `1`'s is `E_{L₀}[f(v, s)]`.
 Proof.  The profile with coordinate `i` replaced depends only on the other coordinate.
 
-**2.4** `LTP.measurePreserving_swapProfile` *(open)*.  Exchanging the coordinates maps the prior
+**2.4** `LTP.measurePreserving_swapProfile` *(leaf)*.  Exchanging the coordinates maps the prior
 of `(L₀, L₁)` to the prior of `(L₁, L₀)`.
 Proof.  A product measure is mapped to the product of the permuted factors.
 `LTP.integral_swapProfile`, `LTP.integrable_comp_swapProfile`,
@@ -138,14 +138,14 @@ statement below, read at `D₀.toValueLaw`, `D₁.toValueLaw`, is a statement ab
 `(r', 1 - r')` and `M''` for `(r'', 1 - r'')`: final share `a x' + (1 - a) x''`, payments
 `a t'_i + (1 - a) t''_i`; a mechanism for the share `a r' + (1 - a) r''`.
 
-**4.2** `LTP.utility_mix` *(open)*.  Ex post utility of the mixture is `a u' + (1 - a) u''`.
+**4.2** `LTP.utility_mix` *(leaf)*.  Ex post utility of the mixture is `a u' + (1 - a) u''`.
 Proof.  `(x - r) t` and `(r - x) t` are linear in the pair `(x, r)`; payments are linear.
 
-**4.3** `LTP.interimUtility_mix` *(open)*.  The same identity for interim utilities at every
+**4.3** `LTP.interimUtility_mix` *(leaf)*.  The same identity for interim utilities at every
 report in the type interval.
 Proof.  The three environments have the same prior; integrate 4.2, both summands integrable.
 
-**4.4** `LTP.isBIC_mix`, `LTP.isIR_mix`, `LTP.isBudgetBalanced_mix` *(open)*.
+**4.4** `LTP.isBIC_mix`, `LTP.isIR_mix`, `LTP.isBudgetBalanced_mix` *(leaf)*.
 Proof.  A convex combination of the inequalities (equalities) of `M'` and `M''`, by 4.3.
 
 **4.5** `LTP.gains_mix`.  `gains(mix) = a gains(M') + (1 - a) gains(M'')`, each at its
@@ -155,13 +155,13 @@ Proof.  The integrand `(x - r)(θ₀ - θ₁)` is linear in `(x, r)`; both parts
 
 **4.6** `LTP.mix_mem_feasibleGains` (the mixing lemma).  From 4.4 and 4.5.  Proved.
 
-**4.7** `LTP.secondBest_mix_le` *(open)*.  For `a, r', r'' ∈ [0, 1]`:
+**4.7** `LTP.secondBest_mix_le` *(leaf)*.  For `a, r', r'' ∈ [0, 1]`:
 `a SB(r') + (1 - a) SB(r'') ≤ SB(a r' + (1 - a) r'')`.
 Proof.  Mechanisms within `ε` of the two suprema (1.5), mixed by 4.6; let `ε → 0`.
 
 **4.8 H** `LTP.concaveOn_secondBest`.  `r ↦ SB(r)` is concave on `[0, 1]`.  From 4.7.  Proved.
 
-**4.9** `LTP.secondBest_interp` *(open)*.  For `r' ≤ r ≤ r''` in `[0, 1]`:
+**4.9** `LTP.secondBest_interp` *(leaf)*.  For `r' ≤ r ≤ r''` in `[0, 1]`:
 `(r'' - r) SB(r') + (r - r') SB(r'') ≤ (r'' - r') SB(r)`.
 Proof.  Trivial if `r' = r''`; otherwise 4.7 with `a = (r'' - r)/(r'' - r')`.
 
@@ -170,18 +170,18 @@ Proof.  Trivial if `r' = r''`; otherwise 4.7 with `a = (r'' - r)/(r'' - r')`.
 **5.1 Definition** `LTP.relabel N`.  For `N` at `(r, L₀, L₁)`, the mechanism at
 `(1 - r, L₁, L₀)` that runs `N` at the swapped profile: final share `1 - x`, payments exchanged.
 
-**5.2** `LTP.utility_relabel`, `LTP.interimUtility_relabel` *(open)*.  The new partner `j` has
+**5.2** `LTP.utility_relabel`, `LTP.interimUtility_relabel` *(leaf)*.  The new partner `j` has
 the ex post and interim utilities of the old partner `σ j`.
 Proof.  Each partner keeps his share, his final share and his payment; integrate with 2.4.
 
 **5.3** `LTP.isBIC_relabel`, `LTP.isIR_relabel` (proved from 5.2),
-`LTP.isBudgetBalanced_relabel` *(open)*, `LTP.gains_relabel` *(open)*.
+`LTP.isBudgetBalanced_relabel` *(leaf)*, `LTP.gains_relabel` *(leaf)*.
 Proof.  The two payments are the same two numbers; the gains integrand at the swapped profile is
 the original one, and 2.4.
 
 **5.4** `LTP.feasibleGains_relabel`, **H** `LTP.secondBest_relabel`:
 `SB(1 - r; L₁, L₀) = SB(r; L₀, L₁)` for every real `r`.  Proved from 5.3 (apply it twice).
-`LTP.firstBest_relabel` *(open)*: the same for `FB` (2.4 and `max` is symmetric).
+`LTP.firstBest_relabel` *(leaf)*: the same for `FB` (2.4 and `max` is symmetric).
 
 ## 6. Common quantiles (`Auctions/Partnership/Law/Quantile.lean`)
 
@@ -194,11 +194,11 @@ the original one, and 2.4.
 (it contains `max hi₀ hi₁`) and bounded below (by `min lo₀ lo₁`); below the point the sum is
 `< 1` (`LTP.cdf_add_cdf_lt_one`).  Proved.
 
-**6.3** `LTP.one_le_cdf_add_cdf_quantilePoint` *(open)*.  `F₀(m) + F₁(m) ≥ 1` at the point `m`.
+**6.3** `LTP.one_le_cdf_add_cdf_quantilePoint` *(leaf)*.  `F₀(m) + F₁(m) ≥ 1` at the point `m`.
 Proof.  For `t > m` the sum is `≥ 1` (monotone, and some point of the set lies below `t`);
 right continuity (0.3).
 
-**6.4** `LTP.cdfLeft_add_cdfLeft_quantilePoint_le_one` *(open)*.  `F₀(m-) + F₁(m-) ≤ 1`.
+**6.4** `LTP.cdfLeft_add_cdfLeft_quantilePoint_le_one` *(leaf)*.  `F₀(m-) + F₁(m-) ≤ 1`.
 Proof.  For `t < m` the sum is `< 1` (6.2); pass to the left limit (0.4).
 
 **6.5 Definitions** `LTP.shareLo = max(F₁(m-), 1 - F₀(m))`,
@@ -222,7 +222,7 @@ the right derivative, are `TP.netGain_add_le_left`, `TP.netGain_add_le_right`.)
 **7.2** `LTP.integrable_netGain_left`, `LTP.integrable_netGain_right`.  Proved (continuous,
 bounded on the interval of the law).
 
-**7.3** `LTP.integral_netGain_add_le_left`, `…_left_lt`, `…_right`, `…_right_lt` *(open)*.
+**7.3** `LTP.integral_netGain_add_le_left`, `…_left_lt`, `…_right`, `…_right_lt` *(leaf)*.
 `E_L[g_r(m, v)] + (t - m)(F(m) - r) ≤ E_L[g_r(t, v)]`, the same with `F(m-)`, and the two
 statements for the other argument with `1 - r`.  The two statements with `F(m)` are for
 `r ∈ [0, 1]` (as `TP.netGain_add_le_left`, `TP.netGain_add_le_right`); the two with `F(m-)` are
@@ -242,10 +242,10 @@ Proof.  For `t ≥ m` use the line with slope `F(m) - r ≥ 0`; for `t ≤ m` th
 of `x` at `θ` is `(x - r)(θ₀ - θ₁) ≤ g_r(θ₀, θ₁)`, with equality for `TP.efficientRule`; the
 expected maximal welfare is `FB(r)`.  Proved.
 
-**8.2** `LTP.gains_eq_firstBest_of_isEfficient` *(open)*.  An efficient rule has gains `FB(r)`.
+**8.2** `LTP.gains_eq_firstBest_of_isEfficient` *(leaf)*.  An efficient rule has gains `FB(r)`.
 Proof.  Its integrand is the welfare, equal to the maximal welfare on the type box.
 
-**8.3** `LTP.interimWelfare_zero`, `LTP.interimWelfare_one` *(open)*.  Partner `0`'s interim
+**8.3** `LTP.interimWelfare_zero`, `LTP.interimWelfare_one` *(leaf)*.  Partner `0`'s interim
 welfare at `s` is `E_{L₁}[g_r(s, v)]`; partner `1`'s is `E_{L₀}[g_r(v, s)]`.  From 2.3 and 8.1.
 
 **8.4** `LTP.vcgSurplus_eq`.  `vcgSurplus = k₀ + k₁ - FB(r)`, `kᵢ` the least interim welfare of
@@ -260,7 +260,7 @@ with expected-externality payments and lump sums.  Gains by 8.2.  Proved from 8.
 
 ## 9. The first best at a common quantile (`Auctions/Partnership/Law/EfficientShare.lean`)
 
-**9.1** `LTP.firstBest_le_integral_netGain_add` *(open)*.  For `r ∈ [0, 1]` and every `m`:
+**9.1** `LTP.firstBest_le_integral_netGain_add` *(leaf)*.  For `r ∈ [0, 1]` and every `m`:
 `FB(r) ≤ E_{L₀}[g_r(v, m)] + E_{L₁}[g_r(m, v)]`.
 Proof.  Integrate `g_r(a, b) ≤ g_r(a, m) + g_r(m, b)` (`TP.netGain_le_add`) and split by 2.1.
 
@@ -281,14 +281,14 @@ feasible mechanism and `SB(r) = FB(r)`.  From 9.3 and 8.5.  Proved.
 
 **10.1 Definition** `LTP.postedGains L₀ L₁ p = E[(v₁ - v₀) 1{v₀ ≤ p ≤ v₁}]`.
 
-**10.2** `LTP.postedGains_integrand_eq` *(open)*.  Pointwise
+**10.2** `LTP.postedGains_integrand_eq` *(leaf)*.  Pointwise
 `(v₁ - v₀) 1{v₀ ≤ p ≤ v₁} = 1{v₀ ≤ p}(v₁ - p)⁺ + (p - v₀)⁺ 1{p ≤ v₁}`.  Four cases.
 
-**10.3** `LTP.postedGains_eq` *(open)*.
+**10.3** `LTP.postedGains_eq` *(leaf)*.
 `postedGains = F₀(p) E[(v₁ - p)⁺] + (1 - F₁(p-)) E[(p - v₀)⁺]`.
 Proof.  10.2, independence (2.2) and 0.2; `P(v₁ ≥ p) = 1 - F₁(p-)`.
 
-**10.4** `LTP.firstBest_one_le_integral_add` *(open)*.
+**10.4** `LTP.firstBest_one_le_integral_add` *(leaf)*.
 `FB(1) ≤ E[(v₁ - p)⁺] + E[(p - v₀)⁺]`.
 Proof.  Integrate `(b - a)⁺ ≤ (p - a)⁺ + (b - p)⁺` and split by 2.1.
 
@@ -299,15 +299,15 @@ Proof.  Integrate `(b - a)⁺ ≤ (p - a)⁺ + (b - p)⁺` and split by 2.1.
 share `r ∈ [0, 1]`, when `θ₀ ≤ p ≤ θ₁` partner `0` ends with nothing and receives `r p` from
 partner `1`; otherwise the shares stay and nobody pays.
 
-**10.7** `LTP.utility_postedPrice_zero`, `LTP.utility_postedPrice_one` *(open)*.  Partner `0` of
+**10.7** `LTP.utility_postedPrice_zero`, `LTP.utility_postedPrice_one` *(leaf)*.  Partner `0` of
 value `t` gets `r (p - t)` under trade, partner `1` gets `r (t - p)`; both get `0` otherwise.
 
 **10.8** `LTP.postedPrice_isDSIC`, `LTP.postedPrice_isIR`, `LTP.postedPrice_isBudgetBalanced`
-*(open)*.
+*(leaf)*.
 Proof.  A report changes only whether trade happens, and trade is wanted exactly when `t ≤ p`
 (partner `0`) or `p ≤ t` (partner `1`); truthful utility is nonnegative; payments cancel.
 
-**10.9** `LTP.gains_postedPrice` *(open)*.  The gains at the share `r` are `r · postedGains(p)`.
+**10.9** `LTP.gains_postedPrice` *(leaf)*.  The gains at the share `r` are `r · postedGains(p)`.
 Proof.  The integrand is `(x - r)(θ₀ - θ₁)` with `x = 0` under trade and `x = r` otherwise.
 
 **10.10** `LTP.mul_postedGains_mem_feasibleGains`, `LTP.mul_postedGains_le_secondBest`.
@@ -351,7 +351,7 @@ the constraints on the whole interval of each law, so a lower bound for `rho r` 
 bound for the worst case with the constraints on the supports only (see "Deviations").  `rho r`
 is meaningful for `r ∈ [0, 1]`; for other `r` nothing is claimed beyond 12.6.
 
-**12.2** `LTP.ratioSet_nonempty` *(open)*.  For every real `r` the set is nonempty.
+**12.2** `LTP.ratioSet_nonempty` *(leaf)*.  For every real `r` the set is nonempty.
 Proof.  Two uniform laws on `[0, 1]`: `FB(r) = r G + (1 - r) G = G > 0` with `G` the bilateral
 first best (3.2, `TP.firstBest_eq`, `BilateralTrade.firstBest_pos_iff`).
 
@@ -369,11 +369,11 @@ From 12.4 with 11.2 and 11.3; from 12.2 and 12.3.  Proved.
 **12.6 H** `LTP.rho_one_sub`.  `rho (1 - r) = rho r` for every real `r`.
 Proof.  `LTP.ratioSet_one_sub`: by 5.4 the two sets of ratios coincide.  Proved.
 
-**12.7 H** `LTP.min_rho_le_rho_mix` *(open)*.  For `a, r', r'' ∈ [0, 1]`:
+**12.7 H** `LTP.min_rho_le_rho_mix` *(leaf)*.  For `a, r', r'' ∈ [0, 1]`:
 `min(rho r', rho r'') ≤ rho(a r' + (1 - a) r'')`.
 Proof.  With `τ` the minimum, `τ FB(r') ≤ SB(r')` and `τ FB(r'') ≤ SB(r'')` for every pair
 (12.4); by 4.7 and 1.3, `τ FB(r) ≤ SB(r)` at the mixed share; conclude with 12.4.
-`LTP.rho_le_rho_half` *(open)*: `rho r ≤ rho (1/2)`, from 12.7 at `(r, 1 - r)` and 12.6.
+`LTP.rho_le_rho_half` *(leaf)*: `rho r ≤ rho (1/2)`, from 12.7 at `(r, 1 - r)` and 12.6.
 
 ## Deviations from the written proof
 
@@ -403,9 +403,9 @@ Proof.  With `τ` the minimum, `τ FB(r') ≤ SB(r')` and `τ FB(r'') ≤ SB(r''
   part (b), and the monotonicity statements on `[0, 1/2]` and `[1/2, 1]` are not stated;
   `rho r ≤ rho (1/2)` is.
 
-## Files and the leaves of the skeleton (all proved)
+## Files and leaves (all proved)
 
-| File | Leaves of the skeleton |
+| File | Leaves |
 |---|---|
 | `Auctions/Probability/CdfLeft.lean` | 0.2 (three), 0.4 |
 | `Auctions/Partnership/Law/Basic.lean` | 1.2, 1.3 (three) |

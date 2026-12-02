@@ -14,8 +14,8 @@ Notation. `0 < k < 1`, `x, y ∈ [0, 1]`, `A = x^k`, `B = y^k`.
 The first line of `D` is the *overlap formula* (`DxyOverlap`, defined for all real arguments), the
 second the *ordered formula*. For independent `V_x`, `V_y` with `P(V_x > t) = min(1, (x/t)^k)` for
 `0 < t < 1`, `D = (1 - k) E|V_x + V_y - 1|`. This interpretation motivates the steps, but no step
-below uses it: every proof works with the two formulas. (The identification with the laws belongs
-to another package.)
+below uses it: every proof works with the two formulas. (The identification with the laws is in
+[sharp-scalar-firstbest.md](sharp-scalar-firstbest.md).)
 
 Results.
 
@@ -46,7 +46,7 @@ Results.
 | `Scalar/Boundary.lean` | the assembled statements (F1 to F9) | `Bounds`, `Diagonal`, `MassHalf` |
 
 `Diagonal`, `Overlap`, `ChebyshevIntegral` have no dependence on each other; `Reverse`, `Survival`
-and `Slope` depend only on `Overlap`; so the files can be proved in parallel.
+and `Slope` depend only on `Overlap`.
 
 ## 1. Chebyshev's integral inequality (`Analysis/ChebyshevIntegral.lean`)
 

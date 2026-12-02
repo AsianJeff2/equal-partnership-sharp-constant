@@ -1,4 +1,4 @@
-# The reduction to finite instances at equal shares (package reduction)
+# The reduction to finite instances at equal shares
 
 Setting. Two models of the dissolution problem at equal shares.
 
@@ -19,28 +19,27 @@ Setting. Two models of the dissolution problem at equal shares.
   `1/2`, and `rho(1/2)` is the infimum of `SB / FB` over the pairs of laws with `FB > 0`.
 
 Purpose. A constant `c ∈ [0, 1]` with `c · I.fb ≤ I.secondBest` for every finite instance `I`
-satisfies `c ≤ rho(1/2)` (milestone M-R of the project plan, which is not part of the
-repository). So a bound proved in the
-finite model, with constraints at the types only, is a bound for the worst-case ratio of the
+satisfies `c ≤ rho(1/2)` (`LawTwoPartner.le_rho_half_of_forall_instance`). So a bound proved
+in the finite model, with constraints at the types only, is a bound for the worst-case ratio of the
 model with constraints on the whole intervals.
 
-Method. Three steps, each an application of an earlier package.
+Method. Three steps, each an application of earlier results.
 
 1. A pair of laws with finite support is the pair of laws of the two sides of a finite instance;
    the first bests agree and the second best of the instance is at most that of the laws
-   (package finite-bridge). So the bound passes from instances to pairs of laws with finite
+   (`sharp-finite-bridge.md`). So the bound passes from instances to pairs of laws with finite
    support.
 2. A bound `c · FB ≤ SB` for all pairs of laws with finite support holds for all pairs of laws
-   (package coarsening). The headline D3 uses the statement of that package for `c ∈ [0, 1]`;
+   (`sharp-coarsening.md`). The headline D3 uses the statement of that file for `c ∈ [0, 1]`;
    D2 is this step for every real `c`, and the ratio forms D4 and D5 use it.
 3. A bound `c · FB ≤ SB` for all pairs of laws is a lower bound for `rho(1/2)`
    (`LawTwoPartner.le_rho`).
 
 ## 0. Files
 
-| file | content | open statements |
-|---|---|---|
-| `Partnership/Sharp/Reduction.lean` | product and ratio form of a bound for an instance (F1, F2); the reduction (D1-D5) | 0 |
+| file | content |
+|---|---|
+| `Partnership/Sharp/Reduction.lean` | product and ratio form of a bound for an instance (F1, F2); the reduction (D1-D5) |
 
 Every statement is a combination of earlier ones and is proved in the file.
 
@@ -75,10 +74,10 @@ hypothesis of `mul_firstBest_le_secondBest_of_forall_finiteSupport_of_mem_Ioo` a
 which gives the bound for all pairs. If `c ≤ 0`, then `c · FB ≤ 0 ≤ SB` because `FB ≥ 0` and
 `SB ≥ 0` at a share in `[0, 1]` (`firstBest_nonneg`, `secondBest_nonneg`).
 
-**D3 `le_rho_half_of_forall_instance`** (headline, M-R). Let `c ∈ [0, 1]` with `h(c)`. Then
+**D3 `le_rho_half_of_forall_instance`** (headline). Let `c ∈ [0, 1]` with `h(c)`. Then
 `c ≤ rho(1/2)`. Proof: D1 is the hypothesis of
 `mul_firstBest_le_secondBest_of_forall_finiteSupport` (the case `r = 1/2`, `c ∈ [0, 1]` of the
-package coarsening), which gives `c · FB ≤ SB` for all pairs of laws. For a pair with `FB > 0`
+results of `sharp-coarsening.md`), which gives `c · FB ≤ SB` for all pairs of laws. For a pair with `FB > 0`
 this is `c ≤ SB / FB`, so `c` is a lower bound of the set of ratios, which is nonempty; hence
 `c ≤ rho(1/2)` (`le_rho`).
 
@@ -96,23 +95,23 @@ instance `I` with `I.fb > 0` and `I.secondBest / I.fb < c`. Proof: otherwise
   the hypothesis `h(c)` is in product form: for an instance with `I.fb = 0` (one type on each
   side, with the same value) it reads `0 ≤ I.secondBest` and holds for every `c`. No quotient with
   denominator `0` occurs in D1-D3; in D4 and D5 the quotient is taken for `I.fb > 0` only.
-- **The range of `c`.** D3 is stated for `c ∈ [0, 1]` as in the plan. Neither bound is needed
+- **The range of `c`.** D3 is stated for `c ∈ [0, 1]`. Neither bound is needed
   for the conclusion: D2 and D4 hold for every real `c`. For `c < 0` the conclusion
   follows from `rho(1/2) ≥ 0`; and `h(c)` implies `c ≤ rho(1/2) ≤ 1`, so the upper bound follows from the
   hypothesis on the instances.
-- **Intervals.** The hypothesis of the package coarsening quantifies over the laws with finite
+- **Intervals.** The hypothesis of the reduction of `sharp-coarsening.md` quantifies over the laws with finite
   support on an arbitrary interval containing the support. D1 supplies it in this generality,
   because `FinPartnership.Instance.secondBest_le_of_law` holds for every interval that carries
   the law.
 - **Direction.** The statements bound `rho(1/2)` from below by the ratios of the finite
   instances. The opposite comparison (an upper bound for `SB` of a pair of laws with finite
-  support by the second best of the instance) is not stated in this package and is not used.
-- **Constants with `h(c)`.** This package does not prove `h(c)` for any `c > 0`. The checks
+  support by the second best of the instance) is not stated in this file and is not used.
+- **Constants with `h(c)`.** This file does not prove `h(c)` for any `c > 0`. The checks
   apply D3 with `c = 0` only, and show for one instance with positive first best that the bound
-  `c · I.fb ≤ I.secondBest` holds exactly when `c ≤ 1`. At this point the library has no bound
-  `c · I.fb ≤ I.secondBest` with `c > 0` for all finite instances; the bounds it has for
-  `rho(1/2)` are stated for pairs of laws, and the comparison of the package finite-bridge goes
-  from instances to laws, so it does not carry them over to instances.
+  `c · I.fb ≤ I.secondBest` holds exactly when `c ≤ 1`. The bound with `c = B(1/2)` for all
+  finite instances is proved in `Sharp/Main.lean` (`sharp-final.md`, F1, F2). The comparison of
+  `sharp-finite-bridge.md` goes from instances to laws, so it does not carry bounds for pairs of
+  laws over to instances.
 
 ## 4. Checks
 
@@ -125,17 +124,14 @@ instance `c · I.fb ≤ I.secondBest` holds exactly when `c ≤ 1`; a constant w
 `1`; under the hypotheses of D3 the bound `c · FB ≤ SB` holds for every pair of laws
 (`le_rho_iff`).
 
-## 5. Deviations from the plan
+## 5. Design notes
 
-The project plan (Section 1 and milestone M-R; the plan is not part of the repository) is
-followed.
-
-1. **Statement.** `LawTwoPartner.le_rho_half_of_forall_instance` has the plan's name and
-   statement; no name had to be adapted (`FinPartnership.Instance`, `Instance.fb`,
-   `Instance.secondBest`, `LawTwoPartner.rho` are the declarations the plan refers to).
-2. **Additional statements.** D1 and D2 (the two intermediate bounds, for every real `c`), F1
+1. **Declarations.** `LawTwoPartner.le_rho_half_of_forall_instance` is stated with the
+   declarations `FinPartnership.Instance`, `Instance.fb`, `Instance.secondBest` and
+   `LawTwoPartner.rho`.
+2. **Intermediate statements.** D1 and D2 (the two intermediate bounds, for every real `c`), F1
    and F2 (one instance), D4 (ratio form, every real `c`) and D5 (an instance with ratio below
-   a given `c > rho(1/2)`) are not in the plan.
-3. **Place.** The plan lists M-R among the statements of the last package (`Sharp/Main.lean`);
-   here it has its own file `Sharp/Reduction.lean`, which depends only on the packages
-   finite-bridge and coarsening.
+   a given `c > rho(1/2)`) are stated separately so that the ratio forms can be used on their
+   own.
+3. **Place.** The reduction has its own file `Sharp/Reduction.lean`, which depends only on the
+   files of `sharp-finite-bridge.md` and `sharp-coarsening.md`; `Sharp/Main.lean` uses it.

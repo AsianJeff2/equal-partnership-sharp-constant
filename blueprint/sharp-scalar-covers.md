@@ -103,20 +103,19 @@ To regenerate, from the root of the repository (`TREES` is any directory outside
 The regions, constants and precisions are the table `REGIONS` of `scripts/gen_cover.py`.
 The search is deterministic, so it reproduces the committed files.
 
-## 5. Adaptations of the plan
+## 5. Design notes
 
-1. The covers are computed from the root boxes by bisection with the library's evaluator, not
-   taken from the boxes of the earlier Python certificate.
-2. The outer cover is run at the constant `968582/10^6` itself (the earlier cover used
-   `9687/10^4`) and removes exactly the interior of `C`.
-3. A list of leaves holds up to 8 boxes (the plan: at most 3). The evaluator of
+1. The covers are computed from the root boxes by bisection with the library's evaluator;
+   no boxes computed by other programs are used.
+2. The outer cover is run at the constant `968582/10^6` itself and removes exactly the
+   interior of `C`.
+3. A list of leaves holds up to 8 boxes. The evaluator of
    [sharp-scalar-evaluator.md](sharp-scalar-evaluator.md) needs about 0.1 s and little memory
    per leaf, so larger lists and larger files cost less than the import of the library in
    each additional file.
 4. The symmetric half of the outer cover is the set `A ≤ B` including the diagonal; boxes of
    the other half are left out only when they do not meet the diagonal.
-5. No region or constant of the plan is weakened: the 12-digit bounds of the diagonal and the
-   full outer cover are proved.
+5. The 12-digit bounds of the diagonal and the full outer cover are proved.
 
 ## 6. Measurements
 

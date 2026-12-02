@@ -27,7 +27,7 @@ depend on its lower neighbour" means `d_i = 0`; "does not depend on its upper ne
 
 ## 0. Files
 
-Status: every statement of the seven files below is proved; no leaf remains open.
+Status: every statement of the seven files below is proved.
 
 | file | content | depends on |
 |---|---|---|
@@ -39,8 +39,8 @@ Status: every statement of the seven files below is proved; no leaf remains open
 | `Finite/ThresholdNeg.lean` | the threshold vector at a negative crossing (N1-N7) | `VirtualMap` |
 | `Finite/Threshold.lean` | bounds (25), the three threshold statements (T1-T5) | `ThresholdPos`, `ThresholdNeg` |
 
-`Kernel`, `ThresholdPos` and `ThresholdNeg` are independent of each other; `Virtual` and
-`VirtualMap` can be proved at the same time (the second uses only statements of the first).
+`Kernel`, `ThresholdPos` and `ThresholdNeg` are independent of each other; `VirtualMap`
+uses only statements of `Virtual`.
 
 ## C. Bookkeeping (`Cum.lean`)
 

@@ -23,9 +23,9 @@ there is a probability measure `ρ` on `[0, 1]` with `∫ x^k dρ = 1 - cum w j`
 (`ρ([0, 1]ᶜ) = 0`) and nothing else about its support; the proof uses a measure with finitely
 many atoms: `0`, `1`, and one atom for each type of the stretch of the threshold.
 
-Status: proved. Every statement below is proved in Lean, with no `sorry`; the items marked
-"leaf" were the open leaves of the skeleton (in `Block`, `Atoms`, `Flow` and `Stretch`) and are
-now proved along the lines sketched here.
+Status: proved. Every statement below is proved in Lean, with no `sorry`. The items marked
+"leaf" (in `Block`, `Atoms`, `Flow` and `Stretch`) are the basic estimates, proved along the
+lines sketched here; the other items combine earlier statements.
 
 ## 0. Files
 
@@ -42,7 +42,7 @@ now proved along the lines sketched here.
 | `Contraction.lean` | overview | the two above |
 
 `Block`, `Atoms`, `Atomic` and `Index` are independent; `Positive` and `Negative` are
-independent of each other; every file can be proved from the statements of the files it imports.
+independent of each other; every file uses only the statements of the files it imports.
 
 ## B. The block inequality (`Block.lean`, namespace `Auctions.Extremal`)
 
@@ -286,11 +286,10 @@ of two stretches. The construction was tested in exact rational arithmetic (`k =
 `n = 2, 3, 4`, up to five types, about 33,000 thresholds with nonzero gap) and in floating
 point for general `k`.
 
-## Deviations from the plan
+## Design notes
 
-None in the two headline statements: `exists_measure_of_gap_pos` and `exists_measure_of_gap_neg`
-have the hypotheses and the conclusions of the plan (the implicit arguments are ordered
-`{N k w M v}`). The route differs from the written proof in the following points.
+The implicit arguments of the two headline statements `exists_measure_of_gap_pos` and
+`exists_measure_of_gap_neg` are ordered `{N k w M v}`. The route differs from the written proof in the following points.
 
 * Each variable `R_l` of the written proof (exponential clocks) is replaced by a two-point
   variable with the same mean and the same `k`-th moment; see the section above.
@@ -302,7 +301,6 @@ have the hypotheses and the conclusions of the plan (the implicit arguments are 
 * The block of a power law is treated in `Block.lean` in the namespace `Auctions.Extremal`,
   next to `Extremal.potential`: the definitions `powerBlockMass` and `powerBlockMoment` and the
   lemmas about them (`block_rpow_mul_rpow_le`, `potential_sub_mul_potential_of_le` and the
-  others of section B) are new declarations of that namespace. All other declarations of the
-  package are in `Auctions.FinPartnership`.
-* The package is split into the files of section 0 instead of the single file
-  `Contraction.lean` of the plan, which is the overview.
+  others of section B) are new declarations of that namespace. All other declarations of these
+  files are in `Auctions.FinPartnership`.
+* The proof is split into the files of section 0; `Contraction.lean` is the overview.

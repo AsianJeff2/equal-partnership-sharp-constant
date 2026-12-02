@@ -16,9 +16,9 @@ let `α` and `β` be nondecreasing. Then
 
     c (1 - k) Σ_{i,j} p_i q_j |a_i - b_j|  ≤  Σ_{i,j} p_i q_j |α_i - β_j|.
 
-Status: proved. Every statement below, including the target, is proved in Lean. The items
-marked "leaf" were the 15 statements left open in the skeleton; the column "leaves" of the table
-counts them.
+Status: proved. Every statement below, including the target, is proved in Lean. The 15 items
+marked "leaf" are the basic estimates; the other items combine earlier statements. The column
+"leaves" of the table counts the leaves.
 
 ## 0. Files
 
@@ -32,8 +32,8 @@ counts them.
 | `Regular/Pair.lean` | pairs of dominated laws (P1-P4) | `Mixing`, `Dominated` | 2 |
 | `Regular.lean` | one level, and the target (R1-R2) | `LevelIntegral`, `Pair`, `Kernel` | 0 |
 
-`Levels` and `Mixture` are independent; every file can be proved from the statements of the
-files it imports.
+`Levels` and `Mixture` are independent; every file uses only the statements of the files it
+imports.
 
 ## 1. Outline
 
@@ -269,18 +269,14 @@ inequality of P4 for the same orientation, with the constant one. In floating po
 inequality of P4 for opposite orientations and the target, with the value of the scalar constant
 computed on the diagonal (`1` for the five largest `k`, about `0.9687` at `k = 1/12`).
 
-## Deviations from the plan
+## Design notes
 
-None in the statement of the target: `Instance.regular_bound` has the hypotheses and the
-conclusion of the plan.
-
-* Files: the plan names `Finite/Regular.lean`; the proof is split into that file and the six
-  files of the folder `Finite/Regular`.
+* Files: the proof is split into `Finite/Regular.lean` and the six files of the folder
+  `Finite/Regular`.
 * New definitions: `level`, `levelDiff` (level indicators) and `IsDominated` (the conclusion of
   the two statements of the folder `Contraction`, as a predicate).
-* The route differs from the written proof in the points listed above. The fallback of the
-  plan (extreme anchors first) is not used: the statements hold for arbitrary anchor weights.
-* In the skeleton the target and the statements that assemble it (D3-D5, I4, P3, P4, R1, X3)
-  were proved from the leaves, and so were all the statements of M1-M5 and two short
-  statements in D1, D2; the 15 leaves marked above were proved afterwards, with one added helper
-  statement (`mulVec_level_sub_eq` in `LevelIntegral.lean`).
+* The route differs from the written proof in the points listed above. The statements hold for
+  arbitrary anchor weights; no reduction to extreme anchors is used.
+* The target and the statements that assemble it (D3-D5, I4, P3, P4, R1, X3) are proved from
+  the leaves, as are the statements of M1-M5 and two short statements in D1, D2. One helper
+  statement (`mulVec_level_sub_eq` in `LevelIntegral.lean`) is used for the leaves.

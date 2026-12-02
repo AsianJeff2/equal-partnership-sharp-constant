@@ -1,4 +1,5 @@
-# From laws with finite support to all value laws (package coarsening)
+# From laws with finite support to all value laws
+
 
 Setting (`Auctions/Partnership/Law/Basic.lean`, `blueprint/sharp-law-surplus.md`): shares `r`,
 `1 - r`; independent values with laws `L₀`, `L₁`. A *value law* (`ValueLaw`) is a probability
@@ -18,7 +19,7 @@ valuation of its law. The laws of the rounded valuations (the *coarsened laws*) 
 same intervals and have finite support. A rule for the coarsened laws, applied to the rounded
 profile, is a rule for the given laws; its interim slopes are those of the original rule at the
 rounded valuations, its gains change by at most `w`, and its surplus falls by at most `7 w`.
-The package law-surplus turns a rule with surplus at least `-δ` into a feasible gain at a cost
+The results of `sharp-law-surplus.md` turn a rule with surplus at least `-δ` into a feasible gain at a cost
 proportional to `δ`. Then `N → ∞`.
 
 Only upper and lower bounds of order `w` are used; no quantity is preserved exactly, and no
@@ -26,21 +27,18 @@ conditional expectation is needed.
 
 ## 0. Files
 
-| file | content | open statements |
-|---|---|---|
-| `Partnership/Sharp/Cells.lean` | grid map, coarsened law, prior of two coarsened laws (C1-C8) | 2 |
-| `Partnership/Sharp/MonotoneShift.lean` | lowering the argument of a monotone function (H0-H3) | 5 |
-| `Partnership/Sharp/CoarseRule.lean` | a rule for the coarsened laws as a rule for the laws (R1-R5) | 2 |
-| `Partnership/Sharp/CoarseRent.lean` | envelopes, least rents, surplus (T1-T8) | 6 |
-| `Partnership/Sharp/Coarsening.lean` | the reduction (M1-M5) | 2 |
+| file | content |
+|---|---|
+| `Partnership/Sharp/Cells.lean` | grid map, coarsened law, prior of two coarsened laws (C1-C8) |
+| `Partnership/Sharp/MonotoneShift.lean` | lowering the argument of a monotone function (H0-H3) |
+| `Partnership/Sharp/CoarseRule.lean` | a rule for the coarsened laws as a rule for the laws (R1-R5) |
+| `Partnership/Sharp/CoarseRent.lean` | envelopes, least rents, surplus (T1-T8) |
+| `Partnership/Sharp/Coarsening.lean` | the reduction (M1-M5) |
 
 `Cells.lean` and `MonotoneShift.lean` do not depend on each other; `CoarseRule.lean` uses
-`Cells.lean`; `CoarseRent.lean` uses the three; `Coarsening.lean` uses all. Every statement is
-in place, so the five files can be proved independently. The statements that only combine
-earlier ones (C1, C2, C6, C7, C8, H0, H1, H2, H3, R1, R2, R3, R4, R5, T6a, T6, T8, M3, M4, M5) are
-already proved. The open statements are C3, C5; H1a, H1b, H2a, H2b, H2c; R4a, R5a; T1, T2, T3,
-T4, T5, T7; M1, M2. Each open statement is one estimate or one bookkeeping step: a bound at a
-point is stated separately from the integral that uses it.
+`Cells.lean`; `CoarseRent.lean` uses the three; `Coarsening.lean` uses all. All statements
+below are proved. Each statement is one estimate or one bookkeeping step: a bound at a point is
+stated separately from the integral that uses it.
 
 ## 1. The grid map and the coarsened law (`Cells.lean`)
 
@@ -235,10 +233,10 @@ case `r = 1/2`, `c ∈ [0, 1]`.
 - The hypothesis of M4 and M5 quantifies over all value laws with finite support, with an
   arbitrary interval containing the support. This is what the proof uses: the coarsened law
   keeps the interval of the original law, which is in general larger than the convex hull of
-  its finite support. Consequently the main reduction of the plan (M-R) has to supply the
-  hypothesis for such laws: it depends on the primary statement of the package finite-bridge,
-  which holds for an arbitrary interval, and the plan's fallback for that package (laws whose
-  interval is the convex hull of the support) would not provide it. Replacing the interval of a
+  its finite support. Consequently the reduction `le_rho_half_of_forall_instance`
+  (`sharp-reduction.md`) has to supply the hypothesis for such laws: it uses the comparison of
+  `sharp-finite-bridge.md`, which holds for an arbitrary interval; a version restricted to laws
+  whose interval is the convex hull of the support would not provide it. Replacing the interval of a
   coarsened law by the hull of its support does not help: a larger interval imposes more
   constraints, so the second best for the larger interval is at most the one for the hull, and
   the proof needs the bound for the larger interval.
@@ -247,37 +245,32 @@ case `r = 1/2`, `c ∈ [0, 1]`.
 - The case `lo = hi` needs no separate treatment: the grid is based at `lo`, the width does not
   depend on the length of the interval, and H2 covers intervals shorter than the width.
 
-## 7. Deviations from the plan
+## 7. Design notes
 
-The plan (`LEAN-SHARP-PLAN.md`, Layer 1, row coarsening, and the paragraph "Finite to general"
-of its Section 2) is followed in its statement; the route and the layout differ as follows.
-
-1. **Route: rounding down instead of cell means.** The plan replaces each law by the law of the
-   conditional mean on cells and lets a type report its cell mean; gains are then preserved
-   exactly and the surplus falls by `4 ε`. Here each valuation is rounded down to a grid point
-   and the coarsened law is the law of the rounded valuation. No conditional expectation is
-   needed; in exchange the gains are preserved only up to `w` (R4), the first best up to `w`
-   (R5) and the surplus up to `7 w` (T8). The planned statement is not affected, since only
-   bounds that tend to `0` with the width are used.
-2. **Files.** The plan lists `Sharp/Cells.lean` and `Sharp/Coarsening.lean`. Three more files
-   are used: `Sharp/MonotoneShift.lean` (the shift bound for monotone functions, a statement of
-   real analysis), `Sharp/CoarseRule.lean` (the rounded rule, its interim slopes, gains, first best)
+1. **Rounding down instead of cell means.** Each valuation is rounded down to a grid point and
+   the coarsened law is the law of the rounded valuation. A route through conditional means on
+   cells (a type reports its cell mean) would preserve the gains exactly and lower the surplus by
+   `4 ε`, but needs conditional expectations. Rounding down needs none; in exchange the gains are
+   preserved only up to `w` (R4), the first best up to `w` (R5) and the surplus up to `7 w` (T8).
+   Only bounds that tend to `0` with the width are used, so this suffices.
+2. **Files.** Besides `Sharp/Cells.lean` and `Sharp/Coarsening.lean`, three files are used:
+   `Sharp/MonotoneShift.lean` (the shift bound for monotone functions, a statement of real
+   analysis), `Sharp/CoarseRule.lean` (the rounded rule, its interim slopes, gains, first best)
    and `Sharp/CoarseRent.lean` (envelopes, least rents, surplus).
-3. **A second headline.** `mul_firstBest_le_secondBest_of_forall_finiteSupport_of_mem_Ioo` (M4)
-   states the reduction for every share `r ∈ (0, 1)` and every `c ≥ 0`. The planned headline
-   `mul_firstBest_le_secondBest_of_forall_finiteSupport` (M5: `r = 1/2`, `c ∈ [0, 1]`) has the
-   plan's name and statement unchanged and is proved from M4.
-4. **Fallback not used.** The plan's fallback (restrict to laws with `lo < hi` and treat
-   `lo = hi` separately) is not needed: the statements hold for every value law, including
-   `lo = hi` (Section 6).
-5. **Names from law-surplus.** The statements are written against the declarations that exist:
-   `LawTwoPartner.env`, `laws`, `prior`, `gains`, `firstBest`, `secondBest`, `feasibleGains`
-   (`Law/Basic.lean`); `IsInterimMonotone`, `envelope`, `minRent`, `surplus`
-   (`Law/SurplusDefs.lean`); `exists_surplus_nonneg_of_mem_feasibleGains` and
-   `exists_const_sub_le_secondBest` (`Law/Surplus.lean`, `Law/SurplusSlater.lean`);
-   `ValueLaw.HasFiniteSupport` (`Probability/FiniteSupport.lean`). The exact restoration of
-   feasibility by mixing with a rule of positive surplus, described in the plan's route, is
-   used through `exists_const_sub_le_secondBest` and is not repeated here.
+3. **Two headlines.** `mul_firstBest_le_secondBest_of_forall_finiteSupport_of_mem_Ioo` (M4)
+   states the reduction for every share `r ∈ (0, 1)` and every `c ≥ 0`.
+   `mul_firstBest_le_secondBest_of_forall_finiteSupport` (M5: `r = 1/2`, `c ∈ [0, 1]`) is the
+   case used for the constant at equal shares and is proved from M4.
+4. **Degenerate intervals.** No separate treatment of `lo = hi` is needed: the statements hold
+   for every value law, including `lo = hi` (Section 6).
+5. **Declarations used.** The statements are written against `LawTwoPartner.env`, `laws`,
+   `prior`, `gains`, `firstBest`, `secondBest`, `feasibleGains` (`Law/Basic.lean`);
+   `IsInterimMonotone`, `envelope`, `minRent`, `surplus` (`Law/SurplusDefs.lean`);
+   `exists_surplus_nonneg_of_mem_feasibleGains` and `exists_const_sub_le_secondBest`
+   (`Law/Surplus.lean`, `Law/SurplusSlater.lean`); `ValueLaw.HasFiniteSupport`
+   (`Probability/FiniteSupport.lean`). The exact restoration of feasibility by mixing with a
+   rule of positive surplus is used through `exists_const_sub_le_secondBest` and is not
+   repeated here.
 6. **Class of laws.** `ValueLaw` is a probability law on the real line with mass one on a
    bounded interval `[lo, hi]` that is part of the data (bounded support, not only a finite
    mean); the headlines are stated for exactly this class.

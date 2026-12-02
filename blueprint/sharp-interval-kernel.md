@@ -10,29 +10,26 @@ guard bits.
 
 ## 0. Files
 
-| file | content | open statements |
-|---|---|---|
-| `Round.lean` | `shrUp`, `divUp`, `natMax`, `mulFl`, `mulCl` on `ℕ` (R0 to R6) | 6 |
-| `IntOps.lean` | `negOf`, `subNat`, `iadd`, `ineg`, `intLe`, `intNeg`, `natOf` (I1 to I6) | 6 |
-| `IntRound.lean` | `shrDownInt`, `shrUpInt`, `divLo`, `divHi` (Q1 to Q4) | 4 |
-| `Basic.lean` | `Ivl`, `Contains`, `ofDiv`, `ofRat`, sum, quotient, tests (B1 to B10) | 10 |
-| `Mul.lean` | `mul`, `sqr` (M0 to M6) | 12 |
-| `ExpSeries.lean` | Horner form of the exponential series, squarings (E1 to E7) | 7 |
-| `Exp.lean` | `expI`, `expWith` (E8 to E13, headline `exp_sound`) | 14 |
-| `LogSeries.lean` | series of `log ((1 + u) / (1 - u))`, `logRatioLo`, `logRatioHi` (L1 to L7) | 14 |
-| `Log.lean` | `logI`, `logWith` (L8 to L14, headline `log_sound`) | 13 |
-| `Pow.lean` | `powI`, `powOk`, `rangeOk` (P1, P2, headline `pow_sound`) | 2 |
-| `Series.lean` | truncated power series, recursively computed coefficient (S1 to S6) | 6 |
-| `Bench.lean` | nine enclosures checked by the kernel | 0 |
+| file | content |
+|---|---|
+| `Round.lean` | `shrUp`, `divUp`, `natMax`, `mulFl`, `mulCl` on `ℕ` (R0 to R6) |
+| `IntOps.lean` | `negOf`, `subNat`, `iadd`, `ineg`, `intLe`, `intNeg`, `natOf` (I1 to I6) |
+| `IntRound.lean` | `shrDownInt`, `shrUpInt`, `divLo`, `divHi` (Q1 to Q4) |
+| `Basic.lean` | `Ivl`, `Contains`, `ofDiv`, `ofRat`, sum, quotient, tests (B1 to B10) |
+| `Mul.lean` | `mul`, `sqr` (M0 to M6) |
+| `ExpSeries.lean` | Horner form of the exponential series, squarings (E1 to E7) |
+| `Exp.lean` | `expI`, `expWith` (E8 to E13, headline `exp_sound`) |
+| `LogSeries.lean` | series of `log ((1 + u) / (1 - u))`, `logRatioLo`, `logRatioHi` (L1 to L7) |
+| `Log.lean` | `logI`, `logWith` (L8 to L14, headline `log_sound`) |
+| `Pow.lean` | `powI`, `powOk`, `rangeOk` (P1, P2, headline `pow_sound`) |
+| `Series.lean` | truncated power series, recursively computed coefficient (S1 to S6) |
+| `Bench.lean` | nine enclosures checked by the kernel |
 
 Dependencies between files: `Round → IntOps → IntRound → Basic → Mul → Series`;
 `Round → ExpSeries`, `Basic + ExpSeries → Exp`; `Round → LogSeries`, `Basic + LogSeries → Log`;
-`Exp + Log + Mul → Pow → Bench`. The statements of a file use only statements of earlier files,
-so the files can be proved independently. The product and the square are in `Mul.lean`, which
-imports `Basic.lean`: a file that needs `mul_sound` imports `Mul.lean` (or `Pow.lean`,
-`Series.lean`). A statement that is at most one step from earlier statements carries its proof
-already (`shl_one`, `shl_two`, the two real bounds M0, `pow_le_expNatLo`, `cast_sub_sub_cast`,
-`powOk_iff`, `expWith_sound` and the three headlines), so the counts are those of the open ones.
+`Exp + Log + Mul → Pow → Bench`. The statements of a file use only statements of earlier files.
+The product and the square are in `Mul.lean`, which imports `Basic.lean`: a file that needs
+`mul_sound` imports `Mul.lean` (or `Pow.lean`, `Series.lean`). All statements below are proved.
 
 ## 1. Design for the kernel
 
