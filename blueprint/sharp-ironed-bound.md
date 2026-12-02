@@ -20,19 +20,22 @@ No monotonicity of `α`, `β` is assumed. For nondecreasing `α`, `β` this is
 as a statement, for instances obtained by merging types.
 
 Status: skeleton. The definitions are complete, and the target and the statements marked
-"proved" are proved from the statements marked "leaf", whose proofs are open (35 leaves). Each
-leaf has a proof sketch in its docstring.
+"proved" are proved from the statements marked "leaf", whose proofs are open (32 leaves). Each
+leaf has a proof sketch in its docstring. When the leaves are proved, this paragraph, the
+comment above the target in `AxiomAudit.lean`, the entry of `Auctions.Partnership.Finite.Vertex`
+in the list of `Auctions.lean` and the row of this file in [README.md](README.md) are to be
+rewritten: they describe the skeleton.
 
 ## 0. Files
 
 | file | content | depends on | leaves |
 |---|---|---|---|
 | `Vertex/Merge.lean` | block sums along a nondecreasing surjection (G1-G7) | `Cum` | 6 |
-| `Vertex/MergeVirtual.lean` | virtual values of a merged side (V1-V4) | `Merge`, `VirtualMap` | 5 |
+| `Vertex/MergeVirtual.lean` | virtual values of a merged side (V1-V4) | `Merge`, `VirtualMap` | 4 |
 | `Vertex/Runs.lean` | run decomposition (R1-R2) | `Merge` | 1 |
 | `Vertex/Polytope.lean` | the set `cumPolytope` (P1-P7) | `Kernel`, `Ironing` | 6 |
 | `Vertex/RunEnds.lean` | the inequalities at the run ends imply the others (E1-E5) | `Kernel` | 5 |
-| `Vertex/Extreme.lean` | extreme points are tight at their run ends (X1-X6) | the five files above | 5 |
+| `Vertex/Extreme.lean` | extreme points are tight at their run ends (X1-X6) | the five files above | 3 |
 | `Vertex/Tight.lean` | the inequality for tight vectors (T1-T6) | `MergeVirtual`, `Runs`, `Regular` | 5 |
 | `Vertex.lean` | from the extreme points to the two sets; the target (H1-H5) | `Extreme`, `Tight` | 2 |
 
@@ -96,10 +99,11 @@ nondecreasing `s` is an `i` with `s i < s j` for all `j > i`.
   `ζ_{l+1} - ζ_l` (G7), the gap is the merged gap (G6), and `Y (s e) = Y_l`,
   `Y (s (e+1)) = Y_{l+1}`, so the term is the term of `l` on the merged side. Sum fibre by
   fibre (G5).
-- **V3** `mergeW_mul_virtualValue` (leaf): `π_l · virtualValue k ζ π M̂ l = Σ_{i : s i = l}
-  w_i α^{ζ∘s}_i`. Apply `sum_mul_virtualValue`
+- **V3** `sum_mul_single_comp`, `mergeW_mul_virtualValue` (both proved):
+  `π_l · virtualValue k ζ π M̂ l = Σ_{i : s i = l} w_i α^{ζ∘s}_i`. Apply `sum_mul_virtualValue`
   (`Σ w α X = Σ w v X - k · sideRent v w M X`) on both sides with `X` the indicator of the
-  block `l`; the rents agree by V2 and the first sums by G4.
+  block `l`; the rents agree by V2, and the sums against the indicator are block sums
+  (`sum_mul_single_comp`: `Σ_i g_i · 1[s i = l] = mergeW s g l`) and G4.
 - **V4** `cum_mul_virtualValue_comp` (proved): at a fibre end `i`,
   `cum (w α^{ζ∘s}) i = cum (π · virtualValue k ζ π M̂) (s i)`. V3 and G6.
 
@@ -165,14 +169,20 @@ Definition: `cumPolytope k w M θ = {x nondecreasing : cum (w θ) i ≤ cum (w �
   `0` elsewhere (`exists_virtualValue_eq`), and use V4.
 - **X3** `comp_mem_cumPolytope` (proved): `ζ ∘ s` with `ζ` strictly increasing is in the set if
   the cumulative inequalities hold at the fibre ends and the totals agree. E5 and R2.
-- **X4** `dipole_mem_cumPolytope` (leaf): if `ζ ∘ s` is in the set, `u` is as in X2, `ζ + t u`
-  is strictly increasing and the slack at the end of the block `l` is at least `-t`, then
-  `(ζ + t u) ∘ s` is in the set. By P1 and X2 the cumulative sums at the fibre ends change only
-  at the end of the block `l`, by `t`; the total is the cumulative sum at the last index, which
-  lies in a later block; then X3.
-- **X5** `exists_perturbation` (leaf): a member `x` with a strict inequality at a run end is the
-  midpoint of two other members. Run decomposition (R1), the run of the slack end and the next
-  run (G7), `u` from X2, `ε` from X1 and the slack; X4 with `t = ε` and `t = -ε`.
+- **X4** `sum_mul_virtualValue_dipole_eq_zero`, `dipole_mem_cumPolytope`,
+  `dipole_mem_cumPolytope_of_abs_le` (all proved): if `ζ ∘ s` is in the set, `u` is as in X2,
+  `ζ + t u` is strictly increasing and the slack at the end of the block `l` is at least `-t`,
+  then `(ζ + t u) ∘ s` is in the set. By P1 and X2 the cumulative sums at the fibre ends change
+  only at the end of the block `l`, by `t`; the total of `w α^{u∘s}` is zero, because it is the
+  cumulative sum at the last index, which lies in a later block
+  (`sum_mul_virtualValue_dipole_eq_zero`); then X3. The third statement has the hypothesis in
+  the form used in X5: `|t|` is at most the slack at the end `i` of the block `l` (G5: the end
+  of a block is unique).
+- **X5** `exists_succ_of_cum_lt`, `exists_perturbation` (both proved): a member `x` with a
+  strict inequality at a run end is the midpoint of two other members. The run end is not the
+  last index, where the cumulative sums are the totals (`exists_succ_of_cum_lt`). Run
+  decomposition (R1), the run of the slack end and the next run (G7), `u` from X2, `ε` the
+  minimum of the bound of X1 and the slack; X4 with `t = ε` and `t = -ε`.
 - **X6** `cum_eq_of_mem_extremePoints` (leaf): an extreme point of `cumPolytope k w M θ`, `θ`
   nondecreasing, has `cum (w α^x) i = cum (w θ) i` at every run end `i`. Otherwise X5
   contradicts extremality.
