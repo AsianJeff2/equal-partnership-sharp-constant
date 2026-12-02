@@ -372,7 +372,7 @@ cell `0` never trades because a certificate has `x s 0 = 0`.  Hypotheses through
   (`= pt (i+1) f i + ε cum f i` for `i < n`), `setIntegral_sellerCell_virtualCost_le` (all `i`),
   `le_setIntegral_buyerCell_virtualValue` (`pt (j+1) g j - ε tail N g j ≤ …`, `1 ≤ j < N`),
   `gridMesh_mul_le_surplus_cell`, and **`BT.gridMesh_mul_dSurplus_le_virtualSurplus`**:
-  `ε dSurplus ≤ virtualSurplus (stepRule x)`.  An inequality, not the identity planned before:
+  `ε dSurplus ≤ virtualSurplus (stepRule x)`.  An inequality, not an identity:
   buyer cells reaching below `B.lo` and seller cells above `S.hi` give strict slack, because
   the continuous model has no types outside the supports (Section 8).  Deps: 7.4.5, 7.4.6, 7.3.
 - 7.4.9 `FirstBest.lean`: `max_sub_le_gridMesh_mul`, `integral_max_idx_eq_dFirstBest`, and

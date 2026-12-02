@@ -8,8 +8,21 @@ import Auctions.Affiliation.Density
 import Auctions.Affiliation.DiagonalHazard
 import Auctions.Affiliation.LogSupermodular
 import Auctions.Affiliation.StochasticOrder
+import Auctions.Analysis.ChebyshevIntegral
 import Auctions.Analysis.DeviationPayoff
 import Auctions.Analysis.FactorAverage
+import Auctions.Analysis.FixedPoint.Basic
+import Auctions.Analysis.FixedPoint.Bench
+import Auctions.Analysis.FixedPoint.Exp
+import Auctions.Analysis.FixedPoint.ExpSeries
+import Auctions.Analysis.FixedPoint.IntOps
+import Auctions.Analysis.FixedPoint.IntRound
+import Auctions.Analysis.FixedPoint.Log
+import Auctions.Analysis.FixedPoint.LogSeries
+import Auctions.Analysis.FixedPoint.Mul
+import Auctions.Analysis.FixedPoint.Pow
+import Auctions.Analysis.FixedPoint.Round
+import Auctions.Analysis.FixedPoint.Series
 import Auctions.Analysis.IntegratingFactor
 import Auctions.Analysis.IntervalRestrict
 import Auctions.Analysis.MonotonePair
@@ -18,6 +31,7 @@ import Auctions.Analysis.MonotonePairRefined
 import Auctions.Analysis.MonotonePrimitive
 import Auctions.Analysis.ParametricPrimitive
 import Auctions.Analysis.PlanarDuality
+import Auctions.Analysis.PlanarSeparation
 import Auctions.Analysis.PositivePartSq
 import Auctions.Analysis.PrimitiveSubst
 import Auctions.Analysis.SevenEighthsCubic
@@ -139,13 +153,61 @@ import Auctions.Partnership.EfficientShare
 import Auctions.Partnership.Extremal.Cdf
 import Auctions.Partnership.Extremal.Closed
 import Auctions.Partnership.Extremal.Dual
+import Auctions.Partnership.Extremal.Enclosure
 import Auctions.Partnership.Extremal.FirstBest
 import Auctions.Partnership.Extremal.Law
 import Auctions.Partnership.Extremal.Main
+import Auctions.Partnership.Extremal.Minimum
 import Auctions.Partnership.Extremal.Moments
 import Auctions.Partnership.Extremal.Numeric
 import Auctions.Partnership.Extremal.Series
 import Auctions.Partnership.Finite.Model
+import Auctions.Partnership.Finite.Cum
+import Auctions.Partnership.Finite.Duality
+import Auctions.Partnership.Finite.Rent
+import Auctions.Partnership.Finite.RentAnchor
+import Auctions.Partnership.Finite.RentUtility
+import Auctions.Partnership.Finite.Rules
+import Auctions.Partnership.Finite.RulesTopology
+import Auctions.Partnership.Finite.Saddle
+import Auctions.Partnership.Finite.SecondBest
+import Auctions.Partnership.Finite.SideRent
+import Auctions.Partnership.Finite.Kernel
+import Auctions.Partnership.Finite.Threshold
+import Auctions.Partnership.Finite.ThresholdNeg
+import Auctions.Partnership.Finite.ThresholdPos
+import Auctions.Partnership.Finite.Virtual
+import Auctions.Partnership.Finite.VirtualMap
+import Auctions.Partnership.Finite.Contraction
+import Auctions.Partnership.Finite.Contraction.Atomic
+import Auctions.Partnership.Finite.Contraction.Atoms
+import Auctions.Partnership.Finite.Contraction.Block
+import Auctions.Partnership.Finite.Contraction.Flow
+import Auctions.Partnership.Finite.Contraction.Index
+import Auctions.Partnership.Finite.Contraction.Negative
+import Auctions.Partnership.Finite.Contraction.Positive
+import Auctions.Partnership.Finite.Contraction.Stretch
+import Auctions.Partnership.Finite.Regular
+import Auctions.Partnership.Finite.Regular.Dominated
+import Auctions.Partnership.Finite.Regular.LevelIntegral
+import Auctions.Partnership.Finite.Regular.Levels
+import Auctions.Partnership.Finite.Regular.Mixing
+import Auctions.Partnership.Finite.Regular.Mixture
+import Auctions.Partnership.Finite.Regular.Pair
+import Auctions.Partnership.Finite.Ironing
+import Auctions.Partnership.Finite.Ironing.Abel
+import Auctions.Partnership.Finite.Ironing.Characterization
+import Auctions.Partnership.Finite.Ironing.Projection
+import Auctions.Partnership.Finite.Ironing.Variational
+import Auctions.Partnership.Finite.Vertex
+import Auctions.Partnership.Finite.Vertex.Extreme
+import Auctions.Partnership.Finite.Vertex.Merge
+import Auctions.Partnership.Finite.Vertex.MergeVirtual
+import Auctions.Partnership.Finite.Vertex.Polytope
+import Auctions.Partnership.Finite.Vertex.RunEnds
+import Auctions.Partnership.Finite.Vertex.Runs
+import Auctions.Partnership.Finite.Vertex.Tight
+import Auctions.Partnership.Finite.Main
 import Auctions.Partnership.General
 import Auctions.Partnership.HalfEfficiency
 import Auctions.Partnership.Law.Anchored
@@ -153,6 +215,7 @@ import Auctions.Partnership.Law.Basic
 import Auctions.Partnership.Law.Density
 import Auctions.Partnership.Law.EfficientRule
 import Auctions.Partnership.Law.EfficientShare
+import Auctions.Partnership.Law.GapPrice
 import Auctions.Partnership.Law.LayerCake
 import Auctions.Partnership.Law.Median
 import Auctions.Partnership.Law.MedianSplit
@@ -168,12 +231,93 @@ import Auctions.Partnership.Law.Ratio
 import Auctions.Partnership.Law.Rent
 import Auctions.Partnership.Law.Relabel
 import Auctions.Partnership.Law.SevenEighths
+import Auctions.Partnership.Law.Surplus
+import Auctions.Partnership.Law.SurplusDefs
+import Auctions.Partnership.Law.SurplusMix
+import Auctions.Partnership.Law.SurplusSlater
 import Auctions.Partnership.Law.UniformBound
 import Auctions.Partnership.Main
 import Auctions.Partnership.Mixing
 import Auctions.Partnership.NetGain
 import Auctions.Partnership.Relabel
 import Auctions.Partnership.Scalar.Defs
+import Auctions.Partnership.Scalar.BinomBounds
+import Auctions.Partnership.Scalar.JBasic
+import Auctions.Partnership.Scalar.JSeries
+import Auctions.Partnership.Scalar.PowerIntegral
+import Auctions.Partnership.Scalar.Pair
+import Auctions.Partnership.Scalar.PairInterior
+import Auctions.Partnership.Scalar.Potential
+import Auctions.Partnership.Scalar.PowerMeasure
+import Auctions.Partnership.Scalar.Boundary
+import Auctions.Partnership.Scalar.Bounds
+import Auctions.Partnership.Scalar.Diagonal
+import Auctions.Partnership.Scalar.MassHalf
+import Auctions.Partnership.Scalar.Overlap
+import Auctions.Partnership.Scalar.Reverse
+import Auctions.Partnership.Scalar.Slope
+import Auctions.Partnership.Scalar.Survival
+import Auctions.Partnership.Scalar.Antidiagonal
+import Auctions.Partnership.Scalar.Continuity
+import Auctions.Partnership.Scalar.Derivatives
+import Auctions.Partnership.Scalar.HintCalculus
+import Auctions.Partnership.Scalar.DerivK
+import Auctions.Partnership.Scalar.HarmBounds
+import Auctions.Partnership.Scalar.JDerivK
+import Auctions.Partnership.Scalar.JKBasic
+import Auctions.Partnership.Scalar.JSeriesK
+import Auctions.Partnership.Scalar.Cover.Assemble
+import Auctions.Partnership.Scalar.Cover.Basic
+import Auctions.Partnership.Scalar.Cover.Conv.Leaves00
+import Auctions.Partnership.Scalar.Cover.Conv.Tree
+import Auctions.Partnership.Scalar.Cover.Diag.Leaves00
+import Auctions.Partnership.Scalar.Cover.Diag.Leaves01
+import Auctions.Partnership.Scalar.Cover.Diag.Leaves02
+import Auctions.Partnership.Scalar.Cover.Diag.Leaves03
+import Auctions.Partnership.Scalar.Cover.Diag.Tree
+import Auctions.Partnership.Scalar.Cover.OuterHighA.Leaves00
+import Auctions.Partnership.Scalar.Cover.OuterHighA.Leaves01
+import Auctions.Partnership.Scalar.Cover.OuterHighA.Tree
+import Auctions.Partnership.Scalar.Cover.OuterHighB.Leaves00
+import Auctions.Partnership.Scalar.Cover.OuterHighB.Leaves01
+import Auctions.Partnership.Scalar.Cover.OuterHighB.Leaves02
+import Auctions.Partnership.Scalar.Cover.OuterHighB.Tree
+import Auctions.Partnership.Scalar.Cover.OuterHighC.Leaves00
+import Auctions.Partnership.Scalar.Cover.OuterHighC.Tree
+import Auctions.Partnership.Scalar.Cover.OuterLow.Leaves00
+import Auctions.Partnership.Scalar.Cover.OuterLow.Leaves01
+import Auctions.Partnership.Scalar.Cover.OuterLow.Leaves02
+import Auctions.Partnership.Scalar.Cover.OuterLow.Tree
+import Auctions.Partnership.Scalar.Cover.OuterMidLeft.Leaves00
+import Auctions.Partnership.Scalar.Cover.OuterMidLeft.Leaves01
+import Auctions.Partnership.Scalar.Cover.OuterMidLeft.Leaves02
+import Auctions.Partnership.Scalar.Cover.OuterMidLeft.Tree
+import Auctions.Partnership.Scalar.Cover.OuterMidRight.Leaves00
+import Auctions.Partnership.Scalar.Cover.OuterMidRight.Tree
+import Auctions.Partnership.Scalar.Cover.OuterMidTop.Leaves00
+import Auctions.Partnership.Scalar.Cover.OuterMidTop.Leaves01
+import Auctions.Partnership.Scalar.Cover.OuterMidTop.Tree
+import Auctions.Partnership.Scalar.Eval.Formula
+import Auctions.Partnership.Scalar.Eval.JSum
+import Auctions.Partnership.Scalar.Eval.Leaf
+import Auctions.Partnership.Scalar.Eval.Real
+import Auctions.Partnership.Scalar.Eval.Sound
+import Auctions.Partnership.Scalar.Eval.SoundPre
+import Auctions.Partnership.Scalar.Main
+import Auctions.Partnership.Scalar.Ratio
+import Auctions.Partnership.Sharp.BridgeWeights
+import Auctions.Partnership.Sharp.BridgeRows
+import Auctions.Partnership.Sharp.BridgeSlope
+import Auctions.Partnership.Sharp.BridgeEnvelope
+import Auctions.Partnership.Sharp.BridgeRule
+import Auctions.Partnership.Sharp.FiniteBridge
+import Auctions.Partnership.Sharp.Cells
+import Auctions.Partnership.Sharp.CoarseRent
+import Auctions.Partnership.Sharp.CoarseRule
+import Auctions.Partnership.Sharp.Coarsening
+import Auctions.Partnership.Sharp.MonotoneShift
+import Auctions.Partnership.Sharp.Reduction
+import Auctions.Partnership.Sharp.Main
 import Auctions.Partnership.SpecialCases
 import Auctions.Partnership.TradingMechanism
 import Auctions.Partnership.TwoLot
@@ -207,6 +351,7 @@ import Auctions.Probability.CdfLine
 import Auctions.Probability.CdfTail
 import Auctions.Probability.CellIntegral
 import Auctions.Probability.DensityBound
+import Auctions.Probability.FiniteSupport
 import Auctions.Probability.LawIntegral
 import Auctions.Probability.MaxDistribution
 import Auctions.Probability.MaxExpectation
@@ -715,6 +860,33 @@ Two-person partnerships with arbitrary value laws (atoms allowed; shares `r` and
 * `Auctions.Partnership.Law.SevenEighths` — with equal shares the second best is at least `7/8`
   of the first best for all pairs of laws.
 
+The budget surplus of a reallocation rule with the cheapest transfers, for arbitrary laws (the
+constraints of the mechanisms hold at every value of the two intervals):
+
+* `Auctions.Probability.FiniteSupport` — value laws with finite support as finite sums of point
+  masses.
+* `Auctions.Partnership.Law.SurplusDefs` — the envelope, the least rent and the surplus of a
+  rule; worst-off types.
+* `Auctions.Partnership.Law.SurplusMix` — the surplus is concave under pointwise mixtures of
+  rules.
+* `Auctions.Partnership.Law.Surplus` — a measurable rule with monotone interim slopes and a
+  nonnegative surplus has feasible gains, and every feasible gain arises in this way.
+* `Auctions.Partnership.Law.GapPrice` — two posted prices with a gap.
+* `Auctions.Partnership.Law.SurplusSlater` — a rule with positive surplus, and the bound on the
+  gains of rules whose surplus is at least `-δ`.
+
+From laws with finite support to all value laws, by rounding valuations down to a grid:
+
+* `Auctions.Partnership.Sharp.Cells` — the grid map, the coarsened law of a value law (same
+  interval, finite support) and the prior of two coarsened laws.
+* `Auctions.Partnership.Sharp.MonotoneShift` — lowering the argument of a monotone function by
+  at most `δ` changes its primitive by at most `δ` times its total variation.
+* `Auctions.Partnership.Sharp.CoarseRule` — a rule for the coarsened laws as a rule for the laws:
+  interim slopes, gains and the first best.
+* `Auctions.Partnership.Sharp.CoarseRent` — its envelopes, least rents and surplus.
+* `Auctions.Partnership.Sharp.Coarsening` — if `c * firstBest ≤ secondBest` for all pairs of laws
+  with finite support, then for all pairs of value laws (shares in `(0, 1)`, `c ≥ 0`).
+
 An upper bound on the worst-case ratio from an explicit family of pairs of laws (partner `0`:
 `P(v > t) = (x / t) ^ k` on `[x, 1)` and an atom at `1`; partner `1`: the law of `1 - v`):
 
@@ -728,6 +900,163 @@ An upper bound on the worst-case ratio from an explicit family of pairs of laws 
 * `Auctions.Partnership.Extremal.Main` — `rho q ≤ UB q x k / FB q x k`.
 * `Auctions.Partnership.Extremal.Series`, `Auctions.Partnership.Extremal.Numeric` — a rational
   lower bound for the incomplete beta integral and `rho (1 / 2) ≤ 0.968582`.
+* `Auctions.Partnership.Scalar.Defs` — definitions for the scalar problem of this family with
+  two parameters `x`, `y`: the numerator `psi`, the integral `Hint` and the denominator `Dxy`.
+
+Finite instances of the dissolution problem at equal shares (constraints at the types of the
+instance):
+
+* `Auctions.Partnership.Finite.Model` — the instance, feasibility, rents at anchor weights, the
+  virtual value, the Lagrangian and the second best.
+* `Auctions.Partnership.Finite.Cum`, `Auctions.Partnership.Finite.SideRent` — cumulative sums,
+  summation by parts, and the rent as a function of the net shares and of the anchor weights.
+* `Auctions.Partnership.Finite.RentUtility`, `Auctions.Partnership.Finite.RentAnchor` — the
+  utility vector and the anchor weights that attain the least expected rent.
+* `Auctions.Partnership.Finite.Rent` — weak duality, attainment and concavity of the rent; a
+  rule with nondecreasing interim net shares is feasible if and only if its gains cover the
+  rents at all anchor weights.
+* `Auctions.Partnership.Finite.SecondBest`, `Auctions.Partnership.Finite.Rules`,
+  `Auctions.Partnership.Finite.RulesTopology` — the second best as a supremum of a nonempty
+  bounded set; the rules with nondecreasing interim net shares form a convex compact set.
+* `Auctions.Analysis.PlanarSeparation` — a multiplier from strict separation in the plane.
+* `Auctions.Partnership.Finite.Saddle`, `Auctions.Partnership.Finite.Duality` — the minimax
+  step for the anchor weights, and the passage from Lagrangian values to the second best.
+* `Auctions.Partnership.Finite.Virtual` — the virtual value as the coefficient of the interim
+  net share, the mean of the virtual values, the Lagrangian identity.
+* `Auctions.Partnership.Finite.VirtualMap` — the virtual map is linear and injective (minimum
+  principle).
+* `Auctions.Partnership.Finite.Kernel` — the inverse kernel of the virtual map: nonnegative
+  entries, row sums one, nondecreasing vectors preserved.
+* `Auctions.Partnership.Finite.ThresholdPos`, `Auctions.Partnership.Finite.ThresholdNeg`,
+  `Auctions.Partnership.Finite.Threshold` — the images of the threshold indicators under the
+  inverse kernel (product formulas), and the bounds on the gaps of anchor weights.
+* `Auctions.Partnership.Finite.Ironing` — ironing of a finite weighted sequence (weighted
+  isotonic regression): monotonicity, block averages, the cumulative sums and the
+  characterization by them; `Auctions.Partnership.Finite.Ironing.Projection` (definition,
+  existence, uniqueness), `Auctions.Partnership.Finite.Ironing.Abel` (summation by parts on
+  `Fin N`), `Auctions.Partnership.Finite.Ironing.Variational` and
+  `Auctions.Partnership.Finite.Ironing.Characterization` (consequences of the variational
+  inequality).
+* `Auctions.Partnership.Finite.Vertex` — the inequality for an arbitrary dual point of a finite
+  instance, with the ironed virtual values on the right side; the folder
+  `Auctions.Partnership.Finite.Vertex`: merging the types of one side along a nondecreasing
+  surjection (`Merge`, `MergeVirtual`, `Runs`), the set of the vectors whose cumulative virtual
+  values dominate a sequence (`Polytope`, `RunEnds`), its extreme points (`Extreme`), and the
+  inequality for vectors that are tight at their run ends (`Tight`).
+* `Auctions.Partnership.Finite.Main` — a constant `c ∈ [0, 1]` that satisfies the scalar
+  inequality `c * Dxy x y k ≤ psi (x ^ k) (y ^ k)` has `c * I.fb ≤ I.secondBest` for every
+  finite instance `I`: the duality step, with the rule that compares the ironed virtual values
+  of the two partners at each dual point.
+
+The scalar problem behind the sharp constant at equal shares:
+
+* `Auctions.Partnership.Scalar.Defs` — the numerator `psi` and the denominator `Dxy`, `DAB` of
+  the scalar problem, with the incomplete beta integral `Hint`.
+* `Auctions.Partnership.Scalar.BinomBounds`, `Auctions.Partnership.Scalar.PowerIntegral` —
+  two-sided bounds for the binomial series of `(1 - u) ^ (-k)` and termwise integration against
+  `t ^ (-k)`.
+* `Auctions.Partnership.Scalar.JBasic`, `Auctions.Partnership.Scalar.JSeries` — the integral
+  `J z k = ∫ t in 0..z, t ^ (-k) * (1 - t) ^ (-k)`: monotonicity, the reflection rules for
+  `Hint`, and two-sided bounds by truncated sums.
+
+The scalar problem behind the constant at equal shares (two independent power laws with
+parameters `x` and `y`):
+
+* `Auctions.Partnership.Scalar.PowerMeasure`, `Auctions.Partnership.Scalar.Potential` — the
+  power laws on `[0, 1]` including the two point masses, and the potential `E|V_x - τ|`.
+* `Auctions.Partnership.Scalar.PairInterior`, `Auctions.Partnership.Scalar.Pair` —
+  `(1 - k) * E|V_x + V_y - 1| = Dxy x y k` and `(1 - k) * E[(V_x - V_y)⁺] ≤ x ^ k * (1 - y ^ k)`.
+
+The scalar problem behind the constant at equal shares (`A = x ^ k`, `B = y ^ k`; the numerator
+`psi A B` and the denominator `Dxy x y k`, the closed form of `(1 - k) * E|V_x + V_y - 1|` for
+two laws of the family):
+
+* `Auctions.Partnership.Scalar.Defs` — `psi`, `Hint`, `Dxy`, `DAB`.
+* `Auctions.Partnership.Scalar.Diagonal` — symmetry, and on the diagonal
+  `psi / Dxy = UB (1 / 2) / FB (1 / 2)`.
+* `Auctions.Partnership.Scalar.Overlap`, `Auctions.Partnership.Scalar.Reverse`,
+  `Auctions.Partnership.Scalar.Survival`, `Auctions.Partnership.Scalar.Bounds` — the two
+  formulas of `Dxy`, the integrals behind them and the bounds for each formula.
+* `Auctions.Analysis.ChebyshevIntegral` — Chebyshev's integral inequality on an interval.
+* `Auctions.Partnership.Scalar.Slope`, `Auctions.Partnership.Scalar.MassHalf` — the derivative
+  argument for an atom mass at most one half.
+* `Auctions.Partnership.Scalar.Boundary` — `0 ≤ Dxy ≤ 1 - k`, `(1 - k) * Dxy ≤ psi`, and
+  `Dxy ≤ psi` on the ordered region, for a mass at most one half, and for both masses and `k` at
+  least one half; for `c ≤ 31 / 32`, `c * Dxy ≤ psi` outside the bounded box `1 / 2 ≤ A`,
+  `1 / 2 ≤ B`, `1 / 32 ≤ k ≤ 1 / 2`, `x + y < 1`.
+
+The scalar problem for the family above with two independent parameters (atom masses `A`, `B`
+and the exponent `k`):
+
+* `Auctions.Partnership.Scalar.Defs` — the numerator `psi`, the integral `Hint` and the
+  denominator `Dxy`, `DAB` in closed form.
+* `Auctions.Partnership.Scalar.HintCalculus` — symmetry of `Hint` and its derivative along
+  curves.
+* `Auctions.Partnership.Scalar.Derivatives` — first and second derivatives of `DAB` in the atom
+  masses on the overlap region.
+* `Auctions.Partnership.Scalar.Continuity` — continuity of `Dxy` and `DAB`, including across the
+  boundary of the overlap region.
+* `Auctions.Partnership.Scalar.Antidiagonal` — reduction of `psi - c * DAB` to the diagonal
+  along antidiagonals, in closed form.
+
+The derivative of the scalar denominator in the exponent `k`, and series bounds for it:
+
+* `Auctions.Partnership.Scalar.JKBasic` — the integrals `JK` and `HintK` of the derivative in
+  `k` of the integrand of `J` and `Hint`, with the reflection rules.
+* `Auctions.Partnership.Scalar.JDerivK` — `JK` and `HintK` are the derivatives in `k` of `J` and
+  `Hint`, also for endpoints that depend on `k`.
+* `Auctions.Partnership.Scalar.DerivK` — the derivative in `k` of `DAB` on the overlap region.
+* `Auctions.Partnership.Scalar.HarmBounds` — two-sided bounds for
+  `-log (1 - u) * (1 - u) ^ (-k)` by partial sums with an explicit remainder.
+* `Auctions.Partnership.Scalar.JSeriesK` — two-sided bounds for `JK` by truncated sums.
+* `Auctions.Partnership.Scalar.Eval.Formula`, `Auctions.Partnership.Scalar.Eval.JSum`,
+  `Auctions.Partnership.Scalar.Eval.Leaf` — an evaluator of the scalar inequality
+  `c * DAB A B k ≤ psi A B` on boxes, in fixed-point interval arithmetic that the kernel
+  evaluates.
+* `Auctions.Partnership.Scalar.Eval.Real`, `Auctions.Partnership.Scalar.Eval.SoundPre`,
+  `Auctions.Partnership.Scalar.Eval.Sound` — soundness of the evaluator.
+* `Auctions.Partnership.Scalar.Cover.Basic` — statements on boxes, lists of leaves tested by the
+  evaluator, and the lemmas that cut a box in two.
+* `Auctions.Partnership.Scalar.Cover.Assemble` — the certified inequalities of the scalar
+  problem: the outer cover at `968582 / 10 ^ 6`, the convexity condition on a box, the cover
+  of the diagonal at `968579669716 / 10 ^ 12` and the upper bound `968579669717 / 10 ^ 12` at
+  one point.  The generated files `Auctions.Partnership.Scalar.Cover.<Region>.Leaves<nn>` and
+  `Auctions.Partnership.Scalar.Cover.<Region>.Tree` hold the leaves and the subdivision of each
+  region.
+* `Auctions.Partnership.Scalar.Ratio` — the ratio of the family at equal shares as the ratio
+  `psi / Dxy` on the diagonal; `7 / 8 ≤ B (1 / 2) ≤ 968582 / 10 ^ 6`.
+* `Auctions.Partnership.Scalar.Main` — `B (1 / 2) * Dxy x y k ≤ psi (x ^ k) (y ^ k)` for
+  `x, y ∈ [0, 1]`, `0 < k < 1`.
+* `Auctions.Partnership.Extremal.Enclosure` —
+  `968579669716 / 10 ^ 12 ≤ B (1 / 2) ≤ 968579669717 / 10 ^ 12`.
+* `Auctions.Partnership.Extremal.Minimum` — the infimum `B (1 / 2)` is attained.
+Finite instances and value laws with finite support at equal shares:
+
+* `Auctions.Partnership.Sharp.BridgeWeights`, `Auctions.Partnership.Sharp.BridgeRows` — the
+  mixture of rows given to a value outside the support of a finite instance: the weights on the
+  types, their values in the four positions of a value.
+* `Auctions.Partnership.Sharp.BridgeSlope`, `Auctions.Partnership.Sharp.BridgeEnvelope` — the
+  net share of the mixture as a nondecreasing step function, and its integrals in terms of the
+  utilities.
+* `Auctions.Partnership.Sharp.BridgeRule` — the rule of a finite instance extended to all
+  profiles of values: its gains and interim slopes under the laws of the two sides.
+* `Auctions.Partnership.Sharp.FiniteBridge` — two value laws with finite support are the laws
+  of the two sides of a finite instance; the second best of the instance is at most the second
+  best of the laws, and the first bests are equal.
+
+The reduction to finite instances at equal shares:
+
+* `Auctions.Partnership.Sharp.Reduction` — a constant `c ∈ [0, 1]` with
+  `c * I.fb ≤ I.secondBest` for every finite instance `I` is at most the worst-case ratio
+  `rho (1 / 2)` over all pairs of value laws.
+
+The worst-case ratio at equal shares:
+
+* `Auctions.Partnership.Sharp.Main` — `rho (1 / 2) = B (1 / 2)` and
+  `968579669716 / 10 ^ 12 ≤ rho (1 / 2) ≤ 968579669717 / 10 ^ 12`; the second best of every
+  pair of value laws, and of every finite instance, is at least `B (1 / 2)` times the first
+  best; the infimum `rho (1 / 2)` is attained by a pair of laws of the family of
+  `Auctions.Partnership.Extremal`.
 
 Symmetric auctions with affiliated signals (Milgrom and Weber):
 
@@ -753,6 +1082,13 @@ Symmetric auctions with affiliated signals (Milgrom and Weber):
 * `Auctions.SymmetricAuction.StrictRanking` — the strict ranking under strict affiliation.
 * `Auctions.SymmetricAuction.Unnormalized` — the first-price strategy, the deviation bound, the
   weak ranking and the equilibrium for values without the normalization `v 0 0 = 0`.
+* `Auctions.Analysis.FixedPoint.Basic`, `Auctions.Analysis.FixedPoint.Mul`,
+  `Auctions.Analysis.FixedPoint.Exp`, `Auctions.Analysis.FixedPoint.Log`,
+  `Auctions.Analysis.FixedPoint.Pow`, `Auctions.Analysis.FixedPoint.Series` (with `Round`,
+  `IntOps`, `IntRound`, `ExpSeries`, `LogSeries`, `Bench`) — intervals with integer endpoints at
+  a binary scale, with outward rounding: sum, product, quotient, exponential, logarithm, real
+  power and truncated power series, each with its soundness theorem, written for evaluation by
+  the kernel.
 
 The informal proofs, as a dependency graph of lemmas, are in `blueprint/`.  All definitions
 live in the namespace `Auctions`.

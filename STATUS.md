@@ -7,7 +7,7 @@ each result lives, and what it does not prove. `RESULTS.md` summarizes the main 
 ## Audit
 
 `scripts/check.sh` builds the library and finds no `sorry`, `admit`, `native_decide` or `axiom`
-declaration; the 153 headline theorems in `AxiomAudit.lean`, all 4292 declarations of the library
+declaration; the 213 headline theorems in `AxiomAudit.lean`, all 11050 declarations of the library
 (checked by `AxiomAuditAll.lean`) and the statements of `Results.lean` depend only on the three
 standard axioms `propext`, `Classical.choice` and `Quot.sound`.
 
@@ -218,6 +218,32 @@ standard axioms `propext`, `Classical.choice` and `Quot.sound`.
   outside its support. Explained in section 10, Steps 7 and 8, of `docs/how-the-proofs-work.md`.
   Not formalized for arbitrary laws: the bounds that use the bilateral one-half theorem
   (`FB(r) / 2 ≤ SB(r)` and `FB(r) / (2R) ≤ SB(r)`).
+- The budget surplus of a reallocation rule, for arbitrary laws and every share:
+  `Auctions/Partnership/Law/SurplusDefs.lean`, `SurplusMix.lean`, `Surplus.lean`,
+  `GapPrice.lean`, `SurplusSlater.lean`, and `Auctions/Probability/FiniteSupport.lean`. The
+  surplus of a rule is its gains minus the least expected rents of the two partners. A real
+  number is a feasible gain exactly when it is the gain of a measurable rule with monotone
+  interim slopes and nonnegative surplus (`LawTwoPartner.gains_mem_feasibleGains_of_surplus_nonneg`,
+  `LawTwoPartner.exists_surplus_nonneg_of_mem_feasibleGains`, `LawTwoPartner.mem_feasibleGains_iff`).
+  The surplus is concave under pointwise mixtures of rules (`LawTwoPartner.surplus_mix_ge`); for
+  a share in `(0, 1)` and a positive first best, a rule built from two posted prices with a gap
+  has positive surplus (`LawTwoPartner.exists_slater`), and there is a constant `C ≥ 0` such that
+  every such rule with surplus at least `-δ` has gains at most `SB + C · δ`
+  (`LawTwoPartner.exists_const_sub_le_secondBest`). Laws with finite support are finite sums of
+  point masses (`ValueLaw.HasFiniteSupport.exists_strictMono`). Explained in section 10, Step 14,
+  of `docs/how-the-proofs-work.md`.
+- From laws with finite support to all laws: `Auctions/Partnership/Sharp/` (`Cells.lean`,
+  `MonotoneShift.lean`, `CoarseRule.lean`, `CoarseRent.lean`, `Coarsening.lean`). For a share in
+  `(0, 1)` and `c ≥ 0`, if `c · FB ≤ SB` for every pair of value laws with finite support, then
+  for every pair of value laws
+  (`LawTwoPartner.mul_firstBest_le_secondBest_of_forall_finiteSupport_of_mem_Ioo`); at equal
+  shares for `c` in `[0, 1]` (`LawTwoPartner.mul_firstBest_le_secondBest_of_forall_finiteSupport`).
+  Values are rounded down to a grid of width `1 / (N + 1)` (`ValueLaw.coarsen`, with finite
+  support); a rule for the coarsened laws composed with the rounding has gains within one width,
+  least rents at most three widths higher and surplus at most seven widths lower
+  (`surplus_coarseRule_ge`), and the first best falls by at most one width under coarsening
+  (`firstBest_le_firstBest_coarsen_add`). Explained in section 10, Step 20, of
+  `docs/how-the-proofs-work.md`. The bound at the sharp constant is in the last item of this list.
 - Upper bounds on the worst-case ratio from an explicit family of laws:
   `Auctions/Partnership/Extremal/` (namespace `Extremal`) and `Auctions/Partnership/Law/Rent.lean`.
   For `0 < x < 1/2` and `0 < k < 1`, partner `0`'s law has the survival function
@@ -237,6 +263,245 @@ standard axioms `propext`, `Classical.choice` and `Quot.sound`.
   `x = (11/13)^13`, `k = 1/13` the truncated binomial series of `Series.lean` and rational
   bounds give `rho (1/2) ≤ 0.968582` (`Extremal.rho_half_le`, `Numeric.lean`), with no
   floating-point evaluation. Explained in section 10, Step 9, of `docs/how-the-proofs-work.md`.
+- Finite instances at equal shares and the duality step behind the sharp constant:
+  `Auctions/Partnership/Finite/` (namespace `FinPartnership`) and
+  `Auctions/Analysis/PlanarSeparation.lean`. Each partner has finitely many types with strictly
+  increasing values and positive probabilities; incentive compatibility and individual
+  rationality are imposed at these types and the budget is ex ante (`Model.lean`). For one side,
+  every nonnegative incentive compatible utility vector has expectation at least the rent
+  `sideRent` at any anchor weights, with equality for some utilities and anchor weights when the
+  interim net shares are nondecreasing, and the rent is then concave in the anchor weights
+  (`sideRent_le_sum`, `exists_sum_eq_sideRent`, `concaveOn_sideRent`, `Rent.lean`). Hence a
+  rule with nondecreasing interim net shares is feasible exactly when its gains cover the two
+  rents at every pair of anchor weights (`Instance.exists_isFeasible_iff`). With one budget
+  multiplier from strict separation in the plane and Sion's minimax theorem for the anchor
+  weights, lower bounds on the Lagrangian give lower bounds on the second best
+  (`Instance.le_secondBest_of_forall_lagrangian`, `Duality.lean`); strong duality of linear
+  programming is not used. Explained in section 10, Step 10, of `docs/how-the-proofs-work.md`.
+  The evaluation of the Lagrangian that gives the sharp constant is in the last item of this list.
+- Virtual values of the finite-type dual (`Auctions/Partnership/Finite/`, namespace
+  `FinPartnership`), a step toward the sharp constant at equal shares. For one side with values
+  `v`, probabilities `w > 0`, anchor weights `M` (nonnegative, sum one) and `D = gap w M`, the
+  virtual value of the shared model (`Model.lean`) satisfies
+  `w i * α i = (w i + c i + d i) * v i - c i * v (i + 1) - d i * v (i - 1)` with
+  `c i = k * (D i)⁺` and `d i = k * (D (i - 1))⁻` (`mul_virtualValue_eq`), and
+  `∑ i, w i * α i * X i = ∑ i, w i * v i * X i - k * sideRent v w M X` for every vector `X`
+  (`sum_mul_virtualValue`, `Virtual.lean`). Hence, for every rule `y`, every `κ ≥ 0` and all
+  anchor weights, the Lagrangian of an instance is `(1 + κ)` times the expectation of
+  `(y - 1/2)` times the difference of the two virtual values at `κ / (1 + κ)`
+  (`FinPartnership.Instance.lagrangian_eq`). The virtual map is linear, fixes constants and,
+  for `k ≥ 0` and `w > 0`, satisfies a minimum principle and is injective (`VirtualMap.lean`);
+  for `k ∈ (0, 1)` its inverse is a matrix with nonnegative entries and row sums one that is a
+  two-sided inverse and preserves nondecreasing vectors (`FinPartnership.exists_kernel`,
+  `Kernel.lean`). The inverse image of the indicator of
+  the types above `j` is the indicator itself when `D j = 0`, and an explicit product over the
+  maximal stretch of positive (negative) gaps ending (starting) at `j` otherwise
+  (`threshold_of_gap_eq_zero`, `FinPartnership.threshold_of_gap_pos`,
+  `FinPartnership.threshold_of_gap_neg`, `Threshold.lean`, with `ThresholdPos.lean`,
+  `ThresholdNeg.lean`); the gaps satisfy `D j ≤ 1 - cum w j`, `D i ≤ D (i + 1) + w (i + 1)` and
+  `-D i ≤ cum w i`. Explained in section 10, Step 11, of `docs/how-the-proofs-work.md`.
+  The value at equal shares is the last item of this list.
+- Threshold laws dominated by mixtures of power laws: `Auctions/Partnership/Finite/Contraction.lean`
+  and `Contraction/` (namespace `FinPartnership`, the block inequality in `Extremal`). Let the
+  virtual values of `v` be the indicator of the types above `j`. If `D j > 0` there is a
+  probability measure `ρ` on `[0, 1]` with `∫ x^k dρ = 1 - cum w j` and
+  `∑ i, w i * |v i - τ| ≤ ∫ Extremal.potential x k τ dρ(x)` for every `τ`
+  (`FinPartnership.exists_measure_of_gap_pos`); if `D j < 0` the same holds for `1 - v` with
+  `∫ x^k dρ = cum w j` (`FinPartnership.exists_measure_of_gap_neg`). The proof builds `ρ` with
+  atoms at `0`, `1` and one point for each type of the stretch of the threshold, from the block
+  inequality `|moment - τ · mass| + (x/y)^k Φ(y, τ) ≤ Φ(x, τ)` of the power law on `[x, y)`
+  (`Block.lean`). Explained in section 10, Step 22, of `docs/how-the-proofs-work.md`.
+  The value at equal shares is the last item of this list.
+- The inequality for a regular dual point: `Auctions/Partnership/Finite/Regular.lean` and
+  `Regular/` (namespace `FinPartnership`, the potential as a function of the parameter in
+  `Extremal`). For `k ∈ (0, 1)`, `c ∈ [0, 1]` with `c * Dxy x y k ≤ psi (x^k) (y^k)` on the
+  unit square, and anchor weights `M₀`, `M₁` at which both virtual values `α`, `β` are
+  nondecreasing, `c * (1 - k) * ∑ i, ∑ j, p i * q j * |a i - b j|` is at most
+  `∑ i, ∑ j, p i * q j * |α i - β j|` (`FinPartnership.Instance.regular_bound`). The proof writes
+  both virtual values as integrals of level indicators over the level, bounds the images of the
+  level indicators by mixtures of power laws (Step 22, with two-point laws for zero gaps), and
+  applies the scalar inequality to the mixtures at each level. Explained in section 10, Step 23,
+  of `docs/how-the-proofs-work.md`. The value at equal shares is the last item of this list.
+- The inequality for an arbitrary dual point: `Auctions/Partnership/Finite/Vertex.lean` and
+  `Vertex/` (namespace `FinPartnership`). Under the hypotheses of `regular_bound` but without
+  monotonicity of the virtual values, `c * (1 - k) * ∑ i, ∑ j, p i * q j * |a i - b j|` is at
+  most `∑ i, ∑ j, p i * q j * |iron p α i - iron q β j|` (`FinPartnership.Instance.ironed_bound`).
+  The proof takes the convex compact set of the nondecreasing vectors whose cumulative virtual
+  values dominate those of the ironing, shows that its extreme points are tight at the ends of
+  their runs, merges the runs into an instance with nondecreasing virtual values to apply
+  `regular_bound`, and extends the inequality by convexity (Krein-Milman). Explained in
+  section 10, Step 24, of `docs/how-the-proofs-work.md`.
+  The value at equal shares is the last item of this list.
+- Ironing of a finite weighted sequence: `Auctions/Partnership/Finite/Ironing.lean` and
+  `Ironing/` (namespace `FinPartnership`), with finite instances of the problem at equal shares
+  in `Finite/Model.lean`. For positive weights, `iron w f` (the weighted least-squares projection
+  on the nondecreasing sequences) is nondecreasing, leaves nondecreasing sequences unchanged,
+  has the same weighted sum as `f` against any sequence constant on its level sets, and has
+  cumulative sums below those of `f` with equality at the last index and at the ends of its
+  runs of equal values; it is the only nondecreasing sequence with these properties of the
+  cumulative sums (`FinPartnership.iron_monotone`, `iron_of_monotone`, `sum_mul_iron`,
+  `cum_iron_le`, `cum_iron_eq`, `iron_eq_iff`). Explained in section 10, Step 12, of
+  `docs/how-the-proofs-work.md`.
+- Interval arithmetic for kernel evaluation proved in full: `Auctions/Analysis/FixedPoint/`.
+  An interval is a pair of integers read at scale `2^P` (`Ivl.Contains`). Rational input with
+  outward rounding, sum, difference, negation, product for all sign combinations, square and
+  quotient by an interval with positive lower end (`Basic.lean`, `Mul.lean`), the exponential
+  (`Ivl.exp_sound`, `Exp.lean`, `ExpSeries.lean`), the logarithm of an interval with positive
+  lower end (`Ivl.log_sound`, `Log.lean`, `LogSeries.lean`), the real power `r ^ s` with a
+  computable range test (`Ivl.pow_sound`, `Pow.lean`) and truncated power series with a
+  recursively computed coefficient (`Series.lean`) each contain the exact real value. All
+  operations use integer and natural-number arithmetic and recursion on a natural-number
+  counter, so `decide +kernel` evaluates them; `Bench.lean` encloses
+  `exp 1`, `log 2` and `(11/13)^(1/13)` to 12, 17 and 30 digits at `P = 48`, `64` and `110`.
+  Explained in section 10, Step 13, of `docs/how-the-proofs-work.md`.
+- Series bounds for the incomplete beta integral `J z k = ∫_0^z t^(-k) (1 - t)^(-k) dt`
+  (`Auctions/Partnership/Scalar/`, namespace `Extremal`), the integral in the denominator of the
+  scalar problem behind the sharp constant at equal shares. For `z ∈ [0, 1/2]`, `0 ≤ k < 1` and
+  every `N`, with `c n = binomCoeff k n`,
+  `z^(1-k) ∑_{n<N} c n z^n / (n + 1 - k) ≤ J z k ≤ z^(1-k) (∑_{n<N} c n z^n / (n + 1 - k) + 2 z^N / (N + 1 - k))`
+  (`Extremal.J_lower`, `Extremal.J_upper`, `JSeries.lean`). The integral `Hint x y k` over
+  `[x, 1 - y]` is `2 J (1/2) k - J x k - J y k` for `x, y ∈ [0, 1/2]` and `J (1 - x) k - J y k`
+  for `x ≥ 1/2`, `x + y ≤ 1` (`Extremal.Hint_eq_of_le_half`, `Extremal.Hint_eq_of_half_le`,
+  `JBasic.lean`). Also proved: the reflection rule `J (1 - z) k = J 1 k - J z k`, monotonicity
+  of `J` in `z` and in `k`, `J (1/2) k ≤ 2` for `k ≤ 1/2`, the two-sided pointwise bounds for the
+  binomial series of `(1 - u)^(-k)` and the recursion of its coefficients (`BinomBounds.lean`),
+  and termwise integration against `t^(-k)` (`PowerIntegral.lean`). Explained in section 10,
+  Step 9, of `docs/how-the-proofs-work.md`. The value at equal shares is the last item of this list.
+- Power laws on `[0, 1]` and the expectation `E|V_x + V_y - 1|`:
+  `Auctions/Partnership/Scalar/` (namespace `Extremal`). `powerMeasure x k` is the law of
+  partner `0` in the family above for `0 < x < 1`, extended by the point masses at `0` and `1`
+  for `x = 0` and `x = 1`; it is a probability measure on `[0, 1]` with mass `x^k` at `1` and mean
+  `(x^k - k x) / (1 - k)` (`PowerMeasure.lean`). Its potential `τ ↦ E|V_x - τ|` has a closed
+  form, is convex and 1-Lipschitz in `τ`, is bounded by `1 + |τ|` and is continuous in `x` on
+  `[0, 1]` (`Potential.lean`). For independent `V_x`, `V_y` with `x, y` in `[0, 1]` and
+  `0 < k < 1`, `(1 - k) E|V_x + V_y - 1| = Dxy x y k` in closed form, in the overlap case
+  `x + y < 1`, the ordered case `1 ≤ x + y` and at the endpoints
+  (`Extremal.integral_abs_powerMeasure`), and `(1 - k) E[(V_x - V_y)⁺] ≤ x^k (1 - y^k)`
+  (`Extremal.integral_posPart_same_le`); for `0 < x < 1/2`, `Dxy x x k` is
+  `2 (1 - k)` times the first best of the family at equal shares
+  (`Extremal.Dxy_self_eq_firstBest`) (`PairInterior.lean`, `Pair.lean`).
+  These results prepare the value at equal shares, the last item of this list.
+- The scalar problem behind the constant at equal shares: `Auctions/Partnership/Scalar/` and
+  `Auctions/Analysis/ChebyshevIntegral.lean` (namespace `Extremal`). With `A = x^k`, `B = y^k`
+  for `x, y` in `[0, 1]` and `0 < k < 1`, the numerator is `psi A B = 1 - A - B + 2AB` and the
+  denominator `Dxy x y k` is the closed form of `(1 - k) E|V_x + V_y - 1|` for two laws of the
+  family (`Defs.lean`). On the diagonal, `UB (1/2) x k / FB (1/2) x k = psi / Dxy`
+  (`Extremal.UB_div_FB_half_eq`, `Diagonal.lean`). Proved in `Boundary.lean`: `0 ≤ Dxy`
+  (`Extremal.Dxy_nonneg`); `Dxy ≤ psi` when `1 ≤ x + y` (`Extremal.Dxy_le_psi_of_ordered`),
+  when `A ≤ 1/2` or `B ≤ 1/2` (`Extremal.Dxy_le_psi_of_mass_le_half`, a derivative argument in
+  `Slope.lean` and `MassHalf.lean`), and when `A, B, k ≥ 1/2`
+  (`Extremal.Dxy_le_psi_of_half_le`); `(1 - k) Dxy ≤ psi` everywhere
+  (`Extremal.one_sub_mul_Dxy_le_psi`, with Chebyshev's integral inequality); hence, for every
+  `c ≤ 31/32`, `c · Dxy ≤ psi` outside the bounded box `1/2 ≤ A`, `1/2 ≤ B`,
+  `1/32 ≤ k ≤ 1/2`, `x + y < 1` (`Extremal.mul_Dxy_le_psi_of_not_box`). Inside the box the
+  inequality is proved at `c = B(1/2)` (see the entry on the scalar inequality at `B(1/2)`
+  below). Explained in section 10, Step 15, of `docs/how-the-proofs-work.md`.
+- Reduction of the scalar problem to its diagonal (`Auctions/Partnership/Scalar/`, namespace
+  `Extremal`), a step toward the sharp constant at equal shares. For `0 < k < 1` and atom masses
+  `A`, `B ∈ (0, 1)`: on the overlap region `A^(1/k) + B^(1/k) < 1` the first derivatives of `DAB`
+  in `A` and in `B` (`hasDerivAt_DAB_left`, `hasDerivAt_DAB_right`) and its second derivatives
+  `∂²DAB/∂A² = -(1-k) x/(k A²) (2B(1-x)^(-k) - 1)` and `∂²DAB/∂A∂B = 2(1-k) Hint x y k`
+  with `x = A^(1/k)`, `y = B^(1/k)` (`deriv_deriv_DAB_left`, `deriv_deriv_DAB_mixed`,
+  `Derivatives.lean`); continuity of `DAB` on `[0, 1]² × (0, 1)`, across the boundary
+  `x + y = 1` of the overlap region (`continuousOn_DAB`, `Continuity.lean`); and, if the segment
+  from `(B, A)` to `(A, B)` lies in the overlap region and `4 ≤ c (1 - k) antiS` on it, then
+  `psi - c * DAB` at `((A + B)/2, (A + B)/2)` is at most its value at `(A, B)`
+  (`psi_sub_mul_DAB_antidiag`, `Antidiagonal.lean`), together with the first and second
+  derivative of `psi - c * DAB` along the diagonal.
+- The derivative in `k` of the scalar denominator (`Auctions/Partnership/Scalar/`, namespace
+  `Extremal`), a step toward the sharp constant at equal shares. With
+  `JK z k = ∫_0^z -log (t (1 - t)) t^(-k) (1 - t)^(-k) dt` and `HintK x y k` the same integral over
+  `[x, 1 - y]` (`JKBasic.lean`): `JK z k` is the derivative of `κ ↦ J z κ` at `k` for
+  `z ∈ (0, 1)`, `k < 1` (`Extremal.hasDerivAt_J_k`, `JDerivK.lean`); for `0 < k < 1`,
+  `A, B ∈ (0, 1)` and `A^(1/k) + B^(1/k) < 1`, `κ ↦ DAB A B κ` has derivative `DABk A B k` at
+  `k`, an explicit expression in `x = A^(1/k)`, `y = B^(1/k)`, `HintK x y k` and `Hint x y k`
+  (`Extremal.hasDerivAt_DAB_k`, `DerivK.lean`); `HintK x y k` is `2 JK (1/2) k - JK x k - JK y k`
+  for `x, y ∈ [0, 1/2]` and `JK (1 - x) k - JK y k` for `x ≥ 1/2`, `x + y ≤ 1`
+  (`Extremal.HintK_eq_of_le_half`, `Extremal.HintK_eq_of_half_le`); and for `z ∈ [0, 1/2]`,
+  `0 < k < 1` and every `N`, with `c n = binomCoeff k n`, `h n = harm k n = ∑_{i<n} 1/(k + i)`
+  and `S = ∑_{n<N} c n z^n / (n + 1 - k) (h n + 1/(n + 1 - k) - log z)`,
+  `z^(1-k) S ≤ JK z k ≤ z^(1-k) (S + 2 z^N / (N + 1 - k) (1/k + N + 1 + 1/(N + 1 - k) - log z))`
+  (`Extremal.JK_lower`, `Extremal.JK_upper`, `JSeriesK.lean`, with the bounds for the binomial
+  series of `-log (1 - u) (1 - u)^(-k)` in `HarmBounds.lean`). Explained in section 10, Step 9,
+  of `docs/how-the-proofs-work.md`. The value at equal shares is the last item of this list.
+- An evaluator of the scalar inequality (`Auctions/Partnership/Scalar/Eval/`, namespace
+  `Scalar`), a step toward the sharp constant at equal shares. A `Box` is a product of three
+  rational intervals for `(A, B, k)`; `checkLeaf P c kind b` is a Boolean test computed with the
+  fixed-point intervals at scale `2^P`, of three kinds (a box in `1 ≤ x + y`; an enclosure of
+  `DAB` of order zero; a centred form of first order on a box in `x + y < 1`). If it returns
+  `true`, then `c * DAB A B k ≤ psi A B` on the whole box (`Scalar.checkLeaf_sound`). If
+  `checkUpper P c a b k` returns `true` at a rational point, then `psi a b ≤ c * DAB a b k`
+  (`Scalar.checkUpper_sound`); if `checkAnti P c b` returns `true`, then
+  `4 ≤ c (1 - k) antiS A B k` and `A^(1/k) + B^(1/k) < 1` on the box
+  (`Scalar.checkAnti_sound`). The proofs go one evaluator step at a time: interval formulas
+  (`Formula.lean`), the truncated sums for `J`, `JK`, `Hint` and `HintK` (`JSum.lean`), the real
+  inequalities used by the centred form (`Real.lean`) and the enclosures of each step
+  (`SoundPre.lean`, `Sound.lean`). Explained in section 10, Step 16, of
+  `docs/how-the-proofs-work.md`.
+- Covers of the scalar problem by boxes that the evaluator accepts
+  (`Auctions/Partnership/Scalar/Cover/`), each box evaluated by the kernel. With
+  `K = [1/2, 1]² × [1/32, 1/2]` and `C = [163/200, 7/8]² × [3/50, 1/10]` in `(A, B, k)`:
+  `968582/10^6 * DAB A B k ≤ psi A B` on `K` outside the interior of `C`
+  (`Scalar.outer_cover`, 11,152 boxes with `A ≤ B` and the symmetry in `A`, `B`);
+  `4 ≤ 7/8 (1 - k) antiS A B k` and `A^(1/k) + B^(1/k) < 1` on `C` (`Scalar.anti_cover`, 64
+  boxes); `968579669716/10^12 * DAB A A k ≤ psi A A` for `A ∈ [1/2, 1]`, `k ∈ [1/32, 1/2]`
+  (`Scalar.diag_cover`, 3,300 boxes); and `psi a a ≤ 968579669717/10^12 * DAB a a k` at one
+  rational point of `C` (`Scalar.upper_point`). The files of leaves and the trees of splitting
+  lemmas are generated by `scripts/gen_cover.py` from a search that runs the library's
+  evaluator (`scripts/gen_cover.lean`); the generator is not trusted, since Lean checks its
+  output. Explained in section 10, Step 17, of `docs/how-the-proofs-work.md`.
+- The scalar inequality at `B(1/2)`, its minimum and twelve digits (namespace `Extremal`;
+  `Auctions/Partnership/Scalar/Ratio.lean`, `Scalar/Main.lean`,
+  `Auctions/Partnership/Extremal/Minimum.lean`, `Extremal/Enclosure.lean`), from the covers,
+  the boundary lemmas and the reduction to the diagonal. Here `B(1/2)` is the infimum of
+  `UB (1/2) x k / FB (1/2) x k` over `0 < x < 1/2`, `0 < k < 1` (`Extremal.B`). Proved:
+  `B(1/2) · Dxy x y k ≤ psi (x^k) (y^k)` for `x, y ∈ [0, 1]`, `0 < k < 1`
+  (`Extremal.B_half_mul_Dxy_le_psi`, in multiplied form, with no assumption on the sign of
+  `Dxy`); the infimum is attained (`Extremal.B_half_isLeast`); and
+  `968579669716/10^12 ≤ B(1/2) ≤ 968579669717/10^12` (`Extremal.B_half_enclosure`).
+  Explained in section 10, Step 18, of `docs/how-the-proofs-work.md`.
+  The step from the scalar inequality to `rho(1/2) = B(1/2)` is the last item of this list.
+- Finite instances and value laws with finite support (`Auctions/Partnership/Sharp/`), a step
+  toward the sharp constant at equal shares. Two value laws with finite support are the laws of
+  the two sides of a finite instance (`ValueLaw.exists_instance_of_hasFiniteSupport`), and for a
+  finite instance whose two sides have the laws `L₀`, `L₁` (on any intervals that carry them),
+  the second best of the instance is at most the second best of `(L₀, L₁)` at equal shares and
+  the first bests agree (`FinPartnership.Instance.secondBest_le_of_law`, `FiniteBridge.lean`).
+  Explained in section 10, Step 19, of `docs/how-the-proofs-work.md`.
+- The reduction to finite instances at equal shares (`Auctions/Partnership/Sharp/Reduction.lean`).
+  For `c` in `[0, 1]`, if `c · I.fb ≤ I.secondBest` for every finite instance `I`, then
+  `c ≤ rho (1/2)` (`LawTwoPartner.le_rho_half_of_forall_instance`); the ratio form for every
+  real `c` is `LawTwoPartner.le_rho_half_of_forall_instance_ratio`, and above `rho (1/2)` there is
+  a finite instance with positive first best and a smaller ratio
+  (`LawTwoPartner.exists_instance_ratio_lt_of_rho_half_lt`). Explained in section 10, Step 21,
+  of `docs/how-the-proofs-work.md`.
+  The bound for finite instances at the sharp constant is in the next item.
+- The value at equal shares (`Auctions/Partnership/Finite/Main.lean`,
+  `Auctions/Partnership/Sharp/Main.lean`). A constant `c` in `[0, 1]` with
+  `c * Dxy x y k ≤ psi (x^k) (y^k)` for `0 < k < 1` and `x`, `y` in `[0, 1]` has
+  `c · I.fb ≤ I.secondBest` for every finite instance `I`
+  (`FinPartnership.Instance.mul_fb_le_secondBest`): at each dual point the rule that gives the
+  asset to the partner with the larger ironed virtual value, and half to each at a tie
+  (`Instance.ironedRule`), has nondecreasing interim net shares
+  (`Instance.ironedRule_mem_monotoneRules`) and its Lagrangian is `(1 + κ) / 2` times the
+  expected distance of the ironed virtual values (`Instance.lagrangian_ironedRule`), which
+  `Instance.ironed_bound` bounds from below. At `c = B(1/2)` the hypothesis is
+  `Extremal.B_half_mul_Dxy_le_psi`, so `B(1/2) · I.fb ≤ I.secondBest` for every finite instance
+  (`FinPartnership.Instance.B_half_mul_fb_le_secondBest`) and, by the reduction to finite
+  instances, `B(1/2) · FB ≤ SB` for every pair of value laws
+  (`LawTwoPartner.B_half_mul_firstBest_le_secondBest`). With `Extremal.rho_le_B` this gives
+  `rho (1/2) = B(1/2)` (`LawTwoPartner.rho_half_eq`), and with `Extremal.B_half_enclosure`
+  `968579669716/10^12 ≤ rho (1/2) ≤ 968579669717/10^12` (`LawTwoPartner.rho_half_enclosure`).
+  The infimum `rho (1/2)` is attained by a pair of laws of the family
+  (`LawTwoPartner.exists_family_ratio_eq_rho_half`), and `B(1/2)` is also the infimum of the
+  ratios of the finite instances (`FinPartnership.Instance.B_half_le_secondBest_div_fb`,
+  `LawTwoPartner.exists_instance_ratio_lt_of_B_half_lt`). The model: value laws on bounded
+  intervals, the incentive and participation constraints at every value of the two intervals,
+  ex post budget balance. `B(1/2)` is the infimum over all parameters `0 < x < 1/2`,
+  `0 < k < 1`; the paper's `B(1/2)` is the infimum over the admissible parameters only, and that
+  the two are equal (the minimizing parameters are admissible) is not formalized; the enclosure
+  of `rho (1/2)` does not depend on it. Explained in section 10, Steps 25 and 26, of
+  `docs/how-the-proofs-work.md`.
 
 ## Not formalized
 
@@ -245,12 +510,15 @@ standard axioms `propext`, `Classical.choice` and `Quot.sound`.
   `FB(r) / (2R) ≤ SB(r)`): there the class of value distributions is that of continuous
   densities that are positive on a compact interval (`Auctions/Probability/ValueDistribution.lean`).
   The bilateral theorem of Liu, Qin, Ren and Wang covers every distribution on `[0, 1]`.
-- From the paper's upper-bound section: the bound `rho(1/2) <= 0.968580` at numerically
-  optimized parameters (the library proves `0.968582` at a rational parameter point), the
-  statement that the bound of the family is attained, the limit at the endpoints, the value
-  `rho(1/2) = B(1/2)` with `968579669716/10^12 <= rho(1/2) < 968579669717/10^12` (Theorem 4.12;
-  proved on paper, computer-assisted, not machine checked) and the conjecture that the family is
-  extremal at the other interior shares: these are on paper only (`paper/`, `certificates/`).
+- From the paper's upper-bound section: the limit at the endpoints; the value
+  `rho(1/2) = B(1/2)` with `968579669716/10^12 <= rho(1/2) < 968579669717/10^12` in the
+  generality of the paper (Theorem 4.12: laws with finite means and unbounded supports, the
+  strict upper inequality, the uniqueness of the minimizing instance; proved on paper,
+  computer-assisted; the library proves the value and the enclosure with `<=` for laws on
+  bounded intervals, see above); that the minimizing parameters are admissible, so that the
+  library's `B(1/2)`, the infimum over all parameters, is the paper's `B(1/2)`, the infimum over
+  the admissible parameters; and the conjecture that the family is extremal at the other
+  interior shares: these are on paper only (`paper/`, `certificates/`).
 - For public goods: the second part of Mailath and Postlewaite's Theorem 2 and the first part of
   their Corollary for densities that are not continuous, the second part of their Corollary,
   Rob's Theorems 2 and 3 for a profit per resident at most the mean damage, and his Theorem 4.

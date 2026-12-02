@@ -212,6 +212,17 @@ While a headline theorem still depends on an unproved lemma, its line reports
 #print axioms Auctions.Extremal.rho_le_UB_div_FB
 #print axioms Auctions.Extremal.rho_one_sub_le_UB_div_FB
 #print axioms Auctions.Extremal.rho_half_le
+-- The scalar denominator as an expectation of two independent power laws:
+#print axioms Auctions.Extremal.integral_abs_powerMeasure
+#print axioms Auctions.Extremal.integral_posPart_same_le
+-- The scalar problem behind the constant at equal shares: the diagonal and the boundary regimes:
+#print axioms Auctions.Extremal.UB_div_FB_half_eq
+#print axioms Auctions.Extremal.Dxy_nonneg
+#print axioms Auctions.Extremal.Dxy_le_psi_of_ordered
+#print axioms Auctions.Extremal.Dxy_le_psi_of_mass_le_half
+#print axioms Auctions.Extremal.one_sub_mul_Dxy_le_psi
+#print axioms Auctions.Extremal.Dxy_le_psi_of_half_le
+#print axioms Auctions.Extremal.mul_Dxy_le_psi_of_not_box
 -- Equal shares, arbitrary laws: the second best is at least 7/8 of the first best:
 #print axioms Auctions.Mechanism.exists_isBIC_isIR_isBudgetBalanced_of_sum_expectedPayment_nonneg
 #print axioms Auctions.LawTwoPartner.gains_mem_feasibleGains_of_anchored
@@ -220,7 +231,81 @@ While a headline theorem still depends on an unproved lemma, its line reports
 #print axioms Auctions.MonotonePair.seven_mul_sub_eight_mul_le
 #print axioms Auctions.LawTwoPartner.seven_eighths_mul_firstBest_le_secondBest
 #print axioms Auctions.LawTwoPartner.seven_eighths_le_rho_half
+-- Arbitrary laws: feasibility of a rule and its budget surplus with the cheapest transfers:
+#print axioms Auctions.LawTwoPartner.gains_mem_feasibleGains_of_surplus_nonneg
+#print axioms Auctions.LawTwoPartner.exists_surplus_nonneg_of_mem_feasibleGains
+#print axioms Auctions.LawTwoPartner.exists_const_sub_le_secondBest
+-- Arbitrary laws: from laws with finite support to all value laws:
+#print axioms Auctions.LawTwoPartner.mul_firstBest_le_secondBest_of_forall_finiteSupport_of_mem_Ioo
+#print axioms Auctions.LawTwoPartner.mul_firstBest_le_secondBest_of_forall_finiteSupport
 -- Unconditional ingredients: the buyer-wise decomposition and planar duality:
 #print axioms Auctions.BilateralTrade.Discrete.dGains_add_mul_dSurplus_sub
 #print axioms Auctions.BilateralTrade.Discrete.dGains_add_mul_dSurplus_sub_eq_sum_HFull
 #print axioms Auctions.exists_multiplier_of_convex
+-- Finite instances at equal shares: feasibility through the rents at anchor weights, and the
+-- passage from Lagrangian values to the second best:
+#print axioms Auctions.FinPartnership.Instance.exists_isFeasible_iff
+#print axioms Auctions.FinPartnership.Instance.le_secondBest_of_forall_lagrangian
+-- Finite instances at equal shares: the Lagrangian identity, the inverse kernel of the virtual
+-- map and its thresholds:
+#print axioms Auctions.FinPartnership.Instance.lagrangian_eq
+#print axioms Auctions.FinPartnership.exists_kernel
+#print axioms Auctions.FinPartnership.threshold_of_gap_pos
+#print axioms Auctions.FinPartnership.threshold_of_gap_neg
+-- Finite instances at equal shares: the law of a threshold vector is dominated, potential by
+-- potential, by a mixture of power laws:
+#print axioms Auctions.FinPartnership.exists_measure_of_gap_pos
+#print axioms Auctions.FinPartnership.exists_measure_of_gap_neg
+-- Finite instances at equal shares: the inequality for a dual point with nondecreasing virtual
+-- values:
+#print axioms Auctions.FinPartnership.Instance.regular_bound
+-- Finite instances at equal shares: the inequality for an arbitrary dual point, with the ironed
+-- virtual values:
+#print axioms Auctions.FinPartnership.Instance.ironed_bound
+-- Finite instances at equal shares: from the scalar inequality to the second best:
+#print axioms Auctions.FinPartnership.Instance.mul_fb_le_secondBest
+-- Ironing of a finite weighted sequence (weighted isotonic regression):
+#print axioms Auctions.FinPartnership.iron_monotone
+#print axioms Auctions.FinPartnership.iron_of_monotone
+#print axioms Auctions.FinPartnership.sum_mul_iron
+#print axioms Auctions.FinPartnership.cum_iron_le
+#print axioms Auctions.FinPartnership.cum_iron_eq
+#print axioms Auctions.FinPartnership.iron_eq_iff
+-- Fixed-point interval arithmetic for kernel evaluation: exponential, logarithm, real power:
+#print axioms Auctions.FixedPoint.Ivl.exp_sound
+#print axioms Auctions.FixedPoint.Ivl.log_sound
+#print axioms Auctions.FixedPoint.Ivl.pow_sound
+-- The scalar problem at equal shares: series bounds for the incomplete beta integral:
+#print axioms Auctions.Extremal.J_lower
+#print axioms Auctions.Extremal.J_upper
+#print axioms Auctions.Extremal.Hint_eq_of_le_half
+#print axioms Auctions.Extremal.Hint_eq_of_half_le
+-- The scalar problem at equal shares: reduction to the diagonal along antidiagonals:
+#print axioms Auctions.Extremal.psi_sub_mul_DAB_antidiag
+-- The scalar problem at equal shares: the derivative of the denominator in k, and series bounds:
+#print axioms Auctions.Extremal.hasDerivAt_DAB_k
+#print axioms Auctions.Extremal.hasDerivAt_J_k
+#print axioms Auctions.Extremal.JK_lower
+#print axioms Auctions.Extremal.JK_upper
+#print axioms Auctions.Extremal.HintK_eq_of_le_half
+#print axioms Auctions.Extremal.HintK_eq_of_half_le
+#print axioms Auctions.Scalar.checkLeaf_sound
+#print axioms Auctions.Scalar.checkUpper_sound
+#print axioms Auctions.Scalar.checkAnti_sound
+-- The scalar problem at equal shares: the certified covers:
+#print axioms Auctions.Scalar.outer_cover
+#print axioms Auctions.Scalar.anti_cover
+#print axioms Auctions.Scalar.diag_cover
+#print axioms Auctions.Scalar.upper_point
+-- The scalar problem at equal shares: the inequality at `B (1 / 2)`, the minimum, twelve digits:
+#print axioms Auctions.Extremal.B_half_mul_Dxy_le_psi
+#print axioms Auctions.Extremal.B_half_enclosure
+#print axioms Auctions.Extremal.B_half_isLeast
+-- Finite instances and value laws with finite support at equal shares:
+#print axioms Auctions.ValueLaw.exists_instance_of_hasFiniteSupport
+#print axioms Auctions.FinPartnership.Instance.secondBest_le_of_law
+-- The reduction to finite instances at equal shares:
+#print axioms Auctions.LawTwoPartner.le_rho_half_of_forall_instance
+-- The worst-case ratio at equal shares: `rho (1 / 2) = B (1 / 2)` and twelve digits:
+#print axioms Auctions.LawTwoPartner.rho_half_eq
+#print axioms Auctions.LawTwoPartner.rho_half_enclosure

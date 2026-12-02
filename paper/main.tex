@@ -109,8 +109,11 @@ virtual distributions by a decomposition at a common threshold, the method of Li
 Qin and Wang for the sharp welfare ratio in bilateral trade and matching markets, and ends
 with the minimization of a
 function of three variables, which
-is done by interval arithmetic with integers. This result is proved on paper, is
-computer-assisted, and is not machine checked; it supersedes the bound $463/500$, which remains of interest as the
+is done by interval arithmetic with integers. This result is proved on paper and is
+computer-assisted; for distributions with bounded supports its counterpart in the formal
+model described below, for the ratio with the constraints on whole intervals and with the
+infimum of the bounds of the family over all its parameters, is machine checked, and the
+passage to $\rho$ and $B$ is an argument on paper. It supersedes the bound $463/500$, which remains of interest as the
 guarantee of an explicit mechanism. Whether the family is extremal at the other interior
 shares is open; numerical evidence suggests that it is. The second part of the paper
 reports a formalization in the Lean proof assistant. For values with continuous positive
@@ -122,9 +125,13 @@ inequalities for each pair of distributions in the class. For arbitrary probabil
 compact intervals, atoms allowed, with the incentive and participation constraints imposed on
 the whole interval of each law rather than on its support, the worst-case ratio is defined
 formally, and its symmetry, its quasi-concavity, the square-root lower bound, the upper bound
-given by the family and the enclosure of its value at equal shares between $7/8$ and $0.968582$
-are machine checked (Section~\ref{sec:formal} names the Lean statements). The value at equal
-shares, the bound $463/500$, the bound at unequal shares, the rational upper bound and, for
+given by the family and its value at equal shares, the infimum of the bounds of the family,
+with the enclosure between $968579669716/10^{12}$ and $968579669717/10^{12}$, are machine
+checked (Section~\ref{sec:formal} names the Lean statements and states their limits). The
+interval computations of this formal proof are evaluated by the kernel of Lean; it does not
+use the programs of the proof on paper, which remain an independent route to the same
+constant. The value at equal shares for distributions with unbounded supports, the bound
+$463/500$, the bound at unequal shares, the strict rational upper bound and, for
 distributions with atoms, the results that use the cited bilateral theorem are proved on paper
 only; the first two of these are computer-assisted.
 \end{abstract}

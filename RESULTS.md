@@ -37,8 +37,10 @@ New, to the author's knowledge (the searches behind these claims are listed in
   `2 sqrt(1 - R) / (1 + sqrt(1 - R))` with `R = max(r, 1 - r)` (in particular `2 sqrt 2 - 2`,
   about 0.828, at equal shares), the explicit family of distributions that gives the upper
   bounds (about 0.968580 at equal shares), the value at equal shares below, and the conjecture
-  that this family is extremal at the other interior shares are new. The lower bounds of section (A) are machine checked for the class above; the upper bound
-  of the family is machine checked with the constant 0.968582 at equal shares (section (L)).
+  that this family is extremal at the other interior shares are new. The lower bounds of section
+  (A) are machine checked for the class above; the upper bound
+  of the family and, at equal shares, the value `rho(1/2) = B(1/2)` with twelve digits are
+  machine checked for arbitrary laws on bounded intervals (section (L), L5 and L6).
 - **A machine check of the one-half theorem for bilateral trade.** To the author's knowledge,
   the first machine check of the one-half theorem: `BilateralTrade.half_firstBest_le_secondBest`
   (B1) proves that second-best bilateral trade captures at least half of the first-best gains for
@@ -126,36 +128,53 @@ the endpoints in the same interpolation.
 not machine checked). These statements are about `rho` over all independent distributions with
 bounded supports, atoms allowed, and they use an explicit family of distributions with atoms.
 The upper bound that the family gives (Theorem 4.2) is machine checked for the worst-case ratio
-over arbitrary laws of section (L) (L5), with the constant 0.968582 at equal shares (L1). On
-paper only:
+over arbitrary laws of section (L) (L5), and the value at equal shares is machine checked in the
+model of section (L) (L6). On paper only:
 
-- **The value at equal shares** (Theorem 4.12): `rho(1/2) = B(1/2)`, with
-  `968579669716/10^12 <= rho(1/2) < 968579669717/10^12`, for all pairs of independent laws with
-  finite means that are not the same point mass, and mechanisms with integrable payments
-  (Definition 2.1 of the paper); the minimum is attained at one instance of the family.
-  Status: proved on paper; computer-assisted (interval computations in integer arithmetic, two
-  independent programs); not machine checked. The programs are in
-  [`certificates/`](certificates/). To the
+- **The value at equal shares in the generality of the paper** (Theorem 4.12):
+  `rho(1/2) = B(1/2)`, with `968579669716/10^12 <= rho(1/2) < 968579669717/10^12`, for all pairs
+  of independent laws with finite means that are not the same point mass, and mechanisms with
+  integrable payments (Definition 2.1 of the paper); the minimum is attained at one instance of
+  the family.
+  Status: machine checked in the model of section (L), that is, for value laws on bounded
+  intervals with the incentive and participation constraints at every value of the two
+  intervals (L6: `rho(1/2) = B(1/2)`, `968579669716/10^12 <= rho(1/2) <= 968579669717/10^12`,
+  and the infimum is attained by a pair of laws of the family,
+  `LawTwoPartner.exists_family_ratio_eq_rho_half`). In the library `B(1/2)` (`Extremal.B`) is
+  the infimum over the whole rectangle of parameters `0 < x < 1/2`, `0 < k < 1`, while the
+  paper's `B(1/2)` is the infimum over the admissible parameters only, so the library's value is
+  at most the paper's. The two agree because the parameters at which the minimum is attained are
+  admissible (paper, proof of Theorem 4.12); this step is not machine checked. The twelve-digit
+  enclosure of `rho(1/2)` does not depend on it. Proved on paper only: the
+  extension to laws with finite means and unbounded supports, the statement for the model with
+  the constraints on the supports only beyond the lower bound (which follows from L6 by the
+  remark before the table of section (L)), the strict upper inequality, and that the minimum is
+  attained at one instance only. The paper's proof is computer-assisted (interval computations
+  in integer arithmetic, two independent programs, in [`certificates/`](certificates/)); these
+  programs are not used by the Lean proof, whose interval computations are evaluated by Lean's
+  kernel, and they remain an independent route that is not formal. To the
   author's knowledge the value is new; the method of its reduction to three parameters is that
   of Liu, Qin and Wang (arXiv:2609.37366), as described in the paper (Section 4.8, "Relation to
   earlier work") and in [`README.md`](README.md#relation-to-earlier-work).
 - The lower bound `463/500 <= rho(1/2)` (0.926) at equal shares, whose last step is a finite
   computation in exact integer arithmetic, and the bound `L_2(r) <= rho(r)` at interior shares
-  (Section 3 and Appendix C of the paper); the library proves `7/8` at equal shares (L1). As a
+  (Section 3 and Appendix C of the paper); the library proves `7/8` at equal shares with an
+  explicit mechanism (L1) and the value `B(1/2)` (L6). As a
   bound at equal shares, `463/500` is superseded by the value above; it remains the guarantee
   of an explicit mechanism.
-- The sharper value `rho(1/2) <= 0.968580` (Corollary 4.5), the minimum of the family's bound
-  at numerically optimized parameters; the library proves `0.968582` at one rational parameter
-  point. The library proves that the second best of the family is at most the closed form `UB`,
+- The minimum of the family's bound at numerically optimized parameters (Corollary 4.5:
+  `rho(1/2) <= 0.968580`); the library proves `0.968582` at one rational parameter point (L1),
+  and the bound `rho(1/2) <= 968579669717/10^12` of L6 is below `0.968580`. The library proves
+  that the second best of the family is at most the closed form `UB`,
   not that it equals it.
 - The same family gives `limsup rho(r) <= 1/2` as `r` tends to 0 or 1; with the bilateral
   theorem, `rho(r)` tends to `1/2` at the endpoints and `rho` is continuous there
   (Corollary 4.6).
 - Conjecture 5.1: `rho(r) = B(min(r, 1 - r))` for every share; the family is extremal. At
-  `r = 1/2` it is Theorem 4.12 above (on paper, computer-assisted, not machine checked); at the
+  `r = 1/2` it is Theorem 4.12 above (machine checked for value laws on bounded intervals, L6);
+  at the
   other interior shares it is open, and the evidence is numerical (a search by linear
-  programming over discretized distributions found no pair below the bound). The library
-  proves `7/8 <= rho(1/2) <= 0.968582` for arbitrary laws (L1).
+  programming over discretized distributions found no pair below the bound).
 - The lower bounds of Section 3 of the paper (Theorems 3.1, 3.2 and 3.9, with Proposition 3.3 and
   Lemma 3.5 for the efficient share) are stated there for all distributions; for the class above
   they are the machine-checked statements A2 to A7. For arbitrary laws the uniform bound (L2),
@@ -186,6 +205,8 @@ on the supports only.
 | L3 | symmetry: `rho(1 - r) = rho(r)` for every real `r`; and `rho(r) <= 1` | `LawTwoPartner.rho_one_sub`, `LawTwoPartner.rho_le_one` | `Partnership/Law/Ratio.lean` | `L3_rho_one_sub`, `L3_rho_le_one` |
 | L4 | **quasi-concavity:** `min(rho(r'), rho(r'')) <= rho(a r' + (1 - a) r'')` for `a`, `r'`, `r''` in `[0, 1]` | `LawTwoPartner.min_rho_le_rho_mix` | `Partnership/Law/Ratio.lean` | `L4_quasiconcave` |
 | L5 | **upper bound from the explicit family:** `rho(q) <= B(q)`, the infimum over `0 < x < 1/2`, `0 < k < 1` of the bound `UB(q, x, k) / FB(q, x, k)` that the family gives (`Extremal.B`) | `Extremal.rho_le_B` | `Partnership/Extremal/Main.lean` | `L5_rho_le_B` |
+| L6 | **the worst-case ratio at equal shares:** `rho(1/2) = B(1/2)`, and `968579669716/10^12 <= rho(1/2) <= 968579669717/10^12` | `LawTwoPartner.rho_half_eq`, `LawTwoPartner.rho_half_enclosure` | `Partnership/Sharp/Main.lean` | `L6_rho_half_eq`, `L6_rho_half_enclosure` |
+| L6 | pair by pair: `B(1/2) * FB_{1/2} <= SB_{1/2}` for every pair of laws; the infimum `rho(1/2)` is attained by a pair of laws, the pair of the family at some parameters `0 < x < 1/2`, `0 < k < 1` | `LawTwoPartner.B_half_mul_firstBest_le_secondBest`, `LawTwoPartner.exists_ratio_eq_rho_half`, `LawTwoPartner.exists_family_ratio_eq_rho_half` | `Partnership/Sharp/Main.lean` | `L6_B_half`, `L6_attained`, `L6_attained_family` |
 
 How the bounds are proved. The lower half of L1: take medians `a` of `L₀` and `b` of `L₁`. If
 `a = b` the efficient rule is feasible; otherwise the median-split rule, efficient outside two
@@ -202,6 +223,21 @@ of section (A), proved for every pair of laws without any result on bilateral tr
 from concavity of the second best and affinity of the first best in the share. The bounds of
 section (A) that use the bilateral one-half theorem (A4, A5, and through them A8 and A9) are not
 machine checked for arbitrary laws.
+
+How L6 is proved. The upper half is L5. For the lower half, the bound `B(1/2) * FB <= SB` is
+first proved for finite instances (finitely many types on each side, constraints at the types
+only): a duality step reduces it to an inequality for every dual point (a budget multiplier and
+anchor weights on each side), which is proved for nondecreasing virtual values by a comparison
+with mixtures of power laws and in general through the ironed virtual values and the extreme
+points of a convex set of value vectors; the constant enters through a scalar inequality in
+three parameters, which is reduced to the diagonal and checked on covers by boxes with an
+interval evaluator that Lean's kernel runs (`decide +kernel`; no `native_decide`). The bound
+then passes to pairs of laws with finite support, whose mechanisms are extended to every value
+of the two intervals, and to all pairs of laws by coarsening on a grid
+(`Partnership/Finite/`, `Partnership/Scalar/`, `Partnership/Sharp/`). The twelve digits come
+from a cover of the diagonal and one rational parameter point (`Partnership/Extremal/Enclosure.lean`).
+Model: value laws live on bounded intervals; the statement says nothing about laws with
+unbounded support.
 
 ## (B) Bilateral trade: one half
 

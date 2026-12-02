@@ -4,9 +4,12 @@
 This appendix contains a self-contained account of ironing on a finite support, the proofs
 of Lemmas~\ref{lem:pd-dom} and~\ref{lem:pd-scalar3}, and the description of the computations
 behind Lemma~\ref{lem:pd-cert}. (The passage from finite supports to laws with finite means is
-Theorem~\ref{thm:pd-finite}, proved in Appendix~\ref{app:finite}.) Like
+Theorem~\ref{thm:pd-finite}, proved in Appendix~\ref{app:finite}.) Like the arguments of
 Sections~\ref{sec:pd-sharp}--\ref{sec:pd-sharp-proof},
-it is proved on paper and is not machine checked. The notation is that of those sections.
+it belongs to the proof on paper, and nothing in it is machine checked as written here; the
+formal proof of the case of laws with bounded supports (Section~\ref{sec:formal}) has its
+own versions of these steps and does not use the computations described below. The notation
+is that of those sections.
 
 \subsection{Ironing on a finite support}
 \label{app:sharp-iron}
@@ -413,8 +416,10 @@ derivation with an interval computation of its own, which gave the weaker enclos
 $0.9685796650\le B(\frac12)\le0.9685796698$.
 
 \paragraph{What the reader is asked to trust.}
-The witness and the programs are not reproduced in this paper and are not part of the public
-repository of Section~\ref{sec:formal} at the time of writing. Beyond the arguments printed
+The witness and the programs are not reproduced in this paper; they are in the directory
+\texttt{certificates} (subdirectories \texttt{original} and \texttt{independent}) of the
+public repository
+\url{https://github.com/AsianJeff2/equal-partnership-sharp-constant}. Beyond the arguments printed
 here, Theorem~\ref{thm:pd-sharp} asks the reader to trust the four statements of
 Lemma~\ref{lem:pd-cert}. Each is a finite verification. To recompute them one needs the
 explicit formulas above, an implementation of interval arithmetic with outward rounding for the
@@ -424,4 +429,8 @@ subdivision can be produced by bisection. Parts (b) and (c) of Theorem~\ref{thm:
 depend on these computations. Part (a) is proved without a computer, but the numerical
 value of $c_3$ is known only through them: without the computations the arguments of this
 paper give $\rho(\frac12)\ge c_3$ and, by Lemma~\ref{lem:pd-scalar3},
-$c_3\ge\min\{\frac{31}{32},\min_{\cB}\psi/W\}$.
+$c_3\ge\min\{\frac{31}{32},\min_{\cB}\psi/W\}$. For laws with bounded supports the formal
+proof of Section~\ref{sec:formal} is a second route to the enclosure of the constant, within
+the limits stated there: it does not use the programs or the witness described here, its
+covers by boxes were produced for its own interval evaluator and are checked by the kernel of
+Lean, and the programs described here do not use it.

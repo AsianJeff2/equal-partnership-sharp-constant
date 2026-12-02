@@ -149,8 +149,8 @@ theorem firstBest\_div\_two\_mul\_max\_le\_secondBest (hr : r $\in$ Icc (0 : $\m
 \end{leancode}
 
 \paragraph{Arbitrary laws and the worst-case ratio.} The following declarations are in the
-namespace \texttt{Auctions.LawTwoPartner}, except the last two, which are in
-\texttt{Auctions.Extremal}; \texttt{L$_0$ L$_1$ : ValueLaw} are the laws of partners~1 and~2,
+namespace \texttt{Auctions.LawTwoPartner}, except \texttt{rho\_le\_B} and
+\texttt{rho\_half\_le}, which are in \texttt{Auctions.Extremal}; \texttt{L$_0$ L$_1$ : ValueLaw} are the laws of partners~1 and~2,
 \texttt{rho} is $\rho_{\mathrm{int}}$, and in the environment \texttt{env r L$_0$ L$_1$} the
 type set of each partner is the interval \texttt{Icc lo hi} of his law.
 
@@ -187,8 +187,15 @@ theorem min\_rho\_le\_rho\_mix \{a r' r'' : $\mathbb{R}$\} (ha : a $\in$ Icc (0 
 theorem rho\_le\_B (hq : q $\in$ Icc (0 : $\mathbb{R}$) 1) : rho q $\le$ B q
 \medskip
 theorem rho\_half\_le : LawTwoPartner.rho (1 / 2) $\le$ 968582 / 1000000
+\medskip
+theorem rho\_half\_eq : rho (1 / 2) = Extremal.B (1 / 2)
+\medskip
+theorem rho\_half\_enclosure :
+\lii (968579669716 / 10 \textasciicircum{} 12 : $\mathbb{R}$) $\le$ rho (1 / 2) $\wedge$ rho (1 / 2) $\le$ 968579669717 / 10 \textasciicircum{} 12
 \end{leancode}
 
 Here \texttt{lowerRatio R} is $2\surd(1-R)/(1+\surd(1-R))$, and \texttt{B q} is the infimum
-of \texttt{UB q x k / FB q x k} over $0<x<\frac12$, $0<k<1$.
+of \texttt{UB q x k / FB q x k} over $0<x<\frac12$, $0<k<1$, over all these parameters and
+not only the admissible ones; the last two statements are those of the paragraph ``The value
+at equal shares'' of Section~\ref{sec:formal}, where their limits are stated.
 

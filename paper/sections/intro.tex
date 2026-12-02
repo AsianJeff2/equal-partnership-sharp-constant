@@ -148,8 +148,10 @@ corresponding two-sided reduction, and a reduction of instances whose virtual va
 monotone to the monotone case by regularization at the vertices of a polytope
 (Section~\ref{sec:pd-sharp} gives the comparison). The theorem covers all
 pairs of independent distributions with finite means, for mechanisms whose payments are
-integrable (Definition~\ref{def:pd-mech}). It is proved on paper, is
-computer-assisted, and is not machine checked; to the author's knowledge the value of
+integrable (Definition~\ref{def:pd-mech}). It is proved on paper and is
+computer-assisted, and its case of laws with bounded supports is machine checked in Lean, in
+the model with constraints on intervals and with the limits stated in
+Section~\ref{sec:formal}; to the author's knowledge the value of
 $\rho(1/2)$ is new. It
 supersedes the bound $463/500$ above, which remains the guarantee of an explicit mechanism.
 At the other interior shares a numerical search, by linear programming over discretized
@@ -215,10 +217,15 @@ worst-case ratio, which we write $\rho_{\mathrm{int}}$, is defined formally
 (\lean{LawTwoPartner.rho}); since the constraints are stronger,
 $\rho_{\mathrm{int}}\le\rho$, and by an argument on paper, not formalized, the two ratios are
 equal (Section~\ref{sec:pd-bench}). For this ratio the following are
-machine checked: the enclosure at equal shares
+machine checked: the value at equal shares, with its enclosure,
 \[
-  \frac78\ \le\ \rho_{\mathrm{int}}(1/2)\ \le\ \frac{968582}{1000000}
+  \rho_{\mathrm{int}}(\tfrac12)=\inf\Bigl\{\frac{\mathrm{UB}_{1/2}}{\FB_{1/2}}:\ 0<x<\tfrac12,\ 0<k<1\Bigr\},
+  \qquad
+  \frac{968579669716}{10^{12}}\ \le\ \rho_{\mathrm{int}}(\tfrac12)\ \le\ \frac{968579669717}{10^{12}}
 \]
+(\lean{LawTwoPartner.rho_half_eq}, \lean{LawTwoPartner.rho_half_enclosure}), where the infimum
+is that of the bounds of the family of Section~\ref{sec:pd-family} over all its parameters;
+the earlier bounds $\frac78\le\rho_{\mathrm{int}}(\frac12)\le\frac{968582}{1000000}$
 (\lean{LawTwoPartner.seven_eighths_le_rho_half}, \lean{Extremal.rho_half_le}); the symmetry
 $\rho_{\mathrm{int}}(1-r)=\rho_{\mathrm{int}}(r)$ and $\rho_{\mathrm{int}}\le1$
 (\lean{LawTwoPartner.rho_one_sub}, \lean{LawTwoPartner.rho_le_one}); quasi-concavity
@@ -227,14 +234,23 @@ $\rho_{\mathrm{int}}(q)\le B(q)$ (\lean{Extremal.rho_le_B}); and the square-root
 $\rho_{\mathrm{int}}(r)\ge\frac{2\sqrt{1-R}}{1+\sqrt{1-R}}$
 (\lean{LawTwoPartner.lowerRatio_le_rho}). The lower bounds hold for $\rho$ as well, because
 $\rho_{\mathrm{int}}\le\rho$; the upper bounds come from the family, for which the two models
-impose the same constraints (Section~\ref{sec:pd-rational}). So $[0.875,\,0.968582]$ is machine checked as an enclosure of
+impose the same constraints (Section~\ref{sec:pd-rational}). So the case of
+Theorem~\ref{thm:pd-sharp} for laws with bounded supports is machine checked in the formal
+model: $[0.968579669716,\,0.968579669717]$ is machine checked as an enclosure of
 $\rho_{\mathrm{int}}(\frac12)$, and holds for $\rho(\frac12)$ by the comparison of the two
-models, which is an argument of this paper; on paper the value is determined,
-$\rho(\frac12)=B(\frac12)\in[0.968579669716,\,0.968579669717]$ (Theorem~\ref{thm:pd-sharp};
-computer-assisted, not machine checked).
-Not machine checked, and proved on paper only: the value of $\rho(\frac12)$ just stated, with
-the finite-support dual behind it and its validity for all pairs of independent laws with
-finite means (Theorem~\ref{thm:pd-sharp}(a) and Proposition~\ref{prop:pd-sharp-means}), the bounds $\frac{463}{500}$ and $L_2$, the
+models, which is an argument of this paper. Section~\ref{sec:formal} states the limits: the
+formal infimum is taken over all parameters of the family, not only the admissible ones, and
+it is $B(\frac12)$ because the minimizing parameters are admissible, which is proved on paper
+only (the enclosure does not depend on this); the formal upper inequality is not strict; and
+laws with unbounded supports are outside the formal model. The proof on paper of
+Theorem~\ref{thm:pd-sharp} is computer-assisted, with two programs in integer arithmetic; the
+formal proof, whose interval computations are evaluated by the kernel of Lean, does not use
+these programs, and the proof on paper does not use the formal proof.
+Not machine checked, and proved on paper only: the validity of the value of $\rho(\frac12)$
+for all pairs of independent laws with finite means (Theorem~\ref{thm:pd-sharp}(a) and
+Proposition~\ref{prop:pd-sharp-means}), the strict upper inequality and the uniqueness of the
+minimizer in Theorem~\ref{thm:pd-sharp}, the equality of the second best with the value of the
+dual on finite supports (Proposition~\ref{prop:pd-dual}), the bounds $\frac{463}{500}$ and $L_2$, the
 rational upper bound of Proposition~\ref{prop:pd-rational}, the equality of the second best of
 the family with its closed form, Theorems~\ref{thm:pd-effint} and~\ref{thm:pd-finite},
 Proposition~\ref{prop:pd-staircase}, and, for distributions outside $\Dcal$, every statement
@@ -362,8 +378,9 @@ Closed-form $\SB_q$ of the family; $\rho\le B$, $\rho(\frac12)\le0.968580$
   & $\SB_q\le\mathrm{UB}_q$ and $\rho_{\mathrm{int}}(q)\le B(q)$; not $\SB_q=\mathrm{UB}_q$; the constant is a
   floating-point evaluation\\
 $\rho(\frac12)\le968579669717/10^{12}$ (Prop.~\ref{prop:pd-rational}) & one member of the
-  family & no & no; paper only, rational interval arithmetic;
-  $\rho_{\mathrm{int}}(\frac12)\le0.968582$ is machine checked\\
+  family & no & this computation: no; paper only, rational interval arithmetic. The bound
+  $\rho_{\mathrm{int}}(\frac12)\le968579669717/10^{12}$ is machine checked, by a separate
+  formal computation\\
 $\limsup_{r\to1}\rho(r)\le\frac12$ (Cor.~\ref{cor:pd-endpoints}) & the family (atoms) & no
   & no\\
 $\rho(0)=\rho(1)=\frac12$, continuity at $0$ and $1$ (Cor.~\ref{cor:pd-endpoints}) & all & yes
@@ -373,8 +390,10 @@ $\rho(\frac12)=B(\frac12)$, with
   (Thm.~\ref{thm:pd-sharp}); the same value for all pairs of independent laws with finite
   means (Thm.~\ref{thm:pd-sharp}(a), Prop.~\ref{prop:pd-sharp-means}) & all; finite means
   (integrable payments)
-  & no & no; proved on paper, computer-assisted (interval arithmetic with integers, two
-  programs written separately), not machine checked\\
+  & no & for laws on bounded intervals: yes, for $\rho_{\mathrm{int}}$, with the limits
+  stated in Sec.~\ref{sec:formal}; for finite means: no. Proved on paper, computer-assisted
+  (interval arithmetic with integers, two programs written separately); the formal proof
+  does not use these programs\\
 $\rho(r)=B(\min(r,1-r))$ (Conj.~\ref{conj:pd-K1}); proved at $r=\frac12$ (previous row) and
   at $r\in\{0,1\}$ (Cor.~\ref{cor:pd-endpoints}, uses (H)) & all & -- & no; open at the
   other interior shares, numerical evidence\\
