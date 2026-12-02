@@ -284,10 +284,11 @@ not identical, the first best can fail, and about $3.1\%$ of the first-best gain
 That $\rho(\frac12)<1$ also follows in exact arithmetic from the small instance of
 Proposition~\ref{prop:pd-2x2} below. Proposition~\ref{prop:pd-rational} at the end of this
 section replaces the floating-point evaluation at equal shares by an enclosure in rational
-arithmetic, $\rho(\frac12)\le968579669717/10^{12}$, and a slightly weaker constant is machine
-checked. At equal shares the upper bound is in fact the value of $\rho$:
+arithmetic, $\rho(\frac12)\le968579669717/10^{12}$, and the same bound is machine
+checked for the ratio $\rho_{\mathrm{int}}$ of the formal model. At equal shares the upper bound is in fact the value of $\rho$:
 Theorem~\ref{thm:pd-sharp} in Section~\ref{sec:pd-sharp} proves $\rho(\frac12)=B(\frac12)$ (on
-paper, computer-assisted, not machine checked). Figure~\ref{fig:pd-bounds} shows the proved lower bounds
+paper, computer-assisted; the case of laws with bounded supports is machine checked in Lean,
+with the limits stated in Section~\ref{sec:formal}). Figure~\ref{fig:pd-bounds} shows the proved lower bounds
 of Theorems~\ref{thm:pd-uniform} and~\ref{thm:pd-L2} and the upper bounds of Table~\ref{tab:pd-B}.
 
 \begin{figure}[t]
@@ -583,14 +584,20 @@ nothing about whether the family is extremal. Both points are settled at equal s
 Theorem~\ref{thm:pd-sharp}: $B(\frac12)\ge968579669716/10^{12}$, and $\rho(\frac12)=B(\frac12)$.
 At the other shares extremality is Conjecture~\ref{conj:pd-K1}.
 
-A weaker constant is machine checked. In the model of Section~\ref{sec:formal} with arbitrary
+Upper bounds at equal shares are machine checked. In the model of Section~\ref{sec:formal} with arbitrary
 laws, the bound $\SB_q\le\UB_q$ of Theorem~\ref{thm:pd-family}(a) and the explicit formula for
 $\FB_q$, which contains one incomplete beta integral, are formalized for the laws of $I(x,k)$ (\lean{Extremal.secondBest_le_UB},
 \lean{Extremal.firstBest_family}), and at the parameters $x=(\frac{11}{13})^{13}$,
 $k=\frac1{13}$, for which $A=x^k=\frac{11}{13}$ is rational, comparisons of rational numbers
 give $\rho_{\mathrm{int}}(\frac12)\le\frac{968582}{1000000}$ for the worst-case ratio
 $\rho_{\mathrm{int}}$ of that model (\lean{Extremal.rho_half_le}; Section~\ref{sec:pd-bench}).
+A later formal computation, at one parameter point at which $A=x^k$ and $k$ are rational and with interval arithmetic
+evaluated by the kernel of Lean, gives the constant of
+Proposition~\ref{prop:pd-rational} without the strict inequality:
+$\rho_{\mathrm{int}}(\frac12)\le968579669717/10^{12}$, the upper half of
+\lean{LawTwoPartner.rho_half_enclosure} (Section~\ref{sec:formal}). It does not use the
+computation of Appendix~\ref{app:rational}.
 In the formal development the intervals of the two laws of $I(x,k)$ are their supports $[x,1]$
 and $[0,1-x]$, so for these instances the formal model and the model of this paper impose the
-same constraints, and the constant is also an upper bound on $\rho(\frac12)$. The equality
+same constraints, and both constants are also upper bounds on $\rho(\frac12)$. The equality
 $\SB_q=\UB_q$ of Theorem~\ref{thm:pd-family}(b) is not formalized.

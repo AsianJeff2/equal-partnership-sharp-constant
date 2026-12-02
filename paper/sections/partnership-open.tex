@@ -8,12 +8,14 @@ $\max(r,1-r)>\frac34$ and $L_2$ does not use it. At equal shares the value is kn
   \rho(\tfrac12)=B(\tfrac12),\qquad
   \frac{968579669716}{10^{12}}\ \le\ \rho(\tfrac12)\ \le\ \frac{968579669717}{10^{12}} .
 \]
-This result is proved on paper, with a computer-assisted step, and is not machine checked. It
+This result is proved on paper, with a computer-assisted step, and its case of laws with
+bounded supports is machine checked in Lean. It
 supersedes, as a bound, the constant $\frac{463}{500}$ of the explicit median mechanism
-(Theorem~\ref{thm:pd-463}), which is also proved on paper with a finite computation. The
-enclosure that is machine checked is
-$\frac78\le\rho_{\mathrm{int}}(\frac12)\le\frac{968582}{1000000}$, that is,
-$[0.875,\,0.968582]$ (Section~\ref{sec:formal}). At the interior shares other than $\frac12$
+(Theorem~\ref{thm:pd-463}), which is also proved on paper with a finite computation. What
+is machine checked is the same equality and the same enclosure for the ratio
+$\rho_{\mathrm{int}}$ of the model with constraints on intervals, with the infimum of the
+bounds of the family over all its parameters in the place of $B(\frac12)$;
+Section~\ref{sec:formal} states the formal model and the limits of this statement. At the interior shares other than $\frac12$
 the exact value of $\rho(r)$ is not known.
 
 \begin{conjecture}
@@ -25,8 +27,8 @@ $r\notin\{0,\frac12,1\}$; for instance it asserts $\rho(0.8)=B(0.2)=0.9235559822
 (decimal expansions truncated).
 \end{conjecture}
 
-At $r=\frac12$ the conjecture is thus a theorem (proved on paper, computer-assisted, not
-machine checked); at the other interior shares the evidence is numerical. The searches
+At $r=\frac12$ the conjecture is thus a theorem (proved on paper, computer-assisted; the
+case of laws with bounded supports machine checked in Lean); at the other interior shares the evidence is numerical. The searches
 reported below were made before Theorem~\ref{thm:pd-sharp} was proved and include equal
 shares, where they are consistent with it. (1) The conjecture holds at the endpoints: $B(0)=\frac12=\rho(1)$
 (Corollary~\ref{cor:pd-endpoints}, using (H)). (2) It is consistent with
@@ -194,7 +196,9 @@ computer-assisted. Three questions remain. Is there a proof of
 Proposition~\ref{prop:pd-constant} without interval arithmetic? Is there an explicit mechanism
 that captures $B(\frac12)\,\FB_{1/2}$ on every instance (the best explicit mechanism in this
 paper, that of Theorem~\ref{thm:pd-463}, gives $\frac{463}{500}$, a gap of about $0.0426$)? And
-can the theorem be formalized? At shares $r\ne\frac12$ the dual of
+can the rest of the theorem be formalized, that is, the extension to laws with finite means
+and unbounded supports and the uniqueness and admissibility of the minimizer? (The case of
+laws with bounded supports is machine checked in Lean; Section~\ref{sec:formal}.) At shares $r\ne\frac12$ the dual of
 Proposition~\ref{prop:pd-dual} is available, but the comparison of
 Sections~\ref{sec:pd-regular}--\ref{sec:pd-constant} is carried out in this paper at equal
 shares only, where $\varphi_{1/2}$ is symmetric; whether it leads to $B(\min(r,1-r))$ at the

@@ -20,7 +20,9 @@ virtual value is nondecreasing, and the results of Part~I listed at the end of t
 formal proofs use the same mechanisms as Section~\ref{sec:pd-lower}, with
 Corollary~\ref{cor:lower-all} in place of the cited bilateral theorem. A third group, added
 after the initial release, concerns partnerships with arbitrary laws and the worst-case ratio
-itself; it is described in the paragraph ``Arbitrary laws'' below. Tables~\ref{tab:lean},
+itself; it is described in the paragraph ``Arbitrary laws'' below. It now contains a formal
+proof of the value of this ratio at equal shares, for laws on bounded intervals (``The value
+at equal shares'' below). Tables~\ref{tab:lean},
 \ref{tab:lean-gen}, \ref{tab:lean-pd} and~\ref{tab:lean-law} give the Lean names and files, and Appendix~\ref{app:statements} quotes
 the headline statements. The development pins Lean \texttt{v4.36.0} and mathlib tag
 \texttt{v4.36.0}. The part specific to this paper consists of 63 files with about 11{,}700 lines
@@ -34,7 +36,12 @@ The Lean code, with instructions for checking it, is available at
 initial release of that repository. The part on arbitrary laws that was added since consists of
 the directories \texttt{Auctions/Partnership/Law} (21 files) and
 \texttt{Auctions/Partnership/Extremal} (9 files), with about 7{,}000 lines of Lean, plus a few
-supporting files.
+supporting files. The formal proof of the value at equal shares, added later, is in the
+repository \url{https://github.com/AsianJeff2/equal-partnership-sharp-constant}, which
+also contains the library described above; there it is in the directories
+\texttt{Auctions/Partnership/Finite}, \texttt{Auctions/Partnership/Scalar} and
+\texttt{Auctions/Partnership/Sharp}, with further files in
+\texttt{Auctions/Partnership/Extremal}.
 
 \paragraph{Sellers without regularity.} The formal proof of Theorem~\ref{thm:certificate-all} and
 Corollary~\ref{cor:lower-all} (the theorems \lean{Discrete.hasGeneralCertificate} and
@@ -90,7 +97,8 @@ $R=\max(r,1-r)$ (Table~\ref{tab:lean-law}; Appendix~\ref{app:statements} quotes 
 \begin{itemize}
   \item $\frac78\le\rho_{\mathrm{int}}(\frac12)\le\frac{968582}{1000000}$, and
   $\frac78\FB_{1/2}\le\SB^{\mathrm{int}}_{1/2}$ for every pair of value laws
-  (Theorem~\ref{thm:pd-seven});
+  (Theorem~\ref{thm:pd-seven}; these are the earlier bounds, and the value is given below
+  under ``The value at equal shares'');
   \item $\rho_{\mathrm{int}}(1-r)=\rho_{\mathrm{int}}(r)$ for every real $r$, and
   $\rho_{\mathrm{int}}(r)\le1$;
   \item quasi-concavity: $\min(\rho_{\mathrm{int}}(r'),\rho_{\mathrm{int}}(r''))\le
@@ -114,6 +122,78 @@ use the bilateral one-half theorem ($\rho\ge\frac12$, the branch $1/(2R)$ of $L$
 $\frac12$ at the endpoints) are not machine checked for arbitrary laws, because the bilateral
 theorem is formalized only for the class $\Dcal$.
 
+\emph{The value at equal shares.} For the ratio $\rho_{\mathrm{int}}$ the library proves the
+case of Theorem~\ref{thm:pd-sharp} for laws with bounded supports. In the statements below
+the \emph{formal constant} is the value at $\frac12$ of the formal function \lean{Extremal.B},
+that is, $\inf\{\UB_{1/2}/\FB_{1/2}:0<x<\frac12,\ 0<k<1\}$. The following are machine checked
+(Table~\ref{tab:lean-law}; Appendix~\ref{app:statements} quotes the first two):
+\begin{itemize}
+  \item $\rho_{\mathrm{int}}(\frac12)$ is equal to the formal constant
+  (\lean{LawTwoPartner.rho_half_eq});
+  \item $\frac{968579669716}{10^{12}}\le\rho_{\mathrm{int}}(\frac12)\le
+  \frac{968579669717}{10^{12}}$ (\lean{LawTwoPartner.rho_half_enclosure});
+  \item the infimum that defines the formal constant is attained at some parameters
+  $0<x<\frac12$, $0<k<1$ (\lean{Extremal.B_half_isLeast}), and the formal constant lies in the
+  same interval (\lean{Extremal.B_half_enclosure});
+  \item for every pair of value laws, $\SB^{\mathrm{int}}_{1/2}$ is at least the formal
+  constant times $\FB_{1/2}$ (\lean{LawTwoPartner.B_half_mul_firstBest_le_secondBest}), and the
+  infimum $\rho_{\mathrm{int}}(\frac12)$ is attained by a pair of value laws, the pair of laws
+  of the family at some parameters $0<x<\frac12$, $0<k<1$
+  (\lean{LawTwoPartner.exists_family_ratio_eq_rho_half}).
+\end{itemize}
+
+\emph{Limits of these statements.} They are statements in the formal model described above:
+the value laws are carried by bounded intervals, the interval being part of the data of a law,
+and the mechanisms are Bayesian incentive compatible and interim individually rational at
+every value of the two intervals, whether or not it is in the support, and budget balanced at
+every profile of values in the two intervals (ex post). The feasible set of the formal model is contained in that of the model with
+the constraints on the supports, so the formal lower bound is the stronger statement, and it
+gives the same bound for $\SB_{1/2}$ of every instance, by the comparison of the two models
+recalled above, which is an argument of this paper and not a Lean statement; the upper bound
+by the family was formal before. Laws with unbounded support are not value laws of the library, and the formal
+statements say nothing about them: the extension of Theorem~\ref{thm:pd-sharp} to laws with
+finite means (Theorem~\ref{thm:pd-finite}, Proposition~\ref{prop:pd-sharp-means}) is proved
+on paper only. The formal constant is the infimum over the whole rectangle of parameters
+$0<x<\frac12$, $0<k<1$, and $B(\frac12)$ is the infimum over the admissible parameters only,
+so the formal constant is at most $B(\frac12)$. The two agree because the parameters at
+which the minimum over the rectangle is attained are admissible (Theorem~\ref{thm:pd-sharp}(b)
+and its proof); this step is not machine checked. The enclosure of
+$\rho_{\mathrm{int}}(\frac12)$ to twelve digits does not depend on it. Also not formalized:
+the strict inequality $B(\frac12)<968579669717/10^{12}$ of Theorem~\ref{thm:pd-sharp}(c),
+the formal upper bound not being strict; the statement that the minimum is attained at one
+instance only; the equality of the second best with the value of the dual on finite supports
+(Proposition~\ref{prop:pd-dual}), of which the formal proof states only the inequality that
+is used; and the programs in integer arithmetic behind
+Lemma~\ref{lem:pd-cert} and Proposition~\ref{prop:pd-rational}. The formal proof does not
+use these programs, and the proof on paper does not use the formal proof: the programs
+remain an independent route to the same constant, and that route is not formal.
+
+\emph{The formal proof.} It follows the route of
+Sections~\ref{sec:pd-dual}--\ref{sec:pd-sharp-proof}. The upper bound is that of the family.
+For the lower bound, the inequality between the formal constant times the first best and the
+second best is first proved for finite instances, with finitely many types on each side and
+the constraints at the types only, and with the budget balanced ex ante: a duality step reduces it to an inequality for every dual
+point (a budget multiplier and anchor weights on each side), which is proved for
+nondecreasing virtual values by a comparison with mixtures of power laws, and in general
+through the ironed virtual values and the extreme points of a convex set of value vectors.
+The constant enters through a scalar inequality in three parameters, which is reduced to the
+diagonal and checked on covers by boxes. The bound then passes to pairs of laws with finite
+support, whose mechanisms are extended to every value of the two intervals, and to all pairs
+of value laws. The formal proof differs from the proof on paper in three respects. First, in
+the domination of threshold laws by mixtures of power laws (Lemma~\ref{lem:pd-dom}) the
+mixing measure that the formal proof constructs has finitely many atoms. Second, the covers
+by boxes are not those of Appendix~\ref{app:sharp-cert}: they were produced anew for the
+formal interval evaluator, by a search that bisects a box until the evaluator accepts it,
+and the search is not trusted, since Lean checks the covers that it produces. They consist
+of $11{,}152$ boxes of an outer cover, $3{,}300$ of a cover of the diagonal and $64$ for
+a convexity condition, and the upper bound uses one parameter point at which $A=x^k$ and $k$ are rational. Each box is
+evaluated by the kernel of Lean, with an interval evaluator on integers whose soundness is a
+theorem of the library (\lean{Scalar.checkLeaf_sound}); \texttt{native\_decide} is not used.
+Third, the passage from finite instances to all pairs of value laws is made by rounding each
+value down to a grid, which gives laws with finite support on the same intervals; it takes
+the place of the limit argument of Theorem~\ref{thm:pd-finite} and covers laws on bounded
+intervals only.
+
 \paragraph{How it is checked.} Lean's kernel checks every proof step against the rules of the
 underlying type theory. A check script, run by continuous integration on every push and pull
 request, makes four tests. (1) It builds the whole library; the build fails if any proof does not
@@ -121,7 +201,7 @@ check. (2) It fails if the build reports a declaration that uses the placeholder
 \texttt{sorry}, and it scans every Lean source file for the tokens \texttt{sorry},
 \texttt{admit} and \texttt{native\_decide} and for any \texttt{axiom} declaration: the
 development contains no unproved placeholder and adds no axiom of its own. (3) For each of the
-153 theorems listed as headlines in an audit file (for this paper: Lemma~\ref{lem:ms}(b),
+213 theorems listed as headlines in an audit file (among them, for this paper: Lemma~\ref{lem:ms}(b),
 Theorems~\ref{thm:weak-duality}, \ref{thm:tight}, \ref{thm:lower}, \ref{thm:reduction}
 and~\ref{thm:certificate}, the first part of Corollary~\ref{cor:half},
 Proposition~\ref{prop:decomposition}, Lemma~\ref{lem:planar}, the mirror symmetry and the two
@@ -129,12 +209,16 @@ lower bounds derived from it, Theorem~\ref{thm:certificate-all} and
 Corollary~\ref{cor:lower-all} with the reduction of the latter to the former, the buyer-wise
 identity for rules without the triangular restriction, two theorems that relate the certificate
 property for all sellers to Definition~\ref{def:certificate}, sixteen theorems on
-partnerships for Part~I with distributions in $\Dcal$, and twenty-seven on partnerships with
-arbitrary laws), it prints the axioms on which the proof depends and fails unless they
+partnerships for Part~I with distributions in $\Dcal$, twenty-seven on partnerships with
+arbitrary laws, and the main theorems on the value at equal shares, with the steps
+of their proof, the soundness of the interval evaluator and the covers), it prints the axioms on which the proof depends and fails unless they
 are among \texttt{propext}, \texttt{Classical.choice} and \texttt{Quot.sound}, the three
 standard axioms of Lean's logic (propositional extensionality, choice, and soundness of
 quotients). (4) It performs the same axiom test on every declaration of every module of the
-library, 4{,}243 declarations in all, including auxiliary ones that Lean creates automatically.
+library, 11{,}050 declarations in all, including auxiliary ones that Lean creates automatically.
+The counts $213$ and $11{,}050$ refer to the version of the repository
+\url{https://github.com/AsianJeff2/equal-partnership-sharp-constant} that contains the file
+\texttt{Auctions/Partnership/Sharp/Main.lean}.
 
 \paragraph{What the check does not certify.} A machine check certifies that the formal
 statements follow from the formal definitions, not that the definitions mean what the economics
@@ -403,6 +487,13 @@ Theorem~\ref{thm:pd-family}(a),(c), without admissibility; $\rho_{\mathrm{int}}(
   \lean{Extremal.rho_le_UB_div_FB}, \lean{Extremal.rho_le_B}; \lean{Extremal.rho_half_le}
   & \lean{Extremal/Dual}$^\ddagger$, \lean{Extremal/FirstBest}$^\ddagger$,
   \lean{Extremal/Main}$^\ddagger$, \lean{Extremal/Numeric}$^\ddagger$ \\
+Theorem~\ref{thm:pd-sharp} for laws on bounded intervals, with the formal constant in the
+  place of $B(\frac12)$
+  & \lean{rho_half_eq}, \lean{rho_half_enclosure}, \lean{B_half_mul_firstBest_le_secondBest},
+  \lean{exists_family_ratio_eq_rho_half}; \lean{Extremal.B_half_isLeast},
+  \lean{Extremal.B_half_enclosure}
+  & \lean{Sharp/Main}$^\ddagger$, \lean{Extremal/Minimum}$^\ddagger$,
+  \lean{Extremal/Enclosure}$^\ddagger$ \\
 \bottomrule
 \end{tabularx}
 \caption{Results of Part~I for arbitrary laws on compact intervals, with the constraints on the
@@ -433,8 +524,10 @@ mechanisms is formalized. Within these limits the results of the paper fall into
 and~\ref{tab:lean-law}):
 \begin{itemize}
   \item for arbitrary laws on compact intervals and the ratio $\rho_{\mathrm{int}}$, the
-  statements listed in the paragraph ``Arbitrary laws'' above, among them
-  $\frac78\le\rho_{\mathrm{int}}(\frac12)\le\frac{968582}{1000000}$;
+  statements listed in the paragraph ``Arbitrary laws'' above, among them the value at
+  equal shares, $\frac{968579669716}{10^{12}}\le\rho_{\mathrm{int}}(\frac12)\le
+  \frac{968579669717}{10^{12}}$ with $\rho_{\mathrm{int}}(\frac12)$ equal to the formal
+  constant, within the limits stated there;
   \item every theorem, proposition and lemma of Sections~\ref{sec:model}--\ref{sec:cert}, some
   under auxiliary names not listed in Table~\ref{tab:lean}: the
   benchmarks, the Myerson--Satterthwaite characterization, weak and strong duality, the
@@ -504,22 +597,23 @@ and~\ref{tab:lean-law}):
   Appendix~\ref{app:cert}; Theorem~\ref{thm:pd-L2} and the quantile-split rule at shares other
   than $\frac12$; Theorem~\ref{thm:pd-effint}; Theorem~\ref{thm:pd-finite}; and
   Proposition~\ref{prop:pd-staircase}.
-  \item The value at equal shares: Theorem~\ref{thm:pd-sharp}, that is,
-  $\rho(\frac12)=B(\frac12)$ with
-  $\frac{968579669716}{10^{12}}\le\rho(\frac12)\le\frac{968579669717}{10^{12}}$, and everything
-  in Sections~\ref{sec:pd-sharp}--\ref{sec:pd-sharp-proof} and Appendix~\ref{app:sharp}: the
-  dual on finite supports (Proposition~\ref{prop:pd-dual}), the reduction to two-level laws
-  (Propositions~\ref{prop:pd-regular} and~\ref{prop:pd-irregular}), the constant
-  (Proposition~\ref{prop:pd-constant}), the passage from finite supports to all pairs of
-  independent laws with finite means (Theorem~\ref{thm:pd-finite}) and the scope statements
-  of Proposition~\ref{prop:pd-sharp-means}. This result is proved on paper, is
-  computer-assisted, and is not machine checked: the interval computations of
+  \item The value at equal shares beyond the case of laws on bounded intervals.
+  Theorem~\ref{thm:pd-sharp}, that is, $\rho(\frac12)=B(\frac12)$ with
+  $\frac{968579669716}{10^{12}}\le\rho(\frac12)\le\frac{968579669717}{10^{12}}$, covers all
+  pairs of independent laws with finite means and the mechanisms of
+  Definition~\ref{def:pd-mech}, with integrable payments; the machine-checked statements are
+  those of the paragraph ``The value at equal shares'' above, for value laws on bounded
+  intervals and the ratio $\rho_{\mathrm{int}}$. Not machine checked are the passage from
+  finite supports to all pairs of independent laws with finite means
+  (Theorem~\ref{thm:pd-finite}), the scope statements of
+  Proposition~\ref{prop:pd-sharp-means}, the strict inequality of part~(c), the uniqueness of
+  the minimizer and its admissibility, and the statements of
+  Sections~\ref{sec:pd-sharp}--\ref{sec:pd-sharp-proof} and Appendix~\ref{app:sharp} in the
+  form given there, among them the equality of Proposition~\ref{prop:pd-dual}: the formal
+  proof follows the same route with statements of its own, for finite instances and for value
+  laws. The proof on paper is computer-assisted: the interval computations of
   Lemma~\ref{lem:pd-cert} are programs outside the formal development, two of them, written
-  separately, both in integer arithmetic. The theorem covers all pairs of independent laws
-  with finite means and the mechanisms of Definition~\ref{def:pd-mech}, with integrable
-  payments. The machine-checked
-  enclosure at equal shares remains
-  $\frac78\le\rho_{\mathrm{int}}(\frac12)\le\frac{968582}{1000000}$.
+  separately, both in integer arithmetic. The formal proof does not use them.
   \item Other results of Part~I: Lemma~\ref{lem:pd-budget} on weak budget balance,
   Proposition~\ref{prop:pd-necessity} (necessity of the budget test for interval supports),
   the two-uniforms case of Example~\ref{ex:pd-estar}(i), and
@@ -545,7 +639,8 @@ Theorem~\ref{thm:pd-463}, the enclosure of Proposition~\ref{prop:pd-rational} an
 computations of Lemma~\ref{lem:pd-cert} behind Theorem~\ref{thm:pd-sharp}: they are exact or
 outward-rounded computations, not floating-point evaluations, but they are carried out by
 programs outside the formal development and are not machine checked in the sense of this
-section. The linear-programming computations of Sections~\ref{sec:pd-numbers}
+section. The formal proof of the value at equal shares does not use them; its interval
+computations are part of the formal development and are evaluated by the kernel of Lean. The linear-programming computations of Sections~\ref{sec:pd-numbers}
 and~\ref{sec:pd-open}, Remark~\ref{rem:pd-2x2-numerical}, and the other values marked as
 numerical, are numerical evidence only; the results of Appendix~\ref{app:further}, among them
 the shoot-out bound quoted in Section~\ref{sec:pd-open}, are proved on paper only; Conjecture~\ref{conj:pd-K1} at shares other than $\frac12$ (at $\frac12$ it is

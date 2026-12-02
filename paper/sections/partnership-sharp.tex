@@ -17,8 +17,12 @@ states the result, and Sections~\ref{sec:pd-dual}--\ref{sec:pd-sharp-proof} prov
 is written out in this paper except the finite computations of Lemma~\ref{lem:pd-cert}: the
 minimization of an explicit function of three real variables over a box, and the enclosure of
 one value of that function (Proposition~\ref{prop:pd-rational}). Both are carried out by
-interval arithmetic on a computer. The result is therefore \emph{proved on paper,
-computer-assisted, and not machine checked}: no part of it is formalized in Lean.
+interval arithmetic on a computer. The result is therefore \emph{proved on paper and
+computer-assisted}. Its case of laws with bounded supports is in addition \emph{machine
+checked in Lean}, in the model with constraints on intervals of Section~\ref{sec:pd-bench},
+by a formal proof that does not use these computations; the last paragraph of
+Section~\ref{sec:pd-sharp-proof} and Section~\ref{sec:formal} state what is checked and what
+is not.
 
 \paragraph{Power laws and the constant.}
 For $k\in(0,1)$ and $A\in[0,1]$ let $\PL{A,k}$ be the law of
@@ -95,7 +99,9 @@ attained by the instance $I(x^\ast,k^\ast)$ of the family of Section~\ref{sec:pd
 function $\mathcal R(\frac12,x,k)$ is explicit up to one incomplete beta integral. Parts~(b)
 and~(c) are computer-assisted: they use the interval computations of
 Lemma~\ref{lem:pd-cert}, which are carried out in integer arithmetic. The theorem is proved on
-paper and is not machine checked.
+paper; its case of laws with bounded supports is also machine checked in Lean, for the ratio
+$\rho_{\mathrm{int}}$ of Section~\ref{sec:pd-bench} and with the limits stated in
+Section~\ref{sec:formal}.
 \end{theorem}
 
 The class of laws in the theorem is the largest for which the ratio is defined, and the class
@@ -926,9 +932,21 @@ finite means; (c) is Lemma~\ref{lem:pd-types}; (d) is Remark~\ref{rem:pd-integra
 \end{proof}
 
 \paragraph{What is and is not machine checked.}
-Nothing in Sections~\ref{sec:pd-sharp}--\ref{sec:pd-sharp-proof} is formalized. The
-machine-checked statements about equal shares remain those of Section~\ref{sec:formal}: the
-bounds $\frac78\le\rho_{\mathrm{int}}(\frac12)\le0.968582$ in the model with constraints on
-intervals. The interval computations behind Lemma~\ref{lem:pd-cert} are computer programs
+The library of Section~\ref{sec:formal} contains a formal proof, along the route of
+Sections~\ref{sec:pd-dual}--\ref{sec:pd-sharp-proof}, of the case of
+Theorem~\ref{thm:pd-sharp} for laws with bounded supports. It is a statement about the ratio
+$\rho_{\mathrm{int}}$ of the model with constraints on intervals
+(Section~\ref{sec:pd-bench}): $\rho_{\mathrm{int}}(\frac12)$ is the infimum of
+$\mathcal R(\frac12,x,k)$ over $0<x<\frac12$, $0<k<1$, this infimum is attained, and
+$968579669716/10^{12}\le\rho_{\mathrm{int}}(\frac12)\le968579669717/10^{12}$.
+Section~\ref{sec:formal} gives the Lean names, the formal model, the differences between the
+formal proof and the proof above, and the limits. Not formalized are: the extension to laws
+with finite means and unbounded supports; the strict inequality of part~(c); the uniqueness
+of the minimizer and its admissibility, by which the formal infimum is identified with
+$B(\frac12)$ (the enclosure of $\rho_{\mathrm{int}}(\frac12)$ does not depend on this
+step). The interval computations behind
+Lemma~\ref{lem:pd-cert} are computer programs
 whose outputs are trusted, in the sense made precise in Appendix~\ref{app:sharp-cert}; they
-are not proofs checked by a proof assistant.
+are not proofs checked by a proof assistant. The formal proof does not use them: its interval
+computations are evaluated by the kernel of Lean. The proof on paper, with these programs,
+does not use the formal proof, so the two are independent routes to the same constant.
