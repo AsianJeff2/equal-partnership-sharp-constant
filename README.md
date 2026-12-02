@@ -10,7 +10,8 @@ rho(1/2) = B(1/2),        968579669716 / 10^12  <=  rho(1/2)  <  968579669717 / 
 ```
 
 so `rho(1/2) = 0.968579669716...` (the first twelve digits are certified; nothing is claimed
-about the later ones). Here `rho(1/2)` is the infimum of `SB_{1/2} / FB_{1/2}` over all pairs
+about the later ones; the strict upper inequality is the paper's claim and is proved on paper
+only, while Lean proves the enclosure with `<=`, see the status below). Here `rho(1/2)` is the infimum of `SB_{1/2} / FB_{1/2}` over all pairs
 of independent value laws with finite means that are not the same point mass (exactly the pairs
 with `0 < FB_{1/2} < infinity`), the mechanisms being those of Definition 2.1 of the paper
 (Borel allocation rule, payments integrable together with their sections at every frozen
@@ -29,8 +30,9 @@ incentive and participation constraints hold at every value of the two intervals
 the supports, the budget is balanced ex post, and `B(1/2)` is the infimum of the family's bound
 over all parameters `0 < x < 1/2`, `0 < k < 1`. The Lean proofs use only the three standard
 axioms of Lean with mathlib, and their interval computations are evaluated by Lean's kernel (no
-`native_decide`). The lower bound carries over to the model with the constraints on the supports
-only, whose feasible set is larger.
+`native_decide`). As a remark that is not machine checked (not a Lean statement): the lower
+bound carries over to the model with the constraints on the supports only, whose feasible set
+is larger.
 
 In the generality of the paper (laws with finite means, unbounded supports allowed) Theorem 4.12
 is proved on paper, with a computer-assisted step (interval computations in integer arithmetic,
