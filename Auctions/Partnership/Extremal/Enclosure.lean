@@ -16,7 +16,8 @@ over `0 < x < 1 / 2`, `0 < k < 1`.
   `968579669716 / 10 ^ 12`: on the diagonal of the scalar problem the inequality
   `968579669716 / 10 ^ 12 * Dxy x x k ≤ psi (x ^ k) (x ^ k)` holds for all `x ∈ [0, 1]`,
   `0 < k < 1` (`mul_Dxy_diag_le_psi_of_le`), by `Scalar.diag_cover` where
-  `1 / 2 ≤ x ^ k` and `1 / 32 ≤ k ≤ 1 / 2`, and by `mul_Dxy_le_psi_of_not_box` elsewhere.
+  `1 / 2 ≤ x ^ k`, `1 / 32 ≤ k ≤ 1 / 2` and `x < 1 / 2`, and by `mul_Dxy_le_psi_of_not_box`
+  elsewhere (in particular where `x ≥ 1 / 2`).
 * Upper bound (`B_half_upper`).  At the atom mass `a₁` and the exponent `k₁` of
   `Scalar.upper_point`, the pair `(x₁, k₁)` with `x₁ = a₁ ^ (1 / k₁)` is a parameter point of
   the family (`x₁_k₁_mem_params`), and its bound is at most `968579669717 / 10 ^ 12`

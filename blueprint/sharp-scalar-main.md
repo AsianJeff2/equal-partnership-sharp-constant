@@ -70,6 +70,11 @@ What is used: the four statements `outer_cover`, `anti_cover`, `diag_cover`, `up
 13. **`B_half_mul_Dxy_le_psi`.** *Proof.* Outside the open core: item 10 with `c = B (1/2)`
     (item 6). In the open core, which is contained in `C`: item 11 with `c = B (1/2)` (item 7)
     and item 12 at `m`, which lies in `[163/200, 7/8]`; item 1 converts `DAB` to `Dxy`.
+    The statement is in multiplied form and assumes no positivity of `Dxy x y k`: at
+    `(x, y) = (1, 0)` and `(0, 1)` both `Dxy x y k` and `psi (x^k) (y^k)` are `0`, so the ratio
+    is not defined there. Corollary `B_half_le_psi_div_Dxy`: for `x, y ∈ [0, 1]`, `0 < k < 1`
+    with `0 < Dxy x y k`, `B (1/2) ≤ psi (x^k) (y^k) / Dxy x y k` (`le_div_iff₀`). No statement
+    about an infimum of the ratio over the three parameters is made.
 
 Regions. The hypothesis of `mul_Dxy_le_psi_of_not_box` is the negation of
 `A ≥ 1/2, B ≥ 1/2, 1/32 ≤ k ≤ 1/2, x + y < 1`; its complement lies in the closed box `K`, on
@@ -81,7 +86,9 @@ closure `anti_cover` is stated. So the three regions cover `[0, 1]² × (0, 1)` 
 
 14. `mul_Dxy_diag_le_psi_of_le`. For `c ≤ L`, `x ∈ [0, 1]`, `0 < k < 1`:
     `c * Dxy x x k ≤ psi (x^k) (x^k)`. *Proof.* As item 10 on the diagonal, with `diag_cover`
-    in `K` and `mul_Dxy_le_psi_of_not_box` outside (`L ≤ 31/32`).
+    at the points with `(x^k, k)` on the diagonal of `K` and `x < 1/2`, and
+    `mul_Dxy_le_psi_of_not_box` at all other points, in particular those with `x ≥ 1/2`
+    (`L ≤ 31/32`).
 15. `B_half_lower`: `L ≤ B (1/2)`. *Proof.* `le_csInf`, items 3 and 14.
 16. `a₁`, `k₁` are the numbers of `upper_point`, `x₁ = a₁^(1/k₁)`. `x₁_k₁_mem_params`:
     `(x₁, k₁)` is a parameter point (item 8 and `upper_point_mem`).
@@ -123,3 +130,5 @@ Nothing is stated about uniqueness of the minimizer.
    lower bound of `B_half_enclosure`.
 3. The planned names and statements `bddBelow_ratio_half`, `B_half_le`,
    `B_half_mul_Dxy_le_psi`, `B_half_isLeast`, `B_half_enclosure` are unchanged.
+4. One statement was added to the planned ones: `B_half_le_psi_div_Dxy`, the inequality of
+   item 13 as a bound on the ratio at the points with `0 < Dxy x y k`.

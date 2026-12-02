@@ -15,8 +15,11 @@ For `x, y ∈ [0, 1]` and `0 < k < 1`,
 `B (1 / 2) * Dxy x y k ≤ psi (x ^ k) (y ^ k)` (`Extremal.B_half_mul_Dxy_le_psi`),
 
 where `B (1 / 2)` is the infimum of the ratio `psi (x ^ k) (x ^ k) / Dxy x x k` over the
-diagonal points with `0 < x < 1 / 2`.  So the infimum of the ratio `psi / Dxy` over the three
-parameters is its infimum over the diagonal.
+diagonal points with `0 < x < 1 / 2`, `0 < k < 1` (`B_half_eq_sInf`).  So at every point with
+`0 < Dxy x y k` the ratio `psi (x ^ k) (y ^ k) / Dxy x y k` is at least `B (1 / 2)`
+(`Extremal.B_half_le_psi_div_Dxy`).  The ratio is not defined at `(x, y) = (1, 0)` and
+`(0, 1)`, where `Dxy` and `psi` are both `0`; the inequality in multiplied form holds there
+too.
 
 Write `A = x ^ k`, `B = y ^ k` and call *core* the box `[163/200, 7/8]² × [3/50, 1/10]` of
 `(A, B, k)`.  The proof has three regions.
@@ -25,7 +28,7 @@ Write `A = x ^ k`, `B = y ^ k` and call *core* the box `[163/200, 7/8]² × [3/5
   holds for every constant at most `31 / 32` (`mul_Dxy_le_psi_of_not_box`).
 * In that box and outside the open core it holds for every constant at most `968582 / 10 ^ 6`
   (`Scalar.outer_cover`).  These two regions are `mul_Dxy_le_psi_of_not_core`; the constant
-  `B (1 / 2)` is admitted by `B_half_le`.
+  `B (1 / 2)` is such a constant by `B_half_le`.
 * On the core, for a constant `c ≥ 7 / 8`, the function `psi - c * DAB` at `(A, B, k)` is at
   least its value at the diagonal point `((A + B) / 2, (A + B) / 2, k)`
   (`psi_sub_mul_DAB_diag_le_of_core`, from `psi_sub_mul_DAB_antidiag` and `Scalar.anti_cover`),
@@ -171,8 +174,10 @@ theorem B_half_mul_DAB_diag_le_psi_of_core {a k : ℝ} (ha : a ∈ Icc (163 / 20
 /-- **Headline** The scalar inequality at the constant `B (1 / 2)`: for `x, y ∈ [0, 1]` and
 `0 < k < 1`, `B (1 / 2) * Dxy x y k ≤ psi (x ^ k) (y ^ k)`.  Here `B (1 / 2)` is the infimum of
 `UB (1 / 2) x k / FB (1 / 2) x k = psi (x ^ k) (x ^ k) / Dxy x x k` over `0 < x < 1 / 2`,
-`0 < k < 1`, so the ratio `psi / Dxy` of the three-parameter problem is bounded below by its
-infimum over these diagonal points.
+`0 < k < 1` (`B_half_eq_sInf`).  The statement is in multiplied form: no positivity of
+`Dxy x y k` is assumed, and `Dxy` is `0` at `(x, y) = (1, 0)` and `(0, 1)`.  The form with the
+ratio `psi (x ^ k) (y ^ k) / Dxy x y k`, at the points with `0 < Dxy x y k`, is
+`B_half_le_psi_div_Dxy`.
 
 Proof sketch.  If `(x ^ k, y ^ k, k)` is not in the open core:
 `mul_Dxy_le_psi_of_not_core B_half_le`.  Otherwise the point is in the closed core;
@@ -195,6 +200,29 @@ theorem B_half_mul_Dxy_le_psi (hx : x ∈ Icc (0:ℝ) 1) (hy : y ∈ Icc (0:ℝ)
     rw [DAB_rpow hx.1 hy.1 hk.1.ne'] at h1
     linarith
   · exact mul_Dxy_le_psi_of_not_core B_half_le hx hy hk hC
+
+/-- The scalar inequality at the constant `B (1 / 2)` as a bound on the ratio: for
+`x, y ∈ [0, 1]` and `0 < k < 1` with `0 < Dxy x y k`,
+`B (1 / 2) ≤ psi (x ^ k) (y ^ k) / Dxy x y k`.
+
+Proof sketch.  `(le_div_iff₀ hD).2` applied to `B_half_mul_Dxy_le_psi`. -/
+theorem B_half_le_psi_div_Dxy (hx : x ∈ Icc (0:ℝ) 1) (hy : y ∈ Icc (0:ℝ) 1)
+    (hk : k ∈ Ioo (0:ℝ) 1) (hD : 0 < Dxy x y k) :
+    B (1 / 2) ≤ psi (x ^ k) (y ^ k) / Dxy x y k :=
+  (le_div_iff₀ hD).2 (B_half_mul_Dxy_le_psi hx hy hk)
+
+/-- Sanity check: at the corner `(x, y) = (1, 0)` both sides of the scalar inequality are `0`,
+so the ratio `psi / Dxy` is not defined there. -/
+example (hk : 0 < k) : Dxy 1 0 k = 0 ∧ psi ((1:ℝ) ^ k) ((0:ℝ) ^ k) = 0 := by
+  constructor
+  · unfold Dxy
+    split_ifs with h
+    · norm_num at h
+    · rw [Real.one_rpow, Real.zero_rpow hk.ne']
+      ring
+  · rw [Real.one_rpow, Real.zero_rpow hk.ne']
+    unfold psi
+    ring
 
 /-- Sanity check: the open core is contained in the box left by the boundary statements, and
 the core is contained in the open unit square of atom masses. -/
