@@ -638,7 +638,7 @@ the Lean proof for laws on bounded intervals and this presentation.
   author       = {Park, Michael},
   title        = {Ownership and the Worst-Case Efficiency of Partnership Dissolution},
   year         = {2026},
-  note         = {Working draft; the paper's proof of the value at equal shares is computer-assisted and not machine checked},
+  note         = {Working draft; the value at equal shares is machine checked in Lean for laws on bounded intervals, and proved on paper, with a computer-assisted step, for laws with finite means},
   howpublished = {\url{https://github.com/AsianJeff2/equal-partnership-sharp-constant}}
 }
 
