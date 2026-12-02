@@ -280,6 +280,18 @@ import Auctions.Partnership.Scalar.Eval.Sound
 import Auctions.Partnership.Scalar.Eval.SoundPre
 import Auctions.Partnership.Scalar.Main
 import Auctions.Partnership.Scalar.Ratio
+import Auctions.Partnership.Sharp.BridgeWeights
+import Auctions.Partnership.Sharp.BridgeRows
+import Auctions.Partnership.Sharp.BridgeSlope
+import Auctions.Partnership.Sharp.BridgeEnvelope
+import Auctions.Partnership.Sharp.BridgeRule
+import Auctions.Partnership.Sharp.FiniteBridge
+import Auctions.Partnership.Sharp.Cells
+import Auctions.Partnership.Sharp.CoarseRent
+import Auctions.Partnership.Sharp.CoarseRule
+import Auctions.Partnership.Sharp.Coarsening
+import Auctions.Partnership.Sharp.MonotoneShift
+import Auctions.Partnership.Sharp.Reduction
 import Auctions.Partnership.SpecialCases
 import Auctions.Partnership.TradingMechanism
 import Auctions.Partnership.TwoLot
@@ -837,6 +849,18 @@ constraints of the mechanisms hold at every value of the two intervals):
 * `Auctions.Partnership.Law.SurplusSlater` — a rule with positive surplus, and the bound on the
   gains of rules whose surplus is at least `-δ`.
 
+From laws with finite support to all value laws, by rounding valuations down to a grid:
+
+* `Auctions.Partnership.Sharp.Cells` — the grid map, the coarsened law of a value law (same
+  interval, finite support) and the prior of two coarsened laws.
+* `Auctions.Partnership.Sharp.MonotoneShift` — lowering the argument of a monotone function by
+  at most `δ` changes its primitive by at most `δ` times its total variation.
+* `Auctions.Partnership.Sharp.CoarseRule` — a rule for the coarsened laws as a rule for the laws:
+  interim slopes, gains and the first best.
+* `Auctions.Partnership.Sharp.CoarseRent` — its envelopes, least rents and surplus.
+* `Auctions.Partnership.Sharp.Coarsening` — if `c * firstBest ≤ secondBest` for all pairs of laws
+  with finite support, then for all pairs of value laws (shares in `(0, 1)`, `c ≥ 0`).
+
 An upper bound on the worst-case ratio from an explicit family of pairs of laws (partner `0`:
 `P(v > t) = (x / t) ^ k` on `[x, 1)` and an atom at `1`; partner `1`: the law of `1 - v`):
 
@@ -970,6 +994,25 @@ The derivative of the scalar denominator in the exponent `k`, and series bounds 
 * `Auctions.Partnership.Extremal.Enclosure` —
   `968579669716 / 10 ^ 12 ≤ B (1 / 2) ≤ 968579669717 / 10 ^ 12`.
 * `Auctions.Partnership.Extremal.Minimum` — the infimum `B (1 / 2)` is attained.
+Finite instances and value laws with finite support at equal shares:
+
+* `Auctions.Partnership.Sharp.BridgeWeights`, `Auctions.Partnership.Sharp.BridgeRows` — the
+  mixture of rows given to a value outside the support of a finite instance: the weights on the
+  types, their values in the four positions of a value.
+* `Auctions.Partnership.Sharp.BridgeSlope`, `Auctions.Partnership.Sharp.BridgeEnvelope` — the
+  net share of the mixture as a nondecreasing step function, and its integrals in terms of the
+  utilities.
+* `Auctions.Partnership.Sharp.BridgeRule` — the rule of a finite instance extended to all
+  profiles of values: its gains and interim slopes under the laws of the two sides.
+* `Auctions.Partnership.Sharp.FiniteBridge` — two value laws with finite support are the laws
+  of the two sides of a finite instance; the second best of the instance is at most the second
+  best of the laws, and the first bests are equal.
+
+The reduction to finite instances at equal shares:
+
+* `Auctions.Partnership.Sharp.Reduction` — a constant `c ∈ [0, 1]` with
+  `c * I.fb ≤ I.secondBest` for every finite instance `I` is at most the worst-case ratio
+  `rho (1 / 2)` over all pairs of value laws.
 
 Symmetric auctions with affiliated signals (Milgrom and Weber):
 

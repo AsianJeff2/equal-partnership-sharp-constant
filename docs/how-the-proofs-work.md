@@ -208,7 +208,10 @@ inverse kernel of the finite-type dual (Step 11), the ironing of a finite weight
 (Step 12), an interval arithmetic the Lean kernel can evaluate (Step 13), the budget surplus of
 a rule for arbitrary laws (Step 14), and the inequality of the scalar problem outside a bounded
 box (Step 15), with series bounds, a closed form and a reduction to the diagonal for the scalar
-problem (Step 9).
+problem (Step 9), the comparison of a finite instance with the pair of laws of its two sides
+(Step 19), the reduction from all pairs of laws to pairs of laws with finite support
+(Step 20), and, combining the two, that a lower bound on the ratio of every finite instance is a
+lower bound on `rho(1/2)` (Step 21).
 
 ## 2. The model in Lean
 
@@ -2934,6 +2937,81 @@ The test of Step 16 is applied to every box of four covers. Write
   at the parameter point of `Scalar.upper_point` the bound is at most `968579669717/10^12`.
 
 The step from the scalar inequality to `rho(1/2) = B(1/2)` is not formalized.
+### Step 19. Finite instances and laws with finite support (`Partnership/Sharp/`)
+
+A finite instance at equal shares imposes incentive compatibility and individual rationality at
+its types only; the problem for two value laws imposes them at every value of the two intervals.
+When the laws are the sums of the point masses of the instance, the second best of the laws is
+at least that of the instance, and the two first bests agree.
+
+- From laws to instances (`FiniteBridge.lean`). A pair of laws with finite support is written
+  as sums of point masses at strictly increasing values with positive weights summing to `1`
+  (Step 14), which is a finite instance (`ValueLaw.exists_instance_of_hasFiniteSupport`).
+- Extending a rule (`BridgeWeights.lean`, `BridgeRows.lean`, `BridgeRule.lean`). Take a feasible
+  rule and utilities of the instance. A value between two consecutive types gets the mixture of
+  the two neighbouring rows whose interim net share is the slope of the utilities between the
+  two types; this slope lies between the net shares of the two types by incentive compatibility.
+  A value below the lowest type gets the lowest row if its net share is at most `0` and the
+  constant rule `1/2` otherwise; a value above the highest type gets the highest row if its net
+  share is at least `0` and the constant rule `1/2` otherwise. The extended rule has values in
+  `[0, 1]` and agrees with the original rule at the types.
+- Slopes and envelopes (`BridgeSlope.lean`, `BridgeEnvelope.lean`). The interim net share of the
+  extended rule is a nondecreasing step function of the value; its integral between two types is
+  the difference of the utilities, so the envelope interpolates the utilities linearly between
+  types and does not go below its values at the types outside them. Hence each least rent of the
+  extended rule (Step 14) is at most the expected utility of that partner in the instance.
+- Conclusion (`FiniteBridge.lean`). The laws give probability `0` to values that are not types,
+  so gains and first best are the finite sums of the instance; the budget of the instance then
+  gives a nonnegative surplus, and Step 14 makes the gains feasible for the laws
+  (`FinPartnership.Instance.secondBest_le_of_law`).
+
+### Step 20. From laws with finite support to all laws (`Partnership/Sharp/`)
+
+For a share `r` in `(0, 1)` and `c ≥ 0`, if `c · FB_r ≤ SB_r` holds for every pair of value laws
+with finite support, it holds for every pair of value laws
+(`LawTwoPartner.mul_firstBest_le_secondBest_of_forall_finiteSupport_of_mem_Ioo`); at equal shares
+the statement is made for `c` in `[0, 1]`
+(`LawTwoPartner.mul_firstBest_le_secondBest_of_forall_finiteSupport`). A value law is a
+probability law on `ℝ` that gives mass one to a bounded interval, which is part of the data.
+
+- Rounding down to a grid (`Cells.lean`). For `N` a natural number, each value is rounded down to
+  the grid `lo + ℤ / (N + 1)` of its law's interval (`gridFloor`); the image of the law is a law on
+  the same interval with finite support (`ValueLaw.coarsen`, `ValueLaw.hasFiniteSupport_coarsen`).
+- A rule for the coarsened laws as a rule for the laws (`CoarseRule.lean`). A rule `y` for the
+  coarsened laws, composed with the rounding, is a rule for the laws (`coarseRule`); it is
+  measurable and its interim slopes are monotone when those of `y` are. Its gains differ from the
+  gains of `y` for the coarsened laws by at most the width `1 / (N + 1)`, and the first best of
+  the laws is at most the first best of the coarsened laws plus the width
+  (`firstBest_le_firstBest_coarsen_add`).
+- Envelopes and least rents (`MonotoneShift.lean`, `CoarseRent.lean`). For a monotone function
+  `Q` on `[a, b]` and a map `m` that lowers its argument by at most `δ`, the integral of
+  `Q - Q ∘ m` is at most `δ · (Q b - Q a)` (`integral_sub_comp_le_of_monotoneOn`). With interim
+  slopes between `-1` and `1`, this keeps the envelope of the composed rule within one width of
+  the envelope for the coarsened laws, so each least rent rises by at most three widths
+  (`minRent_coarseRule_le`) and the surplus falls by at most seven widths
+  (`surplus_coarseRule_ge`).
+- The limit (`Coarsening.lean`). With the constant `C` of Step 14, the second best of the
+  coarsened laws is at most `SB_r + (1 + 7C) / (N + 1)` (`exists_secondBest_coarsen_le`). Applying
+  the hypothesis to the coarsened laws gives `c · FB_r ≤ SB_r + K / (N + 1)` for every `N` with a
+  fixed `K`, and letting `N` grow gives the inequality.
+
+### Step 21. The reduction to finite instances (`Partnership/Sharp/Reduction.lean`)
+
+At equal shares, let `c` be in `[0, 1]` with `c · I.fb ≤ I.secondBest` for every finite instance
+`I`. Then `c ≤ rho(1/2)` (`LawTwoPartner.le_rho_half_of_forall_instance`). The proof has three
+steps.
+
+- A pair of laws with finite support is the pair of laws of the two sides of a finite instance
+  with the same first best and a second best at most that of the laws (Step 19), so the bound
+  holds for every pair of laws with finite support
+  (`mul_firstBest_le_secondBest_of_forall_instance_of_hasFiniteSupport`).
+- Step 20 carries it to every pair of value laws.
+- A bound `c · FB ≤ SB` for every pair of laws is a lower bound for `rho(1/2)` (`le_rho`).
+
+For an instance with `I.fb = 0` the hypothesis reads `0 ≤ I.secondBest`, which always holds;
+pairs of laws with first best `0` do not enter `rho`. The ratio form, for every real `c`, is
+`le_rho_half_of_forall_instance_ratio`; equivalently, above `rho(1/2)` there is a finite instance
+with positive first best and a smaller ratio (`exists_instance_ratio_lt_of_rho_half_lt`).
 
 ## 11. What "machine-checked" means here
 

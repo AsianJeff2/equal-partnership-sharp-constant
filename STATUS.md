@@ -232,6 +232,19 @@ standard axioms `propext`, `Classical.choice` and `Quot.sound`.
   (`LawTwoPartner.exists_const_sub_le_secondBest`). Laws with finite support are finite sums of
   point masses (`ValueLaw.HasFiniteSupport.exists_strictMono`). Explained in section 10, Step 14,
   of `docs/how-the-proofs-work.md`.
+- From laws with finite support to all laws: `Auctions/Partnership/Sharp/` (`Cells.lean`,
+  `MonotoneShift.lean`, `CoarseRule.lean`, `CoarseRent.lean`, `Coarsening.lean`). For a share in
+  `(0, 1)` and `c ≥ 0`, if `c · FB ≤ SB` for every pair of value laws with finite support, then
+  for every pair of value laws
+  (`LawTwoPartner.mul_firstBest_le_secondBest_of_forall_finiteSupport_of_mem_Ioo`); at equal
+  shares for `c` in `[0, 1]` (`LawTwoPartner.mul_firstBest_le_secondBest_of_forall_finiteSupport`).
+  Values are rounded down to a grid of width `1 / (N + 1)` (`ValueLaw.coarsen`, with finite
+  support); a rule for the coarsened laws composed with the rounding has gains within one width,
+  least rents at most three widths higher and surplus at most seven widths lower
+  (`surplus_coarseRule_ge`), and the first best falls by at most one width under coarsening
+  (`firstBest_le_firstBest_coarsen_add`). Explained in section 10, Step 20, of
+  `docs/how-the-proofs-work.md`. The finite-support bound itself at the sharp constant is not
+  yet formalized.
 - Upper bounds on the worst-case ratio from an explicit family of laws:
   `Auctions/Partnership/Extremal/` (namespace `Extremal`) and `Auctions/Partnership/Law/Rent.lean`.
   For `0 < x < 1/2` and `0 < k < 1`, partner `0`'s law has the survival function
@@ -418,6 +431,21 @@ standard axioms `propext`, `Classical.choice` and `Quot.sound`.
   `968579669716/10^12 ≤ B(1/2) ≤ 968579669717/10^12` (`Extremal.B_half_enclosure`).
   Explained in section 10, Step 18, of `docs/how-the-proofs-work.md`. The step from the scalar
   inequality to `rho(1/2) = B(1/2)` is not yet formalized.
+- Finite instances and value laws with finite support (`Auctions/Partnership/Sharp/`), a step
+  toward the sharp constant at equal shares. Two value laws with finite support are the laws of
+  the two sides of a finite instance (`ValueLaw.exists_instance_of_hasFiniteSupport`), and for a
+  finite instance whose two sides have the laws `L₀`, `L₁` (on any intervals that carry them),
+  the second best of the instance is at most the second best of `(L₀, L₁)` at equal shares and
+  the first bests agree (`FinPartnership.Instance.secondBest_le_of_law`, `FiniteBridge.lean`).
+  Explained in section 10, Step 19, of `docs/how-the-proofs-work.md`.
+- The reduction to finite instances at equal shares (`Auctions/Partnership/Sharp/Reduction.lean`).
+  For `c` in `[0, 1]`, if `c · I.fb ≤ I.secondBest` for every finite instance `I`, then
+  `c ≤ rho (1/2)` (`LawTwoPartner.le_rho_half_of_forall_instance`); the ratio form for every
+  real `c` is `LawTwoPartner.le_rho_half_of_forall_instance_ratio`, and above `rho (1/2)` there is
+  a finite instance with positive first best and a smaller ratio
+  (`LawTwoPartner.exists_instance_ratio_lt_of_rho_half_lt`). Explained in section 10, Step 21,
+  of `docs/how-the-proofs-work.md`. The bound for finite instances at the sharp constant is not
+  yet formalized.
 
 ## Not formalized
 

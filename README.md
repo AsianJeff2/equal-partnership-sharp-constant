@@ -211,7 +211,8 @@ exact statements and the paper's numbering.
     dual, and the ironing of a finite weighted sequence (`Finite/`); the scalar problem at equal
     shares: series bounds for the incomplete beta integral, the power laws of the family on
     `[0, 1]` with two different parameters and the expectation `E|V_x + V_y - 1|`, the
-    inequality outside a bounded box and the reduction to the diagonal (`Scalar/`); and the
+    inequality outside a bounded box and the reduction to the diagonal (`Scalar/`); the
+    comparison of finite instances with laws of finite support (`Sharp/`); and the
     Cramton–Gibbons–Klemperer theorems, also for arbitrary laws of the valuations
   - `Auctions/HalfEfficiency/` — first-best and second-best gains from trade: the benchmarks,
     the tightness of one half, the reduction of the lower bound to a discrete certificate, the
@@ -312,6 +313,15 @@ such that every measurable rule with monotone interim slopes and surplus at leas
 at most `SB + C δ` (`Auctions.LawTwoPartner.exists_const_sub_le_secondBest`; files
 `Auctions/Partnership/Law/Surplus*.lean`, `GapPrice.lean`).
 
+**From finite supports to all laws.** For a share `r` in `(0, 1)` and `c >= 0`, if
+`c * FB_r <= SB_r` holds for all pairs of value laws with finite support, it holds for all pairs
+of value laws (probability laws on compact intervals, the interval part of the data); at equal
+shares this is stated for `c` in `[0, 1]`
+(`Auctions.LawTwoPartner.mul_firstBest_le_secondBest_of_forall_finiteSupport`). The proof rounds
+each value down to a grid of `N + 1` cells, uses a rule for the coarsened laws as a rule for the
+original laws, and shows that the first best falls and the second best rises by at most a
+constant over `N + 1` (files under `Auctions/Partnership/Sharp/`).
+
 **Series bounds.** The library proves two-sided bounds by truncated binomial sums, with an
 explicit remainder of order `z^N`, for the incomplete beta integral
 `J z k = ∫_0^z t^(-k) (1 - t)^(-k) dt` on `0 <= z <= 1/2`, `0 <= k < 1`
@@ -343,6 +353,25 @@ on the overlap region in closed form (`Auctions.Extremal.hasDerivAt_DAB_k`), and
 on `0 <= z <= 1/2` from both sides by truncated sums with an explicit remainder of order `z^N`
 (`Auctions.Extremal.JK_lower`, `Auctions.Extremal.JK_upper`, files under
 `Auctions/Partnership/Scalar/`).
+**Finite instances and laws with finite support.** Two value laws with finite support are the
+laws of the two sides of a finite instance at equal shares
+(`Auctions.ValueLaw.exists_instance_of_hasFiniteSupport`). For such an instance, its second best
+(constraints imposed at the types only) is at most the second best of the two laws at equal
+shares (constraints imposed at every value of their intervals), and the two first bests agree
+(`Auctions.FinPartnership.Instance.secondBest_le_of_law`). The proof extends a feasible rule of
+the instance to all values: between two consecutive types, a mixture of the two neighbouring
+rows whose net share is the slope of the utilities between them; below the lowest and above the
+highest type, the extreme row or the constant rule `1/2` (files under
+`Auctions/Partnership/Sharp/`).
+
+**Reduction to finite instances.** At equal shares, a constant `c` in `[0, 1]` with
+`c * I.fb <= I.secondBest` for every finite instance `I` (any number of types on each side) is at
+most `rho(1/2)`, the infimum of `SB / FB` over all pairs of value laws with positive first best
+(`Auctions.LawTwoPartner.le_rho_half_of_forall_instance`). It combines the two preceding steps
+with the characterization of `rho` as the largest lower bound of the ratios. The ratio form,
+for every real `c` and over instances with positive first best, is
+`Auctions.LawTwoPartner.le_rho_half_of_forall_instance_ratio`
+(`Auctions/Partnership/Sharp/Reduction.lean`).
 
 **Interval arithmetic for the kernel.** `Auctions/Analysis/FixedPoint/` is an interval
 arithmetic with integer endpoints at a binary scale, evaluated by the Lean kernel with

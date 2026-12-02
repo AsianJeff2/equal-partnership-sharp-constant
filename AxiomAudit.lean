@@ -235,6 +235,9 @@ While a headline theorem still depends on an unproved lemma, its line reports
 #print axioms Auctions.LawTwoPartner.gains_mem_feasibleGains_of_surplus_nonneg
 #print axioms Auctions.LawTwoPartner.exists_surplus_nonneg_of_mem_feasibleGains
 #print axioms Auctions.LawTwoPartner.exists_const_sub_le_secondBest
+-- Arbitrary laws: from laws with finite support to all value laws:
+#print axioms Auctions.LawTwoPartner.mul_firstBest_le_secondBest_of_forall_finiteSupport_of_mem_Ioo
+#print axioms Auctions.LawTwoPartner.mul_firstBest_le_secondBest_of_forall_finiteSupport
 -- Unconditional ingredients: the buyer-wise decomposition and planar duality:
 #print axioms Auctions.BilateralTrade.Discrete.dGains_add_mul_dSurplus_sub
 #print axioms Auctions.BilateralTrade.Discrete.dGains_add_mul_dSurplus_sub_eq_sum_HFull
@@ -286,3 +289,8 @@ While a headline theorem still depends on an unproved lemma, its line reports
 #print axioms Auctions.Extremal.B_half_mul_Dxy_le_psi
 #print axioms Auctions.Extremal.B_half_enclosure
 #print axioms Auctions.Extremal.B_half_isLeast
+-- Finite instances and value laws with finite support at equal shares:
+#print axioms Auctions.ValueLaw.exists_instance_of_hasFiniteSupport
+#print axioms Auctions.FinPartnership.Instance.secondBest_le_of_law
+-- The reduction to finite instances at equal shares:
+#print axioms Auctions.LawTwoPartner.le_rho_half_of_forall_instance
