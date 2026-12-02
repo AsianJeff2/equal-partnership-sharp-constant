@@ -37,7 +37,8 @@ New, to the author's knowledge (the searches behind these claims are listed in
   `2 sqrt(1 - R) / (1 + sqrt(1 - R))` with `R = max(r, 1 - r)` (in particular `2 sqrt 2 - 2`,
   about 0.828, at equal shares), the explicit family of distributions that gives the upper
   bounds (about 0.968580 at equal shares), the value at equal shares below, and the conjecture
-  that this family is extremal at the other interior shares are new. The lower bounds of section (A) are machine checked for the class above; the upper bound
+  that this family is extremal at the other interior shares are new. The lower bounds of section
+  (A) are machine checked for the class above; the upper bound
   of the family and, at equal shares, the value `rho(1/2) = B(1/2)` with twelve digits are
   machine checked for arbitrary laws on bounded intervals (section (L), L5 and L6).
 - **A machine check of the one-half theorem for bilateral trade.** To the author's knowledge,
@@ -163,7 +164,8 @@ model of section (L) (L6). On paper only:
   of an explicit mechanism.
 - The minimum of the family's bound at numerically optimized parameters (Corollary 4.5:
   `rho(1/2) <= 0.968580`); the library proves `0.968582` at one rational parameter point (L1),
-  and the bound `rho(1/2) <= 968579669717/10^12` of L6 is below `0.968580`. The library proves that the second best of the family is at most the closed form `UB`,
+  and the bound `rho(1/2) <= 968579669717/10^12` of L6 is below `0.968580`. The library proves
+  that the second best of the family is at most the closed form `UB`,
   not that it equals it.
 - The same family gives `limsup rho(r) <= 1/2` as `r` tends to 0 or 1; with the bilateral
   theorem, `rho(r)` tends to `1/2` at the endpoints and `rho` is continuous there

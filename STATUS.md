@@ -7,7 +7,7 @@ each result lives, and what it does not prove. `RESULTS.md` summarizes the main 
 ## Audit
 
 `scripts/check.sh` builds the library and finds no `sorry`, `admit`, `native_decide` or `axiom`
-declaration; the 213 headline theorems in `AxiomAudit.lean`, all 11049 declarations of the library
+declaration; the 213 headline theorems in `AxiomAudit.lean`, all 11050 declarations of the library
 (checked by `AxiomAuditAll.lean`) and the statements of `Results.lean` depend only on the three
 standard axioms `propext`, `Classical.choice` and `Quot.sound`.
 
