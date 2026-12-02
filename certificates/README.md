@@ -4,7 +4,11 @@ This directory contains the two programs behind the computer-assisted part of Th
 the paper ([`../paper/equal-partnership-sharp-constant.pdf`](../paper/equal-partnership-sharp-constant.pdf)):
 the inequalities of Lemma 4.24, described in Appendix D.4. Status of the theorem: proved on
 paper; computer-assisted (interval computations in integer arithmetic, two independent
-programs); not machine checked.
+programs). Its counterpart for value laws on bounded intervals is machine checked in Lean in
+this repository (`Auctions.LawTwoPartner.rho_half_eq`, `rho_half_enclosure`; see
+[`../README.md`](../README.md)), independently of these programs, which the Lean proof does not
+use. The programs remain an independent route that is not formal, and the general statement
+(laws with finite means) is not machine checked.
 
 - [`original/`](original/) is the first program: intervals with endpoints in `2^-110 Z`,
   rational arithmetic for the upper bound.
