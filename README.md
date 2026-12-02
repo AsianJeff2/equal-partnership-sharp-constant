@@ -183,8 +183,8 @@ exact statements and the paper's numbering.
 
    It builds the library and fails on any `sorry` (in the build output or in the sources),
    `admit`, `native_decide` or `axiom` declaration. It then runs `AxiomAudit.lean`, which prints
-   the axioms behind each of the 188 headline theorems; `AxiomAuditAll.lean`, which checks all
-   5704 declarations of the library; and `Results.lean`. Only the three standard axioms of Lean
+   the axioms behind each of the 189 headline theorems; `AxiomAuditAll.lean`, which checks all
+   5817 declarations of the library; and `Results.lean`. Only the three standard axioms of Lean
    and mathlib, `propext`, `Classical.choice` and `Quot.sound`, appear: no `sorry` and no added
    axiom. The last line of a successful run is `check.sh: all checks passed`. Continuous
    integration on GitHub runs the same check on every push.
