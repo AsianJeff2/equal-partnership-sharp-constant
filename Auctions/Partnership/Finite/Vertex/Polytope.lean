@@ -52,7 +52,10 @@ theorem cum_mul_virtualValue_add_smul (k t : ℝ) (x y w M : Fin N → ℝ) (i :
     cum (fun j => w j * virtualValue k (x + t • y) w M j) i =
       cum (fun j => w j * virtualValue k x w M j) i +
         t * cum (fun j => w j * virtualValue k y w M j) i := by
-  sorry
+  rw [virtualValue_add, virtualValue_smul]
+  simp only [cum, Pi.add_apply, Pi.smul_apply, smul_eq_mul, Finset.mul_sum,
+    ← Finset.sum_add_distrib]
+  exact Finset.sum_congr rfl fun j _ => by ring
 
 /-- The polytope is convex.
 
@@ -62,7 +65,36 @@ inequalities multiplied by `a` and `b`.  For the other two conditions,
 (`virtualValue_add`, `virtualValue_smul`), so each cumulative sum and the total is the same
 combination of those of `x` and `y`; the right sides are `(a + b)` times themselves. -/
 theorem convex_cumPolytope (k : ℝ) (w M θ : Fin N → ℝ) : Convex ℝ (cumPolytope k w M θ) := by
-  sorry
+  intro x hx y hy a b ha hb hab
+  have hvv : virtualValue k (a • x + b • y) w M =
+      a • virtualValue k x w M + b • virtualValue k y w M := by
+    rw [virtualValue_add, virtualValue_smul, virtualValue_smul]
+  have hlin : ∀ s : Finset (Fin N),
+      ∑ j ∈ s, w j * virtualValue k (a • x + b • y) w M j =
+        a * ∑ j ∈ s, w j * virtualValue k x w M j +
+          b * ∑ j ∈ s, w j * virtualValue k y w M j := by
+    intro s
+    rw [hvv, Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib]
+    exact Finset.sum_congr rfl fun j _ => by
+      simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul]; ring
+  refine ⟨?_, fun i => ?_, ?_⟩
+  · intro i j hij
+    simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul]
+    have h1 := mul_le_mul_of_nonneg_left (hx.1 hij) ha
+    have h2 := mul_le_mul_of_nonneg_left (hy.1 hij) hb
+    linarith
+  · have h1 := mul_le_mul_of_nonneg_left (hx.2.1 i) ha
+    have h2 := mul_le_mul_of_nonneg_left (hy.2.1 i) hb
+    unfold cum at h1 h2 ⊢
+    rw [hlin]
+    have h3 : ∑ j ∈ Finset.univ.filter (· ≤ i), w j * θ j =
+        a * ∑ j ∈ Finset.univ.filter (· ≤ i), w j * θ j +
+          b * ∑ j ∈ Finset.univ.filter (· ≤ i), w j * θ j := by
+      rw [← add_mul, hab, one_mul]
+    simp only at h1 h2 ⊢
+    linarith
+  · rw [hlin, hx.2.2, hy.2.2]
+    linear_combination (∑ i, w i * θ i) * hab
 
 /-- The polytope is closed.
 
@@ -73,7 +105,18 @@ intersection over pairs `i ≤ j` of sets `{x | x i ≤ x j}`, `isClosed_le`, `c
 of the closed sets given by the cumulative inequalities (`isClosed_iInter`, `isClosed_le`) and
 of one `isClosed_eq`. -/
 theorem isClosed_cumPolytope (k : ℝ) (w M θ : Fin N → ℝ) : IsClosed (cumPolytope k w M θ) := by
-  sorry
+  have hc : Continuous fun x : Fin N → ℝ => virtualValue k x w M :=
+    (virtualMap k w M).continuous_of_finiteDimensional
+  have hc' : ∀ j, Continuous fun x : Fin N → ℝ => virtualValue k x w M j :=
+    fun j => (continuous_apply j).comp hc
+  unfold cumPolytope
+  simp only [ofPred_and]
+  refine isClosed_monotone.inter (IsClosed.inter ?_ ?_)
+  · rw [ofPred_forall]
+    exact isClosed_iInter fun i => isClosed_le continuous_const
+      (continuous_finsetSum _ fun j _ => continuous_const.mul (hc' j))
+  · exact isClosed_eq (continuous_finsetSum _ fun j _ => continuous_const.mul (hc' j))
+      continuous_const
 
 /-- Lower bound for the members of the polytope: every coordinate is at least the first entry
 of `θ` (`ext θ 0`).
@@ -84,7 +127,16 @@ inequality at `o` reads `w o * θ o ≤ w o * virtualValue k x w M o` (`cum_zero
 entry of the nondecreasing `x`), and `x o ≤ x i`.  Finally `ext θ 0 = θ o` (`ext_of_lt`). -/
 theorem ext_zero_le_of_mem_cumPolytope {k : ℝ} {w M θ x : Fin N → ℝ} (hk : 0 ≤ k)
     (hw : ∀ i, 0 < w i) (hx : x ∈ cumPolytope k w M θ) (i : Fin N) : ext θ 0 ≤ x i := by
-  sorry
+  have hN : 0 < N := lt_of_le_of_lt (Nat.zero_le _) i.2
+  set o : Fin N := ⟨0, hN⟩ with ho
+  have hoi : o ≤ i := Fin.le_iff_val_le_val.2 (Nat.zero_le _)
+  have h0 := hx.2.1 o
+  rw [cum_zero _ rfl, cum_zero _ rfl] at h0
+  have h1 : θ o ≤ virtualValue k x w M o := le_of_mul_le_mul_left h0 (hw o)
+  have h2 : virtualValue k x w M o ≤ x o :=
+    virtualValue_le_of_forall_le hk hw fun l => hx.1 (Fin.le_iff_val_le_val.2 (Nat.zero_le _))
+  rw [ext_of_lt θ hN]
+  exact h1.trans (h2.trans (hx.1 hoi))
 
 /-- Upper bound for the members of the polytope.
 
@@ -98,7 +150,31 @@ theorem le_of_mem_cumPolytope {k : ℝ} {w M θ x : Fin N → ℝ} (hk : k ∈ I
     (hM : M ∈ anchors N) (hw : ∀ i, 0 < w i) (hw1 : ∑ i, w i = 1)
     (hx : x ∈ cumPolytope k w M θ) (i : Fin N) :
     x i ≤ ext θ 0 + (∑ j, w j * θ j - ext θ 0) / ((1 - k) * w i) := by
-  sorry
+  set e := ext θ 0 with he
+  set T := ∑ j, w j * θ j with hT
+  have hk0 : 0 < k := hk.1
+  have hk1 : 0 < 1 - k := sub_pos.2 hk.2
+  have htot := sum_mul_virtualValue_eq_sum (k := k) (v := x) (w := w) (M := M)
+    (fun j => (hw j).ne') (by rw [hM.2, hw1])
+  rw [hx.2.2] at htot
+  have hc1 : ∑ j, ((1 - k) * w j + k * M j) = 1 := by
+    rw [Finset.sum_add_distrib, ← Finset.mul_sum, ← Finset.mul_sum, hw1, hM.2]; ring
+  have hsum : ∑ j, ((1 - k) * w j + k * M j) * (x j - e) = T - e := by
+    have : ∑ j, ((1 - k) * w j + k * M j) * (x j - e) =
+        ∑ j, ((1 - k) * w j + k * M j) * x j - (∑ j, ((1 - k) * w j + k * M j)) * e := by
+      rw [Finset.sum_mul, ← Finset.sum_sub_distrib]
+      exact Finset.sum_congr rfl fun j _ => by ring
+    rw [this, hc1, ← htot]; ring
+  have hnn : ∀ j, 0 ≤ ((1 - k) * w j + k * M j) * (x j - e) := fun j =>
+    mul_nonneg (by nlinarith [hw j, hM.1 j])
+      (sub_nonneg.2 (ext_zero_le_of_mem_cumPolytope hk0.le hw hx j))
+  have hi := Finset.single_le_sum (fun j _ => hnn j) (Finset.mem_univ i)
+  rw [hsum] at hi
+  have hxi : 0 ≤ x i - e := sub_nonneg.2 (ext_zero_le_of_mem_cumPolytope hk0.le hw hx i)
+  have hMi : 0 ≤ k * M i * (x i - e) := mul_nonneg (mul_nonneg hk0.le (hM.1 i)) hxi
+  have hpos : 0 < (1 - k) * w i := mul_pos hk1 (hw i)
+  rw [← sub_le_iff_le_add', le_div_iff₀ hpos]
+  nlinarith
 
 /-- The polytope is compact.
 
@@ -109,7 +185,12 @@ compact (`isCompact_Icc`), so `IsCompact.of_isClosed_subset` applies. -/
 theorem isCompact_cumPolytope {k : ℝ} {w M : Fin N → ℝ} (hk : k ∈ Ioo (0 : ℝ) 1)
     (hM : M ∈ anchors N) (hw : ∀ i, 0 < w i) (hw1 : ∑ i, w i = 1) (θ : Fin N → ℝ) :
     IsCompact (cumPolytope k w M θ) := by
-  sorry
+  refine IsCompact.of_isClosed_subset (isCompact_Icc
+    (a := fun _ => ext θ 0)
+    (b := fun i => ext θ 0 + (∑ j, w j * θ j - ext θ 0) / ((1 - k) * w i)))
+    (isClosed_cumPolytope k w M θ) fun x hx => ⟨fun i => ?_, fun i => ?_⟩
+  · exact ext_zero_le_of_mem_cumPolytope hk.1.le hw hx i
+  · exact le_of_mem_cumPolytope hk hM hw hw1 hx i
 
 /-- A nondecreasing vector belongs to the polytope of the ironing of its own virtual values.
 
