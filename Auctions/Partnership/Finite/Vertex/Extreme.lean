@@ -28,7 +28,12 @@ small `t > 0`, and `x` is not extreme.
 
 ## Main statements
 
-* `FinPartnership.exists_dipole`: the direction of the perturbation.
+* `FinPartnership.exists_dipole`, `FinPartnership.sum_mul_virtualValue_dipole_eq_zero`: the
+  direction of the perturbation; its weighted virtual values have total zero.
+* `FinPartnership.dipole_mem_cumPolytope`, `FinPartnership.dipole_mem_cumPolytope_of_abs_le`:
+  the perturbed points are in the polytope.
+* `FinPartnership.exists_succ_of_cum_lt`: a strict cumulative inequality does not occur at the
+  last index.
 * `FinPartnership.exists_perturbation`: a point with a slack run end is the midpoint of two
   other points of the polytope.
 * `FinPartnership.cum_eq_of_mem_extremePoints`: extreme points are tight at their run ends.
@@ -89,18 +94,47 @@ theorem comp_mem_cumPolytope {k : ℝ} {w M θ : Fin N → ℝ} (hk : 0 ≤ k) (
       fun i hi => hend i ((runEnd_comp_iff hζ s i).1 hi),
     htot⟩
 
+/-- The weighted virtual values of the direction of the perturbation have total zero.
+
+If `N = 0` the sum is empty.  Otherwise let `e` be the last index; it is a fibre end (no index
+is above it), and the total is the cumulative sum at `e` (`cum_last`), which is
+`if s e = l then 1 else 0` by `hu`.  Some `j` has `s j = l'` (surjectivity), and `j ≤ e`, so
+`l < l' = s j ≤ s e` and `s e ≠ l`. -/
+theorem sum_mul_virtualValue_dipole_eq_zero {k : ℝ} {w M : Fin N → ℝ} {s : Fin N → Fin d}
+    (hs : Monotone s) (hsurj : Function.Surjective s) {u : Fin d → ℝ} {l l' : Fin d}
+    (hll' : (l : ℕ) + 1 = l')
+    (hu : ∀ i : Fin N, (∀ j, i < j → s i < s j) →
+      cum (fun j => w j * virtualValue k (u ∘ s) w M j) i = if s i = l then 1 else 0) :
+    ∑ i, w i * virtualValue k (u ∘ s) w M i = 0 := by
+  rcases Nat.eq_zero_or_pos N with rfl | hN
+  · simp
+  · have he : (N - 1) + 1 = N := by omega
+    have hend : ∀ j : Fin N, (⟨N - 1, by omega⟩ : Fin N) < j →
+        s ⟨N - 1, by omega⟩ < s j := fun j hj => by
+      have h1 := Fin.lt_def.1 hj
+      have h2 := j.2
+      simp only at h1
+      omega
+    have hne : s ⟨N - 1, by omega⟩ ≠ l := by
+      obtain ⟨j, hj⟩ := hsurj l'
+      have hje : j ≤ (⟨N - 1, by omega⟩ : Fin N) := Fin.le_def.2 (by have := j.2; simp only; omega)
+      have h1 : (l' : ℕ) ≤ s ⟨N - 1, by omega⟩ := Fin.le_def.1 (hj ▸ hs hje)
+      intro h
+      rw [h] at h1
+      omega
+    rw [← cum_last _ (i := ⟨N - 1, by omega⟩) he, hu _ hend]
+    simp [hne]
+
 /-- One perturbed point.  Let `ζ ∘ s` be in the polytope, let `u` be as in `exists_dipole` for
 the consecutive blocks `l`, `l'`, and let `t` be such that `ζ + t • u` is strictly increasing
 and the cumulative inequality at the end of the block `l` has slack at least `-t`.  Then
 `(ζ + t • u) ∘ s` is in the polytope.
 
-Proof sketch. Apply `comp_mem_cumPolytope` to `ζ + t • u`.  Since
+The proof applies `comp_mem_cumPolytope` to `ζ + t • u`.  Since
 `(ζ + t • u) ∘ s = ζ ∘ s + t • (u ∘ s)`, `cum_mul_virtualValue_add_smul` and `hu` give at a
-fibre end `i` the cumulative sum of `ζ ∘ s` plus `t * (if s i = l then 1 else 0)`: use `ht` if
-`s i = l` and the membership `hx` otherwise.  Total: if `N = 0` both sums are empty; otherwise
-let `e` be the last index, a fibre end, so the total is the cumulative sum at `e` (`cum_last`);
-`s e ≠ l` because some `j ≤ e` has `s j = l'` (surjectivity), whence `l < l' ≤ s e`; so the
-total is that of `ζ ∘ s`, which is `∑ i, w i * θ i` by `hx`. -/
+fibre end `i` the cumulative sum of `ζ ∘ s` plus `t * (if s i = l then 1 else 0)`: `ht` is used
+if `s i = l` and the membership `hx` otherwise.  The total is that of `ζ ∘ s` by
+`sum_mul_virtualValue_dipole_eq_zero`. -/
 theorem dipole_mem_cumPolytope {k : ℝ} {w M θ : Fin N → ℝ} (hk : 0 ≤ k) (hw : ∀ i, 0 < w i)
     (hθ : Monotone θ) {s : Fin N → Fin d} (hs : Monotone s) (hsurj : Function.Surjective s)
     {ζ u : Fin d → ℝ} {t : ℝ} (hζt : StrictMono (ζ + t • u))
@@ -110,27 +144,100 @@ theorem dipole_mem_cumPolytope {k : ℝ} {w M θ : Fin N → ℝ} (hk : 0 ≤ k)
     (ht : ∀ i : Fin N, s i = l → (∀ j, i < j → s i < s j) →
       cum (fun j => w j * θ j) i ≤ cum (fun j => w j * virtualValue k (ζ ∘ s) w M j) i + t) :
     (ζ + t • u) ∘ s ∈ cumPolytope k w M θ := by
-  sorry
+  have hcomp : (ζ + t • u) ∘ s = ζ ∘ s + t • (u ∘ s) := rfl
+  refine comp_mem_cumPolytope hk hw hθ hs hζt (fun i hi => ?_) ?_
+  · rw [hcomp, cum_mul_virtualValue_add_smul, hu i hi]
+    split_ifs with h
+    · rw [mul_one]
+      exact ht i h hi
+    · rw [mul_zero, add_zero]
+      exact hx.2.1 i
+  · rw [hcomp, virtualValue_add, virtualValue_smul, ← hx.2.2]
+    have h0 := sum_mul_virtualValue_dipole_eq_zero hs hsurj hll' hu
+    simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, mul_add, Finset.sum_add_distrib]
+    rw [add_eq_left]
+    calc ∑ i, w i * (t * virtualValue k (u ∘ s) w M i)
+        = t * ∑ i, w i * virtualValue k (u ∘ s) w M i := by
+          rw [Finset.mul_sum]
+          exact Finset.sum_congr rfl fun i _ => by ring
+      _ = 0 := by rw [h0, mul_zero]
+
+/-- One perturbed point, with the slack at the end of the block `l`.  Let `ζ ∘ s` be in the
+polytope, `u` as in `exists_dipole` for the consecutive blocks `l`, `l'`, and `i` the end of the
+block `l`.  If `ζ + t • u` is strictly increasing and `|t|` is at most the slack of the
+cumulative inequality at `i`, then `(ζ + t • u) ∘ s` is in the polytope. -/
+theorem dipole_mem_cumPolytope_of_abs_le {k : ℝ} {w M θ : Fin N → ℝ} (hk : 0 ≤ k)
+    (hw : ∀ i, 0 < w i) (hθ : Monotone θ) {s : Fin N → Fin d} (hs : Monotone s)
+    (hsurj : Function.Surjective s) {ζ u : Fin d → ℝ} {t : ℝ} (hζt : StrictMono (ζ + t • u))
+    (hx : ζ ∘ s ∈ cumPolytope k w M θ) {l l' : Fin d} (hll' : (l : ℕ) + 1 = l')
+    (hu : ∀ i : Fin N, (∀ j, i < j → s i < s j) →
+      cum (fun j => w j * virtualValue k (u ∘ s) w M j) i = if s i = l then 1 else 0)
+    {i : Fin N} (hi : ∀ j, i < j → s i < s j) (hil : s i = l)
+    (ht : |t| ≤ cum (fun j => w j * virtualValue k (ζ ∘ s) w M j) i -
+      cum (fun j => w j * θ j) i) :
+    (ζ + t • u) ∘ s ∈ cumPolytope k w M θ := by
+  refine dipole_mem_cumPolytope hk hw hθ hs hsurj hζt hx hll' hu fun i' hi'l hi' => ?_
+  obtain rfl : i' = i := fibre_end_unique hi' hi (hi'l.trans hil.symm)
+  linarith [neg_abs_le t]
+
+/-- An index at which the cumulative inequality of a point of the polytope is strict is not
+the last index: at the last index both cumulative sums are the totals, which agree. -/
+theorem exists_succ_of_cum_lt {k : ℝ} {w M θ x : Fin N → ℝ} (hx : x ∈ cumPolytope k w M θ)
+    {i : Fin N}
+    (hlt : cum (fun j => w j * θ j) i < cum (fun j => w j * virtualValue k x w M j) i) :
+    ∃ j : Fin N, (i : ℕ) + 1 = j := by
+  by_contra hne
+  have hN : (i : ℕ) + 1 = N := by
+    by_contra h
+    exact hne ⟨⟨i + 1, by have := i.2; omega⟩, rfl⟩
+  rw [cum_last _ hN, cum_last _ hN, hx.2.2] at hlt
+  exact lt_irrefl _ hlt
 
 /-- A point of the polytope with a strict cumulative inequality at one of its run ends is the
 midpoint of two other points of the polytope.
 
-Proof sketch. The run end `i` is not the last index: there the cumulative sums are the totals
-(`cum_last`), which agree.  Take the run decomposition `x = ζ ∘ s` (`exists_runs`), `l = s i`,
-`j` the upper neighbour of `i` and `l' = s j`, so `l + 1 = l'` (`succ_of_ne`; `s i ≠ s j`
-because `x i < x j`).  Take `u` from `exists_dipole`, `ε₁` from
-`exists_forall_abs_le_strictMono hζ u`, and `ε = min ε₁ (slack at i) > 0`.  Put
-`y = (ε • u) ∘ s`; it is nonzero because `u ≠ 0`, `s` is onto and `ε ≠ 0`.  Then
+The run end `i` has an upper neighbour `j` (`exists_succ_of_cum_lt`).  Take the run
+decomposition `x = ζ ∘ s` (`exists_runs`), `l = s i` and `l' = s j`, so `l + 1 = l'`
+(`succ_of_ne`).  Take `u` from `exists_dipole`, `ε₁` from `exists_forall_abs_le_strictMono`, and
+`ε` the minimum of `ε₁` and the slack at `i`.  Then `y = (ε • u) ∘ s` is nonzero, and
 `x + y = (ζ + ε • u) ∘ s` and `x - y = (ζ + (-ε) • u) ∘ s` are in the polytope by
-`dipole_mem_cumPolytope` with `t = ε` and `t = -ε`: in `ht`, a fibre end `i'` with `s i' = l`
-is `i` itself (`fibre_end_unique`), and
-`ε ≤ slack`. -/
+`dipole_mem_cumPolytope_of_abs_le`. -/
 theorem exists_perturbation {k : ℝ} {w M θ x : Fin N → ℝ} (hk : 0 ≤ k) (hw : ∀ i, 0 < w i)
     (hθ : Monotone θ) (hx : x ∈ cumPolytope k w M θ) {i : Fin N}
     (hi : ∀ j, i < j → x i < x j)
     (hlt : cum (fun j => w j * θ j) i < cum (fun j => w j * virtualValue k x w M j) i) :
     ∃ y : Fin N → ℝ, y ≠ 0 ∧ x + y ∈ cumPolytope k w M θ ∧ x - y ∈ cumPolytope k w M θ := by
-  sorry
+  obtain ⟨j, hj⟩ := exists_succ_of_cum_lt hx hlt
+  obtain ⟨d, s, ζ, hs, hsurj, hζ, rfl⟩ := exists_runs hx.1
+  have hi' : ∀ j, i < j → s i < s j := (runEnd_comp_iff hζ s i).1 hi
+  have hij : i < j := Fin.lt_def.2 (by omega)
+  have hll' : (s i : ℕ) + 1 = s j := succ_of_ne hs hsurj hj (hi' j hij).ne
+  obtain ⟨u, hu0, hu⟩ := exists_dipole hk hw M hs hsurj hll'
+  obtain ⟨ε₁, hε₁, hmono⟩ := exists_forall_abs_le_strictMono hζ u
+  set S : ℝ := cum (fun j => w j * virtualValue k (ζ ∘ s) w M j) i -
+    cum (fun j => w j * θ j) i with hS
+  have hSpos : 0 < S := sub_pos.2 hlt
+  have hε : 0 < min ε₁ S := lt_min hε₁ hSpos
+  have hmem : ∀ t : ℝ, |t| = min ε₁ S → (ζ + t • u) ∘ s ∈ cumPolytope k w M θ := fun t ht =>
+    dipole_mem_cumPolytope_of_abs_le hk hw hθ hs hsurj (hmono t (ht ▸ min_le_left _ _)) hx hll'
+      hu hi' rfl (ht ▸ min_le_right _ _)
+  refine ⟨(min ε₁ S • u) ∘ s, fun h0 => hu0 ?_, ?_, ?_⟩
+  · funext l
+    obtain ⟨r, rfl⟩ := hsurj l
+    have hr := congrFun h0 r
+    simp only [Function.comp_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply] at hr
+    simpa using (mul_eq_zero.1 hr).resolve_left hε.ne'
+  · have h := hmem (min ε₁ S) (abs_of_pos hε)
+    have he : ζ ∘ s + (min ε₁ S • u) ∘ s = (ζ + min ε₁ S • u) ∘ s := rfl
+    rw [he]
+    exact h
+  · have h := hmem (-min ε₁ S) (by rw [abs_neg, abs_of_pos hε])
+    have he : ζ ∘ s - (min ε₁ S • u) ∘ s = (ζ + (-min ε₁ S) • u) ∘ s := by
+      funext r
+      simp only [Function.comp_apply, Pi.sub_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul]
+      ring
+    rw [he]
+    exact h
 
 /-- An extreme point of the polytope of a nondecreasing `θ` satisfies the cumulative
 inequalities with equality at each of its run ends.
@@ -147,8 +254,7 @@ theorem cum_eq_of_mem_extremePoints {k : ℝ} {w M θ x : Fin N → ℝ} (hk : 0
 
 /-! ### Sanity checks -/
 
-/-- With one type the polytope is the single point `θ`: it is its own extreme point, and the
-cumulative equality at the only index is the equality of the totals. -/
+/-- With one type, the cumulative equality at the only index is the equality of the totals. -/
 example (k : ℝ) (w M θ x : Fin 1 → ℝ) (hx : x ∈ cumPolytope k w M θ) :
     cum (fun j => w j * virtualValue k x w M j) 0 = cum (fun j => w j * θ j) 0 := by
   rw [cum_last _ (by simp), cum_last _ (by simp)]

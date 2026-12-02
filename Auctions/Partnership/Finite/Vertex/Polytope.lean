@@ -9,7 +9,7 @@ import Auctions.Partnership.Finite.Ironing
 /-!
 # The polytope of the vectors whose cumulative virtual values dominate a given sequence
 
-Fix one side: probabilities `w > 0`, anchor weights `M`, a multiplier `k`, and a sequence `θ`.
+Fix one side: probabilities `w > 0`, weights `M`, a multiplier `k`, and a sequence `θ`.
 `cumPolytope k w M θ` is the set of the nondecreasing vectors `x` whose weighted virtual values
 have cumulative sums at least those of `w * θ`, with the same total:
 

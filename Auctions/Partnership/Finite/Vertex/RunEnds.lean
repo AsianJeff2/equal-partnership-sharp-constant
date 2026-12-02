@@ -8,7 +8,7 @@ import Auctions.Partnership.Finite.Kernel
 /-!
 # The cumulative inequalities at the run ends imply all of them
 
-Fix one side (`w > 0`, anchor weights `M`, `k ≥ 0`), a nondecreasing vector `x`, possibly with
+Fix one side (`w > 0`, weights `M`, `k ≥ 0`), a nondecreasing vector `x`, possibly with
 ties, and a nondecreasing sequence `θ`.  Write `α = virtualValue k x w M` and
 
   `G i = ∑ j ≤ i, w j * α j - ∑ j ≤ i, w j * θ j`.

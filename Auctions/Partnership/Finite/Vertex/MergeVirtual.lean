@@ -9,15 +9,15 @@ import Auctions.Partnership.Finite.Vertex.Merge
 /-!
 # Virtual values of a merged side
 
-Let `s : Fin N → Fin d` be a nondecreasing surjection, `w > 0` probabilities and `M` anchor
-weights on `Fin N`, and `ζ : Fin d → ℝ` values on the blocks.  The vector `ζ ∘ s` on `Fin N` is
+Let `s : Fin N → Fin d` be a nondecreasing surjection, `w > 0` probabilities and `M` weights
+on `Fin N`, and `ζ : Fin d → ℝ` values on the blocks.  The vector `ζ ∘ s` on `Fin N` is
 constant on the blocks, and its virtual values (for `w`, `M`) have the block sums
 
   `∑ i in block l, w i * virtualValue k (ζ ∘ s) w M i
       = mergeW s w l * virtualValue k ζ (mergeW s w) (mergeW s M) l`
 
 (`mergeW_mul_virtualValue`): the virtual values of the merged side, with the merged
-probabilities and the merged anchor weights, are the block averages of the virtual values of
+probabilities and the merged weights `M`, are the block averages of the virtual values of
 `ζ ∘ s`.  The proof goes through the rent: the rent of `ζ ∘ s` against a vector that is constant
 on the blocks is the rent of `ζ` on the merged side (`sideRent_comp`), because only the steps
 between two blocks contribute, and there the gap is the gap of the merged side (`gap_mergeW`).
@@ -28,6 +28,7 @@ between two blocks contribute, and there the gap is the gap of the merged side (
 * `FinPartnership.rentTerm_comp_of_not_end`, `FinPartnership.rentTerm_comp_of_end`: the terms of
   a vector that is constant on the blocks.
 * `FinPartnership.sideRent_comp`: the rent of a merged side.
+* `FinPartnership.sum_mul_single_comp`: the sum against the indicator of a block.
 * `FinPartnership.mergeW_mul_virtualValue`: block sums of the virtual values.
 * `FinPartnership.cum_mul_virtualValue_comp`: cumulative sums at the end of a block.
 -/
@@ -93,21 +94,37 @@ theorem sideRent_comp {s : Fin N → Fin d} (hs : Monotone s) (hsurj : Function.
     sideRent (ζ ∘ s) w M (Y ∘ s) = sideRent ζ (mergeW s w) (mergeW s M) Y := by
   sorry
 
+/-- The sum of a vector against the indicator of a block, composed with `s`, is the block sum. -/
+theorem sum_mul_single_comp (s : Fin N → Fin d) (g : Fin N → ℝ) (l : Fin d) :
+    ∑ i, g i * (Pi.single l (1 : ℝ) ∘ s) i = mergeW s g l := by
+  unfold mergeW
+  rw [Finset.sum_filter]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  by_cases h : s i = l <;> simp [h]
+
 /-- The block sums of the virtual values of a vector that is constant on the blocks are the
 virtual values of the merged side, weighted by the merged probabilities.
 
-Proof sketch. Apply `sum_mul_virtualValue` on `Fin N` to `v = ζ ∘ s`, `X = Pi.single l 1 ∘ s`
-and on `Fin d` to `v = ζ`, `X = Pi.single l 1` (the merged weights are nonzero by
-`mergeW_pos`).  The two rents agree by `sideRent_comp`.  The sums `∑ w i * ζ (s i) * X (s i)`
-and `∑ mergeW s w l' * ζ l' * X l'` agree by `sum_mergeW` and `mergeW_mul_comp`.  The left
-sides are the two sides of the statement (`Finset.sum_filter`, `Pi.single_apply`,
-`Finset.sum_ite_eq`). -/
+The proof applies `sum_mul_virtualValue` on `Fin N` to `v = ζ ∘ s`, `X = Pi.single l 1 ∘ s` and
+on `Fin d` to `v = ζ`, `X = Pi.single l 1`.  The two rents agree by `sideRent_comp`, and the
+sums against the indicator are block sums (`sum_mul_single_comp`, `mergeW_mul_comp`). -/
 theorem mergeW_mul_virtualValue {s : Fin N → Fin d} (hs : Monotone s)
     (hsurj : Function.Surjective s) {w : Fin N → ℝ} (hw : ∀ i, 0 < w i) (k : ℝ)
     (ζ : Fin d → ℝ) (M : Fin N → ℝ) (l : Fin d) :
     mergeW s w l * virtualValue k ζ (mergeW s w) (mergeW s M) l =
       mergeW s (fun i => w i * virtualValue k (ζ ∘ s) w M i) l := by
-  sorry
+  have h1 := sum_mul_virtualValue (k := k) (v := ζ ∘ s) (w := w) (M := M)
+    (X := Pi.single l (1 : ℝ) ∘ s) fun i => (hw i).ne'
+  have h2 := sum_mul_virtualValue (k := k) (v := ζ) (w := mergeW s w) (M := mergeW s M)
+    (X := Pi.single l (1 : ℝ)) fun l' => (mergeW_pos hsurj hw l').ne'
+  rw [sum_mul_single_comp s (fun i => w i * virtualValue k (ζ ∘ s) w M i) l,
+    sum_mul_single_comp s (fun i => w i * (ζ ∘ s) i) l, sideRent_comp hs hsurj] at h1
+  have h3 : mergeW s (fun i => w i * (ζ ∘ s) i) l = mergeW s w l * ζ l :=
+    mergeW_mul_comp s w ζ l
+  have h4 : ∀ g : Fin d → ℝ, ∑ l', g l' * (Pi.single l (1 : ℝ) : Fin d → ℝ) l' = g l :=
+    fun g => by simp [Pi.single_apply]
+  rw [h4, h4] at h2
+  rw [h1, h2, h3]
 
 /-- At the end of a block, the cumulative sum of the weighted virtual values of `ζ ∘ s` is the
 cumulative sum of the weighted virtual values of the merged side. -/
