@@ -20,18 +20,36 @@ of mass `x^k` at `1`, and partner 2's value has the law of `1 - v`. The minimum 
 one instance of the family, which is therefore a worst case. This is Theorem 4.12 of the paper
 in [`paper/`](paper/) ([PDF](paper/equal-partnership-sharp-constant.pdf), a working draft).
 
-**Status: proved on paper; computer-assisted (interval computations in integer arithmetic, two
-independent programs); not machine checked.** What is machine checked in Lean in this
-repository is `7/8 <= rho(1/2) <= 968582/10^6` for the library's definition of `rho`. A Lean
-formalization of the sharp value is in progress (see below); nothing about it is claimed here.
+**Status.** For value laws on bounded intervals the value is machine checked in Lean in this
+repository: `rho(1/2) = B(1/2)` (`Auctions.LawTwoPartner.rho_half_eq`) and
+`968579669716/10^12 <= rho(1/2) <= 968579669717/10^12`
+(`Auctions.LawTwoPartner.rho_half_enclosure`). In these Lean statements a value law is a
+probability law that gives mass one to a bounded interval (atoms and gaps allowed), the
+incentive and participation constraints hold at every value of the two intervals, also outside
+the supports, the budget is balanced ex post, and `B(1/2)` is the infimum of the family's bound
+over all parameters `0 < x < 1/2`, `0 < k < 1`. The Lean proofs use only the three standard
+axioms of Lean with mathlib, and their interval computations are evaluated by Lean's kernel (no
+`native_decide`). The lower bound carries over to the model with the constraints on the supports
+only, whose feasible set is larger.
+
+In the generality of the paper (laws with finite means, unbounded supports allowed) Theorem 4.12
+is proved on paper, with a computer-assisted step (interval computations in integer arithmetic,
+two independent programs); this is not machine checked. Also on paper only: the strict upper
+inequality, that the minimum is attained at one instance only, and that the library's `B(1/2)`
+is the paper's `B(1/2)`. The paper takes the infimum over the admissible parameters only, so the
+library's `B(1/2)` is at most the paper's; the two agree because the minimizing parameters are
+admissible (paper, proof of Theorem 4.12). The twelve-digit enclosure of `rho(1/2)` in Lean does
+not depend on this last point. The Python programs are not used by the Lean proof and remain an
+independent route that is not formal.
 
 ## Status of each statement
 
 | Statement | Class of laws | How established | Machine checked |
 |---|---|---|---|
-| `rho(1/2) = B(1/2)` and `968579669716/10^12 <= rho(1/2) < 968579669717/10^12` (Theorem 4.12) | all pairs of independent laws with finite means, not the same point mass; mechanisms with integrable payments (Definition 2.1) | proof on paper; computer-assisted: the inequalities of Lemma 4.24 are interval computations in integer arithmetic, made by two independent programs ([`certificates/`](certificates/)) | no |
+| `rho(1/2) = B(1/2)` and `968579669716/10^12 <= rho(1/2) < 968579669717/10^12` (Theorem 4.12) | all pairs of independent laws with finite means, not the same point mass; mechanisms with integrable payments (Definition 2.1) | proof on paper; computer-assisted: the inequalities of Lemma 4.24 are interval computations in integer arithmetic, made by two independent programs ([`certificates/`](certificates/)) | in this generality: no; for laws on bounded intervals, with `<=` in place of `<`: yes, third row |
 | `rho(1/2) < 968579669717/10^12` at one rational parameter point of the family (Proposition 4.11) | the instance `I(x0, k0)` | rational interval arithmetic, by program (Appendix C.3; [`certificates/original/check_upper.py`](certificates/original/check_upper.py)) | no |
-| `7/8 <= rho(1/2) <= 968582/10^6` | arbitrary laws on compact intervals, constraints imposed on the whole interval of each law (the library's `rho`; the paper's `rho_int`) | Lean proof | yes: `Auctions.LawTwoPartner.seven_eighths_le_rho_half`, `Auctions.Extremal.rho_half_le` |
+| `rho(1/2) = B(1/2)` and `968579669716/10^12 <= rho(1/2) <= 968579669717/10^12`, with `B(1/2)` the infimum of the family's bound over all `0 < x < 1/2`, `0 < k < 1` | arbitrary laws on compact intervals, constraints imposed on the whole interval of each law (the library's `rho`; the paper's `rho_int`) | Lean proof; its interval computations are evaluated by Lean's kernel | yes: `Auctions.LawTwoPartner.rho_half_eq`, `Auctions.LawTwoPartner.rho_half_enclosure` |
+| `7/8 <= rho(1/2) <= 968582/10^6` | arbitrary laws on compact intervals, constraints imposed on the whole interval of each law (the library's `rho`; the paper's `rho_int`) | Lean proof (earlier bounds, now implied by the previous row) | yes: `Auctions.LawTwoPartner.seven_eighths_le_rho_half`, `Auctions.Extremal.rho_half_le` |
 | `rho(q) <= B(q)` for every share `q` (upper bound from the family) | as in the previous row | Lean proof | yes: `Auctions.Extremal.rho_le_B` |
 | `463/500 <= rho(1/2)` | the paper's class | proof on paper; its last step is a finite computation in exact integer arithmetic | no (superseded as a bound by the first row) |
 | `SB >= FB / 2` for bilateral trade, and one half cannot be improved | laws with continuous densities positive on a compact interval | Lean proof | yes: `Auctions.BilateralTrade.half_firstBest_le_secondBest` and `Auctions.BilateralTrade.le_half_of_forall_mul_firstBest_le_secondBest` |
@@ -94,8 +112,8 @@ of the witness files.
 ## The Lean library
 
 The repository is also a Lean 4 library, built on mathlib, on partnership dissolution with
-ownership shares `r` and `1 - r` and on bilateral trade. It does not contain a proof of the
-sharp value. A single command checks the summary of results in [`RESULTS.md`](RESULTS.md)
+ownership shares `r` and `1 - r` and on bilateral trade. It contains a proof of the sharp value
+for value laws on bounded intervals (see the status above). A single command checks the summary of results in [`RESULTS.md`](RESULTS.md)
 against the library.
 
 ### What the library proves
@@ -111,7 +129,8 @@ valuation of the interval of each law, and `rho r` the worst-case ratio, the inf
 
 | Result | Lean name | File |
 |---|---|---|
-| Equal shares, the worst case enclosed: `7/8 <= rho(1/2) <= 0.968582` | `seven_eighths_le_rho_half`, `Auctions.Extremal.rho_half_le` | `Law/SevenEighths.lean`, `Extremal/Numeric.lean` |
+| Equal shares, the worst case: `rho(1/2) = B(1/2)` and `968579669716/10^12 <= rho(1/2) <= 968579669717/10^12` | `rho_half_eq`, `rho_half_enclosure` | `Sharp/Main.lean` |
+| Equal shares, earlier bounds: `7/8 <= rho(1/2) <= 0.968582` | `seven_eighths_le_rho_half`, `Auctions.Extremal.rho_half_le` | `Law/SevenEighths.lean`, `Extremal/Numeric.lean` |
 | Equal shares, for every pair of laws: `SB_{1/2} >= (7/8) * FB_{1/2}` | `seven_eighths_mul_firstBest_le_secondBest` | `Law/SevenEighths.lean` |
 | Uniform lower bound: `rho r >= 2 sqrt(1 - R) / (1 + sqrt(1 - R))` for `r` in `[0, 1]`, using no result on bilateral trade | `lowerRatio_le_rho` | `Law/Ratio.lean` |
 | Shape: `rho(1 - r) = rho r`; `rho r <= 1` and quasi-concavity, `min (rho r') (rho r'') <= rho (a r' + (1 - a) r'')`, on `[0, 1]` | `rho_one_sub`, `rho_le_one`, `min_rho_le_rho_mix` | `Law/Ratio.lean` |
@@ -125,12 +144,15 @@ at `1`, and partner `1`'s value has the law of `1 - v`. The library proves by we
 the second best of the family is at most a closed form `UB q x k`
 (`Auctions.Extremal.secondBest_le_UB`) and computes its first best `FB q x k`
 (`Auctions.Extremal.firstBest_family`); at `x = (11/13)^13`, `k = 1/13` this gives
-`rho(1/2) <= 0.968582` in exact rational arithmetic (the paper encloses the value as
-`0.968579669716 <= rho(1/2) < 0.968579669717`, see above; with the upper bound rounded up to six
-decimals, `rho(1/2) < 0.968580`). Concavity of `SB_r` in the share, the efficient shares and posted
+`rho(1/2) <= 0.968582` in exact rational arithmetic. The value itself,
+`rho(1/2) = B(1/2)` with `0.968579669716 <= rho(1/2) <= 0.968579669717`, is proved in
+`Sharp/Main.lean`; the section "Lean formalization of the sharp value" below describes the
+proof. Concavity of `SB_r` in the share, the efficient shares and posted
 prices also hold for arbitrary laws (files under `Auctions/Partnership/Law/`). On paper only
-(not machine checked): the value `rho(1/2) = B(1/2)` and its enclosure (above), the limit at
-the endpoints, and the conjecture that the family is extremal at the other interior shares.
+(not machine checked): the value `rho(1/2) = B(1/2)` in the generality of the paper (laws with
+finite means and unbounded supports, the strict upper inequality, the uniqueness of the
+minimizing instance), the limit at the endpoints, and the conjecture that the family is extremal
+at the other interior shares.
 
 **Distributions with continuous positive densities.** For every pair of value distributions with
 continuous densities that are positive on compact intervals and every `r` in `[0, 1]` (all names
@@ -240,8 +262,9 @@ exact statements and the paper's numbering.
 
 ## Scope and limits
 
-- The classes of distributions. The worst-case ratio `rho` and its bounds (`7/8 <= rho(1/2)`,
-  `rho(1/2) <= 0.968582`, the uniform lower bound), its symmetry and quasi-concavity, the
+- The classes of distributions. The worst-case ratio `rho`, its value at equal shares and its
+  bounds (`7/8 <= rho(1/2)`, `rho(1/2) <= 0.968582`, the uniform lower bound), its symmetry and
+  quasi-concavity, the
   concavity of the second best, the efficient shares and posted prices are stated for arbitrary
   probability laws on compact intervals, atoms and gaps allowed (`Auctions.ValueLaw`). The
   formal statements about bilateral trade, and the two-partner bounds that use them (one half,
@@ -253,27 +276,37 @@ exact statements and the paper's numbering.
 - For arbitrary laws the incentive and participation constraints are imposed at every valuation
   of each law's interval, also outside its support, so `rho` is the worst case for that
   formulation; its lower bounds also bound the worst case with the constraints imposed on the
-  supports only.
-- The upper bound on `rho` from the extremal family is formalized, with the bound
-  `rho(1/2) <= 0.968582` at one rational parameter point. Not formalized: the value
-  `rho(1/2) = B(1/2)` and its enclosure `968579669716/10^12 <= rho(1/2) < 968579669717/10^12`,
+  supports only. Laws with unbounded support are not value laws of the library, and its
+  statements say nothing about them.
+- The upper bound on `rho` from the extremal family and the value at equal shares,
+  `rho(1/2) = B(1/2)` with `968579669716/10^12 <= rho(1/2) <= 968579669717/10^12`, are
+  formalized for arbitrary laws on compact intervals. There `B(1/2)` is the infimum of the
+  family's bound over all parameters `0 < x < 1/2`, `0 < k < 1`; that it equals the paper's
+  `B(1/2)`, an infimum over the admissible parameters only, rests on the admissibility of the
+  minimizing parameters, which is not formalized (the enclosure of `rho(1/2)` does not depend on
+  it). Not formalized: the value for laws with finite means and unbounded supports, the strict
+  inequality `rho(1/2) < 968579669717/10^12`, the uniqueness of the minimizing instance,
   the limit at the endpoints, the conjecture at the other interior shares and the numerical
   evidence (all in the paper); the statements of the
   paper for distributions outside the two classes above.
 - [`STATUS.md`](STATUS.md) lists what is not formalized for the other results of the library.
 
-## Lean formalization of the sharp value: in progress
+## Lean formalization of the sharp value
 
-A Lean formalization of `rho(1/2) = B(1/2)` and of its enclosure has been started. It is in
-progress, and nothing is promised about when or whether it will be complete. The blueprint has
-three parts: a finite model of the problem at equal shares, with the dual on finite supports; a
-minimax theorem for the worst-off types (the anchors of the dual); and the interval cover of
-Lemma 4.24, to be checked by the Lean kernel itself. The definitions are in
+`rho(1/2) = B(1/2)` and the enclosure `968579669716/10^12 <= rho(1/2) <= 968579669717/10^12`
+are proved in Lean for value laws on bounded intervals
+(`Auctions.LawTwoPartner.rho_half_eq`, `Auctions.LawTwoPartner.rho_half_enclosure`, file
+`Auctions/Partnership/Sharp/Main.lean`; the model is stated under "Status" at the top of this
+page). The proof has three parts: a finite model of the problem at equal shares, with the dual
+on finite supports; a minimax theorem for the worst-off types (the anchors of the dual); and
+interval covers of the three-parameter problem (the counterpart of Lemma 4.24), checked by the
+Lean kernel itself. The definitions are in
 `Auctions/Partnership/Finite/Model.lean` (finite instances, rules, rents and virtual values) and
-`Auctions/Partnership/Scalar/Defs.lean` (the three-parameter problem). The intermediate results
-proved so far are described below; all of them are imported by `Auctions.lean`, checked by
-`scripts/check.sh` and listed in `AxiomAudit.lean`. The statement `rho(1/2) = B(1/2)` itself is
-not yet proved in Lean.
+`Auctions/Partnership/Scalar/Defs.lean` (the three-parameter problem). The steps of the proof
+are described below; all of them are imported by `Auctions.lean`, checked by
+`scripts/check.sh` and listed in `AxiomAudit.lean`. The last paragraph of this section states
+the final step, and [`blueprint/sharp-final.md`](blueprint/sharp-final.md) gives its written
+proof.
 
 **Finite instances at equal shares.** For a finite instance of the dissolution problem at equal
 shares (each partner has finitely many types, with constraints imposed at those types), the
@@ -313,8 +346,8 @@ nondecreasing value vectors whose cumulative virtual values dominate those of th
 convex compact set that contains the values; at its extreme points the inequalities are
 equalities at the ends of the runs of equal values, so that merging the types of each run gives
 an instance with nondecreasing virtual values to which `Instance.regular_bound` applies, and the
-inequality passes to the whole set by convexity and Krein-Milman. The sharp constant itself is
-not yet formalized.
+inequality passes to the whole set by convexity and Krein-Milman. The constant enters in the
+last step, at the end of this section.
 
 **Ironing.** For a finite weighted sequence the library defines the ironing (weighted isotonic
 regression) as the weighted least-squares projection on the nondecreasing sequences and proves
@@ -424,8 +457,24 @@ boundary lemmas and the reduction to the diagonal, the library proves
 (`Auctions.Extremal.B_half_isLeast`); and
 `968579669716/10^12 <= B(1/2) <= 968579669717/10^12` (`Auctions.Extremal.B_half_enclosure`;
 files `Auctions/Partnership/Scalar/Ratio.lean`, `Scalar/Main.lean`,
-`Auctions/Partnership/Extremal/Minimum.lean`, `Extremal/Enclosure.lean`). The step from the
-scalar inequality to `rho(1/2) = B(1/2)` is not yet formalized.
+`Auctions/Partnership/Extremal/Minimum.lean`, `Extremal/Enclosure.lean`).
+
+**The value at equal shares.** A constant `c` in `[0, 1]` that satisfies the scalar inequality
+`c * Dxy x y k <= psi (x^k) (y^k)` for all `x, y` in `[0, 1]` and `0 < k < 1` has
+`c * I.fb <= I.secondBest` for every finite instance `I`
+(`Auctions.FinPartnership.Instance.mul_fb_le_secondBest`, file
+`Auctions/Partnership/Finite/Main.lean`). By the duality step it is enough to find, at each dual
+point, a rule with nondecreasing interim net shares whose Lagrangian is at least `c * I.fb`; the
+rule that gives the asset to the partner with the larger ironed virtual value, and half to each
+at a tie, is such a rule by `Instance.ironed_bound`. With `c = B(1/2)` and the reduction to
+finite instances this gives `B(1/2) * FB <= SB` for every pair of value laws
+(`Auctions.LawTwoPartner.B_half_mul_firstBest_le_secondBest`). With the upper bound
+`Auctions.Extremal.rho_le_B` it gives `rho(1/2) = B(1/2)`
+(`Auctions.LawTwoPartner.rho_half_eq`), and with the enclosure of `B(1/2)` it gives
+`968579669716/10^12 <= rho(1/2) <= 968579669717/10^12`
+(`Auctions.LawTwoPartner.rho_half_enclosure`). The infimum `rho(1/2)` is attained by a pair of
+laws of the family (`Auctions.LawTwoPartner.exists_family_ratio_eq_rho_half`; file
+`Auctions/Partnership/Sharp/Main.lean`).
 
 ## Relation to earlier work
 
@@ -478,8 +527,9 @@ New, to the author's knowledge (the searches behind each claim are listed below)
 - The worst-case ratio of second-best to first-best gains as a function of the ownership shares
   has not been studied before at interior shares. The uniform lower bound
   `2 sqrt(1 - R) / (1 + sqrt(1 - R))`, the explicit family of distributions that gives the upper
-  bounds, the value `rho(1/2) = B(1/2)` (on paper, computer-assisted, not machine checked; see
-  above for what is due to Liu, Qin and Wang), and the conjecture that the family is extremal at
+  bounds, the value `rho(1/2) = B(1/2)` (machine checked for laws on bounded intervals; in the
+  generality of the paper on paper, computer-assisted; see above for what is due to Liu, Qin and
+  Wang), and the conjecture that the family is extremal at
   the other interior shares are new.
 - The first machine check of the one-half theorem for bilateral trade:
   `Auctions.BilateralTrade.half_firstBest_le_secondBest` proves `FB / 2 <= SB` for every seller
@@ -562,19 +612,22 @@ All on 30 November 2026; details in the paper, footnote 1 and Section 11.
   with one Python interpreter (CPython 3.14). A rerun on another machine, with another
   interpreter (for example PyPy), or a port to another language or interval library, would
   remove that common dependency.
-- **The Lean formalization** described above, if completed, would make the statement machine
-  checked.
+- **A wider Lean formalization.** The Lean proof described above covers value laws on bounded
+  intervals. Lean proofs for laws with finite means and unbounded supports, of the strict upper
+  inequality, of the uniqueness of the minimizing instance and of the admissibility of the
+  minimizing parameters would make the whole of Theorem 4.12 machine checked.
 
 ## Origin and attribution
 
 This repository continues
 [AsianJeff2/partnership-dissolution-lean](https://github.com/AsianJeff2/partnership-dissolution-lean)
 by the same author, which holds the bounds `7/8 <= rho(1/2) <= 0.968582`, the Lean library and an
-earlier draft of the paper. Apart from the two definition files of the formalization in progress
-(`Auctions/Partnership/Finite/Model.lean` and `Auctions/Partnership/Scalar/Defs.lean`), the Lean
-code here comes from that repository; the Lean library keeps its name `Auctions`. This repository
-adds the value at equal shares: the working draft of the paper, the two certificate programs and
-this presentation.
+earlier draft of the paper. The Lean formalization of the value at equal shares (the files under
+`Auctions/Partnership/Finite/`, `Auctions/Partnership/Scalar/` and `Auctions/Partnership/Sharp/`,
+with the files that support them) was written in this repository; the rest of the Lean code
+comes from that repository, and the Lean library keeps its name `Auctions`. This repository
+adds the value at equal shares: the working draft of the paper, the two certificate programs,
+the Lean proof for laws on bounded intervals and this presentation.
 
 ## How to cite
 
@@ -583,7 +636,7 @@ this presentation.
   author       = {Park, Michael},
   title        = {Ownership and the Worst-Case Efficiency of Partnership Dissolution},
   year         = {2026},
-  note         = {Working draft; the value at equal shares is computer-assisted and not machine checked},
+  note         = {Working draft; the paper's proof of the value at equal shares is computer-assisted and not machine checked},
   howpublished = {\url{https://github.com/AsianJeff2/equal-partnership-sharp-constant}}
 }
 
