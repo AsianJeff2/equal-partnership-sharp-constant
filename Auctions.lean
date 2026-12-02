@@ -207,6 +207,7 @@ import Auctions.Partnership.Finite.Vertex.Polytope
 import Auctions.Partnership.Finite.Vertex.RunEnds
 import Auctions.Partnership.Finite.Vertex.Runs
 import Auctions.Partnership.Finite.Vertex.Tight
+import Auctions.Partnership.Finite.Main
 import Auctions.Partnership.General
 import Auctions.Partnership.HalfEfficiency
 import Auctions.Partnership.Law.Anchored
@@ -316,6 +317,7 @@ import Auctions.Partnership.Sharp.CoarseRule
 import Auctions.Partnership.Sharp.Coarsening
 import Auctions.Partnership.Sharp.MonotoneShift
 import Auctions.Partnership.Sharp.Reduction
+import Auctions.Partnership.Sharp.Main
 import Auctions.Partnership.SpecialCases
 import Auctions.Partnership.TradingMechanism
 import Auctions.Partnership.TwoLot
@@ -941,6 +943,10 @@ instance):
   surjection (`Merge`, `MergeVirtual`, `Runs`), the set of the vectors whose cumulative virtual
   values dominate a sequence (`Polytope`, `RunEnds`), its extreme points (`Extreme`), and the
   inequality for vectors that are tight at their run ends (`Tight`).
+* `Auctions.Partnership.Finite.Main` — a constant `c ∈ [0, 1]` that satisfies the scalar
+  inequality `c * Dxy x y k ≤ psi (x ^ k) (y ^ k)` has `c * I.fb ≤ I.secondBest` for every
+  finite instance `I`: the duality step, with the rule that compares the ironed virtual values
+  of the two partners at each dual point.
 
 The scalar problem behind the sharp constant at equal shares:
 
@@ -1043,6 +1049,13 @@ The reduction to finite instances at equal shares:
 * `Auctions.Partnership.Sharp.Reduction` — a constant `c ∈ [0, 1]` with
   `c * I.fb ≤ I.secondBest` for every finite instance `I` is at most the worst-case ratio
   `rho (1 / 2)` over all pairs of value laws.
+
+The worst-case ratio at equal shares:
+
+* `Auctions.Partnership.Sharp.Main` — `rho (1 / 2) = B (1 / 2)` and
+  `968579669716 / 10 ^ 12 ≤ rho (1 / 2) ≤ 968579669717 / 10 ^ 12`; the second best of every
+  pair of value laws, and of every finite instance, is at least `B (1 / 2)` times the first
+  best; the infimum `rho (1 / 2)` is attained.
 
 Symmetric auctions with affiliated signals (Milgrom and Weber):
 

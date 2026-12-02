@@ -262,6 +262,8 @@ While a headline theorem still depends on an unproved lemma, its line reports
 -- Finite instances at equal shares: the inequality for an arbitrary dual point, with the ironed
 -- virtual values:
 #print axioms Auctions.FinPartnership.Instance.ironed_bound
+-- Finite instances at equal shares: from the scalar inequality to the second best:
+#print axioms Auctions.FinPartnership.Instance.mul_fb_le_secondBest
 -- Ironing of a finite weighted sequence (weighted isotonic regression):
 #print axioms Auctions.FinPartnership.iron_monotone
 #print axioms Auctions.FinPartnership.iron_of_monotone
@@ -304,3 +306,6 @@ While a headline theorem still depends on an unproved lemma, its line reports
 #print axioms Auctions.FinPartnership.Instance.secondBest_le_of_law
 -- The reduction to finite instances at equal shares:
 #print axioms Auctions.LawTwoPartner.le_rho_half_of_forall_instance
+-- The worst-case ratio at equal shares: `rho (1 / 2) = B (1 / 2)` and twelve digits:
+#print axioms Auctions.LawTwoPartner.rho_half_eq
+#print axioms Auctions.LawTwoPartner.rho_half_enclosure
