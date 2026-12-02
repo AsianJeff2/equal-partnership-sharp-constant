@@ -56,7 +56,24 @@ Proof sketch. For each pair `l < l'` the set of `t` with
 Alternative: `ε = min over l < l' of (ζ l' - ζ l) / (2 * (|u l| + |u l'| + 1))`. -/
 theorem exists_forall_abs_le_strictMono {ζ : Fin d → ℝ} (hζ : StrictMono ζ) (u : Fin d → ℝ) :
     ∃ ε > 0, ∀ t : ℝ, |t| ≤ ε → StrictMono (ζ + t • u) := by
-  sorry
+  have hpair : ∀ l l' : Fin d, ∀ᶠ t in nhds (0 : ℝ), l < l' →
+      ζ l + t * u l < ζ l' + t * u l' := by
+    intro l l'
+    by_cases hll' : l < l'
+    · have h0 : ζ l + 0 * u l < ζ l' + 0 * u l' := by simpa using hζ hll'
+      have hc : ∀ r : Fin d, Continuous fun t : ℝ => ζ r + t * u r := fun r => by fun_prop
+      filter_upwards [(hc l).continuousAt.eventually_lt (hc l').continuousAt h0] with t ht
+      exact fun _ => ht
+    · exact Filter.Eventually.of_forall fun t h => absurd h hll'
+  have hall : ∀ᶠ t in nhds (0 : ℝ), ∀ l l' : Fin d, l < l' →
+      ζ l + t * u l < ζ l' + t * u l' :=
+    Filter.eventually_all.2 fun l => Filter.eventually_all.2 fun l' => hpair l l'
+  obtain ⟨δ, hδ, hδall⟩ := Metric.eventually_nhds_iff.1 hall
+  refine ⟨δ / 2, half_pos hδ, fun t ht l l' hll' => ?_⟩
+  have hd : dist t 0 < δ := by
+    rw [Real.dist_eq, sub_zero]
+    linarith
+  simpa only [Pi.add_apply, Pi.smul_apply, smul_eq_mul] using hδall hd l l' hll'
 
 /-- The direction of the perturbation.  For two consecutive blocks `l`, `l'` of a nondecreasing
 surjection `s` there is a nonzero `u : Fin d → ℝ` such that the cumulative sums of the weighted
@@ -75,7 +92,51 @@ theorem exists_dipole {k : ℝ} (hk : 0 ≤ k) {w : Fin N → ℝ} (hw : ∀ i, 
     (hll' : (l : ℕ) + 1 = l') :
     ∃ u : Fin d → ℝ, u ≠ 0 ∧ ∀ i : Fin N, (∀ j, i < j → s i < s j) →
       cum (fun j => w j * virtualValue k (u ∘ s) w M j) i = if s i = l then 1 else 0 := by
-  sorry
+  have hπ : ∀ r, 0 < mergeW s w r := mergeW_pos hsurj hw
+  set δ : Fin d → ℝ := Pi.single l (1 / mergeW s w l) - Pi.single l' (1 / mergeW s w l')
+    with hδ
+  obtain ⟨u, hu⟩ := exists_virtualValue_eq (mergeW s w) (mergeW s M) hk hπ δ
+  have hlne : l ≠ l' := by
+    intro h
+    rw [← h] at hll'
+    omega
+  refine ⟨u, fun h0 => ?_, fun i hi => ?_⟩
+  · have hz : virtualValue k u (mergeW s w) (mergeW s M) = 0 := by
+      rw [h0]
+      exact virtualValue_const k 0 (mergeW s w) (mergeW s M)
+    have hl := congrFun (hu.symm.trans hz) l
+    simp only [hδ, Pi.sub_apply, Pi.single_eq_same, Pi.single_eq_of_ne hlne, sub_zero,
+      Pi.zero_apply, one_div] at hl
+    exact (inv_ne_zero (hπ l).ne') hl
+  · rw [cum_mul_virtualValue_comp hs hsurj hw k u M hi, hu]
+    have hterm : (fun r => mergeW s w r * δ r) =
+        fun r => (if r = l then (1 : ℝ) else 0) - (if r = l' then 1 else 0) := by
+      funext r
+      simp only [hδ, Pi.sub_apply, Pi.single_apply]
+      split_ifs with h1 h2 h2
+      · exact absurd (h1.symm.trans h2) hlne
+      · subst h1; field_simp [(hπ r).ne']; ring
+      · subst h2; field_simp [(hπ r).ne']; ring
+      · ring
+    rw [hterm, cum, Finset.sum_sub_distrib, Finset.sum_ite_eq', Finset.sum_ite_eq']
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+    by_cases h1 : s i = l
+    · have : ¬ l' ≤ s i := by
+        rw [h1, Fin.le_def]
+        omega
+      rw [ite_eq_left h1.symm.le, ite_eq_right this, ite_eq_left h1, sub_zero]
+    · rw [ite_eq_right h1]
+      by_cases h2 : l ≤ s i
+      · have h3 : l' ≤ s i := by
+          rw [Fin.le_def]
+          have : (l : ℕ) ≠ s i := fun h => h1 (Fin.ext h).symm
+          have := Fin.le_def.1 h2
+          omega
+        rw [ite_eq_left h2, ite_eq_left h3, sub_self]
+      · have h3 : ¬ l' ≤ s i := by
+          rw [Fin.le_def] at h2 ⊢
+          omega
+        rw [ite_eq_right h2, ite_eq_right h3, sub_zero]
 
 /-- A vector `ζ ∘ s` with `ζ` strictly increasing belongs to the polytope as soon as the
 cumulative inequalities hold at the fibre ends of `s` and the totals agree.
@@ -250,7 +311,17 @@ theorem cum_eq_of_mem_extremePoints {k : ℝ} {w M θ x : Fin N → ℝ} (hk : 0
     (hw : ∀ i, 0 < w i) (hθ : Monotone θ) (hx : x ∈ (cumPolytope k w M θ).extremePoints ℝ)
     {i : Fin N} (hi : ∀ j, i < j → x i < x j) :
     cum (fun j => w j * virtualValue k x w M j) i = cum (fun j => w j * θ j) i := by
-  sorry
+  have hmem := hx.1
+  refine le_antisymm ?_ (hmem.2.1 i)
+  by_contra hlt
+  obtain ⟨y, hy0, hxy, hxy'⟩ := exists_perturbation hk hw hθ hmem hi (not_le.1 hlt)
+  have hseg : x ∈ openSegment ℝ (x + y) (x - y) := by
+    refine ⟨1 / 2, 1 / 2, by norm_num, by norm_num, by norm_num, ?_⟩
+    funext r
+    simp only [Pi.add_apply, Pi.sub_apply, Pi.smul_apply, smul_eq_mul]
+    ring
+  have h := (mem_extremePoints.1 hx).2 _ hxy _ hxy' hseg
+  exact hy0 (by simpa using h.1)
 
 /-! ### Sanity checks -/
 
