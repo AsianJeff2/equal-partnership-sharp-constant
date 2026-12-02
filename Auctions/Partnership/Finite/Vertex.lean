@@ -71,7 +71,18 @@ Proof sketch. `refine ⟨convex_univ, fun x _ x' _ a b ha hb hab => ?_⟩`; afte
 theorem convexOn_expDist_left {t : ℝ} (ht : 0 ≤ t) {A : Fin n → Fin m → ℝ}
     (hA : ∀ i j, 0 ≤ A i j) (y : Fin m → ℝ) :
     ConvexOn ℝ Set.univ fun x : Fin n → ℝ => t * ∑ i, ∑ j, A i j * |x i - y j| := by
-  sorry
+  refine ⟨convex_univ, fun x _ x' _ a b ha hb hab => ?_⟩
+  simp only [smul_eq_mul, Finset.mul_sum, Pi.add_apply, Pi.smul_apply, ← Finset.sum_add_distrib]
+  refine Finset.sum_le_sum fun i _ => Finset.sum_le_sum fun j _ => ?_
+  have hsplit : a * x i + b * x' i - y j = a * (x i - y j) + b * (x' i - y j) := by
+    linear_combination (y j) * hab
+  have habs : |a * x i + b * x' i - y j| ≤ a * |x i - y j| + b * |x' i - y j| := by
+    rw [hsplit]
+    refine (abs_add_le _ _).trans ?_
+    rw [abs_mul, abs_mul, abs_of_nonneg ha, abs_of_nonneg hb]
+  have htA : 0 ≤ t * A i j := mul_nonneg ht (hA i j)
+  have := mul_le_mul_of_nonneg_left habs htA
+  nlinarith [this]
 
 /-- The weighted expected distance is convex in the second vector.
 
@@ -80,7 +91,18 @@ Proof sketch. As `convexOn_expDist_left`, with
 theorem convexOn_expDist_right {t : ℝ} (ht : 0 ≤ t) {A : Fin n → Fin m → ℝ}
     (hA : ∀ i j, 0 ≤ A i j) (x : Fin n → ℝ) :
     ConvexOn ℝ Set.univ fun y : Fin m → ℝ => t * ∑ i, ∑ j, A i j * |x i - y j| := by
-  sorry
+  refine ⟨convex_univ, fun y _ y' _ a b ha hb hab => ?_⟩
+  simp only [smul_eq_mul, Finset.mul_sum, Pi.add_apply, Pi.smul_apply, ← Finset.sum_add_distrib]
+  refine Finset.sum_le_sum fun i _ => Finset.sum_le_sum fun j _ => ?_
+  have hsplit : x i - (a * y j + b * y' j) = a * (x i - y j) + b * (x i - y' j) := by
+    linear_combination (-(x i)) * hab
+  have habs : |x i - (a * y j + b * y' j)| ≤ a * |x i - y j| + b * |x i - y' j| := by
+    rw [hsplit]
+    refine (abs_add_le _ _).trans ?_
+    rw [abs_mul, abs_mul, abs_of_nonneg ha, abs_of_nonneg hb]
+  have htA : 0 ≤ t * A i j := mul_nonneg ht (hA i j)
+  have := mul_le_mul_of_nonneg_left habs htA
+  nlinarith [this]
 
 /-- The weighted expected distance is continuous in the first vector. -/
 theorem continuous_expDist_left (t : ℝ) (A : Fin n → Fin m → ℝ) (y : Fin m → ℝ) :
