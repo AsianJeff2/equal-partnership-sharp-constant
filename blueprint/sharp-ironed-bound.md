@@ -235,7 +235,7 @@ Definition: `cumPolytope k w M θ = {x nondecreasing : cum (w θ) i ≤ cum (w �
 
 The chain was tested in exact rational arithmetic before the statements were written: 11,700
 random instances with up to 5 types per side (point, mixed and probability-matching anchors,
-zero gaps), of which 8,570 sides have virtual values that are not nondecreasing and 1,763 have
+zero gaps), of which 9,920 sides have virtual values that are not nondecreasing and 2,025 have
 at least two pooled blocks. For each side all vertices of the set of step 1 were enumerated;
 every vertex was tight at its run ends, the virtual values of its merged side were the block
 averages of the ironed virtual values, and `a` was a convex combination of the vertices (exact
